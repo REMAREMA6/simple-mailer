@@ -46,10 +46,29 @@ try {
   });
 
   observations.requestsDuringIdle = [];
+  const blockedBackgroundActions = { 'keep-alive': 0, refresh: 0 };
+  // Roundcube deliberately sends periodic keep-alive and refresh requests while a
+  // mailbox tab remains open. Block only those background requests so the server
+  // session can genuinely age without discarding the browser's session cookies.
+  await page.route('**/*', async route => {
+    const requestUrl = new URL(route.request().url());
+    const action = requestUrl.searchParams.get('_action');
+    if (action === 'keep-alive' || action === 'refresh') {
+      blockedBackgroundActions[action] += 1;
+      await route.abort();
+      return;
+    }
+    await route.continue();
+  });
   const idleStartedAt = Date.now();
   for (let minute = 0; minute < 3; minute += 1) await page.waitForTimeout(60000);
   observations.idleElapsedMs = Date.now() - idleStartedAt;
   const idleRequests = [...observations.requestsDuringIdle];
+  await page.unroute('**/*');
+  observations.blockedBackgroundActions = blockedBackgroundActions;
+  if (blockedBackgroundActions['keep-alive'] < 1) {
+    throw new Error('No Roundcube keep-alive request was observed and blocked; session-idle condition was not proven.');
+  }
   await page.goto(base + '/?_task=mail', { waitUntil: 'domcontentloaded' });
   const expired = await page.locator('#rcmloginuser').isVisible().catch(() => false)
     && !(await page.locator('#messagelist').count());
@@ -58,9 +77,10 @@ try {
   observations.scenarios.push({
     id: 'RC-20B',
     status: expired ? 'observed' : 'partial',
-    details: 'After more than the configured one-minute idle lifetime, the next mailbox request was checked for return to the login form.',
+    details: 'After blocking Roundcube background keep-alive/refresh requests for three minutes (longer than its source-enforced 120-second minimum session lifetime), the next mailbox request was checked for return to the login form.',
     idleElapsedMs: observations.idleElapsedMs,
     requestsDuringIdle: idleRequests,
+    blockedBackgroundActions,
     returnedToLogin: expired,
     visibleText
   });
@@ -77,10 +97,12 @@ try {
     details: 'The valid synthetic mailbox credential established a fresh session after expiry.'
   });
   await fs.writeFile(path.join(out, 'session-expiry-observations.json'), JSON.stringify(observations, null, 2));
+  console.log(JSON.stringify(observations, null, 2));
 } catch (error) {
   observations.failure = String(error?.stack || error);
   await page.screenshot({ path: path.join(out, 'failure.png'), fullPage: true }).catch(() => {});
   await fs.writeFile(path.join(out, 'session-expiry-observations.json'), JSON.stringify(observations, null, 2));
+  console.log(JSON.stringify(observations, null, 2));
   throw error;
 } finally {
   await context.close();
