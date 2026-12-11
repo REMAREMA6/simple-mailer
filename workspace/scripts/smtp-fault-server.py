@@ -59,7 +59,7 @@ async def handle(reader, writer):
                 break
             line = raw.decode("utf-8", "replace").rstrip("\r\n")
             upper = line.upper()
-            log(EVENTS, {"at": datetime.now(timezone.utc).isoformat(), "peer": peer, "command": line[:300]})
+            log(EVENTS, {"at": datetime.now(timezone.utc).isoformat(), "peer": peer, "command": "[redacted SMTP AUTH payload]" if auth_stage in (1, 2) or upper.startswith("AUTH PLAIN") else line[:300]})
             if upper.startswith(("EHLO ", "HELO ")):
                 writer.write(b"250-smtp-fault\r\n250-AUTH PLAIN LOGIN\r\n250 SIZE 10485760\r\n")
             elif upper.startswith("AUTH PLAIN"):
