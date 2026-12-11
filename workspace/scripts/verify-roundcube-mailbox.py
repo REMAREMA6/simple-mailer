@@ -43,7 +43,7 @@ def find_subject(folder, subject):
         "messageId": ids[-1].decode("ascii", "replace"),
         "flags": flags,
         "seen": "\\Seen" in flags,
-        "headerEvidence": raw.decode("utf-8", "replace")
+        "fetchMetadata": metadata.decode("utf-8", "replace")
     }
 
 results = {
