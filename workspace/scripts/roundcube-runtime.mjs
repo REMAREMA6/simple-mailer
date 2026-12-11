@@ -185,7 +185,7 @@ try {
   // Send an individual message only to the same synthetic GreenMail mailbox.
   const visibleRecipientInput = page.locator('#compose_to .recipient-input li.input input');
   await visibleRecipientInput.fill('test1@example.com');
-  await visibleRecipientInput.press('Enter');
+  await visibleRecipientInput.press(',');
   await visibleRecipientInput.press('Tab');
   await page.waitForTimeout(500);
   const serializedRecipient = await page.locator('#_to').inputValue();
