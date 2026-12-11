@@ -5,7 +5,7 @@ This is the implementation-readiness matrix across the reference software. It se
 ## Reference key
 
 - **SMM:** Smart-Mass-Mailer, MIT, commit cd4a6e48eb314732bb20254fd77dd6ecc6c5369f; happy-path, controlled SMTP partial-failure runs 48806689253/48807093245, and blank/invalid/duplicate import matrix run 48809486489.
-- **RC:** Roundcube Webmail 1.7.7, GPL-3.0, commit 3b774bc6272db5eeb680a802d83eb75d86a6fbb6; successful baseline run #21; expanded follow-up run #26 and SMTP outage/manual-retry run #27 passed.
+- **RC:** Roundcube Webmail 1.7.7, GPL-3.0, commit 3b774bc6272db5eeb680a802d83eb75d86a6fbb6; successful baseline run #21; expanded follow-up run #26, SMTP outage/manual-retry run #27, invalid-credentials run #38 and session-expiry/reauthentication run #42 passed.
 - **JMAP-WM:** JMAP Webmail 1.7.3, MIT, commit fc7b22a74a50877c984b5e3427fe086a434d0ad0; 48 upstream utility tests + 5 research-owned React component tests passed in Actions run #8 (53 total). No full JMAP-server browser session yet.
 - **GreenMail:** 2.1.15 disposable local IMAP/SMTP test server used with RC.
 - **Mailpit:** image pinned by resolved digest sha256:e8e223dffcee725fc0e54371980e4c640a8994bcc38426a381f71988ef0749ec in the repeat bulk capture.
@@ -14,7 +14,7 @@ This is the implementation-readiness matrix across the reference software. It se
 
 | Required behaviour | Reference evidence | Current status | Remaining evidence needed |
 |---|---|---|---|
-| Authenticate to mailbox and establish session | RC successful synthetic login; source inspection | Runtime captured for success and logout/relogin | Invalid credentials and session expiry |
+| Authenticate to mailbox and establish session | RC successful login, invalid-password rejection, logout/relogin, server-side expiry and reauthentication; source inspection | Runtime captured for valid login, one invalid credential attempt, session expiry after 180002ms without successful background refresh, and reauthentication | Rate-limit/lockout thresholds and default 10-minute expiry duration remain untested |
 | Receive and list incoming messages | RC + GreenMail seeded synthetic message, UI and independent IMAP check | Runtime captured for happy path | Empty mailbox, new arrival/refresh and IMAP interruption |
 | Open full message and mark read | RC full message-show action; IMAP Seen check | Runtime captured | Unread-before-open state and row preview distinction retained |
 | Compose new individual message | RC visible composer controls | Runtime captured | Field validation/error cases |
@@ -51,11 +51,11 @@ This is the implementation-readiness matrix across the reference software. It se
 | Persistence | Partial | IMAP folder persistence and draft/response relogin persistence captured; JMAP localStorage rehydration component-tested |
 | API | Source-derived/unknown | Roundcube HTTP actions inspected; JMAP protocol declared; capture actual requests for the remaining workflows |
 | Messaging | Partial | GreenMail SMTP/IMAP happy path, Roundcube SMTP network outage/manual retry and SMM controlled SMTP 451 rejection observed; IMAP outage/recovery and ambiguous-acceptance idempotency remain |
-| Identity and Authentication | Partial | Successful login and logout/relogin observed; invalid credential/session expiry pending |
+| Identity and Authentication | Observed for tested properties; facet remains partial | Successful login, one invalid-password rejection, logout/relogin, server-side session expiry and reauthentication observed in runs #38 and #42. The test used a one-minute override with a source-enforced 120-second minimum and blocked 12 keep-alive plus 3 refresh requests during the 180002ms idle interval. | Rate limiting, account lockout, broader credential lifecycle and the production default 10-minute expiry duration remain untested |
 | Authorization and Permissions | Unknown/source-derived | Inspect mailbox/user isolation boundaries and relevant provider contracts |
 | Security Controls | Source-derived/unknown | Review session, credential, transport, HTML sanitization and recipient privacy; runtime-check key boundaries |
-| Background Processing | Partial/source-derived | SMM sequential pacing and termination on SMTP rejection observed; Roundcube autosave default source-derived; durable schedule behaviour not demonstrated |
-| Errors and Recovery | Partial | SMM second-recipient SMTP 451 rejection, blank/malformed import aborts, duplicate-row sends and Roundcube missing-recipient/discard plus SMTP connection-failure/manual-retry behaviour (run #27) observed; IMAP outage/recovery, SMTP rejection variants, mixed-row continuation, restart/idempotency and ambiguous acceptance remain |
+| Background Processing | Partial/source-derived | SMM sequential pacing and termination on SMTP rejection observed; Roundcube autosave default remains source-derived/partial; Roundcube browser keep-alive and refresh requests were runtime-observed (12 and 3 over 180002ms) during the session-expiry test; durable schedule behaviour not demonstrated |
+| Errors and Recovery | Partial | SMM second-recipient SMTP 451 rejection, blank/malformed import aborts, duplicate-row sends and Roundcube missing-recipient/discard, SMTP connection-failure/manual-retry (run #27), invalid-login feedback (run #38) and expired-session redirect/reauthentication (run #42) observed; IMAP outage/recovery, SMTP rejection variants, mixed-row continuation, restart/idempotency and ambiguous acceptance remain |
 | Integrations | Partial | GreenMail, Mailpit, JMAP server contract; no full JMAP server session |
 | Configuration | Partial/source-derived | RC defaults and overrides inspected; effective runtime config and provider config boundaries pending |
 | Performance and Resource Behaviour | Unknown | Capture proportionate mailbox/list and bulk throughput/resource behaviour; avoid enterprise-scale testing |
