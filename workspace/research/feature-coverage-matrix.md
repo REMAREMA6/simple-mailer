@@ -5,8 +5,8 @@ This is the implementation-readiness matrix across the reference software. It se
 ## Reference key
 
 - **SMM:** Smart-Mass-Mailer, MIT, commit cd4a6e48eb314732bb20254fd77dd6ecc6c5369f; Actions run #7 and repeat run after Mailpit digest pin.
-- **RC:** Roundcube Webmail 1.7.7, GPL-3.0, commit 3b774bc6272db5eeb680a802d83eb75d86a6fbb6; successful baseline run #21; expanded follow-up run #26 pending.
-- **JMAP-WM:** JMAP Webmail 1.7.3, MIT, commit fc7b22a74a50877c984b5e3427fe086a434d0ad0; 48 upstream utility tests + 3 research component tests passed in Actions run #6. No full JMAP-server browser session yet.
+- **RC:** Roundcube Webmail 1.7.7, GPL-3.0, commit 3b774bc6272db5eeb680a802d83eb75d86a6fbb6; successful baseline run #21; expanded follow-up run #26 passed.
+- **JMAP-WM:** JMAP Webmail 1.7.3, MIT, commit fc7b22a74a50877c984b5e3427fe086a434d0ad0; 48 upstream utility tests + 4 research component tests passed in Actions run #7. No full JMAP-server browser session yet.
 - **GreenMail:** 2.1.15 disposable local IMAP/SMTP test server used with RC.
 - **Mailpit:** image pinned by resolved digest sha256:e8e223dffcee725fc0e54371980e4c640a8994bcc38426a381f71988ef0749ec in the repeat bulk capture.
 
@@ -25,8 +25,8 @@ This is the implementation-readiness matrix across the reference software. It se
 | Show Sent folder and sent copy | RC UI + GreenMail IMAP | Runtime captured | Open sent copy and inspect content |
 | Distinguish acceptance from delivery | SMTP sink boundary; SendGrid example contract | Contract/boundary documented | Selected provider's delivery event/receipt contract when provider is selected |
 | Create and name reusable template | JMAP-WM source and form implementation | Source-derived; component runtime pending full manager | Runtime create/save/edit/delete workflow |
-| Store complete subject and body together | JMAP-WM template model; component tests select and return template | Source-derived + component-level runtime evidence | Full browser UI capture and persistence across real browser reload |
-| Select template and prefill subject/body | JMAP-WM component picker tests; composer source handler | Picker interaction captured at component level; compose application source-derived | Mount composer with picker and verify visible fields update |
+| Store complete subject and body together | JMAP-WM template model; component tests select and return template | Source-derived + component-level runtime evidence; persistence rehydration tested | Full browser UI capture and persistence across real browser reload |
+| Select template and prefill subject/body | JMAP-WM component picker tests; composer source handler | Picker and composer interaction captured at component level; actual subject/body prefill and editing without saved-template mutation tested | Mount composer with picker and verify visible fields update |
 | Edit message after template insertion without changing saved template | JMAP-WM uses controlled composer state and separate store object | Source-derived | Runtime verify edit and reselect saved template unchanged |
 | Placeholder prompt, fill and skip | JMAP-WM component test fills placeholder; source implements skip/raw insertion | Fill flow component-tested; skip source-derived | Full browser UI capture, missing-value behavior |
 | Reuse same template for individual and bulk | JMAP-WM template picker/composer supports compose; bulk integration not shown | Partial | Demonstrate same subject/body model can feed individual and bulk composer, or record Simple Mailer integration rule |
@@ -44,7 +44,7 @@ This is the implementation-readiness matrix across the reference software. It se
 
 | Facet | Current status | Reference source / next work |
 |---|---|---|
-| Interface | Partial | RC desktop baseline; mobile/tablet follow-up pending; JMAP template picker component tested, not full browser |
+| Interface | Partial | RC desktop and phone/tablet viewport metrics captured; JMAP template picker/composer component tested, not full browser |
 | Behaviour | Partial | Core RC and SMM happy paths captured; error/recovery paths incomplete |
 | Business Rules | Partial/source-derived | Recipient validation observed in RC screenshot; template-name and bulk semantics documented |
 | Data | Source-derived | RC source + JMAP template schema; compare actual runtime stored records |
