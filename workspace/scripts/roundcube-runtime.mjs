@@ -158,7 +158,7 @@ try {
     await page.getByText('Compose', { exact: true }).first().click();
   }
   await page.locator('#composebody').waitFor({ timeout: 20000 });
-  await page.locator('a.responses').click();
+  await page.locator('a[data-popup="responses-menu"]').click();
   await page.waitForTimeout(500);
   await snapshot('10-responses-menu');
   const responseChoice = page.locator('a.insertresponse').filter({ hasText: 'RC reusable greeting' }).first();
