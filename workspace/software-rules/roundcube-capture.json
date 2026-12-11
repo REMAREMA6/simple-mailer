@@ -3419,9 +3419,9 @@
         "trigger": "Roundcube SMTP submission receives a negative completion reply at MAIL FROM.",
         "operationRef": "Roundcube individual message SMTP submission",
         "error": {
-          "category": "temporary-smtp-rejection",
-          "smtpReplyCode": 451,
-          "message": "4.3.0 Synthetic temporary MAIL FROM rejection"
+          "category": "smtp-4xx",
+          "message": "4.3.0 Synthetic temporary MAIL FROM rejection",
+          "code": "451"
         },
         "origin": "Deterministic local SMTP fault sink",
         "propagationBoundary": "Roundcube displays the SMTP reply in the compose UI; the sink does not accept the message.",
@@ -3480,9 +3480,9 @@
         "trigger": "Roundcube SMTP submission receives a negative completion reply at MAIL FROM.",
         "operationRef": "Roundcube individual message SMTP submission",
         "error": {
-          "category": "permanent-smtp-rejection",
-          "smtpReplyCode": 550,
-          "message": "5.1.0 Synthetic permanent MAIL FROM rejection"
+          "category": "smtp-5xx",
+          "message": "5.1.0 Synthetic permanent MAIL FROM rejection",
+          "code": "550"
         },
         "origin": "Deterministic local SMTP fault sink",
         "propagationBoundary": "Roundcube displays the SMTP reply in the compose UI; the sink does not accept the message.",
@@ -3541,9 +3541,9 @@
         "trigger": "Roundcube SMTP submission receives a negative completion reply at RCPT TO.",
         "operationRef": "Roundcube individual message SMTP submission",
         "error": {
-          "category": "temporary-smtp-rejection",
-          "smtpReplyCode": 450,
-          "message": "4.2.0 Synthetic temporary recipient rejection"
+          "category": "smtp-4xx",
+          "message": "4.2.0 Synthetic temporary recipient rejection",
+          "code": "450"
         },
         "origin": "Deterministic local SMTP fault sink",
         "propagationBoundary": "Roundcube displays the SMTP reply in the compose UI; the sink does not accept the message.",
@@ -3602,9 +3602,9 @@
         "trigger": "Roundcube SMTP submission receives a negative completion reply at RCPT TO.",
         "operationRef": "Roundcube individual message SMTP submission",
         "error": {
-          "category": "permanent-smtp-rejection",
-          "smtpReplyCode": 550,
-          "message": "5.1.1 Synthetic permanent recipient rejection"
+          "category": "smtp-5xx",
+          "message": "5.1.1 Synthetic permanent recipient rejection",
+          "code": "550"
         },
         "origin": "Deterministic local SMTP fault sink",
         "propagationBoundary": "Roundcube displays the SMTP reply in the compose UI; the sink does not accept the message.",
@@ -3662,9 +3662,9 @@
         "trigger": "SMTP server rejects the completed message data with 554.",
         "operationRef": "Roundcube individual message SMTP submission",
         "error": {
-          "category": "permanent-smtp-rejection",
-          "smtpReplyCode": 554,
-          "message": "554 5.6.0 Synthetic DATA-stage rejection"
+          "category": "smtp-5xx",
+          "message": "554 5.6.0 Synthetic DATA-stage rejection",
+          "code": "554"
         },
         "origin": "Deterministic local SMTP fault sink",
         "propagationBoundary": "Roundcube displays the DATA-stage response in the compose UI.",
@@ -3777,7 +3777,7 @@
         "trigger": "Sink commits the message then drops the connection before the final 250.",
         "operationRef": "Roundcube individual message SMTP submission",
         "error": {
-          "category": "connection-lost-after-data",
+          "category": "connection-lost",
           "message": "SMTP Error: [-1]"
         },
         "origin": "The deterministic local SMTP sink durably stored the DATA payload and then closed the connection before the final 250 reply.",
@@ -3901,20 +3901,37 @@
       "trigger": "SMTP submission returns a negative response or fails before Roundcube receives a final positive acknowledgement.",
       "payload": {
         "facet": "behavior",
-        "kind": "state-transition",
+        "kind": "triggered-operation",
         "subject": "Compose state after SMTP failure",
-        "beforeState": {
-          "composeOpen": true,
-          "recipientPresent": true,
-          "subjectPresent": true
-        },
-        "operation": "SMTP send attempt",
-        "afterState": {
-          "composeOpen": true,
-          "recipientPresent": true,
-          "subjectPresent": true
-        },
-        "terminalOutcome": "The original compose fields remained available for deliberate user action after each tested failure."
+        "trigger": "Roundcube SMTP submission receives a negative response or fails before a final positive acknowledgement.",
+        "preconditions": [
+          "The synthetic recipient and subject were entered in the visible compose form.",
+          "The isolated SMTP sink injected one of the tested rejection, timeout or lost-ack conditions."
+        ],
+        "actions": [
+          {
+            "sequence": 1,
+            "action": "Submit the compose form through the visible Send control."
+          },
+          {
+            "sequence": 2,
+            "action": "Inspect the composer after Roundcube displays the failure."
+          }
+        ],
+        "stateTransitions": [
+          {
+            "from": "compose form populated",
+            "to": "SMTP submission attempted"
+          },
+          {
+            "from": "SMTP submission attempted",
+            "to": "compose form remains open with recipient and subject populated"
+          }
+        ],
+        "sideEffects": [
+          "No automatic retry was observed in the tested failure paths."
+        ],
+        "termination": "The composer remains available for deliberate user action."
       },
       "rawValue": {
         "allSevenFailurePathsRetainedCompose": true,
@@ -3950,18 +3967,44 @@
       "trigger": "Complete all rejection, timeout and ambiguous acceptance browser scenarios.",
       "payload": {
         "facet": "integrations",
-        "kind": "protocol-boundary",
-        "subject": "SMTP acceptance boundary verification",
-        "channel": "SMTP protocol to isolated test sink",
-        "producer": "Roundcube 1.7.7",
-        "consumer": "Custom SMTP fault sink",
-        "processingOutcome": {
-          "status": "verified",
-          "rejectedSubjectsAccepted": 0,
-          "timeoutSubjectAccepted": 0,
-          "ambiguousSubjectAcceptedCopies": 2,
-          "sameMessageIdOnRetry": true
-        }
+        "kind": "external-interaction",
+        "subject": "Independent SMTP sink ledger distinguishes rejection, timeout and ambiguous acceptance",
+        "provider": "Custom isolated SMTP fault sink",
+        "boundary": "Private Docker network; no relay or route to external SMTP providers.",
+        "direction": "outbound",
+        "operation": "Roundcube individual message SMTP submission and final acceptance acknowledgement",
+        "protocolRef": "RFC 5321 SMTP",
+        "requestRef": "Roundcube browser Send actions and captured SMTP command event ledger",
+        "responseRef": "Injected SMTP replies and independent accepted-message ledger",
+        "resilience": {
+          "tested": [
+            "MAIL FROM 451 and 550",
+            "RCPT TO 450 and 550",
+            "DATA 554",
+            "five-second client timeout",
+            "lost final 250 after sink persistence"
+          ],
+          "notTested": [
+            "TLS/authentication failures",
+            "other timeout positions",
+            "real-provider retry policy"
+          ]
+        },
+        "mapping": {
+          "clientVisibleErrors": [
+            "SMTP Error (451)",
+            "SMTP Error (550)",
+            "SMTP Error (450)",
+            "SMTP Error: [554]",
+            "SMTP Error: [-1]"
+          ],
+          "sinkAcceptance": "Independent ledger counts accepted messages and compares Message-ID values."
+        },
+        "dependencyOutcome": "Explicit rejection and no-acceptance timeout produced zero sink acceptances; ambiguous first attempt plus manual retry produced two accepted copies with the same Message-ID.",
+        "correlation": [
+          "GitHub Actions run 48835236582",
+          "Artifact 16550562634"
+        ]
       },
       "rawValue": {
         "status": "passed",
