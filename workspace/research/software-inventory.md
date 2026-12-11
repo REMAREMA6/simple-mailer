@@ -15,7 +15,7 @@ This is the authoritative inventory of software actually selected, installed, ru
 | Software | Exact version / pin | Role | Evidence boundary |
 |---|---|---|---|
 | GreenMail | 2.1.15; image `greenmail/standalone:2.1.15` | Disposable local IMAP/SMTP test mailbox for Roundcube | Synthetic messages only; independently queried over IMAP. SMTP acceptance/storage does not prove external delivery. |
-| Mailpit | Version recorded in the Smart-Mass-Mailer workflow/capture | Local SMTP sink for Smart-Mass-Mailer bulk-send test | Captured two synthetic messages; no external delivery. See raw JSON and run #7 report. |
+| Mailpit | Workflow used mutable tag `axllent/mailpit:latest`; resolved image digest in run #7: `sha256:e8e223dffcee725fc0e54371980e4c640a8994bcc38426a381f71988ef0749ec` | Local SMTP sink for Smart-Mass-Mailer bulk-send test | Captured two synthetic messages; no external delivery. The tag was not pinned in the original workflow, so conclusions are tied to the recorded digest, not a future `latest` image. See raw JSON, run #7 report and Actions log. |
 | GitHub Actions | Ubuntu 24.04 runner | Isolated reproducible installation/execution environment | Workflows and logs are linked per capture. |
 | Docker Engine | Runner-provided version; record exact runtime metadata in each workflow artifact | Runs disposable reference/test-service containers | Used for Roundcube + GreenMail. |
 | Chromium | Playwright-managed browser build; version captured by Roundcube runtime environment | Real browser interaction and UI evidence | Browser automation is evidence for the scenarios actually executed, not a claim of exhaustive accessibility conformance. |
