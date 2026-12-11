@@ -76,3 +76,87 @@ jobs:
             reference/Smart-Mass-Mailer/
             simple-mailer/workspace/captures/
           if-no-files-found: warn
+
+  smart-mass-mailer-smtp-failure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: nakov/Smart-Mass-Mailer
+          ref: cd4a6e48eb314732bb20254fd77dd6ecc6c5369f
+          path: reference/Smart-Mass-Mailer
+      - uses: actions/checkout@v4
+        with:
+          repository: REMAREMA6/simple-mailer
+          ref: main
+          path: simple-mailer
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prepare synthetic two-recipient failure fixture
+        working-directory: reference/Smart-Mass-Mailer
+        run: |
+          python -m pip install openpyxl aiosmtpd
+          python ../../simple-mailer/workspace/scripts/prepare_reference.py
+      - name: Start SMTP sink that rejects the second message
+        working-directory: reference/Smart-Mass-Mailer
+        run: |
+          cp ../../simple-mailer/workspace/scripts/smtp_failure_sink.py .
+          nohup python smtp_failure_sink.py > smtp-failure-sink.log 2>&1 &
+          echo $! > smtp-failure-sink.pid
+          for attempt in $(seq 1 30); do
+            if (echo > /dev/tcp/127.0.0.1/25) >/dev/null 2>&1; then
+              echo "Synthetic SMTP failure sink is accepting connections."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat smtp-failure-sink.log
+          exit 1
+      - name: Run reference and require the injected second-send failure
+        working-directory: reference/Smart-Mass-Mailer
+        run: |
+          dotnet restore Smart-Mass-Mailer.csproj -p:TargetFramework=net8.0
+          set +e
+          dotnet run --no-restore --project Smart-Mass-Mailer.csproj -p:TargetFramework=net8.0 > smart-mass-mailer-failure.log 2>&1
+          status=$?
+          set -e
+          cat smart-mass-mailer-failure.log
+          if [ "$status" -eq 0 ]; then
+            echo "Expected the injected SMTP failure to make the reference process fail."
+            exit 1
+          fi
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          state = json.loads(Path("smtp-failure-state.json").read_text())
+          assert state["mailFromAttempts"] == 2, state
+          assert len(state["acceptedMessages"]) == 1, state
+          assert state["acceptedMessages"][0]["recipients"] == ["capture-one@example.test"], state
+          assert len(state["rejectedAttempts"]) == 1, state
+          assert "451" in state["rejectedAttempts"][0]["smtpReply"], state
+          log = Path("smart-mass-mailer-failure.log").read_text(errors="replace")
+          assert "capture-one@example.test" in log, log
+          assert "capture-two@example.test" in log, log
+          assert "Done." not in log.split("capture-two@example.test")[-1], log
+          print("PASS: first recipient accepted; second recipient rejected; process exited non-zero; no final completion reported.")
+          PY
+      - name: Preserve injected failure evidence
+        if: always()
+        working-directory: reference/Smart-Mass-Mailer
+        run: |
+          mkdir -p ../../simple-mailer/workspace/captures/smart-mass-mailer-failure
+          cp smart-mass-mailer-failure.log smtp-failure-sink.log smtp-failure-state.json ../../simple-mailer/workspace/captures/smart-mass-mailer-failure/ 2>/dev/null || true
+          cp appsettings.json ../../simple-mailer/workspace/captures/smart-mass-mailer-failure/ 2>/dev/null || true
+      - name: Upload controlled failure evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smart-mass-mailer-controlled-smtp-failure
+          path: simple-mailer/workspace/captures/smart-mass-mailer-failure/
+          if-no-files-found: warn
+          retention-days: 30
