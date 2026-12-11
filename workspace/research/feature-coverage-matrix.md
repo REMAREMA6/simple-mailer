@@ -35,7 +35,7 @@ This is the implementation-readiness matrix across the reference software. It se
 | Recipient privacy / avoid exposing other recipients | SMM per-recipient messages | Runtime captured for tested one-recipient-per-message design | Error/failure case |
 | Sequential bulk batches and delay | SMM configured per-message pacing | Runtime captured for simple sequential loop | Larger batch, boundary conditions, interruption/resume |
 | Provider per-request and rate limits | SendGrid example only | Declared contract example | Provider-neutral policy plus selected provider contract at implementation time |
-| Bulk partial failure, retry, no duplicate resubmission | SMM source lacks recovery/checkpoint logic | Gap | Inspect/run a suitable reference that demonstrates partial failure and safe retry, or establish a minimal explicit design from provider contracts |
+| Bulk partial failure, retry, no duplicate resubmission | SMM controlled SMTP failure run 48806689253 | Partial | First message accepted; second MAIL FROM rejected with 451; process exited non-zero without final completion. Retry, manual restart, duplicate prevention and resume remain untested. |
 | Schedule/delay batches | SMM in-process delay only; SendGrid scheduled-send example | Partial | Durable scheduling/recovery behaviour if required by scope |
 | Progress and completion | SMM console per-recipient and final output | Runtime captured for console output | UI-level progress/result model |
 | Security, configuration, persistence, API and messaging facets | RC/JMAP-WM source reviews and declared contracts | Mixed source-derived / unknown | Runtime boundary evidence for key in-scope facets and final validation |
@@ -55,7 +55,7 @@ This is the implementation-readiness matrix across the reference software. It se
 | Authorization and Permissions | Unknown/source-derived | Inspect mailbox/user isolation boundaries and relevant provider contracts |
 | Security Controls | Source-derived/unknown | Review session, credential, transport, HTML sanitization and recipient privacy; runtime-check key boundaries |
 | Background Processing | Partial/source-derived | SMM in-process pacing observed; Roundcube autosave default source-derived; durable schedule behaviour not demonstrated |
-| Errors and Recovery | Gap | Need controlled SMTP/IMAP failure, invalid input, retry and recovery observations |
+| Errors and Recovery | Partial | SMM second-recipient SMTP 451 rejection and Roundcube missing-recipient/discard validation observed; connection outages, retry/restart, idempotency and IMAP recovery remain |
 | Integrations | Partial | GreenMail, Mailpit, JMAP server contract; no full JMAP server session |
 | Configuration | Partial/source-derived | RC defaults and overrides inspected; effective runtime config and provider config boundaries pending |
 | Performance and Resource Behaviour | Unknown | Capture proportionate mailbox/list and bulk throughput/resource behaviour; avoid enterprise-scale testing |
