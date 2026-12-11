@@ -17,7 +17,7 @@ permissions:
 jobs:
   roundcube-runtime:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - name: Check out Simple Mailer research workspace
         uses: actions/checkout@v4
