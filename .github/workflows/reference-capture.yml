@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/reference-capture.yml"
-      - "workspace/**"
+      - "workspace/scripts/**"
   workflow_dispatch:
 
 permissions:
