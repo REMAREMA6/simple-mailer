@@ -151,8 +151,12 @@ try {
   // Confirm the saved response persists and is selectable in a fresh compose session.
   await page.goto(base + '/?_task=mail', { waitUntil: 'domcontentloaded' });
   await page.locator('#messagelist').waitFor({ timeout: 30000 });
-  const composeAgain = page.locator('a.button.compose, a[title*="Compose"], a[aria-label*="Compose"]').first();
-  await composeAgain.click();
+  const composeAgain = page.locator('a.compose:not(.hidden)').first();
+  if (await composeAgain.count()) {
+    await composeAgain.click();
+  } else {
+    await page.getByText('Compose', { exact: true }).first().click();
+  }
   await page.locator('#composebody').waitFor({ timeout: 20000 });
   await page.locator('a.responses').click();
   await page.waitForTimeout(500);
