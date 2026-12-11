@@ -18,7 +18,7 @@
 7. Roundcube closed the compose form and displayed `RC-SMTP-RECOVERED-001` in Sent.
 8. Independent IMAP verification found the message in Sent; its flags included `\\Seen`.
 
-<badge color="success">Observed and independently verified</badge>
+**Result: observed and independently verified.**
 
 ## Supported finding
 
