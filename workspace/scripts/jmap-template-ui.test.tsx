@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { TemplatePicker } from '@/components/templates/template-picker';
 import { EmailComposer } from '@/components/email/email-composer';
+import { TemplateManagerModal } from '@/components/templates/template-manager-modal';
+import { within } from '@testing-library/react';
 import { useTemplateStore } from '@/stores/template-store';
 import type { EmailTemplate } from '@/lib/template-types';
 
@@ -94,6 +96,48 @@ describe('JMAP Webmail template picker UI', () => {
       subject: 'Welcome {{recipient_name}}',
       body: 'Hello {{recipient_name}}, this is a saved template.',
     });
+  });
+
+
+  it('creates, edits, and deletes a named subject/body template through the manager UI', async () => {
+    render(<TemplateManagerModal isOpen onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'add' }));
+
+    fireEvent.change(screen.getByPlaceholderText('name_placeholder'), {
+      target: { value: 'Synthetic manager template' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('subject_placeholder'), {
+      target: { value: 'Original subject' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('body_placeholder'), {
+      target: { value: 'Original body' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'create' }));
+
+    await waitFor(() => expect(useTemplateStore.getState().templates).toHaveLength(1));
+    let saved = useTemplateStore.getState().templates[0];
+    expect(saved).toMatchObject({
+      name: 'Synthetic manager template',
+      subject: 'Original subject',
+      body: 'Original body',
+    });
+
+    const row = screen.getByText('Synthetic manager template').closest('div.flex.items-center.gap-3');
+    expect(row).not.toBeNull();
+    fireEvent.click(within(row as HTMLElement).getAllByRole('button')[1]);
+    fireEvent.change(screen.getByPlaceholderText('subject_placeholder'), {
+      target: { value: 'Updated subject' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'update' }));
+
+    await waitFor(() => expect(useTemplateStore.getState().templates[0].subject).toBe('Updated subject'));
+    saved = useTemplateStore.getState().templates[0];
+    expect(saved.body).toBe('Original body');
+
+    const updatedRow = screen.getByText('Synthetic manager template').closest('div.flex.items-center.gap-3');
+    fireEvent.click(within(updatedRow as HTMLElement).getAllByRole('button')[3]);
+    fireEvent.click(screen.getByRole('button', { name: 'confirm_delete' }));
+    await waitFor(() => expect(useTemplateStore.getState().templates).toHaveLength(0));
   });
 
   it('persists saved templates in browser localStorage across store rehydration', async () => {
