@@ -2,7 +2,7 @@
 
 ## Current capture
 
-- `capture.json` — Software Rules schema v0.2.0 capture for the first Smart-Mass-Mailer successful two-recipient run.
+- `capture.json` — Software Rules schema v0.2.0 capture for Smart-Mass-Mailer happy-path and controlled SMTP partial-failure runs.
 - Target revision: `nakov/Smart-Mass-Mailer@cd4a6e48eb314732bb20254fd77dd6ecc6c5369f`.
 - Evidence: `../captures/smart-mass-mailer-mailpit.json`, `../captures/smart-mass-mailer-run-7.md`, and [Actions run #7](https://github.com/REMAREMA6/simple-mailer/actions/runs/48790407395).
 - Validation: JSON Schema and cross-record integrity passed in [validation workflow run #1](https://github.com/REMAREMA6/simple-mailer/actions/runs/48790887319).
@@ -16,9 +16,11 @@ This capture records a bounded reference behaviour, not the complete Simple Mail
 - sequential sending with a configured in-process delay;
 - per-recipient and final console completion output.
 
-It does **not** establish malformed/duplicate import handling, SMTP failure recovery, provider API batching, or durable scheduling. Those remain explicit coverage gaps. The target is deliberately marked `incomplete`.
+The controlled failure run establishes one important boundary: after the first recipient is accepted, a 451 rejection on the second recipient raises an unhandled exception, terminates the process, and prevents final completion output. It does **not** establish malformed/duplicate import handling, retry, manual restart/idempotency, DATA-stage/connection failures, provider API batching, or durable scheduling. Those remain explicit gaps. The target is deliberately marked `incomplete`.
 
 The capture used a net8.0 compatibility override because the reference declares .NET Core 2.0 and its retired SDK images were unavailable. This limitation is recorded in the capture and must remain attached to any conclusions drawn from it.
+
+- `../captures/smart-mass-mailer-failure-run-22.md` — controlled SMTP partial-failure report; [Actions run 48806689253](https://github.com/REMAREMA6/simple-mailer/actions/runs/48806689253), [artifact 16534848687](https://github.com/REMAREMA6/simple-mailer/actions/runs/48806689253/artifacts/16534848687).
 
 ## Scope discipline
 
