@@ -33,18 +33,18 @@ This is the property inventory for the approved reference scope. A status is not
 | F-CM-01 | Open a new compose form | Captured | Runs #2 and #19: compose screen opened |
 | F-CM-02 | Enter To recipient, subject, and body | Captured | Run #19: visible tokenized recipient input committed; subject/body entered for synthetic individual send |
 | F-CM-03 | Send an individual email | Captured | Run #21: valid visible recipient chip committed, Send completed, and GreenMail independently confirmed RC-SENT-001 in Sent. External delivery not tested |
-| F-CM-04 | Reject or report invalid/missing recipient input | Unknown | Failure/validation scenario pending |
+| F-CM-04 | Reject or report invalid/missing recipient input | Captured | Run #26 RC-11: Roundcube displayed the visible recipient-required dialog and kept compose open |
 | F-CM-05 | Show success/failure feedback after send | Unknown | Awaiting runtime |
 | F-DR-01 | Save a message as a draft | Captured | Runs #2 and #19: Save Draft produced RC-DRAFT-001 in Drafts |
 | F-DR-02 | Autosave draft at configured interval | Source-inferred | Source default is 300 seconds; runtime must confirm actual preference and persistence |
 | F-DR-03 | List saved drafts in Drafts folder | Captured | Runs #2 and #19: RC-DRAFT-001 appeared in Drafts |
 | F-DR-04 | Reopen a saved draft | Captured | Run #10 restored recipient, subject and body from Drafts |
 | F-DR-05 | Edit and re-save a draft | Unknown | Runtime pending |
-| F-DR-06 | Preserve draft across browser reload/session | Unknown | Restored after navigation in same session; reload/new session not tested |
-| F-DR-07 | Delete/discard a draft | Unknown | Runtime pending |
+| F-DR-06 | Preserve draft across browser reload/session | Captured for logout/login | Run #26 RC-13: RC-DRAFT-001 remained in Drafts after logout and new login; browser reload separately not tested |
+| F-DR-07 | Delete/discard a draft | Partial | Run #26 RC-12 captured discard confirmation for unsaved compose changes; deletion of a saved Drafts-folder item still untested |
 | F-ST-01 | Store sent copy in configured Sent folder | Captured | Run #21: Sent folder UI displayed RC-SENT-001 and independent IMAP search found it in Sent |
 | F-ST-02 | Display Sent folder and sent-message list | Captured | Run #19: Sent folder listed RC-SENT-001 and its sender |
-| F-ST-03 | Open sent copy and inspect message content | Unknown | Runtime pending |
+| F-ST-03 | Open sent copy and inspect message content | Unknown | Run #26 confirms Sent listing and independent IMAP presence; opening the sent copy still untested |
 | F-ST-04 | Distinguish SMTP acceptance from recipient delivery | Unknown | GreenMail only proves local SMTP acceptance |
 | F-RS-01 | Open response/template settings | Unknown | Runtime route/UI discovery pending |
 | F-RS-02 | Create and name a saved response | Captured | Runs #2, #19 and #21: named saved response created through settings form |
@@ -58,11 +58,15 @@ This is the property inventory for the approved reference scope. A status is not
 | F-BL-02 | Batch and schedule bulk sends | Excluded | Roundcube reference scope is webmail; separate bulk reference |
 | F-X-01 | Navigate between Inbox, Drafts, Sent, Compose, Settings | Captured | Runs #19 and #21 navigated through Inbox, Drafts, Sent, Compose and response Settings |
 | F-X-02 | Empty/loading/error states | Unknown | Runtime pending |
-| F-X-03 | Browser reload and session continuity | Unknown | Runtime pending |
-| F-X-04 | Responsive UI at desktop/tablet/mobile viewports | Unknown | Runtime pending |
-| F-X-05 | Keyboard and accessibility semantics of main workflows | Unknown | DOM/accessibility snapshots pending |
+| F-X-03 | Browser reload and session continuity | Captured for logout/login; reload partial | Run #26 RC-12/13/14: logout/login succeeded; draft and saved response remained available; browser reload not separately tested |
+| F-X-04 | Responsive UI at desktop/tablet/mobile viewports | Captured for viewport overflow check | Run #26 RC-15/16: 390px and 768px widths had no horizontal document/body overflow; full visual usability review remains |
+| F-X-05 | Keyboard and accessibility semantics of main workflows | Partial | Run #26 RC-15 captured an accessibility snapshot; full keyboard-only and screen-reader conformance remains untested |
 | F-X-06 | Attachments and rich-text body handling | Unknown | Secondary to core scope; include if readily observable |
 | F-X-07 | Folder creation/special-folder mapping | Unknown | Runtime pending where relevant |
+
+## Expanded runtime evidence — run #26
+
+All RC-01 through RC-16 browser scenarios passed in [Actions run #26](https://github.com/REMAREMA6/simple-mailer/actions/runs/48804147895). Readable report: [run-26-report.md](../captures/roundcube/run-26-report.md). Artifact: [16534690468](https://github.com/REMAREMA6/simple-mailer/actions/runs/48804147895/artifacts/16534690468). Independent IMAP verification confirmed the seeded Inbox item as Seen and the draft and sent message in their respective folders. Run #26 also captured missing-recipient validation, unsaved-compose discard confirmation, draft and saved-response persistence after logout/login, and mobile/tablet no-horizontal-overflow metrics.
 
 ## Software Rules facet inventory
 
