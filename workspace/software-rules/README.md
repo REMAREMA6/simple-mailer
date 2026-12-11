@@ -27,10 +27,10 @@ Do not add unrelated facets or platform features. Add another capture only when 
 
 ## Expanded webmail research
 
-- `roundcube-capture.json` — structured Runtime Software Rules for Roundcube Webmail 1.7.7. Runtime baseline and validation: [run #21](https://github.com/REMAREMA6/simple-mailer/actions/runs/48798843190), [validation run #15](https://github.com/REMAREMA6/simple-mailer/actions/runs/48799595658). The expanded follow-up run #23 is still being verified: [Actions run #23](https://github.com/REMAREMA6/simple-mailer/actions/runs/48802769714).
+- `roundcube-capture.json` — structured Runtime Software Rules for Roundcube Webmail 1.7.7. Runtime baseline and validation: [run #21](https://github.com/REMAREMA6/simple-mailer/actions/runs/48798843190), [validation run #15](https://github.com/REMAREMA6/simple-mailer/actions/runs/48799595658). The expanded follow-up run #26 passed: [Actions run #26](https://github.com/REMAREMA6/simple-mailer/actions/runs/48804147895), including missing-recipient validation, discard confirmation, relogin persistence, and phone/tablet overflow checks. Integrated schema and integrity validation passed in [run #20](https://github.com/REMAREMA6/simple-mailer/actions/runs/48805906448).
 - `../research/roundcube-coverage.md` — feature/facet inventory for the Roundcube reference, including explicit gaps.
 - `../research/roundcube-source-inspection.md` — source-derived rules at the exact pinned Roundcube commit.
 - `../research/jmap-webmail-templates-source-inspection.md` — source-derived template rules at JMAP Webmail 1.7.3; do not call these runtime-captured.
 - `../research/software-inventory.md` — inventory of every reference application, test service, browser/runtime and methodology tool used.
 
-The JMAP Webmail template utility test workflow is [run #1](https://github.com/REMAREMA6/simple-mailer/actions/runs/48802966339). It checks source-level utility tests only; it does not replace the planned authenticated browser/runtime capture.
+The JMAP Webmail template reference tests passed in [run #8](https://github.com/REMAREMA6/simple-mailer/actions/runs/48804894200): 48 upstream utility tests plus five research-owned React component tests (53 total), including template-manager create/edit/delete and composer subject/body prefill. This is component-level jsdom execution, not a full authenticated browser/JMAP-server session.
