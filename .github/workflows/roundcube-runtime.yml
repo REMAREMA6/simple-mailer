@@ -44,7 +44,7 @@ jobs:
             -p 3025:3025 -p 3143:3143 \
             greenmail/standalone:2.1.15
           for attempt in $(seq 1 45); do
-            if (echo > /dev/tcp/127.0.0.1/3143) >/dev/null 2>&1 && (echo > /dev/tcp/127.0.0.1/3025) >/dev/null 2>&1; then
+            if (echo > /dev/tcp/127.0.0.1/3143) >/dev/null 2>&1; then
               echo "GreenMail IMAP and SMTP ports are accepting connections."
               exit 0
             fi
@@ -57,6 +57,7 @@ jobs:
         run: |
           python - <<'PY'
           import smtplib
+          import time
           from email.message import EmailMessage
 
           msg = EmailMessage()
@@ -64,10 +65,21 @@ jobs:
           msg["To"] = "test1@localhost"
           msg["Subject"] = "RC-SEED-INBOX-001"
           msg.set_content("Synthetic incoming message for Roundcube runtime observation.")
-          with smtplib.SMTP("127.0.0.1", 3025, timeout=15) as smtp:
-              smtp.login("test1", "pwd1")
-              smtp.send_message(msg)
-          print("Seeded one synthetic message into the disposable GreenMail mailbox.")
+          last_error = None
+          for attempt in range(12):
+              try:
+                  with smtplib.SMTP("127.0.0.1", 3025, timeout=20) as smtp:
+                      smtp.ehlo()
+                      smtp.login("test1", "pwd1")
+                      smtp.send_message(msg)
+                  print("Seeded one synthetic message into the disposable GreenMail mailbox.")
+                  break
+              except (smtplib.SMTPServerDisconnected, OSError) as error:
+                  last_error = error
+                  print(f"SMTP not ready on attempt {attempt + 1}: {error}")
+                  time.sleep(2)
+          else:
+              raise RuntimeError(f"Could not seed GreenMail after retries: {last_error}")
           PY
 
       - name: Install the approved Roundcube release
