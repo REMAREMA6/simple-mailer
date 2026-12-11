@@ -14,14 +14,14 @@ This is the implementation-readiness matrix across the reference software. It se
 
 | Required behaviour | Reference evidence | Current status | Remaining evidence needed |
 |---|---|---|---|
-| Authenticate to mailbox and establish session | RC successful synthetic login; source inspection | Runtime captured for success | Invalid credentials, session expiry and logout/relogin outcomes |
+| Authenticate to mailbox and establish session | RC successful synthetic login; source inspection | Runtime captured for success and logout/relogin | Invalid credentials and session expiry |
 | Receive and list incoming messages | RC + GreenMail seeded synthetic message, UI and independent IMAP check | Runtime captured for happy path | Empty mailbox, new arrival/refresh and IMAP interruption |
 | Open full message and mark read | RC full message-show action; IMAP Seen check | Runtime captured | Unread-before-open state and row preview distinction retained |
 | Compose new individual message | RC visible composer controls | Runtime captured | Field validation/error cases |
 | Send individual message | RC send to GreenMail and Sent copy | Runtime captured for local SMTP acceptance | SMTP rejection, connection outage, feedback/recovery |
-| Save draft and list in Drafts | RC UI + IMAP | Runtime captured | Autosave timing, edit/re-save, delete/discard, reload/new-session persistence (follow-up run pending) |
+| Save draft and list in Drafts | RC UI + IMAP | Runtime captured | Autosave timing, edit/re-save and saved-draft deletion remain untested; logout/relogin persistence captured |
 | Reopen draft and restore fields | RC UI | Runtime captured | Edit then re-save and delete |
-| Protect unsaved compose when navigating/logout | RC screenshot showed discard prompt; corrected follow-up records prompt and action | Observed in screenshot; structured scenario pending | Confirm corrected run captures prompt and transition |
+| Protect unsaved compose when navigating/logout | RC screenshot showed discard prompt; corrected follow-up records prompt and action | Runtime captured in run #26 | Cancel branch remains untested |
 | Show Sent folder and sent copy | RC UI + GreenMail IMAP | Runtime captured | Open sent copy and inspect content |
 | Distinguish acceptance from delivery | SMTP sink boundary; SendGrid example contract | Contract/boundary documented | Selected provider's delivery event/receipt contract when provider is selected |
 | Create and name reusable template | JMAP-WM source and form implementation | Source-derived; component runtime pending full manager | Runtime create/save/edit/delete workflow |
