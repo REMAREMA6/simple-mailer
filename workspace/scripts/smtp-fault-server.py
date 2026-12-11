@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Deterministic SMTP fault server for isolated Roundcube research.
 
-Modes are selected by recipient address. All accepted messages are written to
+Modes are selected by an isolated control file. All accepted messages are written to
 JSONL; no network route or relay to the public Internet exists.
 """
 import asyncio
