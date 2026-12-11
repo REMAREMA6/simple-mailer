@@ -40,7 +40,7 @@ jobs:
         working-directory: reference/Smart-Mass-Mailer
         run: |
           python -m pip install openpyxl
-          python ../simple-mailer/workspace/scripts/prepare_reference.py
+          python ../../simple-mailer/workspace/scripts/prepare_reference.py
       - name: Run reference against local SMTP sink
         working-directory: reference/Smart-Mass-Mailer
         run: |
