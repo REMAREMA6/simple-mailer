@@ -214,6 +214,63 @@ async function runFollowupScenarios() {
     sentFolderAfterRecovery: sentAfterRecovery.slice(0, 1800)
   });
 
+  // Observe the configured default draft autosave interval (source default: 300s).
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(base + '/?_task=mail', { waitUntil: 'domcontentloaded' });
+  await page.locator('#messagelist').waitFor({ timeout: 30000 });
+  const autosaveCompose = page.locator('a.button.compose, a[title*="Compose"], a[aria-label*="Compose"], button[title*="Compose"]').first();
+  if (await autosaveCompose.count()) await autosaveCompose.click();
+  else await page.getByText('Compose', { exact: true }).first().click();
+  await page.locator('#_to').waitFor({ timeout: 20000 });
+  const autosaveRecipient = page.locator('#compose_to .recipient-input li.input input');
+  await autosaveRecipient.fill('test1@example.com');
+  await autosaveRecipient.press(',');
+  await autosaveRecipient.press('Tab');
+  const autosaveSerializedRecipient = await page.locator('#_to').inputValue();
+  if (!autosaveSerializedRecipient.includes('test1@example.com')) throw new Error('Autosave scenario recipient was not committed');
+  await page.locator('#compose-subject').fill('RC-AUTOSAVE-001');
+  await page.locator('#composebody').fill('Synthetic draft used to observe Roundcube default autosave timing.');
+  const autosaveStart = Date.now();
+  const requestStart = evidence.events.length;
+  await snapshot('24-autosave-before-wait');
+  await page.waitForTimeout(315000);
+  const elapsedMs = Date.now() - autosaveStart;
+  const autosaveRequests = evidence.events.slice(requestStart).filter(event =>
+    event.type === 'request' && /save|draft/i.test(String(event.action || '') + ' ' + String(event.path || ''))
+  );
+  await page.goto(base + '/?_task=mail&_mbox=Drafts', { waitUntil: 'domcontentloaded' });
+  await page.locator('#messagelist').waitFor({ timeout: 30000 });
+  const autosaveDraftList = await page.locator('#layout-list').innerText();
+  const autosaveDraftVisible = autosaveDraftList.includes('RC-AUTOSAVE-001');
+  let autosaveReopened = null;
+  if (autosaveDraftVisible) {
+    const autosaveLink = page.locator('#messagelist a').filter({ hasText: 'RC-AUTOSAVE-001' }).first();
+    const autosaveHref = await autosaveLink.getAttribute('href');
+    if (autosaveHref) {
+      await page.goto(new URL(autosaveHref, base).toString(), { waitUntil: 'domcontentloaded' });
+      await page.locator('#compose-subject').waitFor({ timeout: 20000 });
+      autosaveReopened = {
+        recipient: await page.locator('#_to').inputValue(),
+        subject: await page.locator('#compose-subject').inputValue(),
+        body: await page.locator('#composebody').inputValue()
+      };
+    }
+  }
+  await snapshot('25-autosave-draft-result');
+  const autosaveRestored = Boolean(autosaveReopened &&
+    autosaveReopened.subject === 'RC-AUTOSAVE-001' &&
+    autosaveReopened.body.includes('Synthetic draft used to observe'));
+  await recordScenario('RC-18', autosaveDraftVisible && autosaveRestored ? 'observed' : 'partial', {
+    result: 'Composed a synthetic message, waited beyond the source-declared default 300-second autosave interval, then inspected Drafts and reopened the saved item.',
+    sourceDeclaredDefaultSeconds: 300,
+    elapsedMs,
+    autosaveRequests,
+    draftVisibleAfterWait: autosaveDraftVisible,
+    restoredFields: autosaveReopened,
+    autosaveRestored,
+    limitation: 'The effective user preference and exact scheduler trigger are not independently read from Roundcube settings; source default is 300 seconds.'
+  });
+
   await fs.writeFile(path.join(out, 'observations.json'), JSON.stringify(evidence, null, 2));
 }
 try {
