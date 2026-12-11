@@ -34,7 +34,7 @@ This is the property inventory for the approved reference scope. A status is not
 | F-CM-02 | Enter To recipient, subject, and body | Captured | Run #19: visible tokenized recipient input committed; subject/body entered for synthetic individual send |
 | F-CM-03 | Send an individual email | Captured | Run #21: valid visible recipient chip committed, Send completed, and GreenMail independently confirmed RC-SENT-001 in Sent. External delivery not tested |
 | F-CM-04 | Reject or report invalid/missing recipient input | Captured | Run #26 RC-11: Roundcube displayed the visible recipient-required dialog and kept compose open |
-| F-CM-05 | Show success/failure feedback after send | Unknown | Awaiting runtime |
+| F-CM-05 | Show success/failure feedback after send | Captured | Run #27 displayed `SMTP Error (): Connection to server failed.` during a controlled network disconnect; compose remained open. Manual retry after reconnect succeeded and was independently confirmed in Sent over IMAP. |
 | F-DR-01 | Save a message as a draft | Captured | Runs #2 and #19: Save Draft produced RC-DRAFT-001 in Drafts |
 | F-DR-02 | Autosave draft at configured interval | Source-inferred | Source default is 300 seconds; runtime must confirm actual preference and persistence |
 | F-DR-03 | List saved drafts in Drafts folder | Captured | Runs #2 and #19: RC-DRAFT-001 appeared in Drafts |
@@ -64,6 +64,10 @@ This is the property inventory for the approved reference scope. A status is not
 | F-X-06 | Attachments and rich-text body handling | Unknown | Secondary to core scope; include if readily observable |
 | F-X-07 | Folder creation/special-folder mapping | Unknown | Runtime pending where relevant |
 
+## Expanded runtime evidence — run #27 SMTP outage and recovery
+
+[Run #27](https://github.com/REMAREMA6/simple-mailer/actions/runs/48807954760) disconnected GreenMail from Roundcube's private Docker network during a synthetic send. Roundcube displayed `SMTP Error (): Connection to server failed.`, retained the compose form, then successfully sent after GreenMail was reconnected and Send was manually retried. The Sent-folder UI and independent IMAP verification both confirmed `RC-SMTP-RECOVERED-001`. Readable report: [run-27-smtp-recovery-report.md](../captures/roundcube/run-27-smtp-recovery-report.md); artifact: [16534484736](https://github.com/REMAREMA6/simple-mailer/actions/runs/48807954760/artifacts/16534484736). This proves local GreenMail acceptance only, not external delivery.
+
 ## Expanded runtime evidence — run #26
 
 All RC-01 through RC-16 browser scenarios passed in [Actions run #26](https://github.com/REMAREMA6/simple-mailer/actions/runs/48804147895). Readable report: [run-26-report.md](../captures/roundcube/run-26-report.md). Artifact: [16534690468](https://github.com/REMAREMA6/simple-mailer/actions/runs/48804147895/artifacts/16534690468). Independent IMAP verification confirmed the seeded Inbox item as Seen and the draft and sent message in their respective folders. Run #26 also captured missing-recipient validation, unsaved-compose discard confirmation, draft and saved-response persistence after logout/login, and mobile/tablet no-horizontal-overflow metrics.
@@ -85,7 +89,7 @@ Review all 15 facets required by the Software Rules methodology. Mark not applic
 | Authorization and Permissions | Per-mailbox isolation and access to user-specific responses | Unknown |
 | Security Controls | Session/cookie handling, CSRF/request protections, credential handling, HTML sanitization | Source-inferred + runtime pending |
 | Background Processing | Draft autosave timer and any asynchronous mail/UI work | Source-inferred + runtime pending |
-| Errors and Recovery | IMAP/SMTP outage, invalid input, interrupted requests, recovery | Partial — missing-recipient validation and unsaved-compose discard observed; controlled IMAP/SMTP outage and recovery pending |
+| Errors and Recovery | IMAP/SMTP outage, invalid input, interrupted requests, recovery | Partial — missing-recipient validation, unsaved-compose discard, SMTP connection failure, compose retention and manual retry after reconnect observed; IMAP outage/recovery, SMTP rejection responses and ambiguous-acceptance handling remain pending |
 | Integrations | IMAP server, SMTP server, database, browser/runtime dependencies | Source-inferred + runtime pending |
 | Configuration | IMAP/SMTP hosts/ports, database, default folders, autosave, editor settings | Source-inferred + runtime pending |
 | Performance and Resource Behaviour | Startup, mailbox list/message view latency, autosave/send duration, resource use under the tested fixture | Unknown |
@@ -104,7 +108,7 @@ Review all 15 facets required by the Software Rules methodology. Mark not applic
 | RC-08 | Select saved response and insert into fresh compose body | Captured |
 | RC-09 | Send individual message and verify local SMTP/IMAP Sent copy | Captured — browser send and independent GreenMail IMAP Sent-copy verification passed; external delivery not tested |
 | RC-10 | Invalid/missing recipient validation | Captured — run #26 |
-| RC-11 | Controlled SMTP failure and visible result | Planned |
+| RC-11 | Controlled SMTP failure and visible result | Captured — run #27 showed connection error and retained compose form |
 | RC-12 | Controlled IMAP interruption and recovery | Planned |
 | RC-14 | Desktop/tablet/mobile responsive comparison | Captured for 390px/768px overflow metrics; full usability review pending |
 | RC-15 | Database before/after snapshots for drafts/responses | Planned |
