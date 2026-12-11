@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/roundcube-runtime.yml"
       - "workspace/scripts/roundcube-runtime.mjs"
+      - "workspace/captures/roundcube/session-test-config/session-lifetime.php"
       - "workspace/scripts/verify-roundcube-mailbox.py"
       - "workspace/reference-scopes/roundcube.md"
   workflow_dispatch:
@@ -82,11 +83,21 @@ jobs:
               raise RuntimeError(f"Could not seed GreenMail after retries: {last_error}")
           PY
 
+      - name: Configure a short disposable session lifetime for expiry observation
+        run: |
+          mkdir -p workspace/captures/roundcube/session-test-config
+          cat > workspace/captures/roundcube/session-test-config/session-lifetime.php <<'PHP'
+          <?php
+          $config['session_lifetime'] = 1;
+          PHP
+          cat workspace/captures/roundcube/session-test-config/session-lifetime.php
+
       - name: Install the approved Roundcube release
         run: |
           docker pull roundcube/roundcubemail:1.7.7-apache
           docker run -d --name roundcube --network roundcube-reference \
             -p 8080:80 \
+            -v "$GITHUB_WORKSPACE/workspace/captures/roundcube/session-test-config:/var/roundcube/config:ro" \
             -e ROUNDCUBEMAIL_DEFAULT_HOST=greenmail \
             -e ROUNDCUBEMAIL_DEFAULT_PORT=3143 \
             -e ROUNDCUBEMAIL_SMTP_SERVER=greenmail \
