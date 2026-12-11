@@ -2341,8 +2341,7 @@
         "requirement": "required",
         "status": "captured",
         "evidenceRefs": [
-          "RC-EV-RUN10",
-          "RC-EV-RUN21"
+          "RC-EV-RUN10"
         ],
         "rationale": "Source response_get handler invokes client insert_response; runtime insertion was not tested.",
         "observationRefs": [
