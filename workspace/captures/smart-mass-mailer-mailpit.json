@@ -1,0 +1,61 @@
+{
+  "total": 2,
+  "unread": 2,
+  "count": 2,
+  "messages_count": 2,
+  "messages_unread": 2,
+  "start": 0,
+  "tags": [],
+  "messages": [
+    {
+      "ID": "0hdVnQcUeIX8cEcfBwdRcq",
+      "MessageID": "56jUDCEA10QGVyiWF6HQZG@mailpit",
+      "Read": false,
+      "From": {
+        "Name": "Simple Mailer Capture",
+        "Address": "sender@example.test"
+      },
+      "To": [
+        {
+          "Name": "",
+          "Address": "capture-two@example.test"
+        }
+      ],
+      "Cc": null,
+      "Bcc": null,
+      "ReplyTo": [],
+      "Subject": "Synthetic bulk-send capture",
+      "Created": "2026-12-11T13:17:19.416Z",
+      "Username": "",
+      "Tags": [],
+      "Size": 644,
+      "Attachments": 0,
+      "Snippet": "Hello Capture Two, this is a synthetic capture message."
+    },
+    {
+      "ID": "4xfHzAZ12eZ0r67baAGnKl",
+      "MessageID": "0p7rRng0491jBPx3mt8DIF@mailpit",
+      "Read": false,
+      "From": {
+        "Name": "Simple Mailer Capture",
+        "Address": "sender@example.test"
+      },
+      "To": [
+        {
+          "Name": "",
+          "Address": "capture-one@example.test"
+        }
+      ],
+      "Cc": null,
+      "Bcc": null,
+      "ReplyTo": [],
+      "Subject": "Synthetic bulk-send capture",
+      "Created": "2026-12-11T13:17:19.322Z",
+      "Username": "",
+      "Tags": [],
+      "Size": 644,
+      "Attachments": 0,
+      "Snippet": "Hello Capture One, this is a synthetic capture message."
+    }
+  ]
+}
