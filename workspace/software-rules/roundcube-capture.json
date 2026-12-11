@@ -1308,6 +1308,108 @@
       "limitations": [
         "Source confirms the inspected built-in response feature; does not establish that no separate extension/plugin can add full templates."
       ]
+    },
+    {
+      "ruleId": "RC-SRC-SEND-001",
+      "facet": "messaging",
+      "subject": "Individual send validation and SMTP outcome",
+      "proposition": "The send handler parses To/Cc/Bcc values, reports invalid email input, enforces max_recipients only when configured above zero (default zero means no Roundcube application-level count cap), then sends through the configured SMTP client. SMTP failure raises an error and invokes message_send_error; SMTP success invokes message_sent.",
+      "reasoning": "Inspected program/actions/mail/send.php, program/include/rcmail_sendmail.php, program/lib/Roundcube/rcube.php and program/lib/Roundcube/rcube_smtp.php at the pinned commit. The actual SMTP exchange and visible UI result remain to be runtime-tested.",
+      "sourceEvidenceRefs": [
+        "RC-EV-SOURCE"
+      ],
+      "assumptions": [],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Do not infer delivery to the final mailbox from SMTP acceptance alone."
+      ]
+    },
+    {
+      "ruleId": "RC-SRC-SENT-001",
+      "facet": "persistence",
+      "subject": "Sent-folder message persistence",
+      "proposition": "By default, Roundcube uses the configured Sent mailbox (default Sent) for sent-message copies unless no_save_sent_messages is enabled. The save routine checks/creates/subscribes the target folder and appends the message.",
+      "reasoning": "Inspected config/defaults.inc.php and rcmail_sendmail::save_message() in program/include/rcmail_sendmail.php at the pinned commit. Runtime must verify the effective target and actual IMAP folder contents after a successful SMTP send.",
+      "sourceEvidenceRefs": [
+        "RC-EV-SOURCE"
+      ],
+      "assumptions": [],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "A Sent-folder copy is not proof that the recipient received the message."
+      ]
+    },
+    {
+      "ruleId": "RC-SRC-SESSION-001",
+      "facet": "security-controls",
+      "subject": "Session cookie and HTTPS defaults",
+      "proposition": "Roundcube configures session cookies as HttpOnly and cookie-only; Secure follows HTTPS detection. The default session lifetime is 10 minutes, ip_check is disabled by default, and force_https is false by default.",
+      "reasoning": "Inspected program/lib/Roundcube/rcube.php, program/lib/Roundcube/rcube_session.php and config/defaults.inc.php at the pinned commit. These are source defaults and code paths, not an assessment of the live container's effective security posture.",
+      "sourceEvidenceRefs": [
+        "RC-EV-SOURCE"
+      ],
+      "assumptions": [],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Production security requires deployment-specific HTTPS and secret configuration; local HTTP test setup is not production guidance."
+      ]
+    },
+    {
+      "ruleId": "RC-SRC-RECIPIENT-001",
+      "facet": "interface",
+      "subject": "Elastic recipient tokenization",
+      "proposition": "The Elastic skin transforms the original recipient field into a visible tokenized input with recipient chips and retains the original field as the serialized form value. Comma, semicolon and space separators commit parsed addresses; Enter commits only when autocomplete is not visible.",
+      "reasoning": "Inspected skins/elastic/ui.js recipient_input() and recipient_input_parser() at the pinned commit. Runtime DOM observation independently identified the visible input and hidden textarea, while the corrected comma-commit interaction is still pending.",
+      "sourceEvidenceRefs": [
+        "RC-EV-SOURCE"
+      ],
+      "assumptions": [],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [
+        "RC-RULE-RECIPIENT-CONTROL-001"
+      ],
+      "limitations": [
+        "Behaviour is specific to the Elastic skin implementation and must be confirmed with the corrected runtime test."
+      ]
+    },
+    {
+      "ruleId": "RC-SRC-CONFIG-001",
+      "facet": "configuration",
+      "subject": "Default mail service settings",
+      "proposition": "Roundcube source defaults use IMAP localhost:143 and SMTP localhost:587, SMTP username %u and password %p, Drafts and Sent folders, no_save_sent_messages=false, sendmail_delay=0 and max_recipients=0.",
+      "reasoning": "Inspected config/defaults.inc.php at the pinned commit. The runtime harness overrides the mail hosts/ports to GreenMail; the source defaults are not the effective values used in the test.",
+      "sourceEvidenceRefs": [
+        "RC-EV-SOURCE"
+      ],
+      "assumptions": [],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Provider/server limits are not represented by max_recipients; default zero means no application-level recipient cap."
+      ]
     }
   ],
   "declaredContracts": [],
@@ -1352,7 +1454,7 @@
         "collector": "Source inspection",
         "sourceUri": "https://github.com/roundcube/roundcubemail/tree/3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
         "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
-        "location": "docs/INSTALL.md; config/defaults.inc.php; program/actions/mail/show.php; program/actions/mail/compose.php; program/actions/settings/response_edit.php; program/actions/settings/response_save.php; program/actions/settings/response_get.php; program/lib/Roundcube/rcube_user.php; skins/elastic/templates/compose.html"
+        "location": "docs/INSTALL.md; config/defaults.inc.php; program/actions/mail/show.php; program/actions/mail/compose.php; program/actions/mail/send.php; program/include/rcmail_sendmail.php; program/lib/Roundcube/rcube.php; program/lib/Roundcube/rcube_smtp.php; program/lib/Roundcube/rcube_session.php; program/lib/Roundcube/rcube_user.php; program/actions/settings/response_edit.php; program/actions/settings/response_save.php; program/actions/settings/response_get.php; program/lib/Roundcube/rcube_user.php; skins/elastic/ui.js; skins/elastic/templates/compose.html"
       },
       "capturedAt": "2026-12-11T13:30:00Z",
       "locator": "workspace/research/roundcube-source-inspection.md",
@@ -1751,8 +1853,11 @@
         "subject": "Send individual message",
         "dimension": "SMTP submission and acceptance",
         "requirement": "required",
-        "status": "unknown",
-        "rationale": "Not exercised in the initial runtime run."
+        "status": "source-inferred",
+        "rationale": "Source inspection identifies the SMTP send path and error/success hooks; successful send remains unobserved at runtime.",
+        "evidenceRefs": [
+          "RC-EV-SOURCE"
+        ]
       },
       {
         "propertyId": "RC-PROP-SENT-FOLDER",
@@ -1760,8 +1865,11 @@
         "subject": "Sent copy persistence",
         "dimension": "Sent folder copy after SMTP send",
         "requirement": "required",
-        "status": "unknown",
-        "rationale": "Not exercised in the initial runtime run."
+        "status": "source-inferred",
+        "rationale": "Source inspection identifies the default Sent mailbox and append routine; runtime confirmation after a successful send remains pending.",
+        "evidenceRefs": [
+          "RC-EV-SOURCE"
+        ]
       },
       {
         "propertyId": "RC-PROP-RESPONSE-INSERT",
@@ -1803,7 +1911,7 @@
         "evidenceRefs": [
           "RC-EV-SOURCE"
         ],
-        "rationale": "Source declares a 300-second default, but effective runtime preference and actual autosave timing were not tested."
+        "rationale": "Source default is 300 seconds and user preference can override; effective runtime interval and actual autosave remain untested."
       },
       {
         "propertyId": "RC-PROP-INVALID-INPUT",
@@ -1811,8 +1919,11 @@
         "subject": "Invalid recipient handling",
         "dimension": "validation and visible error response",
         "requirement": "required",
-        "status": "unknown",
-        "rationale": "Not exercised in the initial runtime run."
+        "status": "source-inferred",
+        "rationale": "Source inspection identifies email parsing and invalid-address handling; runtime validation scenarios remain pending.",
+        "evidenceRefs": [
+          "RC-EV-SOURCE"
+        ]
       },
       {
         "propertyId": "RC-PROP-RESPONSIVE",
@@ -1829,8 +1940,11 @@
         "subject": "Session/CSRF/credential protections",
         "dimension": "runtime security control behaviour",
         "requirement": "required",
-        "status": "unknown",
-        "rationale": "No dedicated security scenarios were executed; secret values were not captured."
+        "status": "source-inferred",
+        "rationale": "Source inspection identifies cookie/session defaults and HTTPS/IP-check behaviour; effective runtime headers and session scenarios remain pending.",
+        "evidenceRefs": [
+          "RC-EV-SOURCE"
+        ]
       },
       {
         "propertyId": "RC-PROP-IMAP-SMTP",
