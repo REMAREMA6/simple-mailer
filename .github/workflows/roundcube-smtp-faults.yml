@@ -1,0 +1,118 @@
+name: Roundcube SMTP fault matrix
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/roundcube-smtp-faults.yml"
+      - "workspace/scripts/smtp-fault-server.py"
+      - "workspace/scripts/roundcube-smtp-faults.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smtp-fault-matrix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out research workspace
+        uses: actions/checkout@v4
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright install --with-deps chromium
+
+      - name: Create isolated network and disposable IMAP mailbox
+        run: |
+          docker network create roundcube-smtp-faults
+          docker run -d --name greenmail --network roundcube-smtp-faults \
+            -e 'GREENMAIL_OPTS=-Dgreenmail.setup.test.imap -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.users=test1:pwd1@example.com' \
+            -p 3143:3143 greenmail/standalone:2.1.15
+          for attempt in $(seq 1 45); do
+            if (echo > /dev/tcp/127.0.0.1/3143) >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          (echo > /dev/tcp/127.0.0.1/3143)
+
+      - name: Start deterministic SMTP fault sink
+        run: |
+          mkdir -p workspace/captures/roundcube/smtp-faults
+          printf '{"mode":"normal"}\n' > workspace/captures/roundcube/smtp-faults/control.json
+          docker run -d --name smtp-fault --network roundcube-smtp-faults \
+            -v "$GITHUB_WORKSPACE/workspace/scripts/smtp-fault-server.py:/server.py:ro" \
+            -v "$GITHUB_WORKSPACE/workspace/captures/roundcube/smtp-faults:/evidence" \
+            python:3.12-slim python /server.py
+          for attempt in $(seq 1 30); do
+            if docker logs smtp-fault 2>&1 | grep -q 'SMTP fault sink listening'; then break; fi
+            sleep 1
+          done
+          docker logs smtp-fault
+
+      - name: Configure a five-second SMTP client timeout
+        run: |
+          mkdir -p workspace/captures/roundcube/smtp-fault-config
+          cat > workspace/captures/roundcube/smtp-fault-config/smtp-timeout.php <<'PHP'
+          <?php
+          $config['smtp_timeout'] = 5;
+          PHP
+          cat workspace/captures/roundcube/smtp-fault-config/smtp-timeout.php
+
+      - name: Start isolated Roundcube with fault-injection SMTP and GreenMail IMAP
+        run: |
+          docker pull roundcube/roundcubemail:1.7.7-apache
+          docker run -d --name roundcube-smtp-fault --network roundcube-smtp-faults \
+            -p 8082:80 \
+            -v "$GITHUB_WORKSPACE/workspace/captures/roundcube/smtp-fault-config:/var/roundcube/config:ro" \
+            -e ROUNDCUBEMAIL_DEFAULT_HOST=greenmail \
+            -e ROUNDCUBEMAIL_DEFAULT_PORT=3143 \
+            -e ROUNDCUBEMAIL_SMTP_SERVER=smtp-fault \
+            -e ROUNDCUBEMAIL_SMTP_PORT=2525 \
+            -e ROUNDCUBEMAIL_DB_TYPE=sqlite \
+            roundcube/roundcubemail:1.7.7-apache
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8082/ >/tmp/roundcube-smtp-login.html; then break; fi
+            sleep 2
+          done
+          test -s /tmp/roundcube-smtp-login.html
+          docker exec roundcube-smtp-fault sh -lc 'test -r /var/roundcube/config/smtp-timeout.php && cat /var/roundcube/config/smtp-timeout.php'
+          docker exec roundcube-smtp-fault sh -lc 'grep -F "smtp-timeout.php" /var/www/html/config/config.docker.inc.php'
+
+      - name: Exercise SMTP 4xx/5xx, DATA rejection, timeout, and ambiguous acceptance
+        env:
+          ROUNDCUBE_SMTP_FAULT_URL: http://127.0.0.1:8082
+        run: node workspace/scripts/roundcube-smtp-faults.mjs
+
+      - name: Independently inspect SMTP sink acceptance ledger
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("workspace/captures/roundcube/smtp-faults/smtp-fault-accepted.jsonl")
+          rows=[json.loads(x) for x in p.read_text().splitlines() if x.strip()] if p.exists() else []
+          print(json.dumps([{"subject":x["subject"],"recipients":x["recipients"],"acceptance":x["acceptance"],"attempt":x["attempt"]} for x in rows],indent=2))
+          ambiguous=[x for x in rows if x["subject"]=="RC-SMTP-AMBIGUOUS-001"]
+          print("ambiguous_acceptance_copies="+str(len(ambiguous)))
+          PY
+
+      - name: Collect runtime logs and container metadata
+        if: always()
+        run: |
+          docker logs roundcube-smtp-fault > workspace/captures/roundcube/smtp-faults/roundcube.log 2>&1 || true
+          docker logs smtp-fault > workspace/captures/roundcube/smtp-faults/smtp-fault-server.log 2>&1 || true
+          docker logs greenmail > workspace/captures/roundcube/smtp-faults/greenmail.log 2>&1 || true
+          docker inspect roundcube-smtp-fault > workspace/captures/roundcube/smtp-faults/roundcube-inspect.json 2>&1 || true
+          docker inspect smtp-fault > workspace/captures/roundcube/smtp-faults/smtp-fault-inspect.json 2>&1 || true
+          docker inspect greenmail > workspace/captures/roundcube/smtp-faults/greenmail-inspect.json 2>&1 || true
+
+      - name: Upload SMTP fault matrix evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: roundcube-smtp-fault-matrix
+          path: workspace/captures/roundcube/smtp-faults/
+          if-no-files-found: warn
+          retention-days: 30
