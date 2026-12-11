@@ -292,17 +292,19 @@ if ids:
 print("cleared_inbox_count="+str(len(ids)))
 m.logout()`;
   const clearResult = execFileSync('python', ['-c', clearInbox], { encoding: 'utf8' }).trim();
-  await page.goto(base + '/?_task=mail', { waitUntil: 'domcontentloaded' });
+  // Roundcube remembers the previously selected folder; request INBOX explicitly.
+  await page.goto(base + '/?_task=mail&_mbox=INBOX', { waitUntil: 'domcontentloaded' });
   await page.locator('#messagelist').waitFor({ timeout: 30000 });
   await page.waitForTimeout(1000);
   const emptyInboxText = await page.locator('#layout-list').innerText();
+  const emptyInboxRows = await page.locator('#messagelist tbody tr.message').count();
   await snapshot('26-empty-inbox');
-  const emptyInboxObserved = /(no messages|no mail|empty|folder is empty)/i.test(emptyInboxText)
-    || await page.locator('#messagelist tbody tr').count() === 0;
+  const emptyInboxObserved = emptyInboxRows === 0;
   await recordScenario('RC-20', emptyInboxObserved ? 'observed' : 'partial', {
-    result: 'Deleted only synthetic INBOX messages over IMAP, then loaded the live Roundcube Inbox.',
+    result: 'Deleted only synthetic INBOX messages over IMAP, explicitly selected the INBOX folder, and inspected the live Roundcube message list.',
     clearOperation: clearResult,
-    messageRows: await page.locator('#messagelist tbody tr').count(),
+    selectedMailbox: new URL(page.url()).searchParams.get('_mbox'),
+    messageRows: emptyInboxRows,
     emptyStateText: emptyInboxText.slice(0, 1200),
     emptyInboxObserved
   });
