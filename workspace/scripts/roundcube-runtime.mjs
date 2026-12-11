@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 const base = process.env.ROUNDCUBE_URL || 'http://127.0.0.1:8080';
 const out = 'workspace/captures/roundcube';
@@ -152,6 +153,65 @@ async function runFollowupScenarios() {
     result: 'Loaded the Inbox at a 768x1024 tablet viewport and captured layout dimensions.',
     viewport: { width: 768, height: 1024 },
     metrics: tabletMetrics
+  });
+
+  // Inject an SMTP outage by temporarily disconnecting only GreenMail from the
+  // private Docker network. Roundcube remains reachable through its published
+  // host port; GreenMail stays running so its mailbox state survives reconnect.
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(base + '/?_task=mail', { waitUntil: 'domcontentloaded' });
+  await page.locator('#messagelist').waitFor({ timeout: 30000 });
+  const outageCompose = page.locator('a.button.compose, a[title*="Compose"], a[aria-label*="Compose"], button[title*="Compose"]').first();
+  if (await outageCompose.count()) await outageCompose.click();
+  else await page.getByText('Compose', { exact: true }).first().click();
+  await page.locator('#_to').waitFor({ timeout: 20000 });
+  const outageRecipient = page.locator('#compose_to .recipient-input li.input input');
+  await outageRecipient.fill('test1@example.com');
+  await outageRecipient.press(',');
+  await outageRecipient.press('Tab');
+  const outageSerializedRecipient = await page.locator('#_to').inputValue();
+  if (!outageSerializedRecipient.includes('test1@example.com')) {
+    throw new Error('SMTP outage scenario recipient was not committed to the visible tokenized control');
+  }
+  await page.locator('#compose-subject').fill('RC-SMTP-RECOVERED-001');
+  await page.locator('#composebody').fill('Synthetic message used to observe SMTP outage and manual retry.');
+  await snapshot('21-smtp-outage-compose');
+  let outageBodyText = '';
+  let composeRetainedAfterFailure = false;
+  let retrySucceeded = false;
+  let networkDisconnected = false;
+  try {
+    execFileSync('docker', ['network', 'disconnect', 'roundcube-reference', 'greenmail'], { stdio: 'pipe' });
+    networkDisconnected = true;
+    await page.locator('button.send, button[type="submit"].send').first().click();
+    await page.waitForTimeout(3500);
+    outageBodyText = await page.locator('body').innerText();
+    composeRetainedAfterFailure = await page.locator('#compose-subject').isVisible().catch(() => false);
+    await snapshot('22-smtp-outage-result');
+  } finally {
+    if (networkDisconnected) {
+      execFileSync('docker', ['network', 'connect', 'roundcube-reference', 'greenmail'], { stdio: 'pipe' });
+      await page.waitForTimeout(1500);
+    }
+  }
+  const smtpFailureVisible = /(smtp|connection|connect|server|error|failed)/i.test(outageBodyText);
+  if (composeRetainedAfterFailure) {
+    await page.locator('button.send, button[type="submit"].send').first().click();
+    retrySucceeded = await page.locator('#compose-subject').waitFor({ state: 'hidden', timeout: 20000 }).then(() => true).catch(() => false);
+  }
+  await page.goto(base + '/?_task=mail&_mbox=Sent', { waitUntil: 'domcontentloaded' });
+  await page.locator('#messagelist').waitFor({ timeout: 30000 });
+  const sentAfterRecovery = await page.locator('#layout-list').innerText();
+  const recoveredMessageInSent = sentAfterRecovery.includes('RC-SMTP-RECOVERED-001');
+  await snapshot('23-smtp-recovery-sent');
+  await recordScenario('RC-17', smtpFailureVisible && composeRetainedAfterFailure && retrySucceeded && recoveredMessageInSent ? 'observed' : 'partial', {
+    result: 'Disconnected GreenMail from the private Docker network during an individual send, captured Roundcube failure feedback, reconnected GreenMail, and attempted a manual retry.',
+    smtpFailureVisible,
+    composeRetainedAfterFailure,
+    retrySucceeded,
+    recoveredMessageInSent,
+    outageVisibleText: outageBodyText.slice(0, 2500),
+    sentFolderAfterRecovery: sentAfterRecovery.slice(0, 1800)
   });
 
   await fs.writeFile(path.join(out, 'observations.json'), JSON.stringify(evidence, null, 2));
