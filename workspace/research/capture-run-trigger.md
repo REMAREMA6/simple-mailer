@@ -1,0 +1,1 @@
+This marker records that the capture workflow path fix was committed before this push. The next Actions run should execute the corrected harness.
