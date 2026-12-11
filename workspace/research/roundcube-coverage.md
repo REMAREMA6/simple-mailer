@@ -1,0 +1,109 @@
+# Roundcube 1.7.7 — reference property and facet coverage inventory
+
+**Target:** Roundcube Webmail 1.7.7  
+**Pinned source:** `roundcube/roundcubemail@3b774bc6272db5eeb680a802d83eb75d86a6fbb6`  
+**Runtime:** GitHub Actions + Roundcube Apache container + GreenMail IMAP/SMTP test service + Playwright  
+**Safety boundary:** Synthetic test account and messages only; all SMTP delivery remains inside the isolated GreenMail service.
+
+This is the property inventory for the approved reference scope. A status is not a claim of coverage unless supported by retained evidence and an observation record. Source-derived findings are tracked separately and do not count as runtime-captured.
+
+## Status vocabulary
+
+- **Captured:** directly observed at runtime with evidence.
+- **Partial:** only part of the property/scenario has been exercised.
+- **Not observed:** a planned observation was not obtained.
+- **Unknown:** not yet established.
+- **Unavailable:** the reference/environment does not expose the property.
+- **Conflicting:** independent evidence sources disagree.
+- **Source-inferred:** found in source but not confirmed at runtime.
+- **Not applicable:** the property does not apply to this reference boundary.
+- **Excluded:** deliberately outside the approved scope.
+
+## Feature property inventory
+
+| ID | Required property | Status | Runtime evidence / source note |
+|---|---|---|---|
+| F-IN-01 | Authenticate a mailbox user and establish a session | Unknown | Awaiting first run |
+| F-IN-02 | Display the Inbox folder and message list | Unknown | Awaiting first run |
+| F-IN-03 | Receive a message delivered to the IMAP mailbox | Unknown | Synthetic message seeded; UI observation pending |
+| F-IN-04 | Display sender, subject, date, and message preview | Unknown | Awaiting UI capture |
+| F-IN-05 | Open and render a message | Unknown | Awaiting UI capture |
+| F-IN-06 | Mark a message read / set IMAP SEEN state | Source-inferred | `program/actions/mail/show.php`; confirm with IMAP flags |
+| F-IN-07 | Preserve unread state until opened | Unknown | Needs before/after IMAP flag check |
+| F-CM-01 | Open a new compose form | Unknown | Awaiting UI capture |
+| F-CM-02 | Enter To recipient, subject, and body | Source-inferred | Compose template identifies `#_to`, `#compose-subject`, `#composebody` |
+| F-CM-03 | Send an individual email | Unknown | Must observe SMTP acceptance and UI feedback |
+| F-CM-04 | Reject or report invalid/missing recipient input | Unknown | Failure/validation scenario pending |
+| F-CM-05 | Show success/failure feedback after send | Unknown | Awaiting runtime |
+| F-DR-01 | Save a message as a draft | Source-inferred | Send action has draft-save path; runtime pending |
+| F-DR-02 | Autosave draft at configured interval | Source-inferred | Source default is 300 seconds; runtime must confirm actual preference and persistence |
+| F-DR-03 | List saved drafts in Drafts folder | Unknown | Runtime pending |
+| F-DR-04 | Reopen a saved draft | Source-inferred | Compose supports draft mode; runtime pending |
+| F-DR-05 | Edit and re-save a draft | Unknown | Runtime pending |
+| F-DR-06 | Preserve draft across browser reload/session | Unknown | Runtime pending |
+| F-DR-07 | Delete/discard a draft | Unknown | Runtime pending |
+| F-ST-01 | Store sent copy in configured Sent folder | Source-inferred | Source default `no_save_sent_messages=false`; runtime pending |
+| F-ST-02 | Display Sent folder and sent-message list | Unknown | Runtime pending |
+| F-ST-03 | Open sent copy and inspect message content | Unknown | Runtime pending |
+| F-ST-04 | Distinguish SMTP acceptance from recipient delivery | Unknown | GreenMail only proves local SMTP acceptance |
+| F-RS-01 | Open response/template settings | Unknown | Runtime route/UI discovery pending |
+| F-RS-02 | Create and name a saved response | Source-inferred | Response edit/save handlers; runtime pending |
+| F-RS-03 | Persist response for the user | Source-inferred | User insert/update methods; runtime DB check pending |
+| F-RS-04 | List and select saved response in composer | Source-inferred | Compose responses list and toolbar menu; runtime pending |
+| F-RS-05 | Insert saved response into message body | Source-inferred | response_get invokes insert_response; runtime pending |
+| F-RS-06 | Edit inserted content without changing saved response | Unknown | Runtime pending |
+| F-RS-07 | Save subject and body together as one complete template | Unavailable / gap | Source form stores name, text, HTML flag; no subject field |
+| F-RS-08 | Reuse the same response for individual and bulk composition | Unknown | Roundcube has no bulk-send workflow in approved scope |
+| F-BL-01 | Import recipient list | Excluded | Roundcube reference scope is webmail; bulk-send reference is Smart-Mass-Mailer |
+| F-BL-02 | Batch and schedule bulk sends | Excluded | Roundcube reference scope is webmail; separate bulk reference |
+| F-X-01 | Navigate between Inbox, Drafts, Sent, Compose, Settings | Unknown | Runtime pending |
+| F-X-02 | Empty/loading/error states | Unknown | Runtime pending |
+| F-X-03 | Browser reload and session continuity | Unknown | Runtime pending |
+| F-X-04 | Responsive UI at desktop/tablet/mobile viewports | Unknown | Runtime pending |
+| F-X-05 | Keyboard and accessibility semantics of main workflows | Unknown | DOM/accessibility snapshots pending |
+| F-X-06 | Attachments and rich-text body handling | Unknown | Secondary to core scope; include if readily observable |
+| F-X-07 | Folder creation/special-folder mapping | Unknown | Runtime pending where relevant |
+
+## Software Rules facet inventory
+
+Review all 15 facets required by the Software Rules methodology. Mark not applicable/excluded only with an explicit boundary explanation.
+
+| Facet | Required property coverage | Status |
+|---|---|---|
+| Interface | Login, inbox, message view, compose, draft, sent, settings/response screens; responsive/accessibility details | Unknown |
+| Behaviour | Mailbox listing/open/read, compose/send, draft save/reopen, saved responses | Unknown |
+| Business Rules | Recipient validation, draft/sent semantics, response required fields, send constraints | Source-inferred + runtime pending |
+| Data | Message headers/body/flags, compose fields, response record fields, user records | Source-inferred + runtime pending |
+| Persistence | IMAP mailbox storage, sent/draft folders, response storage, session/SQLite state | Unknown |
+| API | HTTP endpoints/actions, request methods and responses for UI operations | Unknown |
+| Messaging | IMAP/SMTP protocol exchanges and message acceptance/storage | Unknown |
+| Identity and Authentication | Mailbox login, session creation, authentication failure and logout | Unknown |
+| Authorization and Permissions | Per-mailbox isolation and access to user-specific responses | Unknown |
+| Security Controls | Session/cookie handling, CSRF/request protections, credential handling, HTML sanitization | Source-inferred + runtime pending |
+| Background Processing | Draft autosave timer and any asynchronous mail/UI work | Source-inferred + runtime pending |
+| Errors and Recovery | IMAP/SMTP outage, invalid input, interrupted requests, recovery | Unknown |
+| Integrations | IMAP server, SMTP server, database, browser/runtime dependencies | Source-inferred + runtime pending |
+| Configuration | IMAP/SMTP hosts/ports, database, default folders, autosave, editor settings | Source-inferred + runtime pending |
+| Performance and Resource Behaviour | Startup, mailbox list/message view latency, autosave/send duration, resource use under the tested fixture | Unknown |
+
+## Runtime scenario ledger
+
+| Scenario ID | Scenario | Status |
+|---|---|---|
+| RC-01 | Login and establish session | Pending |
+| RC-02 | Seeded message appears in Inbox | Pending |
+| RC-03 | Open seeded message and inspect read flag | Pending |
+| RC-04 | Compose message and save draft | Pending |
+| RC-05 | Draft appears in Drafts and can be reopened | Pending |
+| RC-06 | Create named saved response and insert into compose body | Pending |
+| RC-07 | Send individual message and verify local SMTP/IMAP Sent copy | Planned |
+| RC-08 | Invalid/missing recipient validation | Planned |
+| RC-09 | Controlled SMTP failure and visible result | Planned |
+| RC-10 | Controlled IMAP interruption and recovery | Planned |
+| RC-11 | Browser reload/session persistence | Planned |
+| RC-12 | Desktop/tablet/mobile responsive comparison | Planned |
+| RC-13 | Database before/after snapshots for drafts/responses | Planned |
+
+## Completeness rule
+
+This reference capture is **not complete** until every required in-scope property has either runtime evidence or a justified status with a source-derived rule where runtime observation is genuinely unavailable. Source-inferred items do not count as runtime-captured. Excluded properties are not completeness gaps, but must remain explicitly outside the boundary. The full subject-and-body template requirement is currently a known reference gap and must not be presented as covered by Roundcube canned responses.
