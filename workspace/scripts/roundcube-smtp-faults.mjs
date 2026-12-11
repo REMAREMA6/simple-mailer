@@ -94,8 +94,9 @@ try{
  // Re-submit the same retained compose form; server accepts the second attempt.
  await fs.writeFile(path.join(out,'control.json'),JSON.stringify({mode:'normal'}));
  await page.locator('button.send,button[type="submit"].send').first().click();
- await page.locator('#compose-subject').waitFor({state:'hidden',timeout:25000});
- await page.waitForTimeout(1000);
+ await page.waitForTimeout(1500);
+ if(page.isClosed()) page=inboxPage;
+ else await page.locator('#compose-subject').waitFor({state:'hidden',timeout:25000});
  await snapshot('ambiguous-second-attempt-retry');
  evidence.cases.push({id:'ambiguous-second-attempt-retry',subject:ambiguous.subject,result:'retry accepted; compose closed',visibleText:(await page.locator('body').innerText()).slice(0,2000)});
  await page.goto(base+'/?_task=mail&_mbox=Sent',{waitUntil:'domcontentloaded'});
