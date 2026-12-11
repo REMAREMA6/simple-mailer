@@ -294,7 +294,8 @@ m.logout()`;
   const clearResult = execFileSync('python', ['-c', clearInbox], { encoding: 'utf8' }).trim();
   // Roundcube remembers the previously selected folder; request INBOX explicitly.
   await page.goto(base + '/?_task=mail&_mbox=INBOX', { waitUntil: 'domcontentloaded' });
-  await page.locator('#messagelist').waitFor({ timeout: 30000 });
+  // Roundcube hides the message table when empty; wait for it to exist, not be visible.
+  await page.locator('#messagelist').waitFor({ state: 'attached', timeout: 30000 });
   await page.waitForTimeout(1000);
   const emptyInboxText = await page.locator('#layout-list').innerText();
   const emptyInboxRows = await page.locator('#messagelist tbody tr.message').count();
