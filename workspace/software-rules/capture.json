@@ -125,6 +125,64 @@
       "stoppingCriteria": [
         "Both synthetic messages are visible in Mailpit and the process exits successfully."
       ]
+    },
+    {
+      "scenarioId": "SMM-SCENARIO-SMTP-PARTIAL-FAILURE",
+      "title": "Accept first recipient then inject SMTP rejection for second",
+      "purpose": "Observe partial success and process behaviour when the SMTP server rejects a later recipient.",
+      "facetIds": [
+        "behavior",
+        "errors-recovery",
+        "messaging"
+      ],
+      "subject": "Smart-Mass-Mailer SMTP partial failure",
+      "preconditions": [
+        "A synthetic Excel workbook contains two valid .test recipient rows.",
+        "A local SMTP sink accepts the first MAIL FROM and returns 451 for the second.",
+        "The pinned Smart-Mass-Mailer source is run with the same net8.0 compatibility override as the happy-path capture."
+      ],
+      "actor": {
+        "state": "observed",
+        "value": "GitHub Actions hosted runner executing the pinned console application."
+      },
+      "trigger": "Start the console application against the SMTP sink configured to reject the second message.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Process capture-one@example.test; SMTP sink accepts the message and the application prints Done."
+        },
+        {
+          "sequence": 2,
+          "action": "Process capture-two@example.test; SMTP sink returns 451 4.3.0 Synthetic injected failure to MAIL FROM."
+        },
+        {
+          "sequence": 3,
+          "action": "Observe the unhandled SmtpException and non-zero process exit."
+        },
+        {
+          "sequence": 4,
+          "action": "Verify the sink retained exactly one accepted message and one rejected attempt."
+        }
+      ],
+      "inputs": {
+        "recipientFile": "recipients.xlsx",
+        "recipientCount": 2,
+        "recipients": [
+          "capture-one@example.test",
+          "capture-two@example.test"
+        ],
+        "smtpSink": "aiosmtpd 1.4.6 on 127.0.0.1:25",
+        "failureInjection": "Reject second MAIL FROM with 451 4.3.0 Synthetic injected failure"
+      },
+      "expectedOutcomes": [],
+      "observableQuestions": [
+        "Does the first accepted message remain accepted after the second send fails?",
+        "Does the application retry or continue to the next recipient?",
+        "Does the application print final completion output?"
+      ],
+      "stoppingCriteria": [
+        "The first message is accepted, the second is rejected, the application exits, and the synthetic sink state plus application log are retained."
+      ]
     }
   ],
   "executions": [
@@ -184,6 +242,67 @@
       },
       "limitations": [
         "Only two valid synthetic contacts and the successful path were exercised."
+      ]
+    },
+    {
+      "executionId": "SMM-EXEC-SMTP-FAILURE-RUN22",
+      "scenarioId": "SMM-SCENARIO-SMTP-PARTIAL-FAILURE",
+      "targetId": "smart-mass-mailer",
+      "startedAt": "2026-12-11T14:50:34.600Z",
+      "endedAt": "2026-12-11T14:50:52.783Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48806689253",
+        "artifact": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48806689253/artifacts/16534848687",
+        "referenceRevision": "cd4a6e48eb314732bb20254fd77dd6ecc6c5369f",
+        "runnerOs": "Ubuntu 24.04",
+        "sdk": "8.0.x",
+        "targetFrameworkOverride": "net8.0",
+        "python": "3.12",
+        "smtpSink": "aiosmtpd 1.4.6",
+        "compatibilityNote": "The pinned project declares netcoreapp2.0; the runtime used a net8.0 target override without modifying reference source."
+      },
+      "actualInputs": {
+        "recipientCount": 2,
+        "recipients": [
+          "capture-one@example.test",
+          "capture-two@example.test"
+        ],
+        "smtpPort": 25,
+        "firstMailFromOutcome": "250 accepted",
+        "secondMailFromOutcome": "451 4.3.0 Synthetic injected failure"
+      },
+      "trigger": "Run the pinned console application against a deterministic local SMTP server that rejects the second MAIL FROM command.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Application sent capture-one@example.test; SMTP sink accepted and stored one message; application printed Done."
+        },
+        {
+          "sequence": 2,
+          "action": "Application attempted capture-two@example.test; SMTP sink returned 451 4.3.0 Synthetic injected failure."
+        },
+        {
+          "sequence": 3,
+          "action": "System.Net.Mail.SmtpException propagated as an unhandled exception and the process exited non-zero."
+        },
+        {
+          "sequence": 4,
+          "action": "Harness verified exactly one accepted message, one rejected attempt, and no final completion line."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "Reverse-Engineering Agent controlled SMTP failure capture",
+        "version": "GitHub Actions reference runtime run 48806689253"
+      },
+      "correlationIds": [
+        "48806689253"
+      ],
+      "limitations": [
+        "The failure was injected at SMTP MAIL FROM for the second recipient; other SMTP rejection stages and transient connection failures were not tested.",
+        "No automatic retry or resume was observed; manual restart and duplicate-send behaviour were not tested.",
+        "The run used a net8.0 compatibility override, not the reference's declared netcoreapp2.0 runtime."
       ]
     }
   ],
@@ -343,6 +462,60 @@
       "limitations": [
         "94ms timestamp difference includes send/processing overhead; it is not the exact Thread.Sleep duration."
       ]
+    },
+    {
+      "observationId": "SMM-OBS-SMTP-PARTIAL-FAILURE",
+      "targetId": "smart-mass-mailer",
+      "executionId": "SMM-EXEC-SMTP-FAILURE-RUN22",
+      "facet": "errors-recovery",
+      "subject": "SMTP rejection after one recipient was accepted",
+      "observedAt": "2026-12-11T14:50:52.783Z",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Run the pinned console application against a local deterministic SMTP sink; inspect the application log and sink's persisted JSON state.",
+        "tool": "aiosmtpd 1.4.6 + GitHub Actions log",
+        "interface": "SMTP on 127.0.0.1:25 and process stdout/stderr"
+      },
+      "conditions": {
+        "recipientCount": 2,
+        "firstRecipient": "capture-one@example.test",
+        "secondRecipient": "capture-two@example.test",
+        "failureInjection": "Second MAIL FROM returns 451 4.3.0 Synthetic injected failure",
+        "syntheticRecipientsOnly": true
+      },
+      "trigger": "The application attempts to send to the second recipient after the first SMTP transaction was accepted.",
+      "payload": {
+        "facet": "errors-recovery",
+        "kind": "failure-recovery-event",
+        "subject": "Partial bulk-send failure after one accepted message",
+        "trigger": "SMTP server rejects the second recipient's MAIL FROM command.",
+        "operationRef": "Smart-Mass-Mailer synchronous per-recipient SMTP send loop",
+        "error": {
+          "category": "smtp-rejection",
+          "message": "System.Net.Mail.SmtpException: Error in processing. The server response was: 4.3.0 Synthetic injected failure"
+        },
+        "origin": "Local aiosmtpd test server deliberately returned SMTP 451 for the second MAIL FROM.",
+        "propagationBoundary": "SmtpClient.Send exception propagated out of the recipient loop and terminated the process.",
+        "recoveryActions": [],
+        "recoveryState": "First message remains accepted by the SMTP sink; second recipient was not accepted; no later recipients were processed.",
+        "terminalOutcome": "Process exited non-zero with an unhandled SmtpException; no final Done completion line was printed.",
+        "expectedRejection": true
+      },
+      "rawValue": {
+        "mailFromAttempts": 2,
+        "acceptedMessages": 1,
+        "rejectedAttempts": 1,
+        "processExitCode": "non-zero",
+        "finalCompletionPrinted": false
+      },
+      "evidenceRefs": [
+        "SMM-EV-SMTP-FAILURE-ARTIFACT"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Only the second MAIL FROM rejection path was exercised; DATA rejection, connection loss, retry and manual restart/idempotency were not tested."
+      ]
     }
   ],
   "runtimeRules": [
@@ -401,6 +574,24 @@
       "limitations": [
         "This records the displayed value only; the off-by-one calculation is separately source-derived."
       ]
+    },
+    {
+      "ruleId": "SMM-RULE-004",
+      "facet": "errors-recovery",
+      "subject": "SMTP rejection terminates the sequential send loop after partial success",
+      "proposition": "In the controlled two-recipient run, the first SMTP message was accepted; when the second MAIL FROM received a 451 rejection, the unhandled SmtpException terminated the process with a non-zero exit and no final completion line. No automatic retry or continuation occurred.",
+      "trigger": "The synchronous SMTP send for a later recipient receives a 451 rejection.",
+      "applicability": {
+        "referenceRevision": "cd4a6e48eb314732bb20254fd77dd6ecc6c5369f",
+        "scenario": "two valid synthetic recipients; second MAIL FROM rejected"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "SMM-OBS-SMTP-PARTIAL-FAILURE"
+      ],
+      "limitations": [
+        "Bounded to the injected second MAIL FROM rejection; does not establish DATA-stage failure, connection-loss, manual restart, duplicate-send, or durable resume behaviour."
+      ]
     }
   ],
   "sourceRules": [
@@ -442,10 +633,13 @@
       "buildInclusion": "established",
       "deployment": "established",
       "execution": "established",
-      "verificationState": "unverified",
-      "linkedRuntimeRuleIds": [],
+      "verificationState": "runtime-supported",
+      "linkedRuntimeRuleIds": [
+        "SMM-RULE-004"
+      ],
       "limitations": [
-        "Invalid-address and SMTP-failure scenarios were not executed."
+        "Invalid-address and SMTP-failure scenarios were not executed.",
+        "Runtime confirmed termination on a controlled second-recipient SMTP 451 rejection; restart/idempotency remains untested."
       ]
     }
   ],
@@ -521,6 +715,33 @@
       "limitations": [
         "Source inspection does not prove runtime reachability by itself."
       ]
+    },
+    {
+      "evidenceId": "SMM-EV-SMTP-FAILURE-ARTIFACT",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "smart-mass-mailer",
+        "executionId": "SMM-EXEC-SMTP-FAILURE-RUN22",
+        "collector": "GitHub Actions controlled SMTP failure workflow",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48806689253/artifacts/16534848687"
+      },
+      "capturedAt": "2026-12-11T14:50:53Z",
+      "locator": "GitHub Actions artifact 16534848687; includes application log, synthetic SMTP sink log/state, and appsettings.json",
+      "digest": "53f7f262231f21368aab3b5d16807bc75cc5d0af415f6d159c5a4b01610b1880",
+      "sizeBytes": 1742,
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "retained",
+        "access": "GitHub Actions artifact; synthetic .test addresses only",
+        "expiresAt": "2027-01-10T14:50:53Z"
+      },
+      "limitations": [
+        "Artifact is retained by GitHub Actions for 30 days; the issue and capture record preserve the result and artifact locator."
+      ]
     }
   ],
   "coverage": [
@@ -594,6 +815,20 @@
       "subject": "Failure retry and resume",
       "status": "not-observed",
       "reason": "No failure scenario was executed."
+    },
+    {
+      "facet": "errors-recovery",
+      "subject": "SMTP partial failure after a previously accepted recipient",
+      "status": "observed",
+      "scenarioIds": [
+        "SMM-SCENARIO-SMTP-PARTIAL-FAILURE"
+      ],
+      "executionIds": [
+        "SMM-EXEC-SMTP-FAILURE-RUN22"
+      ],
+      "limitations": [
+        "Only the second MAIL FROM 451 rejection was injected; retry, restart and idempotency remain untested."
+      ]
     }
   ],
   "limitations": [
@@ -719,15 +954,21 @@
         "subject": "SMTP delivery",
         "dimension": "Retry, partial success, and resume after failure",
         "requirement": "required",
-        "status": "not-observed",
-        "rationale": "No send failure or process restart was exercised."
+        "status": "partial",
+        "rationale": "Runtime confirmed one accepted message followed by a second-recipient SMTP 451 rejection, unhandled process termination and no final completion line. Retry, manual restart, duplicate prevention and durable resume remain untested.",
+        "observationRefs": [
+          "SMM-OBS-SMTP-PARTIAL-FAILURE"
+        ],
+        "evidenceRefs": [
+          "SMM-EV-SMTP-FAILURE-ARTIFACT"
+        ]
       }
     ],
     "completeness": {
       "status": "incomplete",
-      "assessedAt": "2026-12-11T13:17:22Z",
-      "assessmentMethod": "Compare the declared property inventory against the single completed two-recipient happy-path execution and source inspection.",
-      "rationale": "The happy path is observed, but invalid input, failure recovery, provider API batching, and durable scheduling remain untested or outside this reference's capability."
+      "assessedAt": "2026-12-11T14:51:10Z",
+      "assessmentMethod": "Compare bounded happy-path and controlled second-recipient SMTP failure executions with the property inventory and pinned-source inspection.",
+      "rationale": "The successful send path and one partial-failure boundary are runtime-observed. Invalid/duplicate imports, other SMTP failure stages, retry/restart/idempotency, provider HTTP batching/limits, and durable scheduling remain untested or outside this SMTP-only reference."
     }
   }
 }
