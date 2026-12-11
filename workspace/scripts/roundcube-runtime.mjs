@@ -184,12 +184,12 @@ try {
 
   // Send an individual message only to the same synthetic GreenMail mailbox.
   const visibleRecipientInput = page.locator('#compose_to .recipient-input li.input input');
-  await visibleRecipientInput.fill('test1@localhost');
+  await visibleRecipientInput.fill('test1@example.com');
   await visibleRecipientInput.press('Enter');
   await visibleRecipientInput.press('Tab');
   await page.waitForTimeout(500);
   const serializedRecipient = await page.locator('#_to').inputValue();
-  if (!serializedRecipient.includes('test1@localhost')) {
+  if (!serializedRecipient.includes('test1@example.com')) {
     throw new Error('Recipient chip was not serialized into Roundcube form data: ' + serializedRecipient);
   }
   await page.locator('#compose-subject').fill('RC-SENT-001');
@@ -202,7 +202,7 @@ try {
   await snapshot('13-after-individual-send');
   await recordScenario('RC-09', 'observed', {
     result: 'Submitted an individual message through the Roundcube Send control to the same local synthetic mailbox.',
-    recipient: 'test1@localhost',
+    recipient: 'test1@example.com',
     subject: 'RC-SENT-001',
     visibleText: (await page.locator('body').innerText()).slice(0, 1800)
   });
