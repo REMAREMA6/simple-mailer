@@ -61,7 +61,7 @@ All paths below are from the immutable revision above:
 ## Runtime status and limitations
 
 - **Browser/runtime UI execution:** not yet performed. Source inspection and unit tests must not be reported as a successful UI/runtime capture.
-- **Pinned source unit tests:** executed in GitHub Actions run #1; 48/48 tests passed for `lib/__tests__/template-utils.test.ts`. Report: [run #1](../captures/jmap-webmail-template-tests-run-1.md); artifact: [16532520063](https://github.com/REMAREMA6/simple-mailer/actions/runs/48802966339/artifacts/16532520063).
+- **Pinned source unit tests:** executed in GitHub Actions run #1; 51/51 tests passed in two files: 48 upstream utility tests plus three research-owned React template-picker/store tests covering placeholder prompt, direct selection, and localStorage rehydration. Report: [run #6](../captures/jmap-webmail-template-tests-run-1.md); Actions: [run #6](https://github.com/REMAREMA6/simple-mailer/actions/runs/48803999454); artifact: [16531986902](https://github.com/REMAREMA6/simple-mailer/actions/runs/48803999454/artifacts/16531986902).
 - **Template create/edit/delete, picker selection, field application, placeholder prompts, localStorage persistence, import/export:** source-inferred pending runtime demonstration.
 - **Backend persistence:** templates are held in client-side persisted state; no server-side template storage is established by this reference.
 - **Bulk sending:** not demonstrated by this reference and not within this template-only investigation.
