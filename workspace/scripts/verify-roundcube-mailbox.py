@@ -1,0 +1,68 @@
+import imaplib
+import json
+import os
+import re
+from datetime import datetime, timezone
+
+host = os.environ.get("GREENMAIL_HOST", "127.0.0.1")
+port = int(os.environ.get("GREENMAIL_IMAP_PORT", "3143"))
+username = "test1"
+password = "pwd1"
+
+client = imaplib.IMAP4(host, port)
+client.login(username, password)
+status, folder_rows = client.list()
+if status != "OK":
+    raise RuntimeError("Could not list GreenMail folders")
+
+folders = []
+for row in folder_rows or []:
+    line = row.decode("utf-8", "replace")
+    match = re.search(r'"([^"]+)"\s*$', line)
+    if match:
+        folders.append(match.group(1))
+
+def find_subject(folder, subject):
+    status, _ = client.select(f'"{folder}"', readonly=True)
+    if status != "OK":
+        return {"folder": folder, "available": False, "found": False}
+    status, data = client.search(None, "SUBJECT", f'"{subject}"')
+    if status != "OK":
+        return {"folder": folder, "available": True, "found": False}
+    ids = data[0].split()
+    if not ids:
+        return {"folder": folder, "available": True, "found": False}
+    status, fetched = client.fetch(ids[-1], "(FLAGS BODY.PEEK[HEADER.FIELDS (SUBJECT)])")
+    raw = b" ".join(part for part in fetched if isinstance(part, bytes))
+    flags_match = re.search(rb"FLAGS \(([^)]*)\)", raw)
+    flags = flags_match.group(1).decode("ascii", "replace").split() if flags_match else []
+    return {
+        "folder": folder,
+        "available": True,
+        "found": True,
+        "messageId": ids[-1].decode("ascii", "replace"),
+        "flags": flags,
+        "seen": "\\Seen" in flags,
+        "headerEvidence": raw.decode("utf-8", "replace")
+    }
+
+results = {
+    "capturedAt": datetime.now(timezone.utc).isoformat(),
+    "server": {"host": host, "port": port},
+    "folders": folders,
+    "checks": {
+        "inboxSeed": find_subject("INBOX", "RC-SEED-INBOX-001"),
+        "draft": find_subject("Drafts", "RC-DRAFT-001"),
+        "sent": find_subject("Sent", "RC-SENT-001")
+    }
+}
+client.logout()
+os.makedirs("workspace/captures/roundcube", exist_ok=True)
+with open("workspace/captures/roundcube/mailbox-verification.json", "w") as handle:
+    json.dump(results, handle, indent=2)
+
+assert results["checks"]["inboxSeed"]["found"], "Seeded inbox message missing"
+assert results["checks"]["inboxSeed"]["seen"], "Opening the seed message did not set the IMAP Seen flag"
+assert results["checks"]["draft"]["found"], "Saved draft missing from Drafts folder"
+assert results["checks"]["sent"]["found"], "Individual sent message missing from Sent folder"
+print(json.dumps(results, indent=2))
