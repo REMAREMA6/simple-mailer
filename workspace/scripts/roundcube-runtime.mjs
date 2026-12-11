@@ -67,7 +67,8 @@ try {
   // A row click only selects the message in Roundcube's preview pane. Follow its actual
   // subject link to exercise the full-message show action and its read-state transition.
   await page.goto(new URL(showHref, base).toString(), { waitUntil: 'domcontentloaded' });
-  await page.locator('#messagecontframe').waitFor({ timeout: 20000 });
+  await page.locator('#messagebody').waitFor({ timeout: 20000 });
+  await page.locator('#messagebody').getByText('Synthetic incoming message for Roundcube runtime observation.').waitFor({ timeout: 10000 });
   await page.waitForTimeout(1200);
   await snapshot('03-message-open');
   await recordScenario('RC-03', 'observed', {
