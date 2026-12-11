@@ -40,6 +40,114 @@ async function snapshot(name) {
 }
 async function recordScenario(id, status, details) {
   evidence.scenarios.push({ id, status, details });
+  // Exercise the actual empty-recipient validation path through the visible UI.
+  await page.goto(base + '/?_task=mail', { waitUntil: 'domcontentloaded' });
+  await page.locator('#messagelist').waitFor({ timeout: 30000 });
+  const composeForInvalid = page.locator('a.button.compose, a[title*="Compose"], a[aria-label*="Compose"], button[title*="Compose"]').first();
+  if (await composeForInvalid.count()) await composeForInvalid.click();
+  else await page.getByText('Compose', { exact: true }).first().click();
+  await page.locator('#compose-subject').waitFor({ timeout: 20000 });
+  await page.locator('#compose-subject').fill('RC-INVALID-001');
+  await page.locator('#composebody').fill('This message must not be submitted without a recipient.');
+  let recipientValidationDialog = null;
+  page.once('dialog', async dialog => {
+    recipientValidationDialog = dialog.message();
+    await dialog.accept();
+  });
+  await page.locator('button.send, button[type="submit"].send').first().click();
+  await page.waitForTimeout(700);
+  const validationText = await page.locator('body').innerText();
+  const invalidRecipientObserved = Boolean(recipientValidationDialog?.toLowerCase().includes('recipient')) ||
+    validationText.includes('Please enter at least one recipient.');
+  await snapshot('15-invalid-recipient');
+  await recordScenario('RC-11', invalidRecipientObserved ? 'observed' : 'partial', {
+    result: 'Attempted to send a compose form with no recipient through the visible Send control.',
+    validationDialog: recipientValidationDialog,
+    validationVisible: invalidRecipientObserved,
+    composeRemainedOpen: await page.locator('#compose-subject').isVisible().catch(() => false),
+    visibleText: validationText.slice(0, 1200)
+  });
+  if (!invalidRecipientObserved) throw new Error('Expected empty-recipient validation was not observed');
+
+  // Logout and authenticate again to test persistence across a new session.
+  await page.locator('a.logout').click();
+  await page.locator('#rcmloginuser').waitFor({ timeout: 20000 });
+  await page.locator('#rcmloginuser').fill('test1@localhost');
+  await page.locator('#rcmloginpwd').fill('pwd1');
+  await page.locator('#rcmloginsubmit').click();
+  await page.locator('#messagelist').waitFor({ timeout: 30000 });
+  await snapshot('16-after-relogin-inbox');
+  await recordScenario('RC-12', 'observed', {
+    result: 'Logged out and authenticated again with the same synthetic mailbox.',
+    inboxLoadedAfterRelogin: true
+  });
+
+  await page.goto(base + '/?_task=mail&_mbox=Drafts', { waitUntil: 'domcontentloaded' });
+  await page.locator('#messagelist').waitFor({ timeout: 30000 });
+  const draftsAfterRelogin = await page.locator('#layout-list').innerText();
+  await snapshot('17-drafts-after-relogin');
+  await recordScenario('RC-13', draftsAfterRelogin.includes('RC-DRAFT-001') ? 'observed' : 'partial', {
+    result: 'Checked whether the saved draft remained in Drafts after logout and a new login.',
+    draftSubjectVisible: draftsAfterRelogin.includes('RC-DRAFT-001'),
+    visibleText: draftsAfterRelogin.slice(0, 1200)
+  });
+
+  await page.goto(base + '/?_task=mail', { waitUntil: 'domcontentloaded' });
+  await page.locator('#messagelist').waitFor({ timeout: 30000 });
+  const composeAfterRelogin = page.locator('a.button.compose, a[title*="Compose"], a[aria-label*="Compose"], button[title*="Compose"]').first();
+  if (await composeAfterRelogin.count()) await composeAfterRelogin.click();
+  else await page.getByText('Compose', { exact: true }).first().click();
+  await page.locator('#composebody').waitFor({ timeout: 20000 });
+  await page.locator('a[data-popup="responses-menu"]').click();
+  await page.waitForTimeout(500);
+  const responseAfterRelogin = page.locator('a.insertresponse').filter({ hasText: 'RC reusable greeting' }).first();
+  const responseAvailableAfterRelogin = await responseAfterRelogin.count() > 0;
+  if (responseAvailableAfterRelogin) await responseAfterRelogin.click();
+  await page.waitForTimeout(500);
+  const responseBodyAfterRelogin = await page.locator('#composebody').inputValue();
+  await snapshot('18-response-after-relogin');
+  await recordScenario('RC-14', responseAvailableAfterRelogin && responseBodyAfterRelogin.includes('Hello, this is a saved synthetic response.') ? 'observed' : 'partial', {
+    result: 'Checked whether the saved response remained selectable and insertable after logout and a new login.',
+    responseAvailableAfterRelogin,
+    insertedBody: responseBodyAfterRelogin
+  });
+
+  // Capture actual responsive behaviour at phone and tablet widths.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(base + '/?_task=mail', { waitUntil: 'domcontentloaded' });
+  await page.locator('#messagelist').waitFor({ timeout: 30000 });
+  const mobileMetrics = await page.evaluate(() => ({
+    viewportWidth: document.documentElement.clientWidth,
+    documentScrollWidth: document.documentElement.scrollWidth,
+    bodyScrollWidth: document.body.scrollWidth,
+    title: document.title
+  }));
+  await snapshot('19-mobile-390');
+  const mobileAria = await page.locator('body').ariaSnapshot().catch(() => null);
+  if (mobileAria) await fs.writeFile(path.join(out, '19-mobile-aria.txt'), mobileAria);
+  await recordScenario('RC-15', 'observed', {
+    result: 'Loaded the Inbox at a 390x844 phone viewport and captured layout dimensions.',
+    viewport: { width: 390, height: 844 },
+    metrics: mobileMetrics,
+    accessibilitySnapshotCaptured: Boolean(mobileAria)
+  });
+
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto(base + '/?_task=mail', { waitUntil: 'domcontentloaded' });
+  await page.locator('#messagelist').waitFor({ timeout: 30000 });
+  const tabletMetrics = await page.evaluate(() => ({
+    viewportWidth: document.documentElement.clientWidth,
+    documentScrollWidth: document.documentElement.scrollWidth,
+    bodyScrollWidth: document.body.scrollWidth,
+    title: document.title
+  }));
+  await snapshot('20-tablet-768');
+  await recordScenario('RC-16', 'observed', {
+    result: 'Loaded the Inbox at a 768x1024 tablet viewport and captured layout dimensions.',
+    viewport: { width: 768, height: 1024 },
+    metrics: tabletMetrics
+  });
+
   await fs.writeFile(path.join(out, 'observations.json'), JSON.stringify(evidence, null, 2));
 }
 
