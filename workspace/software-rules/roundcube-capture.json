@@ -1786,8 +1786,7 @@
         "requirement": "required",
         "status": "partial",
         "observationRefs": [
-          "RC-OBS-RESPONSE-FORM",
-          "RC-OBS-RESPONSE-INSERT"
+          "RC-OBS-RESPONSE-FORM"
         ],
         "evidenceRefs": [
           "RC-EV-RUN2",
