@@ -153,6 +153,7 @@ jobs:
           done
           test -s /tmp/roundcube-session-login.html
           docker exec roundcube-session-test sh -lc 'test -r /var/roundcube/config/session-lifetime.php && cat /var/roundcube/config/session-lifetime.php'
+          docker exec roundcube-session-test sh -lc 'grep -F "session-lifetime.php" /var/www/html/config/config.docker.inc.php'
 
       - name: Exercise server-side session expiry and reauthentication
         env:
