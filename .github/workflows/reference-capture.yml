@@ -106,7 +106,7 @@ jobs:
         working-directory: reference/Smart-Mass-Mailer
         run: |
           cp ../../simple-mailer/workspace/scripts/smtp_failure_sink.py .
-          nohup python smtp_failure_sink.py > smtp-failure-sink.log 2>&1 &
+          sudo -n nohup python smtp_failure_sink.py > smtp-failure-sink.log 2>&1 &
           echo $! > smtp-failure-sink.pid
           for attempt in $(seq 1 30); do
             if (echo > /dev/tcp/127.0.0.1/25) >/dev/null 2>&1; then
