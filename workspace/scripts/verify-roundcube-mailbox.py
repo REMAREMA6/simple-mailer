@@ -66,7 +66,8 @@ results = {
     "checks": {
         "inboxSeed": find_subject("INBOX", "RC-SEED-INBOX-001"),
         "draft": find_subject("Drafts", "RC-DRAFT-001"),
-        "sent": find_subject("Sent", "RC-SENT-001")
+        "sent": find_subject("Sent", "RC-SENT-001"),
+        "sentAfterRecovery": find_subject("Sent", "RC-SMTP-RECOVERED-001")
     }
 }
 client.logout()
@@ -78,4 +79,11 @@ assert results["checks"]["inboxSeed"]["found"], "Seeded inbox message missing"
 assert results["checks"]["inboxSeed"]["seen"], "Full-message open did not set the IMAP Seen flag"
 assert results["checks"]["draft"]["found"], "Saved draft missing from Drafts folder"
 assert results["checks"]["sent"]["found"], "Individual sent message missing from Sent folder"
+observations_path = "workspace/captures/roundcube/observations.json"
+if os.path.exists(observations_path):
+    with open(observations_path, encoding="utf-8") as handle:
+        observed = json.load(handle)
+    smtp_scenario = next((item for item in observed.get("scenarios", []) if item.get("id") == "RC-17"), None)
+    if smtp_scenario and smtp_scenario.get("details", {}).get("retrySucceeded"):
+        assert results["checks"]["sentAfterRecovery"]["found"], "Recovered SMTP retry was not found in Sent over IMAP"
 print(json.dumps(results, indent=2))
