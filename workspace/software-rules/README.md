@@ -23,3 +23,14 @@ The capture used a net8.0 compatibility override because the reference declares 
 ## Scope discipline
 
 Do not add unrelated facets or platform features. Add another capture only when it answers one of the remaining Simple Mailer questions that cannot be answered with the existing evidence or the selected provider's official API contract.
+
+
+## Expanded webmail research
+
+- `roundcube-capture.json` — structured Runtime Software Rules for Roundcube Webmail 1.7.7. Runtime baseline and validation: [run #21](https://github.com/REMAREMA6/simple-mailer/actions/runs/48798843190), [validation run #15](https://github.com/REMAREMA6/simple-mailer/actions/runs/48799595658). The expanded follow-up run #23 is still being verified: [Actions run #23](https://github.com/REMAREMA6/simple-mailer/actions/runs/48802769714).
+- `../research/roundcube-coverage.md` — feature/facet inventory for the Roundcube reference, including explicit gaps.
+- `../research/roundcube-source-inspection.md` — source-derived rules at the exact pinned Roundcube commit.
+- `../research/jmap-webmail-templates-source-inspection.md` — source-derived template rules at JMAP Webmail 1.7.3; do not call these runtime-captured.
+- `../research/software-inventory.md` — inventory of every reference application, test service, browser/runtime and methodology tool used.
+
+The JMAP Webmail template utility test workflow is [run #1](https://github.com/REMAREMA6/simple-mailer/actions/runs/48802966339). It checks source-level utility tests only; it does not replace the planned authenticated browser/runtime capture.
