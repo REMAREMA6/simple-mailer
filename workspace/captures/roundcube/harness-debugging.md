@@ -18,6 +18,15 @@ The following failures were in the research automation, not in Roundcube itself.
 - Correction: wait for the actual `.ui-dialog-content` element containing the expected text, capture that text before dismissal, and click the visible OK button. Reuse the same synthetic GreenMail username on relogin.
 - Classification: harness selector/assertion-order error; the screenshot itself is evidence that Roundcube blocked sending without a recipient.
 
+## Run #25 — logout blocked by unsaved-compose confirmation
+
+- Run: [#25](https://github.com/REMAREMA6/simple-mailer/actions/runs/48803607590)
+- Artifact: [16534115206](https://github.com/REMAREMA6/simple-mailer/actions/runs/48803607590/artifacts/16534115206)
+- Observation: after the invalid-recipient check, the test intentionally left the unsent compose form open. Clicking Logout caused Roundcube to display its expected confirmation that the message had unsaved changes and asked whether to discard them. The harness waited for the login form without handling this confirmation.
+- Correction: capture the confirmation text and screenshot, select the visible Discard button, then wait for the login form and continue the new-session checks.
+- Product finding: Roundcube protects unsent compose content by prompting before discarding it during logout. This is a runtime-observed behavior once the corrected scenario passes.
+- Classification: harness omitted a real application state transition; not a product defect.
+
 ## Prevention
 
 - Keep scenario execution and observation recording as separate functions.
