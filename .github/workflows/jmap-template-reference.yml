@@ -7,6 +7,7 @@ on:
       - ".github/workflows/jmap-template-reference.yml"
       - "workspace/research/jmap-webmail-templates-source-inspection.md"
       - "workspace/reference-scopes/jmap-webmail-templates.md"
+      - "workspace/scripts/jmap-template-ui.test.tsx"
   workflow_dispatch:
 
 permissions:
@@ -47,9 +48,12 @@ jobs:
         working-directory: reference/jmap-webmail
         run: npm ci
 
-      - name: Run template utility tests
+      - name: Add isolated research UI test
+        run: cp workspace/scripts/jmap-template-ui.test.tsx reference/jmap-webmail/workspace-template-ui.test.tsx
+
+      - name: Run template utility and UI component tests
         working-directory: reference/jmap-webmail
-        run: npx vitest run lib/__tests__/template-utils.test.ts
+        run: npx vitest run lib/__tests__/template-utils.test.ts workspace-template-ui.test.tsx
 
       - name: Preserve test report and source inventory
         if: always()
@@ -61,9 +65,9 @@ jobs:
             echo "- Source: root-fr/jmap-webmail"
             echo "- Commit: fc7b22a74a50877c984b5e3427fe086a434d0ad0"
             echo "- Licence: MIT"
-            echo "- Test command: npx vitest run lib/__tests__/template-utils.test.ts"
+            echo "- Test command: npx vitest run lib/__tests__/template-utils.test.ts workspace-template-ui.test.tsx"
             echo "- Purpose: verify placeholder parsing/substitution, name validation, template filtering, import/export and sanitization utilities."
-            echo "- This is source-level unit-test execution, not a browser/runtime UI capture."
+            echo "- The additional research test mounts the real React template picker in jsdom and checks placeholder selection and localStorage rehydration; it is component-level UI execution, not a full browser/JMAP-server session."
           } > workspace/captures/jmap-webmail-template-tests.md
 
       - name: Upload reference test evidence
