@@ -183,17 +183,20 @@ try {
   });
 
   // Send an individual message only to the same synthetic GreenMail mailbox.
-  await page.locator('#_to').fill('test1@greenmail');\n  await page.locator('#_to').press('Enter');\n  await page.waitForTimeout(500);
+  await page.locator('#_to').fill('test1@greenmail');
+  await page.locator('#_to').press('Enter');
+  await page.waitForTimeout(500);
   await page.locator('#compose-subject').fill('RC-SENT-001');
-  const sendBody = insertedBody + '\\nIndividual-send runtime verification.';
+  const sendBody = insertedBody + '\nIndividual-send runtime verification.';
   await page.locator('#composebody').fill(sendBody);
   await snapshot('12-compose-before-send');
   await page.locator('button.send, button[type="submit"].send').first().click();
-  await page.waitForTimeout(2500);
+  await page.locator('#compose-subject').waitFor({ state: 'hidden', timeout: 20000 });
+  await page.waitForTimeout(1000);
   await snapshot('13-after-individual-send');
   await recordScenario('RC-09', 'observed', {
     result: 'Submitted an individual message through the Roundcube Send control to the same local synthetic mailbox.',
-    recipient: 'test1@localhost',
+    recipient: 'test1@greenmail',
     subject: 'RC-SENT-001',
     visibleText: (await page.locator('body').innerText()).slice(0, 1800)
   });
