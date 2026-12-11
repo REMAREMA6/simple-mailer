@@ -6,7 +6,7 @@ on:
     paths:
       - ".github/workflows/roundcube-runtime.yml"
       - "workspace/scripts/roundcube-runtime.mjs"
-      - "workspace/captures/roundcube/session-test-config/session-lifetime.php"
+      - "workspace/scripts/roundcube-session-expiry.mjs"
       - "workspace/scripts/verify-roundcube-mailbox.py"
       - "workspace/reference-scopes/roundcube.md"
   workflow_dispatch:
@@ -88,7 +88,7 @@ jobs:
           mkdir -p workspace/captures/roundcube/session-test-config
           cat > workspace/captures/roundcube/session-test-config/session-lifetime.php <<'PHP'
           <?php
-          $config['session_lifetime'] = 10;
+          $config['session_lifetime'] = 1;
           PHP
           cat workspace/captures/roundcube/session-test-config/session-lifetime.php
 
@@ -97,7 +97,6 @@ jobs:
           docker pull roundcube/roundcubemail:1.7.7-apache
           docker run -d --name roundcube --network roundcube-reference \
             -p 8080:80 \
-            -v "$GITHUB_WORKSPACE/workspace/captures/roundcube/session-test-config:/var/roundcube/config:ro" \
             -e ROUNDCUBEMAIL_DEFAULT_HOST=greenmail \
             -e ROUNDCUBEMAIL_DEFAULT_PORT=3143 \
             -e ROUNDCUBEMAIL_SMTP_SERVER=greenmail \
@@ -134,6 +133,32 @@ jobs:
           ROUNDCUBE_URL: http://127.0.0.1:8080
         run: node workspace/scripts/roundcube-runtime.mjs
 
+      - name: Start dedicated one-minute Roundcube session-expiry instance
+        run: |
+          docker run -d --name roundcube-session-test --network roundcube-reference \
+            -p 8081:80 \
+            -v "$GITHUB_WORKSPACE/workspace/captures/roundcube/session-test-config:/var/roundcube/config:ro" \
+            -e ROUNDCUBEMAIL_DEFAULT_HOST=greenmail \
+            -e ROUNDCUBEMAIL_DEFAULT_PORT=3143 \
+            -e ROUNDCUBEMAIL_SMTP_SERVER=greenmail \
+            -e ROUNDCUBEMAIL_SMTP_PORT=3025 \
+            -e ROUNDCUBEMAIL_DB_TYPE=sqlite \
+            roundcube/roundcubemail:1.7.7-apache
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8081/ >/tmp/roundcube-session-login.html; then
+              echo "Dedicated session-expiry Roundcube endpoint is responding."
+              break
+            fi
+            sleep 3
+          done
+          test -s /tmp/roundcube-session-login.html
+          docker exec roundcube-session-test sh -lc 'test -r /var/roundcube/config/session-lifetime.php && cat /var/roundcube/config/session-lifetime.php'
+
+      - name: Exercise server-side session expiry and reauthentication
+        env:
+          ROUNDCUBE_SESSION_TEST_URL: http://127.0.0.1:8081
+        run: node workspace/scripts/roundcube-session-expiry.mjs
+
       - name: Independently verify inbox read flag, draft persistence, and sent copy over IMAP
         run: python workspace/scripts/verify-roundcube-mailbox.py
 
@@ -142,8 +167,10 @@ jobs:
         run: |
           mkdir -p workspace/captures/roundcube
           docker logs roundcube > workspace/captures/roundcube/roundcube-container.log 2>&1 || true
+          docker logs roundcube-session-test > workspace/captures/roundcube/session-expiry-container.log 2>&1 || true
           docker logs greenmail > workspace/captures/roundcube/greenmail-container.log 2>&1 || true
           docker inspect roundcube > workspace/captures/roundcube/roundcube-container-inspect.json 2>&1 || true
+          docker inspect roundcube-session-test > workspace/captures/roundcube/session-expiry-container-inspect.json 2>&1 || true
           docker inspect greenmail > workspace/captures/roundcube/greenmail-container-inspect.json 2>&1 || true
           docker version > workspace/captures/roundcube/docker-version.txt 2>&1 || true
           docker image inspect roundcube/roundcubemail:1.7.7-apache > workspace/captures/roundcube/roundcube-image-inspect.json 2>&1 || true
