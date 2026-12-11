@@ -76,16 +76,20 @@ async def handle(reader, writer):
             elif upper.startswith("MAIL FROM:"):
                 sender = line[10:].strip().strip("<>")
                 recipients = []
-                if sender.lower().startswith("mail-451@"):
+                mode = current_mode()
+                if mode == "mail-451":
                     writer.write(b"451 4.3.0 Synthetic temporary MAIL FROM rejection\r\n")
-                elif sender.lower().startswith("mail-550@"):
+                elif mode == "mail-550":
                     writer.write(b"550 5.1.0 Synthetic permanent MAIL FROM rejection\r\n")
                 else:
                     writer.write(b"250 2.1.0 Sender accepted\r\n")
             elif upper.startswith("RCPT TO:"):
                 address = line[8:].strip().strip("<>")
-                if address.lower().startswith("rcpt-550@"):
-                    writer.write(b"550 5.1.1 Synthetic recipient rejected\r\n")
+                mode = current_mode()
+                if mode == "rcpt-450":
+                    writer.write(b"450 4.2.0 Synthetic temporary recipient rejection\r\n")
+                elif mode == "rcpt-550":
+                    writer.write(b"550 5.1.1 Synthetic permanent recipient rejection\r\n")
                 else:
                     recipients.append(address)
                     writer.write(b"250 2.1.5 Recipient accepted\r\n")
