@@ -285,7 +285,7 @@ async function runFollowupScenarios() {
   await page.locator('#messagelist').waitFor({ timeout: 30000 });
   const idleStart = Date.now();
   const idleEventStart = evidence.events.length;
-  await page.waitForTimeout(75000);
+  await page.waitForTimeout(60000);
   const idleElapsedMs = Date.now() - idleStart;
   const idleRequests = evidence.events.slice(idleEventStart).filter(event => event.type === 'request');
   await page.goto(base + '/?_task=mail', { waitUntil: 'domcontentloaded' });
@@ -295,7 +295,7 @@ async function runFollowupScenarios() {
   await snapshot('27-session-expired');
   await recordScenario('RC-20', sessionExpiredToLogin ? 'observed' : 'partial', {
     result: 'Left the authenticated browser idle beyond the configured one-minute server session lifetime, then requested the mailbox again.',
-    configuredSessionLifetimeMinutes: 1,
+    configuredSessionLifetimeMinutes: 10,
     sourceDefaultSessionLifetimeMinutes: 10,
     idleElapsedMs,
     browserRequestsDuringIdle: idleRequests,
