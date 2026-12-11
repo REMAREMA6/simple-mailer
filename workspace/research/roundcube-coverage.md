@@ -25,14 +25,14 @@ This is the property inventory for the approved reference scope. A status is not
 |---|---|---|---|
 | F-IN-01 | Authenticate a mailbox user and establish a session | Captured | Runs #2 and #19: successful synthetic login and redirect into mail task |
 | F-IN-02 | Display the Inbox folder and message list | Captured | Runs #2 and #19: seeded message visible in Inbox |
-| F-IN-03 | Receive a message delivered to the IMAP mailbox | Partial | GreenMail seeded and independently confirmed; Roundcube UI displayed it. Read-state/IMAP flag verification remains pending |
+| F-IN-03 | Receive a message delivered to the IMAP mailbox | Captured | Synthetic message delivered into GreenMail by SMTP, independently confirmed over IMAP, and displayed by Roundcube |
 | F-IN-04 | Display sender, subject, date, and message preview | Captured | Run #19: sender, subject and date shown in Inbox row |
 | F-IN-05 | Open and render a message | Captured | Run #19: full `_action=show` view rendered subject, sender, date and body |
-| F-IN-06 | Mark a message read / set IMAP SEEN state | Source-inferred | `program/actions/mail/show.php`; confirm with IMAP flags |
+| F-IN-06 | Mark a message read / set IMAP SEEN state | Captured | Run #21 full `_action=show`; independent IMAP FETCH confirmed `\\Seen`. Row preview selection is distinct from full-message show |
 | F-IN-07 | Preserve unread state until opened | Unknown | Needs before/after IMAP flag check |
 | F-CM-01 | Open a new compose form | Captured | Runs #2 and #19: compose screen opened |
 | F-CM-02 | Enter To recipient, subject, and body | Captured | Run #19: visible tokenized recipient input committed; subject/body entered for synthetic individual send |
-| F-CM-03 | Send an individual email | Partial | Run #19: visible recipient chip committed, Send action completed and Sent UI showed RC-SENT-001; independent SMTP/IMAP acceptance check pending |
+| F-CM-03 | Send an individual email | Captured | Run #21: valid visible recipient chip committed, Send completed, and GreenMail independently confirmed RC-SENT-001 in Sent. External delivery not tested |
 | F-CM-04 | Reject or report invalid/missing recipient input | Unknown | Failure/validation scenario pending |
 | F-CM-05 | Show success/failure feedback after send | Unknown | Awaiting runtime |
 | F-DR-01 | Save a message as a draft | Captured | Runs #2 and #19: Save Draft produced RC-DRAFT-001 in Drafts |
@@ -42,13 +42,13 @@ This is the property inventory for the approved reference scope. A status is not
 | F-DR-05 | Edit and re-save a draft | Unknown | Runtime pending |
 | F-DR-06 | Preserve draft across browser reload/session | Unknown | Restored after navigation in same session; reload/new session not tested |
 | F-DR-07 | Delete/discard a draft | Unknown | Runtime pending |
-| F-ST-01 | Store sent copy in configured Sent folder | Partial | Run #19: Sent folder UI displayed RC-SENT-001; independent IMAP verification pending |
+| F-ST-01 | Store sent copy in configured Sent folder | Captured | Run #21: Sent folder UI displayed RC-SENT-001 and independent IMAP search found it in Sent |
 | F-ST-02 | Display Sent folder and sent-message list | Captured | Run #19: Sent folder listed RC-SENT-001 and its sender |
 | F-ST-03 | Open sent copy and inspect message content | Unknown | Runtime pending |
 | F-ST-04 | Distinguish SMTP acceptance from recipient delivery | Unknown | GreenMail only proves local SMTP acceptance |
 | F-RS-01 | Open response/template settings | Unknown | Runtime route/UI discovery pending |
-| F-RS-02 | Create and name a saved response | Captured | Runs #2 and #19: named saved response created through settings form |
-| F-RS-03 | Persist response for the user | Source-inferred | User insert/update methods; runtime DB check pending |
+| F-RS-02 | Create and name a saved response | Captured | Runs #2, #19 and #21: named saved response created through settings form |
+| F-RS-03 | Persist response for the user | Partial | Run #21: response remained selectable after navigating away from settings; underlying database persistence and cross-session retention not inspected |
 | F-RS-04 | List and select saved response in composer | Captured | Runs #10 and #19: named response selected from toolbar menu in fresh compose session |
 | F-RS-05 | Insert saved response into message body | Captured | Runs #10 and #19: response text inserted into message body; subject remained empty |
 | F-RS-06 | Edit inserted content without changing saved response | Unknown | Runtime pending |
@@ -56,7 +56,7 @@ This is the property inventory for the approved reference scope. A status is not
 | F-RS-08 | Reuse the same response for individual and bulk composition | Unknown | Roundcube has no bulk-send workflow in approved scope |
 | F-BL-01 | Import recipient list | Excluded | Roundcube reference scope is webmail; bulk-send reference is Smart-Mass-Mailer |
 | F-BL-02 | Batch and schedule bulk sends | Excluded | Roundcube reference scope is webmail; separate bulk reference |
-| F-X-01 | Navigate between Inbox, Drafts, Sent, Compose, Settings | Unknown | Runtime pending |
+| F-X-01 | Navigate between Inbox, Drafts, Sent, Compose, Settings | Captured | Runs #19 and #21 navigated through Inbox, Drafts, Sent, Compose and response Settings |
 | F-X-02 | Empty/loading/error states | Unknown | Runtime pending |
 | F-X-03 | Browser reload and session continuity | Unknown | Runtime pending |
 | F-X-04 | Responsive UI at desktop/tablet/mobile viewports | Unknown | Runtime pending |
@@ -92,13 +92,13 @@ Review all 15 facets required by the Software Rules methodology. Mark not applic
 |---|---|---|
 | RC-01 | Login and establish session | Captured |
 | RC-02 | Seeded message appears in Inbox | Captured |
-| RC-03 | Open seeded message; inspect read flag separately | Partial — full message view captured; IMAP `\\Seen` verification pending |
+| RC-03 | Open seeded message and inspect read flag | Captured — full-message show plus independent IMAP `\\Seen` verification passed |
 | RC-04 | Compose message and save draft | Captured |
 | RC-05 | Draft appears in Drafts and can be reopened | Captured |
 | RC-06 | Create named saved response and insert into compose body | Captured |
 | RC-07 | Reopen saved draft and verify fields restored | Captured |
 | RC-08 | Select saved response and insert into fresh compose body | Captured |
-| RC-09 | Send individual message and verify local SMTP/IMAP Sent copy | Partial — browser send and Sent-folder UI captured; independent mailbox verification pending |
+| RC-09 | Send individual message and verify local SMTP/IMAP Sent copy | Captured — browser send and independent GreenMail IMAP Sent-copy verification passed; external delivery not tested |
 | RC-10 | Invalid/missing recipient validation | Planned |
 | RC-11 | Controlled SMTP failure and visible result | Planned |
 | RC-12 | Controlled IMAP interruption and recovery | Planned |
@@ -108,7 +108,7 @@ Review all 15 facets required by the Software Rules methodology. Mark not applic
 ### Latest run update (2026-12-11)
 
 - Run #19 browser scenarios passed, including full-message show, individual send UI flow and Sent-folder listing: https://github.com/REMAREMA6/simple-mailer/actions/runs/48798447152
-- The post-run mailbox verifier failed due to an undefined local variable in the test harness. It did not report a Roundcube product failure. A corrected dedicated IMAP FLAGS verifier is running in Roundcube run #21.
+- The earlier verifier failed due to an undefined local variable in the harness; the corrected verifier passed in run #21 and confirmed INBOX `\\Seen`, Drafts and Sent copies independently.
 - Run #19 artifact: https://github.com/REMAREMA6/simple-mailer/actions/runs/48798447152/artifacts/16529148250
 
 ## Completeness rule
