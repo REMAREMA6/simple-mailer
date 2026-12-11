@@ -3407,11 +3407,11 @@
         "subject": "Automatic draft save interval and trigger",
         "dimension": "effective interval and persisted autosave",
         "requirement": "required",
-        "status": "captured",
+        "status": "partial",
         "evidenceRefs": [
           "RC-EV-AUTOSAVE-RUN28"
         ],
-        "rationale": "Runtime: after 315079ms without explicit Save Draft, the item appeared in Drafts, reopened with recipient/subject/body restored, and was found independently over IMAP. Exact effective interval remains unknown because user preference was not read and no autosave request was captured.",
+        "rationale": "A draft was persisted and independently verified after a 315079ms idle interval followed by navigation away from Compose. The run did not establish that the idle timer itself triggered persistence; user preference and the exact save trigger remain unknown.",
         "observationRefs": [
           "RC-OBS-AUTOSAVE-RUN28"
         ]
