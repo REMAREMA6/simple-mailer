@@ -183,7 +183,7 @@ try {
   });
 
   // Send an individual message only to the same synthetic GreenMail mailbox.
-  await page.locator('#_to').fill('test1@localhost');
+  await page.locator('#_to').fill('test1@greenmail');\n  await page.locator('#_to').press('Enter');\n  await page.waitForTimeout(500);
   await page.locator('#compose-subject').fill('RC-SENT-001');
   const sendBody = insertedBody + '\\nIndividual-send runtime verification.';
   await page.locator('#composebody').fill(sendBody);
