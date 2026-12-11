@@ -1,6 +1,6 @@
 # Proposed reference scope — JMAP Webmail email templates
 
-**Status:** Candidate screened; owner approval required before runtime execution or source inspection.  
+**Status:** Selected autonomously under the owner's standing delegation; source inspection completed. Runtime execution remains pending.  
 **Purpose:** Fill the known Roundcube gap for complete reusable email templates (not merely body snippets).
 
 ## Candidate identity
@@ -34,19 +34,20 @@ Calendar, contacts, filters, vacation responders, account administration, multi-
 
 Do not infer that a JMAP implementation detail is required by Simple Mailer. Record protocol and server dependencies as reference-specific behaviour.
 
-## Runtime execution plan (after approval)
+## Runtime execution plan
 
 - Pin the exact commit above and record the MIT licence notice.
-- First establish whether the repository's documented development/test setup provides a mock JMAP server or whether a compatible disposable JMAP server can be provisioned in GitHub Actions. This feasibility check must not connect to a real mailbox.
+- Establish whether the repository's documented development/test setup provides a mock JMAP server or whether a compatible disposable JMAP server can be provisioned in GitHub Actions. This feasibility check must not connect to a real mailbox.
 - Run the app in GitHub Actions with synthetic accounts and synthetic message data.
 - Use browser automation to execute the scenarios above and capture screenshots, DOM/accessibility snapshots, network request metadata, application/server logs, and before/after template state where available.
 - Save raw artifacts under `workspace/captures/jmap-webmail-templates/`.
 - Produce observations and a property coverage matrix before writing Runtime Software Rules.
-- Inspect source only after owner approval and only to fill runtime gaps; keep source-derived findings explicitly separate from runtime observations.
+- Source inspection has been completed for the template workflow; keep those source-derived findings explicitly separate from runtime observations.
 - Validate the resulting structured capture using the repository's Software Rules schema and integrity validator.
 
-## Known limitations before approval
+## Known limitations
 
 - The template functionality is documented by the project's README, but no runtime behaviour has been claimed or observed yet.
 - The test-server / mock-server setup has not been verified. If it cannot be isolated in GitHub Actions, stop and report the blocker rather than connecting to any live mail service or inventing a substitute.
 - This candidate is only intended to fill the full-template gap; it does not replace the Roundcube webmail reference.
+- Source inspection report: [jmap-webmail-templates-source-inspection.md](../research/jmap-webmail-templates-source-inspection.md).
