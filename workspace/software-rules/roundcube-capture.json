@@ -2,7 +2,7 @@
   "schemaVersion": "0.2.0",
   "captureId": "ROUNDCUBE-1.7.7-RUN2",
   "createdAt": "2026-12-11T13:39:35Z",
-  "purpose": "Reference Software Rules capture for Roundcube Webmail 1.7.7. Runtime observations from GitHub Actions runs #2, #10, #19, #21 and #26 are distinguished from pinned-source findings. The capture remains incomplete for untested cross-cutting facets and failure cases.",
+  "purpose": "Reference Software Rules capture for Roundcube Webmail 1.7.7. Runtime observations from GitHub Actions runs #2, #10, #19, #21, #26, #27, #38 and #42 are distinguished from pinned-source findings. The capture remains incomplete for untested cross-cutting facets and failure cases.",
   "target": {
     "targetId": "roundcube-1.7.7",
     "systemName": "Roundcube Webmail",
@@ -71,12 +71,15 @@
       "Inbox listing and message view",
       "compose form",
       "draft save and folder listing",
-      "saved response editor"
+      "saved response editor",
+      "invalid mailbox credentials",
+      "session expiry and reauthentication",
+      "browser keep-alive and refresh requests"
     ]
   },
   "collector": {
     "name": "Reverse-Engineering Agent runtime capture",
-    "version": "Simple Mailer issue #10 / Roundcube Actions runs #2, #10, #19, #21 and #26",
+    "version": "Simple Mailer issue #10 / Roundcube Actions runs #2, #10, #19, #21, #26, #27, #38 and #42",
     "methodDescription": "GitHub Actions runs the exact Roundcube 1.7.7 image in a Docker network with GreenMail. Playwright 1.57.0 interacts with the live UI and captures screenshots, rendered HTML/control inventories, request/response metadata, and browser video."
   },
   "scenarios": [
@@ -470,6 +473,125 @@
       ],
       "stoppingCriteria": [
         "Draft appears in Drafts, reopened fields match, and independent IMAP lookup finds the item."
+      ]
+    },
+    {
+      "scenarioId": "RC-SCENARIO-INVALID-CREDENTIALS",
+      "title": "Reject invalid mailbox credentials",
+      "purpose": "Observe the login response to one incorrect password and verify a subsequent correct login still succeeds.",
+      "facetIds": [
+        "identity-authentication",
+        "errors-recovery"
+      ],
+      "subject": "Roundcube invalid mailbox credentials",
+      "preconditions": [
+        "Pinned Roundcube 1.7.7 runs against disposable GreenMail 2.1.15.",
+        "The test mailbox is synthetic and contains no real user data.",
+        "No real recipients or external mail services are used."
+      ],
+      "actor": {
+        "state": "observed",
+        "value": "Synthetic mailbox user test1@localhost in Playwright-controlled Chromium."
+      },
+      "trigger": "Submit the login form once with an intentionally incorrect password.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Open the Roundcube login form and enter the synthetic username test1 with a deliberately incorrect password."
+        },
+        {
+          "sequence": 2,
+          "action": "Submit the login form and inspect the rendered page after the response."
+        },
+        {
+          "sequence": 3,
+          "action": "Assert the username/password form remains visible, the Inbox message list is absent, and visible text matches a login/authentication/invalid/incorrect/wrong failure indicator."
+        },
+        {
+          "sequence": 4,
+          "action": "Submit the correct synthetic mailbox password and verify the Inbox loads."
+        }
+      ],
+      "inputs": {
+        "mailbox": "test1@localhost",
+        "incorrectPasswordValueRecorded": false,
+        "attemptCount": 1,
+        "followedByValidCredential": true
+      },
+      "expectedOutcomes": [],
+      "observableQuestions": [
+        "Does Roundcube reject an incorrect mailbox password?",
+        "Does it retain the login form and display visible failure feedback?",
+        "Can the same mailbox authenticate with its valid credential immediately after the failed attempt?"
+      ],
+      "stoppingCriteria": [
+        "The invalid attempt is refused with visible feedback and the subsequent valid login loads the Inbox."
+      ]
+    },
+    {
+      "scenarioId": "RC-SCENARIO-SESSION-EXPIRY",
+      "title": "Expire server-side session after client keep-alive is interrupted",
+      "purpose": "Observe server-side session expiry when Roundcube's periodic browser keep-alive and refresh requests do not reach the server, then verify reauthentication.",
+      "facetIds": [
+        "identity-authentication",
+        "background-processing",
+        "errors-recovery"
+      ],
+      "subject": "Roundcube session expiry and reauthentication",
+      "preconditions": [
+        "Pinned Roundcube 1.7.7 runs in a dedicated container against disposable GreenMail 2.1.15.",
+        "The Docker image loads a custom session config file setting session_lifetime to one minute; pinned source enforces a 120-second minimum.",
+        "A browser session is authenticated with the synthetic mailbox."
+      ],
+      "actor": {
+        "state": "observed",
+        "value": "Synthetic mailbox user test1@localhost in Playwright-controlled Chromium."
+      },
+      "trigger": "After successful login, leave the mailbox tab idle while intercepting only background _action=keep-alive and _action=refresh requests.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Authenticate to the dedicated Roundcube instance and capture the authenticated mailbox page."
+        },
+        {
+          "sequence": 2,
+          "action": "Intercept and abort only Roundcube keep-alive and refresh requests while retaining the browser's session cookies."
+        },
+        {
+          "sequence": 3,
+          "action": "Wait 180002ms; record 12 keep-alive and 3 refresh requests intercepted during the interval."
+        },
+        {
+          "sequence": 4,
+          "action": "Remove interception and request the mailbox again."
+        },
+        {
+          "sequence": 5,
+          "action": "Verify Roundcube returns to the login form with 'Your session is invalid or expired.'"
+        },
+        {
+          "sequence": 6,
+          "action": "Submit the valid synthetic credential and verify the Inbox loads in a fresh session."
+        }
+      ],
+      "inputs": {
+        "mailbox": "test1@localhost",
+        "configuredSessionLifetimeMinutes": 1,
+        "sourceMinimumSessionLifetimeSeconds": 120,
+        "idleElapsedMs": 180002,
+        "blockedBackgroundActions": {
+          "keep-alive": 12,
+          "refresh": 3
+        }
+      },
+      "expectedOutcomes": [],
+      "observableQuestions": [
+        "Does the server reject a session after the effective idle lifetime when no keep-alive or refresh reaches it?",
+        "What message does the login page display?",
+        "Can the mailbox user establish a new session with valid credentials?"
+      ],
+      "stoppingCriteria": [
+        "The mailbox request is redirected to login with an expired-session message and valid reauthentication restores the Inbox."
       ]
     }
   ],
@@ -883,6 +1005,123 @@
         "Effective user preference was not independently read; 300 seconds is the source-declared default, not a proven effective setting for this mailbox.",
         "The recorder did not identify a matching autosave network request; persisted Drafts item, reopened fields and independent IMAP state are the runtime evidence.",
         "No browser reload or logout/login was performed between autosave and reopen."
+      ]
+    },
+    {
+      "executionId": "RC-EXEC-AUTH-INVALID-RUN38",
+      "scenarioId": "RC-SCENARIO-INVALID-CREDENTIALS",
+      "targetId": "roundcube-1.7.7",
+      "startedAt": "2026-12-11T15:42:56Z",
+      "endedAt": "2026-12-11T15:48:59Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48816525089",
+        "roundcubeSourceCommit": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "roundcubeImageDigest": "sha256:78658af19b96e0e82071f83e2de2ca5c398bb2157d342a7869fcd64a18c0515a",
+        "greenmailVersion": "2.1.15",
+        "greenmailImageDigest": "sha256:309ba544ea482e5d4265d09921cdab07c8dad2cc4481d715c9b8ff5d3f0a149f",
+        "runner": "Ubuntu 24.04",
+        "browser": "Chromium 143 / Playwright 1.57.0",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        }
+      },
+      "actualInputs": {
+        "mailbox": "test1@localhost",
+        "incorrectPasswordValueRecorded": false,
+        "attemptCount": 1,
+        "validLoginAfterFailure": true
+      },
+      "trigger": "Playwright browser execution against the pinned Roundcube container.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Submitted one deliberately incorrect password for test1; the login form remained visible, Inbox list was absent, and visible failure text matched the test's failure-feedback pattern."
+        },
+        {
+          "sequence": 2,
+          "action": "Submitted the valid synthetic password; Roundcube loaded the Inbox."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "Reverse-Engineering Agent runtime capture",
+        "version": "GitHub Actions Roundcube runtime run #38"
+      },
+      "correlationIds": [
+        "48816525089"
+      ],
+      "limitations": [
+        "One incorrect-password attempt was tested. Rate limiting, lockout thresholds, password recovery and other authentication mechanisms remain outside this scenario."
+      ]
+    },
+    {
+      "executionId": "RC-EXEC-SESSION-EXPIRY-RUN42",
+      "scenarioId": "RC-SCENARIO-SESSION-EXPIRY",
+      "targetId": "roundcube-1.7.7",
+      "startedAt": "2026-12-11T16:04:19Z",
+      "endedAt": "2026-12-11T16:07:23Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48819380755",
+        "roundcubeSourceCommit": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "roundcubeImageDigest": "sha256:78658af19b96e0e82071f83e2de2ca5c398bb2157d342a7869fcd64a18c0515a",
+        "greenmailVersion": "2.1.15",
+        "greenmailImageDigest": "sha256:309ba544ea482e5d4265d09921cdab07c8dad2cc4481d715c9b8ff5d3f0a149f",
+        "runner": "Ubuntu 24.04",
+        "browser": "Chromium 143 / Playwright 1.57.0",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dedicatedContainer": "roundcube-session-test",
+        "customConfigLoaded": true
+      },
+      "actualInputs": {
+        "mailbox": "test1@localhost",
+        "configuredSessionLifetimeMinutes": 1,
+        "sourceMinimumSessionLifetimeSeconds": 120,
+        "idleElapsedMs": 180002,
+        "blockedBackgroundActions": {
+          "keep-alive": 12,
+          "refresh": 3
+        }
+      },
+      "trigger": "Playwright execution against a dedicated Roundcube container with the session test override.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "The Docker entrypoint generated config.docker.inc.php including /var/roundcube/config/session-lifetime.php."
+        },
+        {
+          "sequence": 2,
+          "action": "Authenticated successfully with the synthetic mailbox."
+        },
+        {
+          "sequence": 3,
+          "action": "Intercepted and aborted 12 _action=keep-alive and 3 _action=refresh requests over 180002ms; the browser session cookie was retained."
+        },
+        {
+          "sequence": 4,
+          "action": "The next mailbox request returned to login and displayed 'Your session is invalid or expired.'"
+        },
+        {
+          "sequence": 5,
+          "action": "A valid synthetic login established a new session and loaded the Inbox."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "Reverse-Engineering Agent runtime capture",
+        "version": "GitHub Actions Roundcube session expiry run #42"
+      },
+      "correlationIds": [
+        "48819380755"
+      ],
+      "limitations": [
+        "The test uses a one-minute configured lifetime to shorten the run; pinned Roundcube source clamps the effective minimum to 120 seconds. The production default of 10 minutes was not waited out in this test.",
+        "The test isolates server-side expiry by blocking client keep-alive and refresh requests; it does not claim that an open, connected Roundcube tab naturally expires while its keep-alive requests continue succeeding."
       ]
     }
   ],
@@ -2284,6 +2523,257 @@
       "limitations": [
         "The UI and IMAP confirm a saved draft after navigating away from Compose, but the raw request trace does not identify a distinct timer-triggered autosave request during the idle interval. Navigation-triggered persistence is not separated in this run. A corrected capture is in progress."
       ]
+    },
+    {
+      "observationId": "RC-OBS-INVALID-CREDENTIALS-RUN38",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-AUTH-INVALID-RUN38",
+      "facet": "identity-authentication",
+      "subject": "Invalid mailbox credentials are refused with visible login feedback",
+      "observedAt": "2026-12-11T15:42:56Z",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Submit one deliberately incorrect password in the login form; inspect visible form/error state; then submit the valid synthetic password and verify Inbox loading.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Browser UI"
+      },
+      "conditions": {
+        "mailbox": "test1@localhost",
+        "syntheticCredentials": true,
+        "incorrectPasswordValueRecorded": false,
+        "invalidAttemptCount": 1
+      },
+      "trigger": "Submit the login form with an intentionally incorrect password.",
+      "payload": {
+        "facet": "identity-authentication",
+        "kind": "authentication-event",
+        "subject": "Mailbox login with invalid credentials",
+        "principalRef": "test1@localhost",
+        "mechanism": "Roundcube mailbox login using configured IMAP authentication",
+        "protocol": "HTTP login/session followed by IMAP authentication",
+        "credentialType": "synthetic username/password",
+        "outcome": "failure",
+        "session": {
+          "established": false
+        },
+        "extensions": {
+          "loginFormRemainedVisible": true,
+          "visibleFailureFeedback": true,
+          "inboxLoaded": false,
+          "subsequentValidLoginSucceeded": true
+        }
+      },
+      "rawValue": {
+        "loginFormRemainedVisible": true,
+        "visibleFailureFeedback": true,
+        "inboxLoaded": false,
+        "validLoginAfterFailure": true
+      },
+      "evidenceRefs": [
+        "RC-EV-AUTH-RUN38"
+      ],
+      "status": "observed",
+      "limitations": [
+        "One deliberately incorrect password attempt was tested. Rate limiting, lockout thresholds, password recovery and alternative authentication methods remain untested."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-SESSION-KEEPALIVE-RUN42",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-SESSION-EXPIRY-RUN42",
+      "facet": "background-processing",
+      "subject": "Authenticated Roundcube tab emits periodic keep-alive and refresh requests",
+      "observedAt": "2026-12-11T16:07:20Z",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Observe the authenticated mailbox page for three minutes and intercept only background requests whose _action is keep-alive or refresh.",
+        "tool": "Playwright route interception",
+        "toolVersion": "1.57.0",
+        "interface": "Browser UI and HTTP request boundary"
+      },
+      "conditions": {
+        "mailbox": "test1@localhost",
+        "idleElapsedMs": 180002,
+        "configuredSessionLifetimeMinutes": 1,
+        "syntheticDataOnly": true
+      },
+      "trigger": "Leave the authenticated mailbox page open without user interaction.",
+      "payload": {
+        "facet": "background-processing",
+        "kind": "job-lifecycle",
+        "subject": "Periodic mailbox keep-alive and refresh requests",
+        "job": "Roundcube browser-side session keep-alive and mailbox refresh",
+        "trigger": "Authenticated mailbox page remains open during an idle interval.",
+        "schedule": {
+          "configuredSessionLifetimeMinutes": 1,
+          "sourceMinimumSessionLifetimeSeconds": 120,
+          "observedIdleIntervalMs": 180002
+        },
+        "worker": {
+          "requestsGeneratedByClient": true,
+          "interception": "Playwright aborted only _action=keep-alive and _action=refresh requests before they reached the server."
+        },
+        "lifecycle": [
+          {
+            "sequence": 1,
+            "state": "authenticated",
+            "detail": "Mailbox page loaded successfully."
+          },
+          {
+            "sequence": 2,
+            "state": "idle",
+            "durationMs": 180002,
+            "detail": "No user interaction; background keep-alive/refresh requests were intercepted."
+          },
+          {
+            "sequence": 3,
+            "state": "intercepted",
+            "detail": "12 keep-alive and 3 refresh requests were observed and aborted."
+          }
+        ],
+        "attemptCount": 15,
+        "inputs": {
+          "mailbox": "test1@localhost"
+        },
+        "output": {
+          "blockedBackgroundActions": {
+            "keep-alive": 12,
+            "refresh": 3
+          },
+          "successfulBackgroundRequestsToServer": 0
+        },
+        "sideEffects": [
+          "The server received no successful keep-alive or refresh request during the test idle interval."
+        ],
+        "terminalResult": "The subsequent mailbox request found the server-side session expired."
+      },
+      "rawValue": {
+        "idleElapsedMs": 180002,
+        "blockedBackgroundActions": {
+          "keep-alive": 12,
+          "refresh": 3
+        },
+        "successfulBackgroundRequestsToServer": 0
+      },
+      "evidenceRefs": [
+        "RC-EV-SESSION-RUN42"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The requests were intercepted to measure server-side expiry; the test did not run a parallel control that allowed the keep-alive/refresh requests to succeed."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-SESSION-EXPIRY-RUN42",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-SESSION-EXPIRY-RUN42",
+      "facet": "identity-authentication",
+      "subject": "Server-side mailbox session expires after the effective idle lifetime",
+      "observedAt": "2026-12-11T16:07:23Z",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Authenticate, block only background keep-alive/refresh requests, wait 180002ms, request the mailbox, and inspect the login page.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Browser UI and HTTP request boundary"
+      },
+      "conditions": {
+        "mailbox": "test1@localhost",
+        "configuredSessionLifetimeMinutes": 1,
+        "sourceMinimumSessionLifetimeSeconds": 120,
+        "idleElapsedMs": 180002,
+        "keepAliveRequestsBlocked": 12,
+        "refreshRequestsBlocked": 3,
+        "syntheticCredentials": true
+      },
+      "trigger": "Request the mailbox after more than the effective session lifetime has elapsed without successful background refresh.",
+      "payload": {
+        "facet": "identity-authentication",
+        "kind": "authentication-event",
+        "subject": "Expired mailbox session",
+        "principalRef": "test1@localhost",
+        "mechanism": "Roundcube database-backed session with configured session_lifetime",
+        "protocol": "HTTP session",
+        "credentialType": "existing session cookie",
+        "outcome": "failure",
+        "session": {
+          "established": false,
+          "expired": true,
+          "configuredLifetimeMinutes": 1,
+          "effectiveMinimumLifetimeSeconds": 120,
+          "idleElapsedMs": 180002,
+          "keepAliveRequestsBlocked": 12,
+          "refreshRequestsBlocked": 3,
+          "returnedToLogin": true,
+          "loginMessage": "Your session is invalid or expired."
+        }
+      },
+      "rawValue": {
+        "returnedToLogin": true,
+        "visibleText": "LOGIN\\n\\nRoundcube Webmail\\nYour session is invalid or expired.",
+        "idleElapsedMs": 180002,
+        "blockedBackgroundActions": {
+          "keep-alive": 12,
+          "refresh": 3
+        }
+      },
+      "evidenceRefs": [
+        "RC-EV-SESSION-RUN42"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The configured lifetime was shortened to one minute for testing; source code clamps the effective minimum to 120 seconds. The default 10-minute timeout was not waited out."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-SESSION-REAUTH-RUN42",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-SESSION-EXPIRY-RUN42",
+      "facet": "identity-authentication",
+      "subject": "Valid credentials establish a fresh session after expiry",
+      "observedAt": "2026-12-11T16:07:23Z",
+      "sequence": 2,
+      "method": {
+        "class": "external",
+        "procedure": "Submit the valid synthetic mailbox credentials after the expired-session login page is displayed and wait for the Inbox.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Browser UI"
+      },
+      "conditions": {
+        "mailbox": "test1@localhost",
+        "previousSessionExpired": true,
+        "syntheticCredentials": true
+      },
+      "trigger": "Submit valid mailbox credentials from the expired-session login page.",
+      "payload": {
+        "facet": "identity-authentication",
+        "kind": "authentication-event",
+        "subject": "Mailbox reauthentication after session expiry",
+        "principalRef": "test1@localhost",
+        "mechanism": "Roundcube mailbox login using configured IMAP authentication",
+        "protocol": "HTTP login/session followed by IMAP authentication",
+        "credentialType": "synthetic username/password",
+        "outcome": "success",
+        "session": {
+          "established": true,
+          "afterExpiry": true
+        }
+      },
+      "rawValue": {
+        "inboxLoadedAfterExpiry": true
+      },
+      "evidenceRefs": [
+        "RC-EV-SESSION-RUN42"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Only the synthetic username/password login path was tested."
+      ]
     }
   ],
   "runtimeRules": [
@@ -2589,6 +3079,68 @@
         "Effective user preference not read.",
         "No autosave request matched the request recorder filter.",
         "No reload/logout-login boundary tested for this item."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-INVALID-CREDENTIALS-001",
+      "facet": "identity-authentication",
+      "subject": "Invalid mailbox credentials are rejected without establishing a session",
+      "proposition": "When one deliberately incorrect password was submitted for the synthetic mailbox, Roundcube retained the login form, displayed failure feedback and did not load the Inbox. A subsequent valid credential successfully authenticated.",
+      "trigger": "Submit the mailbox login form with an incorrect password.",
+      "applicability": {
+        "referenceVersion": "Roundcube 1.7.7",
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runtime": "GreenMail 2.1.15 synthetic mailbox",
+        "scenario": "one invalid attempt followed by valid login"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-INVALID-CREDENTIALS-RUN38"
+      ],
+      "limitations": [
+        "Only one invalid-password attempt was tested; rate limiting and lockout behavior remain untested."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-SESSION-EXPIRY-001",
+      "facet": "identity-authentication",
+      "subject": "Server-side mailbox session expires after the configured effective idle lifetime when background refresh stops",
+      "proposition": "With session_lifetime configured to one minute (Roundcube source clamps the effective minimum to 120 seconds), the session was rejected after 180002ms without successful keep-alive or refresh requests. The mailbox request returned to login with an invalid/expired-session message; valid credentials established a fresh session.",
+      "trigger": "The authenticated browser stops successfully refreshing the server-side session for longer than the effective lifetime.",
+      "applicability": {
+        "referenceVersion": "Roundcube 1.7.7",
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runtime": "GreenMail 2.1.15 synthetic mailbox",
+        "configuredSessionLifetimeMinutes": 1,
+        "effectiveMinimumLifetimeSeconds": 120,
+        "scenario": "background keep-alive/refresh requests intercepted for 180002ms"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-SESSION-EXPIRY-RUN42",
+        "RC-OBS-SESSION-REAUTH-RUN42"
+      ],
+      "limitations": [
+        "The production default 10-minute timeout was not waited out; test used a shortened setting. Session expiry was tested with background keep-alive/refresh requests blocked, not with an open connected tab continuing to send them."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-SESSION-KEEPALIVE-001",
+      "facet": "background-processing",
+      "subject": "Authenticated Roundcube tab emits periodic keep-alive and refresh requests",
+      "proposition": "During a 180002ms idle interval, the authenticated Roundcube tab generated 12 keep-alive and 3 refresh requests. The capture intercepted these requests before they reached the server to isolate session expiry.",
+      "trigger": "An authenticated mailbox page remains open during an idle interval.",
+      "applicability": {
+        "referenceVersion": "Roundcube 1.7.7",
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "scenario": "Playwright request interception in the dedicated session-expiry instance"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-SESSION-KEEPALIVE-RUN42"
+      ],
+      "limitations": [
+        "The test did not run a parallel control allowing these requests to reach the server; their session-refresh semantics are supported by pinned source inspection, not this intercepted-request run alone."
       ]
     }
   ],
@@ -2949,6 +3501,68 @@
       "limitations": [
         "Artifact retention is time-limited; key observations and report are also committed in the repository."
       ]
+    },
+    {
+      "evidenceId": "RC-EV-AUTH-RUN38",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-runtime-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "roundcube-1.7.7",
+        "collector": "Reverse-Engineering Agent runtime capture",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48816525089"
+      },
+      "capturedAt": "2026-12-11T15:49:01Z",
+      "locator": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48816525089/artifacts/16539667203",
+      "digest": "49c61838416627b70b6fe308b30b7ab244a5a8c06a17e63a34db0a96992a0051",
+      "sizeBytes": 5020758,
+      "redaction": {
+        "status": "partial",
+        "description": "Synthetic mailbox only. The deliberately incorrect password value is not written to the observation record; browser request traces omit form values.",
+        "paths": [
+          "credential form values",
+          "session and CSRF token values"
+        ]
+      },
+      "retention": {
+        "status": "external",
+        "access": "GitHub Actions artifact; 30-day retention",
+        "expiresAt": "2027-01-10T15:49:00Z"
+      },
+      "limitations": [
+        "The artifact contains the browser screenshot and machine-readable observations for the wrong-password and subsequent valid-login sequence."
+      ]
+    },
+    {
+      "evidenceId": "RC-EV-SESSION-RUN42",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-runtime-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "roundcube-1.7.7",
+        "collector": "Reverse-Engineering Agent runtime capture",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48819380755"
+      },
+      "capturedAt": "2026-12-11T16:07:25Z",
+      "locator": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48819380755/artifacts/16542111552",
+      "digest": "9dc824a38704b53f459d423dce2a216ae6eed780639ebe185f6191285fc2beb6",
+      "sizeBytes": 5220266,
+      "redaction": {
+        "status": "partial",
+        "description": "Synthetic mailbox only. Browser request observations retain request method/path/task/action but not form values or session/CSRF tokens.",
+        "paths": [
+          "credential form values",
+          "session and CSRF token values"
+        ]
+      },
+      "retention": {
+        "status": "external",
+        "access": "GitHub Actions artifact; 30-day retention",
+        "expiresAt": "2027-01-10T16:07:24Z"
+      },
+      "limitations": [
+        "The dedicated session test uses a one-minute config override; pinned Roundcube source clamps effective session lifetime to at least 120 seconds."
+      ]
     }
   ],
   "coverage": [
@@ -3065,17 +3679,23 @@
     {
       "facet": "identity-authentication",
       "status": "observed",
-      "reason": "Successful login, logout, and relogin are runtime-observed; invalid credentials and session expiry remain untested.",
+      "reason": "Successful login, one invalid-password rejection, logout/relogin, server-side session expiry after 180002ms without successful background refresh, and valid reauthentication are runtime-observed. The session test used a one-minute configured override with a source-enforced 120-second minimum.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
-        "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE"
+        "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE",
+        "RC-SCENARIO-INVALID-CREDENTIALS",
+        "RC-SCENARIO-SESSION-EXPIRY"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
-        "RC-EXEC-RUN26"
+        "RC-EXEC-RUN26",
+        "RC-EXEC-AUTH-INVALID-RUN38",
+        "RC-EXEC-SESSION-EXPIRY-RUN42"
       ],
       "limitations": [
-        "See replicationScope.propertyInventory for property-level status."
+        "See replicationScope.propertyInventory for property-level status.",
+        "Only one invalid-password attempt was tested; rate limiting and account lockout remain untested.",
+        "The default 10-minute session timeout was not waited out; test used a shortened configuration and blocked background keep-alive/refresh requests."
       ]
     },
     {
@@ -3109,12 +3729,14 @@
     {
       "facet": "background-processing",
       "status": "planned",
-      "reason": "Facet inventory established; runtime scenarios not yet executed.",
+      "reason": "Facet inventory established; runtime scenarios not yet executed. Roundcube browser-side keep-alive and refresh requests were runtime-observed (12 and 3 respectively over 180002ms) and intercepted during the session-expiry test; autosave trigger remains partial.",
       "scenarioIds": [
-        "RC-SCENARIO-CORE-UI"
+        "RC-SCENARIO-CORE-UI",
+        "RC-SCENARIO-SESSION-EXPIRY"
       ],
       "executionIds": [
-        "RC-EXEC-RUN2"
+        "RC-EXEC-RUN2",
+        "RC-EXEC-SESSION-EXPIRY-RUN42"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -3206,7 +3828,7 @@
   ],
   "replicationScope": {
     "scopeId": "roundcube-webmail-core-v1",
-    "description": "Declared reference scope includes login, inbox/receive/read, individual compose/send, drafts, sent, saved responses, UI state, persistence, protocols, authentication, security, errors/recovery, configuration and performance. This initial capture only covers the first successful UI workflows; additional scenarios are required.",
+    "description": "Declared reference scope includes login, invalid credentials, session expiry/reauthentication, inbox/receive/read, individual compose/send, drafts, sent, saved responses, UI state, persistence, protocols, authentication, security, errors/recovery, configuration and performance. Runtime evidence now covers invalid credentials and server-side expiry when background refresh requests stop; other cross-cutting gaps remain.",
     "facets": [
       "interface",
       "behavior",
@@ -3237,7 +3859,8 @@
         ],
         "evidenceRefs": [
           "RC-EV-RUN2"
-        ]
+        ],
+        "rationale": "Successful synthetic login/session is captured; invalid credentials and server-side session expiry/reauthentication are captured separately under RC-PROP-INVALID-CREDENTIALS and RC-PROP-SESSION-EXPIRY."
       },
       {
         "propertyId": "RC-PROP-INBOX-LIST",
@@ -3453,8 +4076,8 @@
         "subject": "Session/CSRF/credential protections",
         "dimension": "runtime security control behaviour",
         "requirement": "required",
-        "status": "source-inferred",
-        "rationale": "Source inspection identifies cookie/session defaults and HTTPS/IP-check behaviour; effective runtime headers and session scenarios remain pending.",
+        "status": "partial",
+        "rationale": "Session expiry and invalid-credential rejection are now runtime-captured as individual identity/authentication properties. Broader session-cookie, transport, credential storage, CSRF, HTML sanitization and deployment security controls remain source-inferred or unknown.",
         "evidenceRefs": [
           "RC-EV-SOURCE"
         ]
@@ -3565,13 +4188,45 @@
           "RC-EV-RUN27"
         ],
         "rationale": "Roundcube displayed the SMTP connection failure, retained compose fields, then accepted a manual retry after GreenMail was reconnected; Sent UI and IMAP confirmed the resulting message."
+      },
+      {
+        "propertyId": "RC-PROP-INVALID-CREDENTIALS",
+        "facet": "identity-authentication",
+        "subject": "Reject invalid mailbox credentials",
+        "dimension": "wrong password feedback and no authenticated session",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-INVALID-CREDENTIALS-RUN38"
+        ],
+        "evidenceRefs": [
+          "RC-EV-AUTH-RUN38"
+        ],
+        "rationale": "One wrong-password attempt retained the login form, displayed failure feedback and did not load the Inbox; valid credentials then succeeded."
+      },
+      {
+        "propertyId": "RC-PROP-SESSION-EXPIRY",
+        "facet": "identity-authentication",
+        "subject": "Expire server-side mailbox session after background refresh stops",
+        "dimension": "effective idle timeout, invalid-session response and reauthentication",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-SESSION-KEEPALIVE-RUN42",
+          "RC-OBS-SESSION-EXPIRY-RUN42",
+          "RC-OBS-SESSION-REAUTH-RUN42"
+        ],
+        "evidenceRefs": [
+          "RC-EV-SESSION-RUN42"
+        ],
+        "rationale": "The config override was loaded, 12 keep-alive and 3 refresh requests were intercepted during 180002ms, the next mailbox request returned to login with an expired-session message, and valid reauthentication restored the Inbox. The source-enforced minimum is 120 seconds."
       }
     ],
     "completeness": {
       "status": "incomplete",
-      "assessedAt": "2026-12-11T15:00:00Z",
+      "assessedAt": "2026-12-11T16:07:30Z",
       "assessmentMethod": "Compare runtime scenarios, source-derived findings and all 15 facet properties against the Roundcube replication inventory.",
-      "rationale": "Core mailbox workflows, missing-recipient validation, logout discard, relogin persistence, responsive overflow metrics and one SMTP outage/manual retry path are observed. Draft autosave/edit/delete, IMAP outage/recovery, invalid credentials/session expiry, complete accessibility, deeper API/security/configuration and performance properties remain partial, source-derived or untested."
+      "rationale": "Core mailbox workflows, missing-recipient validation, logout discard, relogin persistence, responsive overflow, SMTP outage/manual retry, invalid credential rejection and server-side session expiry/reauthentication are runtime-observed. The session-expiry test also captured client keep-alive/refresh requests and accounted for the source-enforced 120-second minimum. Draft autosave trigger, IMAP outage/recovery, complete accessibility, broader API/security/configuration and performance properties remain partial, source-derived or untested."
     }
   }
 }
