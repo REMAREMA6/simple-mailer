@@ -10,6 +10,7 @@ const observations = {
   sourceCommit: '3b774bc6272db5eeb680a802d83eb75d86a6fbb6',
   configuredSessionLifetimeMinutes: 1,
   sourceDefaultSessionLifetimeMinutes: 10,
+  sourceMinimumSessionLifetimeSeconds: 120,
   environment: { url: base, runner: process.env.RUNNER_OS || 'unknown' },
   requestsDuringIdle: [],
   scenarios: []
@@ -46,7 +47,7 @@ try {
 
   observations.requestsDuringIdle = [];
   const idleStartedAt = Date.now();
-  for (let minute = 0; minute < 2; minute += 1) await page.waitForTimeout(60000);
+  for (let minute = 0; minute < 3; minute += 1) await page.waitForTimeout(60000);
   observations.idleElapsedMs = Date.now() - idleStartedAt;
   const idleRequests = [...observations.requestsDuringIdle];
   await page.goto(base + '/?_task=mail', { waitUntil: 'domcontentloaded' });
