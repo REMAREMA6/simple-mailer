@@ -1,0 +1,108 @@
+name: Roundcube draft lifecycle
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/roundcube-draft-lifecycle.yml"
+      - "workspace/scripts/roundcube-draft-lifecycle.mjs"
+      - "workspace/scripts/draft-imap-state.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  draft-lifecycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out research workspace
+        uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright install --with-deps chromium
+
+      - name: Create isolated network and disposable IMAP server with three synthetic users
+        run: |
+          docker network create roundcube-draft
+          docker run -d --name greenmail --network roundcube-draft \
+            -e 'GREENMAIL_OPTS=-Dgreenmail.setup.test.imap -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.users=drafta:pwda@example.com,draftb:pwdb@example.com,draftc:pwdc@example.com' \
+            -p 3143:3143 greenmail/standalone:2.1.15
+          for attempt in $(seq 1 45); do
+            if (echo > /dev/tcp/127.0.0.1/3143) >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          (echo > /dev/tcp/127.0.0.1/3143)
+
+      - name: Configure a short autosave interval for the second instance only
+        run: |
+          mkdir -p workspace/captures/roundcube/draft-lifecycle/short-config
+          cat > workspace/captures/roundcube/draft-lifecycle/short-config/draft-autosave.php <<'PHP'
+          <?php
+          $config['draft_autosave'] = 20;
+          PHP
+          cat workspace/captures/roundcube/draft-lifecycle/short-config/draft-autosave.php
+
+      - name: Start two isolated Roundcube 1.7.7 instances
+        run: |
+          docker pull roundcube/roundcubemail:1.7.7-apache
+          docker run -d --name roundcube-default --network roundcube-draft -p 8083:80 \
+            -e ROUNDCUBEMAIL_DEFAULT_HOST=greenmail -e ROUNDCUBEMAIL_DEFAULT_PORT=3143 \
+            -e ROUNDCUBEMAIL_SMTP_SERVER=greenmail -e ROUNDCUBEMAIL_SMTP_PORT=3025 \
+            -e ROUNDCUBEMAIL_DB_TYPE=sqlite \
+            roundcube/roundcubemail:1.7.7-apache
+          docker run -d --name roundcube-short --network roundcube-draft -p 8084:80 \
+            -v "$GITHUB_WORKSPACE/workspace/captures/roundcube/draft-lifecycle/short-config:/var/roundcube/config:ro" \
+            -e ROUNDCUBEMAIL_DEFAULT_HOST=greenmail -e ROUNDCUBEMAIL_DEFAULT_PORT=3143 \
+            -e ROUNDCUBEMAIL_SMTP_SERVER=greenmail -e ROUNDCUBEMAIL_SMTP_PORT=3025 \
+            -e ROUNDCUBEMAIL_DB_TYPE=sqlite \
+            roundcube/roundcubemail:1.7.7-apache
+          for port in 8083 8084; do
+            for attempt in $(seq 1 60); do
+              if curl -fsS "http://127.0.0.1:$port/" >/tmp/rc-$port.html; then break; fi
+              sleep 2
+            done
+            test -s /tmp/rc-$port.html
+          done
+          docker exec roundcube-short sh -lc 'grep -F "draft-autosave.php" /var/www/html/config/config.docker.inc.php'
+          docker exec roundcube-default sh -lc 'ls /var/roundcube/config 2>/dev/null; grep -c "draft_autosave" /var/www/html/config/*.php || true'
+          docker image inspect roundcube/roundcubemail:1.7.7-apache --format '{{json .RepoDigests}}' | tee workspace/captures/roundcube/draft-lifecycle/roundcube-image-digest.json
+          docker image inspect greenmail/standalone:2.1.15 --format '{{json .RepoDigests}}' | tee workspace/captures/roundcube/draft-lifecycle/greenmail-image-digest.json
+
+      - name: Exercise draft autosave, re-save, reload, discard and delete
+        env:
+          RC_DEFAULT_URL: http://127.0.0.1:8083
+          RC_SHORT_URL: http://127.0.0.1:8084
+          RC_SHORT_INTERVAL: "20"
+        run: node workspace/scripts/roundcube-draft-lifecycle.mjs
+
+      - name: Collect final mailbox state, logs and container metadata
+        if: always()
+        run: |
+          for user in "drafta pwda" "draftb pwdb" "draftc pwdc"; do
+            set -- $user
+            python3 workspace/scripts/draft-imap-state.py "$1" "$2" > "workspace/captures/roundcube/draft-lifecycle/final-mailbox-$1.json" || true
+          done
+          docker logs roundcube-default > workspace/captures/roundcube/draft-lifecycle/roundcube-default.log 2>&1 || true
+          docker logs roundcube-short > workspace/captures/roundcube/draft-lifecycle/roundcube-short.log 2>&1 || true
+          docker logs greenmail > workspace/captures/roundcube/draft-lifecycle/greenmail.log 2>&1 || true
+          docker inspect roundcube-default roundcube-short greenmail > workspace/captures/roundcube/draft-lifecycle/containers-inspect.json 2>&1 || true
+
+      - name: Upload draft lifecycle evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: roundcube-draft-lifecycle
+          path: workspace/captures/roundcube/draft-lifecycle/
+          if-no-files-found: warn
+          retention-days: 30
