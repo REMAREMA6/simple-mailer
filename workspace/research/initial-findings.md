@@ -1,6 +1,6 @@
 # Initial research findings
 
-**Status:** desk research only. No reference has been executed yet.
+**Status:** initial desk research plus runtime captures. Smart-Mass-Mailer happy-path and controlled SMTP partial-failure runs, Roundcube browser runs, and JMAP component tests have been executed; see the linked capture reports and feature matrix.
 
 ## Product interpretation
 
@@ -38,13 +38,13 @@ Observed from public repository metadata and README:
 - README describes intentional delay between individual messages as a way to avoid sending too aggressively.
 - Last pushed 2022-02-24; repository metadata updated 2026-12-02. It is not actively pushed recently.
 
-Source inspection (source-derived, not yet runtime-verified):
+Source inspection (source-derived; selected behaviours now runtime-verified):
 - Target framework is `netcoreapp2.0`; this is old and may make a modern hosted runner difficult.
 - Uses EPPlus 4.1.0 for Excel input and System.Net.Mail SmtpClient for SMTP delivery.
 - Reads `email` and `name` columns from the first worksheet.
 - Sends one message per recipient and sleeps for a configured number of milliseconds after each send.
 - SMTP host/user/password and sender details are configured in JSON.
-- It does not implement provider API request batching, durable scheduling, per-batch retry state, or a robust completion report. It therefore cannot answer every Simple Mailer question.
+- It does not implement provider API request batching, durable scheduling, per-batch retry state, or a robust completion report. A controlled runtime failure now confirms that an SMTP 451 on the second recipient raises an unhandled exception, leaves the first accepted message intact, exits non-zero, and omits final completion output.
 - Potentially useful only for the narrow import + one-recipient-per-message + pacing flow.
 
 ### Candidate B: itslucifero/smtp-bulk-sender
@@ -84,4 +84,4 @@ Any run must route SMTP to a local test mail sink such as Mailpit, use synthetic
 - Its actual per-request recipient limit, rate limits, sender quota, and scheduling horizon.
 - Whether Simple Mailer should pace between individual recipients, between batches, or both.
 - Whether import should support CSV only or Excel too; CSV is the simplest starting hypothesis, not a confirmed requirement.
-- Runtime behaviour of the candidates has not yet been observed.
+- Remaining unknowns include invalid/blank/duplicate import rows, SMTP connection/DATA failures, retry/restart/idempotency, provider-specific HTTP batching/rate limits, and durable scheduling.
