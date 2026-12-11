@@ -5,7 +5,7 @@ This is the implementation-readiness matrix across the reference software. It se
 ## Reference key
 
 - **SMM:** Smart-Mass-Mailer, MIT, commit cd4a6e48eb314732bb20254fd77dd6ecc6c5369f; happy-path and controlled SMTP partial-failure runs 48806689253 and 48807093245 (repeat with pinned harness dependencies).
-- **RC:** Roundcube Webmail 1.7.7, GPL-3.0, commit 3b774bc6272db5eeb680a802d83eb75d86a6fbb6; successful baseline run #21; expanded follow-up run #26 passed.
+- **RC:** Roundcube Webmail 1.7.7, GPL-3.0, commit 3b774bc6272db5eeb680a802d83eb75d86a6fbb6; successful baseline run #21; expanded follow-up run #26 and SMTP outage/manual-retry run #27 passed.
 - **JMAP-WM:** JMAP Webmail 1.7.3, MIT, commit fc7b22a74a50877c984b5e3427fe086a434d0ad0; 48 upstream utility tests + 5 research-owned React component tests passed in Actions run #8 (53 total). No full JMAP-server browser session yet.
 - **GreenMail:** 2.1.15 disposable local IMAP/SMTP test server used with RC.
 - **Mailpit:** image pinned by resolved digest sha256:e8e223dffcee725fc0e54371980e4c640a8994bcc38426a381f71988ef0749ec in the repeat bulk capture.
@@ -18,7 +18,7 @@ This is the implementation-readiness matrix across the reference software. It se
 | Receive and list incoming messages | RC + GreenMail seeded synthetic message, UI and independent IMAP check | Runtime captured for happy path | Empty mailbox, new arrival/refresh and IMAP interruption |
 | Open full message and mark read | RC full message-show action; IMAP Seen check | Runtime captured | Unread-before-open state and row preview distinction retained |
 | Compose new individual message | RC visible composer controls | Runtime captured | Field validation/error cases |
-| Send individual message | RC send to GreenMail and Sent copy | Runtime captured for local SMTP acceptance and SMTP connection failure/manual retry | SMTP server rejection response, timeout variants and ambiguous-acceptance handling |
+| Send individual message | RC send to GreenMail and Sent copy | Runtime captured for local SMTP acceptance and SMTP connection failure/manual retry (run #27) | SMTP server rejection response, timeout variants and ambiguous-acceptance handling |
 | Save draft and list in Drafts | RC UI + IMAP | Runtime captured | Autosave timing, edit/re-save and saved-draft deletion remain untested; logout/relogin persistence captured |
 | Reopen draft and restore fields | RC UI | Runtime captured | Edit then re-save and delete |
 | Protect unsaved compose when navigating/logout | RC run #26 recorded discard prompt and selected Discard | Runtime captured in run #26 | Cancel branch remains untested |
@@ -50,12 +50,12 @@ This is the implementation-readiness matrix across the reference software. It se
 | Data | Source-derived | RC source + JMAP template schema; compare actual runtime stored records |
 | Persistence | Partial | IMAP folder persistence and draft/response relogin persistence captured; JMAP localStorage rehydration component-tested |
 | API | Source-derived/unknown | Roundcube HTTP actions inspected; JMAP protocol declared; capture actual requests for the remaining workflows |
-| Messaging | Partial | GreenMail SMTP/IMAP happy path, Roundcube SMTP outage/manual retry and SMM controlled SMTP 451 rejection observed; IMAP outage/recovery and idempotency remain |
+| Messaging | Partial | GreenMail SMTP/IMAP happy path, Roundcube SMTP network outage/manual retry and SMM controlled SMTP 451 rejection observed; IMAP outage/recovery and ambiguous-acceptance idempotency remain |
 | Identity and Authentication | Partial | Successful login and logout/relogin observed; invalid credential/session expiry pending |
 | Authorization and Permissions | Unknown/source-derived | Inspect mailbox/user isolation boundaries and relevant provider contracts |
 | Security Controls | Source-derived/unknown | Review session, credential, transport, HTML sanitization and recipient privacy; runtime-check key boundaries |
 | Background Processing | Partial/source-derived | SMM sequential pacing and termination on SMTP rejection observed; Roundcube autosave default source-derived; durable schedule behaviour not demonstrated |
-| Errors and Recovery | Partial | SMM second-recipient SMTP 451 rejection and Roundcube missing-recipient/discard plus SMTP connection-failure/manual-retry behaviour observed; IMAP outage/recovery, SMTP rejection variants, restart/idempotency and ambiguous acceptance remain |
+| Errors and Recovery | Partial | SMM second-recipient SMTP 451 rejection and Roundcube missing-recipient/discard plus SMTP connection-failure/manual-retry behaviour (run #27) observed; IMAP outage/recovery, SMTP rejection variants, restart/idempotency and ambiguous acceptance remain |
 | Integrations | Partial | GreenMail, Mailpit, JMAP server contract; no full JMAP server session |
 | Configuration | Partial/source-derived | RC defaults and overrides inspected; effective runtime config and provider config boundaries pending |
 | Performance and Resource Behaviour | Unknown | Capture proportionate mailbox/list and bulk throughput/resource behaviour; avoid enterprise-scale testing |
