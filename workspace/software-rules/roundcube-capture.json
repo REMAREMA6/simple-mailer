@@ -407,6 +407,70 @@
       "stoppingCriteria": [
         "The SMTP failure is visible, the retry outcome is recorded, and any Sent copy is independently checked over IMAP."
       ]
+    },
+    {
+      "scenarioId": "RC-SCENARIO-AUTOSAVE-300S",
+      "title": "Leave a populated compose form open beyond the source-declared autosave interval",
+      "purpose": "Observe whether a draft is persisted without explicitly activating Save Draft, and whether it can be reopened with its content intact.",
+      "facetIds": [
+        "behavior",
+        "background-processing",
+        "persistence",
+        "interface"
+      ],
+      "subject": "Automatic draft persistence after an idle compose interval",
+      "preconditions": [
+        "Pinned Roundcube 1.7.7 and GreenMail 2.1.15 are running on the isolated Actions network.",
+        "A synthetic mailbox session is authenticated.",
+        "The source declares a default draft autosave interval of 300 seconds; the effective user preference was not independently read."
+      ],
+      "actor": {
+        "state": "observed",
+        "value": "Synthetic mailbox user in Playwright browser."
+      },
+      "trigger": "Compose a message and leave the populated compose form open for more than 300 seconds without explicitly activating Save Draft.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Open a new compose form and commit a synthetic recipient."
+        },
+        {
+          "sequence": 2,
+          "action": "Enter subject RC-AUTOSAVE-001 and a synthetic body."
+        },
+        {
+          "sequence": 3,
+          "action": "Wait 315079 milliseconds without activating Save Draft."
+        },
+        {
+          "sequence": 4,
+          "action": "Open Drafts and locate RC-AUTOSAVE-001."
+        },
+        {
+          "sequence": 5,
+          "action": "Reopen the draft and inspect recipient, subject and body."
+        },
+        {
+          "sequence": 6,
+          "action": "Independently search the GreenMail Drafts mailbox over IMAP."
+        }
+      ],
+      "inputs": {
+        "recipient": "test1@example.com",
+        "subject": "RC-AUTOSAVE-001",
+        "body": "Synthetic draft used to observe Roundcube default autosave timing.",
+        "waitMilliseconds": 315079,
+        "sourceDeclaredDefaultSeconds": 300
+      },
+      "expectedOutcomes": [],
+      "observableQuestions": [
+        "Does a populated compose form become a persisted Drafts item after waiting beyond the source-declared default interval?",
+        "Are recipient, subject and body restored when the draft is reopened?",
+        "Can the saved item be independently found in the IMAP Drafts mailbox?"
+      ],
+      "stoppingCriteria": [
+        "Draft appears in Drafts, reopened fields match, and independent IMAP lookup finds the item."
+      ]
     }
   ],
   "executions": [
@@ -756,6 +820,69 @@
         "The SMTP dependency was disconnected at the container-network boundary; no SMTP 4xx/5xx server response was injected.",
         "Manual retry was observed after service restoration; automatic retry, timeout variants and duplicate submission after ambiguous acceptance were not tested.",
         "The same GreenMail instance stayed running and was reconnected, preserving its in-memory mailbox state."
+      ]
+    },
+    {
+      "executionId": "RC-EXEC-AUTOSAVE-RUN28",
+      "scenarioId": "RC-SCENARIO-AUTOSAVE-300S",
+      "targetId": "roundcube-1.7.7",
+      "startedAt": "2026-12-11T15:12:00Z",
+      "endedAt": "2026-12-11T15:17:53Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48810493361",
+        "roundcubeSourceCommit": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "roundcubeImageDigest": "sha256:78658af19b96e0e82071f83e2de2ca5c398bb2157d342a7869fcd64a18c0515a",
+        "greenmailVersion": "2.1.15",
+        "runner": "GitHub Actions Ubuntu 24.04",
+        "browser": "Chromium / Playwright",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        }
+      },
+      "actualInputs": {
+        "recipient": "test1@example.com",
+        "subject": "RC-AUTOSAVE-001",
+        "body": "Synthetic draft used to observe Roundcube default autosave timing.",
+        "waitMilliseconds": 315079,
+        "sourceDeclaredDefaultSeconds": 300
+      },
+      "trigger": "Playwright execution against pinned Roundcube and local GreenMail.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Entered recipient, subject and body in a new compose form."
+        },
+        {
+          "sequence": 2,
+          "action": "Waited 315079ms without activating Save Draft."
+        },
+        {
+          "sequence": 3,
+          "action": "Drafts folder displayed RC-AUTOSAVE-001."
+        },
+        {
+          "sequence": 4,
+          "action": "Reopened draft and restored recipient test1@example.com, subject RC-AUTOSAVE-001 and exact synthetic body."
+        },
+        {
+          "sequence": 5,
+          "action": "Independent IMAP verification found the autosaved draft in Drafts with Seen flag."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "Reverse-Engineering Agent runtime capture",
+        "version": "GitHub Actions Roundcube autosave run 48810493361"
+      },
+      "correlationIds": [
+        "48810493361"
+      ],
+      "limitations": [
+        "Effective user preference was not independently read; 300 seconds is the source-declared default, not a proven effective setting for this mailbox.",
+        "The recorder did not identify a matching autosave network request; persisted Drafts item, reopened fields and independent IMAP state are the runtime evidence.",
+        "No browser reload or logout/login was performed between autosave and reopen."
       ]
     }
   ],
@@ -2066,6 +2193,85 @@
       "limitations": [
         "No server-side 4xx/5xx response or SMTP DATA-stage failure was injected; automatic retry and ambiguous-acceptance duplicate handling remain untested."
       ]
+    },
+    {
+      "observationId": "RC-OBS-AUTOSAVE-RUN28",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-AUTOSAVE-RUN28",
+      "facet": "background-processing",
+      "subject": "A populated compose form was persisted as a draft after waiting beyond 300 seconds",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Compose without activating Save Draft; wait 315079ms; inspect Drafts; reopen item; independently search IMAP Drafts.",
+        "tool": "Playwright and GreenMail IMAP verifier",
+        "toolVersion": "Playwright runtime capture; GreenMail 2.1.15",
+        "interface": "Browser UI and independent IMAP"
+      },
+      "conditions": {
+        "sourceDeclaredDefaultSeconds": 300,
+        "effectivePreference": "not independently read",
+        "waitMilliseconds": 315079,
+        "syntheticDataOnly": true
+      },
+      "trigger": "Leave a populated compose form open beyond the source-declared default autosave interval.",
+      "payload": {
+        "facet": "background-processing",
+        "kind": "time-delayed-persistence",
+        "subject": "Automatic draft persistence",
+        "trigger": "315079ms elapsed after composing without explicit Save Draft.",
+        "actions": [
+          {
+            "sequence": 1,
+            "action": "Wait beyond 300 seconds."
+          },
+          {
+            "sequence": 2,
+            "action": "Inspect Drafts folder."
+          },
+          {
+            "sequence": 3,
+            "action": "Reopen saved item."
+          },
+          {
+            "sequence": 4,
+            "action": "Verify independent IMAP mailbox state."
+          }
+        ],
+        "outputs": [
+          {
+            "draftVisibleAfterWait": true,
+            "recipient": "test1@example.com,",
+            "subject": "RC-AUTOSAVE-001",
+            "body": "Synthetic draft used to observe Roundcube default autosave timing.",
+            "restoredFieldsMatch": true,
+            "imapFolder": "Drafts",
+            "imapFound": true,
+            "imapFlags": [
+              "\\\\Seen"
+            ]
+          }
+        ],
+        "sideEffects": [
+          "A persisted Drafts item was present and could be reopened with the original recipient, subject and body."
+        ]
+      },
+      "rawValue": {
+        "elapsedMilliseconds": 315079,
+        "draftVisibleAfterWait": true,
+        "autosaveRequestsRecorded": 0,
+        "restoredFieldsMatch": true,
+        "imapDraftFound": true
+      },
+      "evidenceRefs": [
+        "RC-EV-AUTOSAVE-RUN28"
+      ],
+      "status": "observed",
+      "limitations": [
+        "No matching autosave network request was captured by the request recorder.",
+        "Effective per-user autosave setting was not read; source default alone does not prove the effective interval.",
+        "This does not establish browser-reload or cross-session survival for this specific autosaved item."
+      ]
     }
   ],
   "runtimeRules": [
@@ -2350,6 +2556,27 @@
       ],
       "limitations": [
         "Bounded to a connection-unreachable condition and manual retry; automatic retry, SMTP rejection responses and ambiguous acceptance were not tested."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-AUTOSAVE-001",
+      "facet": "background-processing",
+      "subject": "Populated compose content is persisted as a draft after an extended idle interval",
+      "proposition": "In the tested Roundcube 1.7.7 session, a populated compose form left open for 315079ms without explicitly activating Save Draft was subsequently present in Drafts. Reopening restored recipient, subject and body, and independent IMAP lookup found the Drafts item. This demonstrates delayed draft persistence in the tested session; it does not prove the effective autosave interval is exactly 300 seconds or identify the scheduler/request trigger.",
+      "trigger": "A populated compose form remains open beyond the source-declared default autosave interval.",
+      "applicability": {
+        "referenceVersion": "Roundcube 1.7.7",
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "executionId": "RC-EXEC-AUTOSAVE-RUN28"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-AUTOSAVE-RUN28"
+      ],
+      "limitations": [
+        "Effective user preference not read.",
+        "No autosave request matched the request recorder filter.",
+        "No reload/logout-login boundary tested for this item."
       ]
     }
   ],
@@ -2682,6 +2909,33 @@
       },
       "limitations": [
         "Artifact is retained by GitHub Actions for 30 days."
+      ]
+    },
+    {
+      "evidenceId": "RC-EV-AUTOSAVE-RUN28",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-runtime-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "roundcube-1.7.7",
+        "collector": "Reverse-Engineering Agent runtime capture",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48810493361"
+      },
+      "capturedAt": "2026-12-11T15:17:53Z",
+      "locator": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48810493361/artifacts/16537810505",
+      "digest": "d730d4c8610b62ba6056719f72ab3aac14f265b92735330795fd863e8ebf0bb7",
+      "sizeBytes": 4885617,
+      "redaction": {
+        "status": "partial",
+        "description": "Synthetic mailbox and message data only; session and CSRF values remain restricted in raw browser traces."
+      },
+      "retention": {
+        "status": "external",
+        "access": "GitHub Actions artifact; 30-day retention",
+        "expiresAt": "2027-01-10T15:17:53Z"
+      },
+      "limitations": [
+        "Artifact retention is time-limited; key observations and report are also committed in the repository."
       ]
     }
   ],
@@ -3141,11 +3395,14 @@
         "subject": "Automatic draft save interval and trigger",
         "dimension": "effective interval and persisted autosave",
         "requirement": "required",
-        "status": "source-inferred",
+        "status": "captured",
         "evidenceRefs": [
-          "RC-EV-SOURCE"
+          "RC-EV-AUTOSAVE-RUN28"
         ],
-        "rationale": "Source default is 300 seconds and user preference can override; effective runtime interval and actual autosave remain untested."
+        "rationale": "Runtime: after 315079ms without explicit Save Draft, the item appeared in Drafts, reopened with recipient/subject/body restored, and was found independently over IMAP. Exact effective interval remains unknown because user preference was not read and no autosave request was captured.",
+        "observationRefs": [
+          "RC-OBS-AUTOSAVE-RUN28"
+        ]
       },
       {
         "propertyId": "RC-PROP-INVALID-INPUT",
