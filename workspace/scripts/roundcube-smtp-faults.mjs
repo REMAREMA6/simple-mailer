@@ -8,7 +8,8 @@ await fs.mkdir(out, { recursive: true });
 const evidence = { target:'Roundcube Webmail 1.7.7', smtpSink:'isolated custom SMTP fault server', cases:[], events:[] };
 const browser = await chromium.launch({headless:true});
 const context = await browser.newContext({viewport:{width:1440,height:1000},recordVideo:{dir:out}});
-const page = await context.newPage();
+let page = await context.newPage();
+const inboxPage = page;
 page.on('request',r=>{const u=new URL(r.url());evidence.events.push({type:'request',method:r.method(),path:u.pathname,task:u.searchParams.get('_task'),action:u.searchParams.get('_action')});});
 page.on('response',r=>{const u=new URL(r.url());evidence.events.push({type:'response',status:r.status(),method:r.request().method(),path:u.pathname,task:u.searchParams.get('_task'),action:u.searchParams.get('_action')});});
 async function snapshot(name){await page.screenshot({path:path.join(out,name+'.png'),fullPage:true});await fs.writeFile(path.join(out,name+'.html'),await page.content());}
@@ -23,7 +24,22 @@ async function login(){
  await page.getByText('Inbox',{exact:true}).first().waitFor({state:'visible',timeout:15000});
 }
 async function openCompose(recipient,subject,body){
- await page.goto(base+'/?_task=mail&_action=compose',{waitUntil:'domcontentloaded'});
+ if(page!==inboxPage && !page.isClosed()) await page.close().catch(()=>{});
+ page=inboxPage;
+ await page.goto(base+'/?_task=mail',{waitUntil:'domcontentloaded'});
+ await page.locator('#messagelist').waitFor({state:'attached',timeout:20000});
+ const compose=page.locator('a[title="Create a new message"]:visible').first();
+ await compose.waitFor({state:'visible',timeout:15000});
+ const popupPromise=page.waitForEvent('popup',{timeout:1500}).catch(()=>null);
+ await compose.click();
+ const popup=await popupPromise;
+ if(popup){
+  page=popup;
+  page.on('request',r=>{const u=new URL(r.url());evidence.events.push({type:'request',method:r.method(),path:u.pathname,task:u.searchParams.get('_task'),action:u.searchParams.get('_action'),page:'compose-popup'});});
+  page.on('response',r=>{const u=new URL(r.url());evidence.events.push({type:'response',status:r.status(),method:r.request().method(),path:u.pathname,task:u.searchParams.get('_task'),action:u.searchParams.get('_action'),page:'compose-popup'});});
+  page.on('console',m=>evidence.events.push({type:'console',level:m.type(),text:m.text().slice(0,500),page:'compose-popup'}));
+  await page.waitForLoadState('domcontentloaded').catch(()=>{});
+ }
  await page.locator('#compose-subject').waitFor({timeout:25000});
  const to=page.locator('#compose_to .recipient-input li.input input');
  await to.waitFor({state:'visible',timeout:10000});
@@ -50,9 +66,9 @@ async function submitCase(test){
  return result;
 }
 async function resetToInbox(){
+ if(page!==inboxPage && !page.isClosed()) await page.close().catch(()=>{});
+ page=inboxPage;
  await page.goto(base+'/?_task=mail',{waitUntil:'domcontentloaded'});
- const discard=page.locator('.ui-dialog-buttonpane button').filter({hasText:'Discard'});
- if(await discard.count()) await discard.click();
  await page.locator('#messagelist').waitFor({state:'attached',timeout:30000});
 }
 try{
