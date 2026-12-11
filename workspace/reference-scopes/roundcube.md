@@ -1,13 +1,13 @@
 # Proposed reference scope: Roundcube Webmail
 
-**Status:** Proposed for owner approval. No Roundcube source code has been inspected and no Roundcube instance has been run.
+**Status:** Owner approved Roundcube as the first reference on 2026-12-11. Runtime execution and source inspection are now authorized.
 
 ## Target identity
 
 - Project: Roundcube Webmail
 - Repository: https://github.com/roundcube/roundcubemail
-- Proposed immutable revision: 83c6df26b2843fb8988be5bbd79d96f2233c4e10
-- Revision branch at screening: master
+- Approved stable release: 1.7.7; immutable source commit: 3b774bc6272db5eeb680a802d83eb75d86a6fbb6
+- Tag: 1.7.7 (annotated tag object a661375f284e15c8b5d83eabde95ba154502d42a; signed tag verification reported valid). The originally screened master revision was a development snapshot, and its README explicitly warned it was not a stable release; the approved project is therefore pinned to the signed stable 1.7.7 release for reproducible installation.
 - Licence reported by GitHub repository metadata: GNU General Public License v3.0 (GPL-3.0). Verify the exact licence file at the pinned revision before execution.
 - Project activity at screening: repository pushed 2026-12-11; not archived; active public repository.
 - Proposed environment: isolated GitHub Actions Ubuntu runner; containerized Roundcube plus disposable GreenMail IMAP/SMTP test server and a database service; Playwright/browser automation for the UI.
@@ -73,4 +73,4 @@ Each scenario will be defined with stable IDs, preconditions, expected outcomes,
 
 ## Approval requested
 
-Approve or reject this exact Roundcube target, revision, licence, environment, and included scenarios before any source-code inspection or runtime execution. The separate full-message-template requirement remains a known reference-selection gap and will be proposed separately if Roundcube's saved-response behaviour is insufficient.
+Owner approved Roundcube as the first reference. Proceed with the stable 1.7.7 tag/commit above. The separate full-message-template requirement remains a known reference-selection gap and will be proposed separately if Roundcube's saved-response behaviour is insufficient.
