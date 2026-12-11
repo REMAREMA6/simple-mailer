@@ -1,0 +1,65 @@
+# Simple Mailer — cross-reference feature coverage matrix
+
+This is the implementation-readiness matrix across the reference software. It separates runtime observations from source-derived findings and provider/protocol contracts. A passing test or a source declaration does not count as a runtime observation.
+
+## Reference key
+
+- **SMM:** Smart-Mass-Mailer, MIT, commit cd4a6e48eb314732bb20254fd77dd6ecc6c5369f; Actions run #7 and repeat run after Mailpit digest pin.
+- **RC:** Roundcube Webmail 1.7.7, GPL-3.0, commit 3b774bc6272db5eeb680a802d83eb75d86a6fbb6; successful baseline run #21; expanded follow-up run #26 pending.
+- **JMAP-WM:** JMAP Webmail 1.7.3, MIT, commit fc7b22a74a50877c984b5e3427fe086a434d0ad0; 48 upstream utility tests + 3 research component tests passed in Actions run #6. No full JMAP-server browser session yet.
+- **GreenMail:** 2.1.15 disposable local IMAP/SMTP test server used with RC.
+- **Mailpit:** image pinned by resolved digest sha256:e8e223dffcee725fc0e54371980e4c640a8994bcc38426a381f71988ef0749ec in the repeat bulk capture.
+
+## Feature behaviour coverage
+
+| Required behaviour | Reference evidence | Current status | Remaining evidence needed |
+|---|---|---|---|
+| Authenticate to mailbox and establish session | RC successful synthetic login; source inspection | Runtime captured for success | Invalid credentials, session expiry and logout/relogin outcomes |
+| Receive and list incoming messages | RC + GreenMail seeded synthetic message, UI and independent IMAP check | Runtime captured for happy path | Empty mailbox, new arrival/refresh and IMAP interruption |
+| Open full message and mark read | RC full message-show action; IMAP Seen check | Runtime captured | Unread-before-open state and row preview distinction retained |
+| Compose new individual message | RC visible composer controls | Runtime captured | Field validation/error cases |
+| Send individual message | RC send to GreenMail and Sent copy | Runtime captured for local SMTP acceptance | SMTP rejection, connection outage, feedback/recovery |
+| Save draft and list in Drafts | RC UI + IMAP | Runtime captured | Autosave timing, edit/re-save, delete/discard, reload/new-session persistence (follow-up run pending) |
+| Reopen draft and restore fields | RC UI | Runtime captured | Edit then re-save and delete |
+| Protect unsaved compose when navigating/logout | RC screenshot showed discard prompt; corrected follow-up records prompt and action | Observed in screenshot; structured scenario pending | Confirm corrected run captures prompt and transition |
+| Show Sent folder and sent copy | RC UI + GreenMail IMAP | Runtime captured | Open sent copy and inspect content |
+| Distinguish acceptance from delivery | SMTP sink boundary; SendGrid example contract | Contract/boundary documented | Selected provider's delivery event/receipt contract when provider is selected |
+| Create and name reusable template | JMAP-WM source and form implementation | Source-derived; component runtime pending full manager | Runtime create/save/edit/delete workflow |
+| Store complete subject and body together | JMAP-WM template model; component tests select and return template | Source-derived + component-level runtime evidence | Full browser UI capture and persistence across real browser reload |
+| Select template and prefill subject/body | JMAP-WM component picker tests; composer source handler | Picker interaction captured at component level; compose application source-derived | Mount composer with picker and verify visible fields update |
+| Edit message after template insertion without changing saved template | JMAP-WM uses controlled composer state and separate store object | Source-derived | Runtime verify edit and reselect saved template unchanged |
+| Placeholder prompt, fill and skip | JMAP-WM component test fills placeholder; source implements skip/raw insertion | Fill flow component-tested; skip source-derived | Full browser UI capture, missing-value behavior |
+| Reuse same template for individual and bulk | JMAP-WM template picker/composer supports compose; bulk integration not shown | Partial | Demonstrate same subject/body model can feed individual and bulk composer, or record Simple Mailer integration rule |
+| Import recipient list | SMM Excel workbook successful path | Runtime captured for Excel happy path | Owner file-format requirement unresolved; invalid/blank/duplicate rows |
+| Send separate message per recipient | SMM + Mailpit | Runtime captured | Verify additional recipient edge cases |
+| Recipient privacy / avoid exposing other recipients | SMM per-recipient messages | Runtime captured for tested one-recipient-per-message design | Error/failure case |
+| Sequential bulk batches and delay | SMM configured per-message pacing | Runtime captured for simple sequential loop | Larger batch, boundary conditions, interruption/resume |
+| Provider per-request and rate limits | SendGrid example only | Declared contract example | Provider-neutral policy plus selected provider contract at implementation time |
+| Bulk partial failure, retry, no duplicate resubmission | SMM source lacks recovery/checkpoint logic | Gap | Inspect/run a suitable reference that demonstrates partial failure and safe retry, or establish a minimal explicit design from provider contracts |
+| Schedule/delay batches | SMM in-process delay only; SendGrid scheduled-send example | Partial | Durable scheduling/recovery behaviour if required by scope |
+| Progress and completion | SMM console per-recipient and final output | Runtime captured for console output | UI-level progress/result model |
+| Security, configuration, persistence, API and messaging facets | RC/JMAP-WM source reviews and declared contracts | Mixed source-derived / unknown | Runtime boundary evidence for key in-scope facets and final validation |
+
+## Fifteen Software Rules facets
+
+| Facet | Current status | Reference source / next work |
+|---|---|---|
+| Interface | Partial | RC desktop baseline; mobile/tablet follow-up pending; JMAP template picker component tested, not full browser |
+| Behaviour | Partial | Core RC and SMM happy paths captured; error/recovery paths incomplete |
+| Business Rules | Partial/source-derived | Recipient validation observed in RC screenshot; template-name and bulk semantics documented |
+| Data | Source-derived | RC source + JMAP template schema; compare actual runtime stored records |
+| Persistence | Partial | IMAP folder persistence captured; JMAP localStorage component rehydration tested; cross-session UI evidence pending |
+| API | Source-derived/unknown | Roundcube HTTP actions inspected; JMAP protocol declared; capture actual requests for the remaining workflows |
+| Messaging | Partial | GreenMail SMTP/IMAP boundary observed; failure and retry paths pending |
+| Identity and Authentication | Partial | Successful login observed; invalid credential/session expiry pending |
+| Authorization and Permissions | Unknown/source-derived | Inspect mailbox/user isolation boundaries and relevant provider contracts |
+| Security Controls | Source-derived/unknown | Review session, credential, transport, HTML sanitization and recipient privacy; runtime-check key boundaries |
+| Background Processing | Partial/source-derived | SMM in-process pacing observed; Roundcube autosave default source-derived; durable schedule behaviour not demonstrated |
+| Errors and Recovery | Gap | Need controlled SMTP/IMAP failure, invalid input, retry and recovery observations |
+| Integrations | Partial | GreenMail, Mailpit, JMAP server contract; no full JMAP server session |
+| Configuration | Partial/source-derived | RC defaults and overrides inspected; effective runtime config and provider config boundaries pending |
+| Performance and Resource Behaviour | Unknown | Capture proportionate mailbox/list and bulk throughput/resource behaviour; avoid enterprise-scale testing |
+
+## Completion rule
+
+The matrix is complete only when each required row has evidence-backed status and all unknown/partial gaps are either closed or explicitly resolved as not applicable/excluded for the owner's product scope. Any source-derived or declared-contract result stays labelled as such. Final readiness requires integrated Software Rules schema and cross-record integrity validation.
