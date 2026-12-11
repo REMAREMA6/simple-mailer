@@ -46,7 +46,7 @@ jobs:
         run: |
           docker run --rm --network host \
             -v "$PWD:/src" -w /src \
-            mcr.microsoft.com/dotnet/core/sdk:2.0.0 \
+            microsoft/dotnet:2.0-sdk \
             dotnet run --project Smart-Mass-Mailer.csproj
       - name: Verify synthetic messages in Mailpit
         run: |
