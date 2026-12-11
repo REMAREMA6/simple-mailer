@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       mailpit:
-        image: axllent/mailpit:latest
+        image: axllent/mailpit@sha256:e8e223dffcee725fc0e54371980e4c640a8994bcc38426a381f71988ef0749ec
         env:
           MP_SMTP_BIND_ADDR: 0.0.0.0:25
         ports:
