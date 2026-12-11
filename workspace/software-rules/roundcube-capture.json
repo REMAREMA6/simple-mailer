@@ -2,7 +2,7 @@
   "schemaVersion": "0.2.0",
   "captureId": "ROUNDCUBE-1.7.7-RUN2",
   "createdAt": "2026-12-11T13:39:35Z",
-  "purpose": "Reference Software Rules capture for Roundcube Webmail 1.7.7. Runtime observations from GitHub Actions runs #2, #10, #19, #21, #26, #27, #38, #42 and #46 are distinguished from pinned-source findings. The capture remains incomplete for untested cross-cutting facets and failure cases.",
+  "purpose": "Reference Software Rules capture for Roundcube Webmail 1.7.7. Runtime observations from GitHub Actions runs #2, #10, #19, #21, #26, #27, #38, #42, #46 and SMTP fault matrix #7 are distinguished from pinned-source findings. The capture remains incomplete for untested cross-cutting facets and provider-specific failure cases.",
   "target": {
     "targetId": "roundcube-1.7.7",
     "systemName": "Roundcube Webmail",
@@ -678,6 +678,94 @@
       "stoppingCriteria": [
         "Empty state and zero message rows are captured; new arrival appears after manual refresh; IMAP interruption produces visible failure feedback; reconnected Inbox displays the message again; independent IMAP lookup confirms its unread flag."
       ]
+    },
+    {
+      "scenarioId": "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE",
+      "title": "Observe SMTP temporary/permanent rejection, DATA failure, timeout, and ambiguous acceptance",
+      "purpose": "Capture Roundcube's visible feedback and composer state for SMTP 4xx/5xx responses, a client timeout, and a lost final acceptance reply after the server has persisted the message.",
+      "facetIds": [
+        "errors-recovery",
+        "messaging",
+        "behavior",
+        "integrations",
+        "persistence"
+      ],
+      "subject": "Roundcube SMTP rejection, timeout, and ambiguous acceptance",
+      "preconditions": [
+        "Pinned Roundcube 1.7.7 runs in a dedicated isolated Docker network.",
+        "GreenMail 2.1.15 provides only the synthetic IMAP mailbox; a custom local SMTP sink receives all outgoing test messages and has no relay.",
+        "Roundcube is configured to use the local SMTP sink with a five-second smtp_timeout override.",
+        "Only synthetic recipients at example.test are used."
+      ],
+      "actor": {
+        "state": "observed",
+        "value": "Synthetic mailbox user test1@greenmail in Playwright-controlled Chromium."
+      },
+      "trigger": "Submit separate synthetic messages through the visible Roundcube compose form while the local SMTP sink injects one configured SMTP fault per attempt.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Submit a message while the sink returns 451 4.3.0 to MAIL FROM."
+        },
+        {
+          "sequence": 2,
+          "action": "Submit a message while the sink returns 550 5.1.0 to MAIL FROM."
+        },
+        {
+          "sequence": 3,
+          "action": "Submit a message while the sink returns 450 4.2.0 to RCPT TO."
+        },
+        {
+          "sequence": 4,
+          "action": "Submit a message while the sink returns 550 5.1.1 to RCPT TO."
+        },
+        {
+          "sequence": 5,
+          "action": "Submit a complete DATA body and have the sink return 554 5.6.0."
+        },
+        {
+          "sequence": 6,
+          "action": "Submit a complete DATA body and delay the final response for 15 seconds while Roundcube's configured SMTP timeout is five seconds; do not persist the message."
+        },
+        {
+          "sequence": 7,
+          "action": "Submit a complete DATA body, persist it at the sink, then close the connection before sending the final 250 reply."
+        },
+        {
+          "sequence": 8,
+          "action": "Observe Roundcube's error and retained composer, then manually retry the same ambiguous message after switching the sink to normal acceptance."
+        },
+        {
+          "sequence": 9,
+          "action": "Independently verify the sink's accepted-message ledger and compare the two ambiguous-attempt Message-ID values."
+        }
+      ],
+      "inputs": {
+        "smtpServer": "Custom Python asyncio SMTP fault sink on private Docker network, port 2525",
+        "imapServer": "GreenMail 2.1.15, synthetic mailbox test1",
+        "smtpTimeoutSeconds": 5,
+        "scenarios": [
+          "MAIL 451 4.3.0",
+          "MAIL 550 5.1.0",
+          "RCPT 450 4.2.0",
+          "RCPT 550 5.1.1",
+          "DATA 554 5.6.0",
+          "15-second delayed final response with no acceptance",
+          "Persist DATA then drop connection before final 250, followed by manual retry"
+        ],
+        "recipients": "Synthetic example.test addresses only"
+      },
+      "expectedOutcomes": [],
+      "observableQuestions": [
+        "Does Roundcube expose SMTP response code and stage-specific failure feedback?",
+        "Does the composer retain the recipient, subject and body after a rejected or timed-out submission?",
+        "What does Roundcube display when the SMTP connection is lost before the final DATA acceptance reply?",
+        "Can a manual retry after ambiguous acceptance cause the sink to accept a duplicate?",
+        "Does the SMTP sink acceptance ledger agree with the client-visible outcome?"
+      ],
+      "stoppingCriteria": [
+        "Each injected SMTP response and timeout is visible in the UI; composer state is captured; the sink independently confirms no acceptance for explicit rejections/no-acceptance timeout and two accepted copies for the ambiguous first attempt plus manual retry."
+      ]
     }
   ],
   "executions": [
@@ -1286,6 +1374,104 @@
         "The IMAP outage was a host-unreachable/DNS failure caused by Docker network disconnection; other IMAP error codes and timeout classes were not tested.",
         "Recovery was observed after a user-triggered page reload; automatic recovery without reload was not established.",
         "The local GreenMail acceptance is not evidence of external delivery."
+      ]
+    },
+    {
+      "executionId": "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
+      "scenarioId": "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE",
+      "targetId": "roundcube-1.7.7",
+      "startedAt": "2026-12-11T17:20:59Z",
+      "endedAt": "2026-12-11T17:23:08Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48835236582",
+        "artifact": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48835236582/artifacts/16550562634",
+        "roundcubeSourceCommit": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "roundcubeImageDigest": "sha256:78658af19b96e0e82071f83e2de2ca5c398bb2157d342a7869fcd64a18c0515a",
+        "imapServer": "GreenMail 2.1.15",
+        "runner": "Ubuntu 24.04",
+        "browser": "Chromium 143 / Playwright 1.57.0",
+        "smtpFaultServer": "Custom Python 3.12 asyncio SMTP server, no relay, private Docker network",
+        "smtpTimeoutSeconds": 5,
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "syntheticDataOnly": true
+      },
+      "actualInputs": {
+        "mailFromResponses": [
+          "451 4.3.0",
+          "550 5.1.0"
+        ],
+        "rcptToResponses": [
+          "450 4.2.0",
+          "550 5.1.1"
+        ],
+        "dataResponse": "554 5.6.0",
+        "timeout": {
+          "serverDelaySeconds": 15,
+          "clientTimeoutSeconds": 5,
+          "accepted": false
+        },
+        "ambiguousAcceptance": {
+          "firstAttempt": "Store message then drop TCP before final 250",
+          "manualRetry": "Same compose form resent; sink returns 250",
+          "acceptedCopies": 2,
+          "sameMessageId": true
+        }
+      },
+      "trigger": "GitHub Actions workflow run #7 executed browser interactions against the live Roundcube container and an isolated SMTP fault sink.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Roundcube displayed SMTP Error (451) for MAIL FROM and retained the compose form."
+        },
+        {
+          "sequence": 2,
+          "action": "Roundcube displayed SMTP Error (550) for MAIL FROM and retained the compose form."
+        },
+        {
+          "sequence": 3,
+          "action": "Roundcube displayed SMTP Error (450) for RCPT TO and retained the compose form."
+        },
+        {
+          "sequence": 4,
+          "action": "Roundcube displayed SMTP Error (550) for RCPT TO and retained the compose form."
+        },
+        {
+          "sequence": 5,
+          "action": "Roundcube displayed SMTP Error [554] for the DATA-stage rejection and retained the compose form."
+        },
+        {
+          "sequence": 6,
+          "action": "After the five-second SMTP timeout while the server delayed its final response, Roundcube displayed SMTP Error [-1] and retained the compose form; sink ledger showed no acceptance."
+        },
+        {
+          "sequence": 7,
+          "action": "For the ambiguous case, sink persisted the complete message and closed before final 250; Roundcube displayed SMTP Error [-1] and retained the compose form."
+        },
+        {
+          "sequence": 8,
+          "action": "Manual retry of the retained form was accepted with 250; sink ledger contained two copies with the same Message-ID."
+        },
+        {
+          "sequence": 9,
+          "action": "Independent ledger verifier asserted zero accepted copies for all five explicit rejection cases and the no-acceptance timeout, and exactly two same-Message-ID copies for ambiguous acceptance plus retry."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "Reverse-Engineering Agent runtime capture",
+        "version": "Roundcube SMTP fault matrix run #7"
+      },
+      "correlationIds": [
+        "48835236582"
+      ],
+      "limitations": [
+        "Only the configured response codes and timeout point were tested; SMTP connect/TLS/authentication timeout and other protocol response classes remain untested.",
+        "The sink is a synthetic local test server, not a real mail provider; no external delivery was attempted.",
+        "The Sent folder in this separate fault-injection instance did not show the ambiguous subject after retry; the sink ledger, not the Sent folder, is the acceptance oracle."
       ]
     }
   ],
@@ -3201,6 +3387,599 @@
       "limitations": [
         "The message was stored in disposable GreenMail; external delivery and provider-specific state semantics were not tested."
       ]
+    },
+    {
+      "observationId": "RC-OBS-SMTP-MAIL-451-RUN7",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
+      "facet": "errors-recovery",
+      "subject": "MAIL FROM temporary rejection 451 4.3.0",
+      "observedAt": "2026-12-11T17:21:10Z",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Submit a synthetic message through the visible Roundcube compose form while the SMTP sink returns the specified negative completion reply at the indicated SMTP command stage; inspect the rendered UI and sink ledger.",
+        "tool": "Playwright 1.57.0 + custom Python asyncio SMTP fault sink",
+        "toolVersion": "Chromium 143 / Python 3.12",
+        "interface": "Browser UI and SMTP protocol"
+      },
+      "conditions": {
+        "smtpStage": "MAIL FROM",
+        "smtpReplyCode": 451,
+        "smtpReply": "4.3.0 Synthetic temporary MAIL FROM rejection",
+        "recipient": "Synthetic example.test address",
+        "smtpSink": "Private isolated SMTP fault server",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Activate Roundcube Send while the configured SMTP server returns the injected reply.",
+      "payload": {
+        "facet": "errors-recovery",
+        "kind": "failure-recovery-event",
+        "subject": "MAIL FROM temporary rejection 451 4.3.0",
+        "trigger": "Roundcube SMTP submission receives a negative completion reply at MAIL FROM.",
+        "operationRef": "Roundcube individual message SMTP submission",
+        "error": {
+          "category": "temporary-smtp-rejection",
+          "smtpReplyCode": 451,
+          "message": "4.3.0 Synthetic temporary MAIL FROM rejection"
+        },
+        "origin": "Deterministic local SMTP fault sink",
+        "propagationBoundary": "Roundcube displays the SMTP reply in the compose UI; the sink does not accept the message.",
+        "recoveryActions": [
+          {
+            "action": "Review the SMTP error and retain or correct the compose fields before any deliberate retry."
+          }
+        ],
+        "recoveryState": "Compose remains open with the original subject and recipient.",
+        "terminalOutcome": "No accepted message is recorded by the SMTP sink."
+      },
+      "rawValue": {
+        "smtpStage": "MAIL FROM",
+        "smtpReplyCode": 451,
+        "visibleError": "SMTP Error (451): Failed to set sender \"test1@greenmail\" (4.3.0 Synthetic temporary MAIL FROM rejection).",
+        "composeRetained": true,
+        "subjectRetained": "RC-SMTP-MAIL-451-001",
+        "sinkAcceptedCopies": 0
+      },
+      "evidenceRefs": [
+        "RC-EV-SMTP-FAULT-MATRIX-RUN7"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The reply is a deterministic synthetic fault response; real provider policies and retry schedules are not established."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-SMTP-MAIL-550-RUN7",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
+      "facet": "errors-recovery",
+      "subject": "MAIL FROM permanent rejection 550 5.1.0",
+      "observedAt": "2026-12-11T17:21:10Z",
+      "sequence": 2,
+      "method": {
+        "class": "external",
+        "procedure": "Submit a synthetic message through the visible Roundcube compose form while the SMTP sink returns the specified negative completion reply at the indicated SMTP command stage; inspect the rendered UI and sink ledger.",
+        "tool": "Playwright 1.57.0 + custom Python asyncio SMTP fault sink",
+        "toolVersion": "Chromium 143 / Python 3.12",
+        "interface": "Browser UI and SMTP protocol"
+      },
+      "conditions": {
+        "smtpStage": "MAIL FROM",
+        "smtpReplyCode": 550,
+        "smtpReply": "5.1.0 Synthetic permanent MAIL FROM rejection",
+        "recipient": "Synthetic example.test address",
+        "smtpSink": "Private isolated SMTP fault server",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Activate Roundcube Send while the configured SMTP server returns the injected reply.",
+      "payload": {
+        "facet": "errors-recovery",
+        "kind": "failure-recovery-event",
+        "subject": "MAIL FROM permanent rejection 550 5.1.0",
+        "trigger": "Roundcube SMTP submission receives a negative completion reply at MAIL FROM.",
+        "operationRef": "Roundcube individual message SMTP submission",
+        "error": {
+          "category": "permanent-smtp-rejection",
+          "smtpReplyCode": 550,
+          "message": "5.1.0 Synthetic permanent MAIL FROM rejection"
+        },
+        "origin": "Deterministic local SMTP fault sink",
+        "propagationBoundary": "Roundcube displays the SMTP reply in the compose UI; the sink does not accept the message.",
+        "recoveryActions": [
+          {
+            "action": "Review the SMTP error and retain or correct the compose fields before any deliberate retry."
+          }
+        ],
+        "recoveryState": "Compose remains open with the original subject and recipient.",
+        "terminalOutcome": "No accepted message is recorded by the SMTP sink."
+      },
+      "rawValue": {
+        "smtpStage": "MAIL FROM",
+        "smtpReplyCode": 550,
+        "visibleError": "SMTP Error (550): Failed to set sender \"test1@greenmail\" (5.1.0 Synthetic permanent MAIL FROM rejection).",
+        "composeRetained": true,
+        "subjectRetained": "RC-SMTP-MAIL-550-001",
+        "sinkAcceptedCopies": 0
+      },
+      "evidenceRefs": [
+        "RC-EV-SMTP-FAULT-MATRIX-RUN7"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The reply is a deterministic synthetic fault response; real provider policies and retry schedules are not established."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-SMTP-RCPT-450-RUN7",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
+      "facet": "errors-recovery",
+      "subject": "RCPT TO temporary rejection 450 4.2.0",
+      "observedAt": "2026-12-11T17:21:10Z",
+      "sequence": 3,
+      "method": {
+        "class": "external",
+        "procedure": "Submit a synthetic message through the visible Roundcube compose form while the SMTP sink returns the specified negative completion reply at the indicated SMTP command stage; inspect the rendered UI and sink ledger.",
+        "tool": "Playwright 1.57.0 + custom Python asyncio SMTP fault sink",
+        "toolVersion": "Chromium 143 / Python 3.12",
+        "interface": "Browser UI and SMTP protocol"
+      },
+      "conditions": {
+        "smtpStage": "RCPT TO",
+        "smtpReplyCode": 450,
+        "smtpReply": "4.2.0 Synthetic temporary recipient rejection",
+        "recipient": "Synthetic example.test address",
+        "smtpSink": "Private isolated SMTP fault server",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Activate Roundcube Send while the configured SMTP server returns the injected reply.",
+      "payload": {
+        "facet": "errors-recovery",
+        "kind": "failure-recovery-event",
+        "subject": "RCPT TO temporary rejection 450 4.2.0",
+        "trigger": "Roundcube SMTP submission receives a negative completion reply at RCPT TO.",
+        "operationRef": "Roundcube individual message SMTP submission",
+        "error": {
+          "category": "temporary-smtp-rejection",
+          "smtpReplyCode": 450,
+          "message": "4.2.0 Synthetic temporary recipient rejection"
+        },
+        "origin": "Deterministic local SMTP fault sink",
+        "propagationBoundary": "Roundcube displays the SMTP reply in the compose UI; the sink does not accept the message.",
+        "recoveryActions": [
+          {
+            "action": "Review the SMTP error and retain or correct the compose fields before any deliberate retry."
+          }
+        ],
+        "recoveryState": "Compose remains open with the original subject and recipient.",
+        "terminalOutcome": "No accepted message is recorded by the SMTP sink."
+      },
+      "rawValue": {
+        "smtpStage": "RCPT TO",
+        "smtpReplyCode": 450,
+        "visibleError": "SMTP Error (450): Failed to add recipient \"temporary@example.test\" (4.2.0 Synthetic temporary recipient rejection).",
+        "composeRetained": true,
+        "subjectRetained": "RC-SMTP-RCPT-450-001",
+        "sinkAcceptedCopies": 0
+      },
+      "evidenceRefs": [
+        "RC-EV-SMTP-FAULT-MATRIX-RUN7"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The reply is a deterministic synthetic fault response; real provider policies and retry schedules are not established."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-SMTP-RCPT-550-RUN7",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
+      "facet": "errors-recovery",
+      "subject": "RCPT TO permanent rejection 550 5.1.1",
+      "observedAt": "2026-12-11T17:21:10Z",
+      "sequence": 4,
+      "method": {
+        "class": "external",
+        "procedure": "Submit a synthetic message through the visible Roundcube compose form while the SMTP sink returns the specified negative completion reply at the indicated SMTP command stage; inspect the rendered UI and sink ledger.",
+        "tool": "Playwright 1.57.0 + custom Python asyncio SMTP fault sink",
+        "toolVersion": "Chromium 143 / Python 3.12",
+        "interface": "Browser UI and SMTP protocol"
+      },
+      "conditions": {
+        "smtpStage": "RCPT TO",
+        "smtpReplyCode": 550,
+        "smtpReply": "5.1.1 Synthetic permanent recipient rejection",
+        "recipient": "Synthetic example.test address",
+        "smtpSink": "Private isolated SMTP fault server",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Activate Roundcube Send while the configured SMTP server returns the injected reply.",
+      "payload": {
+        "facet": "errors-recovery",
+        "kind": "failure-recovery-event",
+        "subject": "RCPT TO permanent rejection 550 5.1.1",
+        "trigger": "Roundcube SMTP submission receives a negative completion reply at RCPT TO.",
+        "operationRef": "Roundcube individual message SMTP submission",
+        "error": {
+          "category": "permanent-smtp-rejection",
+          "smtpReplyCode": 550,
+          "message": "5.1.1 Synthetic permanent recipient rejection"
+        },
+        "origin": "Deterministic local SMTP fault sink",
+        "propagationBoundary": "Roundcube displays the SMTP reply in the compose UI; the sink does not accept the message.",
+        "recoveryActions": [
+          {
+            "action": "Review the SMTP error and retain or correct the compose fields before any deliberate retry."
+          }
+        ],
+        "recoveryState": "Compose remains open with the original subject and recipient.",
+        "terminalOutcome": "No accepted message is recorded by the SMTP sink."
+      },
+      "rawValue": {
+        "smtpStage": "RCPT TO",
+        "smtpReplyCode": 550,
+        "visibleError": "SMTP Error (550): Failed to add recipient \"permanent@example.test\" (5.1.1 Synthetic permanent recipient rejection).",
+        "composeRetained": true,
+        "subjectRetained": "RC-SMTP-RCPT-550-001",
+        "sinkAcceptedCopies": 0
+      },
+      "evidenceRefs": [
+        "RC-EV-SMTP-FAULT-MATRIX-RUN7"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The reply is a deterministic synthetic fault response; real provider policies and retry schedules are not established."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-SMTP-DATA-554-RUN7",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
+      "facet": "errors-recovery",
+      "subject": "DATA-stage permanent rejection 554 5.6.0",
+      "observedAt": "2026-12-11T17:21:35Z",
+      "sequence": 5,
+      "method": {
+        "class": "external",
+        "procedure": "Submit a complete synthetic DATA body, then return 554 5.6.0 instead of a positive completion reply; inspect Roundcube and the independent acceptance ledger.",
+        "tool": "Playwright 1.57.0 + custom Python asyncio SMTP fault sink",
+        "toolVersion": "Chromium 143 / Python 3.12",
+        "interface": "Browser UI and SMTP protocol"
+      },
+      "conditions": {
+        "smtpStage": "DATA after end-of-data marker",
+        "smtpReplyCode": 554,
+        "smtpReply": "554 5.6.0 Synthetic DATA-stage rejection",
+        "subject": "RC-SMTP-DATA-554-001",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Roundcube completes the DATA body and receives SMTP 554.",
+      "payload": {
+        "facet": "errors-recovery",
+        "kind": "failure-recovery-event",
+        "subject": "DATA-stage rejection",
+        "trigger": "SMTP server rejects the completed message data with 554.",
+        "operationRef": "Roundcube individual message SMTP submission",
+        "error": {
+          "category": "permanent-smtp-rejection",
+          "smtpReplyCode": 554,
+          "message": "554 5.6.0 Synthetic DATA-stage rejection"
+        },
+        "origin": "Deterministic local SMTP fault sink",
+        "propagationBoundary": "Roundcube displays the DATA-stage response in the compose UI.",
+        "recoveryActions": [
+          {
+            "action": "Review and correct the message or provider-specific issue before a deliberate new submission."
+          }
+        ],
+        "recoveryState": "Compose remains open with the original subject and recipient.",
+        "terminalOutcome": "No message was accepted by the sink."
+      },
+      "rawValue": {
+        "visibleError": "SMTP Error: [554] 5.6.0 Synthetic DATA-stage rejection",
+        "composeRetained": true,
+        "subjectRetained": "RC-SMTP-DATA-554-001",
+        "sinkAcceptedCopies": 0
+      },
+      "evidenceRefs": [
+        "RC-EV-SMTP-FAULT-MATRIX-RUN7"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Only one DATA-stage 5xx reply was injected; other 4xx/5xx DATA responses were not tested."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-SMTP-TIMEOUT-RUN7",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
+      "facet": "errors-recovery",
+      "subject": "SMTP final-response timeout surfaces generic error and retains composer",
+      "observedAt": "2026-12-11T17:21:45Z",
+      "sequence": 6,
+      "method": {
+        "class": "external",
+        "procedure": "Configure smtp_timeout=5 seconds; after receiving the complete DATA body, delay the SMTP final response for 15 seconds and close without persisting the message; inspect UI and sink ledger.",
+        "tool": "Playwright 1.57.0 + custom Python asyncio SMTP fault sink",
+        "toolVersion": "Chromium 143 / Python 3.12",
+        "interface": "Browser UI and SMTP protocol"
+      },
+      "conditions": {
+        "smtpTimeoutSeconds": 5,
+        "serverDelaySeconds": 15,
+        "smtpStage": "after complete DATA body before final response",
+        "subject": "RC-SMTP-TIMEOUT-001",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Roundcube waits for the SMTP server's final response beyond its configured five-second timeout.",
+      "payload": {
+        "facet": "errors-recovery",
+        "kind": "failure-recovery-event",
+        "subject": "SMTP final response timeout",
+        "trigger": "Server delays the final response beyond the Roundcube SMTP timeout.",
+        "operationRef": "Roundcube individual message SMTP submission",
+        "error": {
+          "category": "timeout",
+          "message": "SMTP Error: [-1]"
+        },
+        "origin": "The local SMTP fault sink delayed its final response for 15 seconds; Roundcube was configured with a five-second smtp_timeout.",
+        "propagationBoundary": "Roundcube displays a generic SMTP error to the browser; no final acceptance response is received.",
+        "recoveryActions": [
+          {
+            "action": "Inspect the provider/server outcome before retrying because the client-side timeout text does not itself prove whether the remote server stored the message."
+          }
+        ],
+        "recoveryState": "Compose remains open with the original subject and recipient.",
+        "terminalOutcome": "This injected timeout case did not persist the message in the sink ledger."
+      },
+      "rawValue": {
+        "visibleError": "SMTP Error: [-1]",
+        "composeRetained": true,
+        "subjectRetained": "RC-SMTP-TIMEOUT-001",
+        "smtpTimeoutSeconds": 5,
+        "serverDelaySeconds": 15,
+        "sinkAcceptedCopies": 0
+      },
+      "evidenceRefs": [
+        "RC-EV-SMTP-FAULT-MATRIX-RUN7"
+      ],
+      "status": "observed",
+      "limitations": [
+        "This timeout was injected after DATA transfer but before server acceptance; it does not represent timeouts at connection, TLS, authentication, or mid-DATA stages."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-SMTP-AMBIGUOUS-ACCEPTANCE-RUN7",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
+      "facet": "errors-recovery",
+      "subject": "Lost final SMTP 250 reply after server-side message persistence is reported as generic send error",
+      "observedAt": "2026-12-11T17:21:55Z",
+      "sequence": 7,
+      "method": {
+        "class": "external",
+        "procedure": "Persist the complete message at the sink, then close TCP before returning the final 250 reply; inspect Roundcube's error and retained compose form.",
+        "tool": "Playwright 1.57.0 + custom Python asyncio SMTP fault sink",
+        "toolVersion": "Chromium 143 / Python 3.12",
+        "interface": "Browser UI and SMTP protocol"
+      },
+      "conditions": {
+        "smtpStage": "after complete DATA body and sink persistence, before final 250",
+        "subject": "RC-SMTP-AMBIGUOUS-001",
+        "syntheticDataOnly": true
+      },
+      "trigger": "The SMTP connection is closed after the sink stores the message but before the client receives the final positive completion reply.",
+      "payload": {
+        "facet": "errors-recovery",
+        "kind": "failure-recovery-event",
+        "subject": "Ambiguous SMTP acceptance after lost final acknowledgement",
+        "trigger": "Sink commits the message then drops the connection before the final 250.",
+        "operationRef": "Roundcube individual message SMTP submission",
+        "error": {
+          "category": "connection-lost-after-data",
+          "message": "SMTP Error: [-1]"
+        },
+        "origin": "The deterministic local SMTP sink durably stored the DATA payload and then closed the connection before the final 250 reply.",
+        "propagationBoundary": "Roundcube reports a generic failure even though the remote sink has already stored the message.",
+        "recoveryActions": [
+          {
+            "action": "Do not blindly retry until the remote acceptance outcome has been reconciled where possible."
+          }
+        ],
+        "recoveryState": "Compose remains open; the sink already has one accepted copy.",
+        "terminalOutcome": "The client-visible failure and server-side accepted state disagree."
+      },
+      "rawValue": {
+        "visibleError": "SMTP Error: [-1]",
+        "composeRetained": true,
+        "subjectRetained": "RC-SMTP-AMBIGUOUS-001",
+        "sinkAcceptedCopiesBeforeRetry": 1,
+        "final250Delivered": false
+      },
+      "evidenceRefs": [
+        "RC-EV-SMTP-FAULT-MATRIX-RUN7"
+      ],
+      "status": "observed",
+      "limitations": [
+        "This is a deliberately constructed ambiguity pattern at the final SMTP acknowledgement boundary; actual provider behaviour varies."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-SMTP-AMBIGUOUS-DUPLICATE-RUN7",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
+      "facet": "messaging",
+      "subject": "Manual retry after ambiguous SMTP acceptance creates a second accepted copy",
+      "observedAt": "2026-12-11T17:22:00Z",
+      "sequence": 8,
+      "method": {
+        "class": "external",
+        "procedure": "Manually submit the same retained compose form after the first attempt's final 250 reply was lost; independently inspect both accepted SMTP sink records and their Message-ID values.",
+        "tool": "Playwright 1.57.0 + Python acceptance-ledger verifier",
+        "toolVersion": "Chromium 143 / Python 3.12",
+        "interface": "Browser UI and SMTP sink ledger"
+      },
+      "conditions": {
+        "subject": "RC-SMTP-AMBIGUOUS-001",
+        "firstAttemptStoredWithout250": true,
+        "manualRetryAcceptedWith250": true,
+        "syntheticDataOnly": true
+      },
+      "trigger": "Activate Send again on the retained compose form after the first attempt displayed a generic SMTP error.",
+      "payload": {
+        "facet": "messaging",
+        "kind": "message-lifecycle",
+        "subject": "Duplicate acceptance after retry of ambiguous submission",
+        "channel": "Roundcube SMTP submission to private local SMTP sink",
+        "message": {
+          "headers": {
+            "subject": "RC-SMTP-AMBIGUOUS-001"
+          },
+          "payload": {
+            "body": "Synthetic SMTP fault case: ambiguous-first-attempt"
+          }
+        },
+        "producer": "Roundcube 1.7.7 browser compose UI",
+        "consumer": "Custom isolated SMTP fault sink",
+        "processingOutcome": {
+          "status": "accepted-twice",
+          "acceptedCopies": 2,
+          "acceptanceReplies": [
+            "first final 250 lost after sink persistence",
+            "second attempt received 250"
+          ],
+          "sameMessageId": true
+        }
+      },
+      "rawValue": {
+        "acceptedCopies": 2,
+        "acceptanceOutcomes": [
+          "stored-before-final-250-lost",
+          "250-returned"
+        ],
+        "messageIdsIdentical": true,
+        "manualRetry": true,
+        "independentLedgerVerification": "passed"
+      },
+      "evidenceRefs": [
+        "RC-EV-SMTP-FAULT-MATRIX-RUN7"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The accepted copies are records in the isolated SMTP sink; no real recipient or external delivery was involved.",
+        "The Sent folder in this separate fault-injection instance did not show the subject after retry; Sent-copy behaviour was not used as the acceptance oracle."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-SMTP-COMPOSER-RETAINED-RUN7",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
+      "facet": "behavior",
+      "subject": "Composer retains original recipient and subject after explicit rejection and timeout errors",
+      "observedAt": "2026-12-11T17:22:05Z",
+      "sequence": 9,
+      "method": {
+        "class": "external",
+        "procedure": "After each MAIL, RCPT, DATA, timeout and ambiguous failure, inspect the live compose subject and recipient controls before navigating away or retrying.",
+        "tool": "Playwright 1.57.0",
+        "toolVersion": "Chromium 143",
+        "interface": "Browser UI"
+      },
+      "conditions": {
+        "failureCases": [
+          "MAIL 451",
+          "MAIL 550",
+          "RCPT 450",
+          "RCPT 550",
+          "DATA 554",
+          "SMTP timeout",
+          "lost final 250"
+        ],
+        "syntheticDataOnly": true
+      },
+      "trigger": "SMTP submission returns a negative response or fails before Roundcube receives a final positive acknowledgement.",
+      "payload": {
+        "facet": "behavior",
+        "kind": "state-transition",
+        "subject": "Compose state after SMTP failure",
+        "beforeState": {
+          "composeOpen": true,
+          "recipientPresent": true,
+          "subjectPresent": true
+        },
+        "operation": "SMTP send attempt",
+        "afterState": {
+          "composeOpen": true,
+          "recipientPresent": true,
+          "subjectPresent": true
+        },
+        "terminalOutcome": "The original compose fields remained available for deliberate user action after each tested failure."
+      },
+      "rawValue": {
+        "allSevenFailurePathsRetainedCompose": true,
+        "subjectValuesCaptured": true
+      },
+      "evidenceRefs": [
+        "RC-EV-SMTP-FAULT-MATRIX-RUN7"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Only the tested desktop compose flow was captured."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-SMTP-ACCEPTANCE-LEDGER-RUN7",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
+      "facet": "integrations",
+      "subject": "Independent SMTP sink ledger distinguishes rejection, timeout and accepted-but-unacknowledged submission",
+      "observedAt": "2026-12-11T17:22:10Z",
+      "sequence": 10,
+      "method": {
+        "class": "external",
+        "procedure": "Run an independent Python verifier over the SMTP sink's accepted-message ledger after all browser scenarios.",
+        "tool": "Python 3.12 independent ledger verifier",
+        "toolVersion": "Python 3.12",
+        "interface": "SMTP sink acceptance ledger"
+      },
+      "conditions": {
+        "smtpFaultSink": "Private local test server with no relay",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Complete all rejection, timeout and ambiguous acceptance browser scenarios.",
+      "payload": {
+        "facet": "integrations",
+        "kind": "protocol-boundary",
+        "subject": "SMTP acceptance boundary verification",
+        "channel": "SMTP protocol to isolated test sink",
+        "producer": "Roundcube 1.7.7",
+        "consumer": "Custom SMTP fault sink",
+        "processingOutcome": {
+          "status": "verified",
+          "rejectedSubjectsAccepted": 0,
+          "timeoutSubjectAccepted": 0,
+          "ambiguousSubjectAcceptedCopies": 2,
+          "sameMessageIdOnRetry": true
+        }
+      },
+      "rawValue": {
+        "status": "passed",
+        "rejectedAndTimeoutAcceptedCopies": 0,
+        "ambiguousAcceptedCopies": 2,
+        "acceptanceOutcomes": [
+          "stored-before-final-250-lost",
+          "250-returned"
+        ],
+        "sameMessageIdOnRetry": true
+      },
+      "evidenceRefs": [
+        "RC-EV-SMTP-FAULT-MATRIX-RUN7"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The ledger is a local test-sink oracle and does not establish final delivery to an external mailbox."
+      ]
     }
   ],
   "runtimeRules": [
@@ -3629,6 +4408,110 @@
       ],
       "limitations": [
         "Only network/DNS unreachability was tested; timeouts, IMAP protocol rejection, authentication failure, and recovery without page reload remain untested."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-SMTP-4XX-5XX-001",
+      "facet": "errors-recovery",
+      "subject": "Roundcube displays SMTP 4xx and 5xx command-stage rejections and retains the composer",
+      "proposition": "For the tested MAIL FROM 451/550 and RCPT TO 450/550 responses, Roundcube displayed the exact SMTP reply code and stage-specific failure message. The compose form remained open with the original recipient and subject. RFC 5321 classifies 4yz as transient negative completion and 5yz as permanent negative completion; the UI exposes the code but does not itself establish a provider retry policy.",
+      "trigger": "Submit a message while the SMTP server returns a 4yz or 5yz reply to MAIL FROM or RCPT TO.",
+      "applicability": {
+        "referenceVersion": "Roundcube 1.7.7",
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runtime": "Private deterministic SMTP fault sink",
+        "scenario": "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-SMTP-MAIL-451-RUN7",
+        "RC-OBS-SMTP-MAIL-550-RUN7",
+        "RC-OBS-SMTP-RCPT-450-RUN7",
+        "RC-OBS-SMTP-RCPT-550-RUN7"
+      ],
+      "limitations": [
+        "Only MAIL FROM 451/550 and RCPT TO 450/550 were tested; other response codes and provider retry behaviour remain untested."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-SMTP-DATA-REJECTION-001",
+      "facet": "errors-recovery",
+      "subject": "Roundcube surfaces a DATA-stage 554 rejection and retains the compose form",
+      "proposition": "When the sink rejected the completed DATA body with 554 5.6.0, Roundcube displayed the DATA-stage SMTP error and retained the compose fields; the sink did not record acceptance.",
+      "trigger": "Complete SMTP DATA and receive a 554 negative completion reply.",
+      "applicability": {
+        "referenceVersion": "Roundcube 1.7.7",
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runtime": "Private deterministic SMTP fault sink",
+        "scenario": "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-SMTP-DATA-554-RUN7"
+      ],
+      "limitations": [
+        "Only one DATA-stage 5xx code was tested."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-SMTP-TIMEOUT-001",
+      "facet": "errors-recovery",
+      "subject": "A final SMTP response timeout is displayed as a generic SMTP error while compose remains open",
+      "proposition": "With smtp_timeout configured to five seconds, a 15-second delay before the final SMTP response produced 'SMTP Error: [-1]'; Roundcube retained the composer. The test sink did not store this timeout case. The generic UI error alone does not identify the remote server's acceptance state for other timeout positions.",
+      "trigger": "The SMTP final response is delayed beyond the configured client timeout.",
+      "applicability": {
+        "referenceVersion": "Roundcube 1.7.7",
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runtime": "Private deterministic SMTP fault sink",
+        "scenario": "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-SMTP-TIMEOUT-RUN7"
+      ],
+      "limitations": [
+        "Only a delay after full DATA transfer with no server-side persistence was tested; other timeout positions remain unknown."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-SMTP-AMBIGUOUS-ACCEPTANCE-001",
+      "facet": "messaging",
+      "subject": "Retry after lost final SMTP acknowledgement can create duplicate accepted messages",
+      "proposition": "When the sink stored a message but dropped the connection before final 250, Roundcube displayed 'SMTP Error: [-1]' and retained the compose form. Manually sending the same form again resulted in a second accepted copy with the same Message-ID. This observed retry sequence is not exactly-once and demonstrates duplicate risk after ambiguous acceptance.",
+      "trigger": "The server stores DATA but the final 250 reply is lost; the user manually retries the retained compose form.",
+      "applicability": {
+        "referenceVersion": "Roundcube 1.7.7",
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runtime": "Private deterministic SMTP fault sink",
+        "scenario": "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-SMTP-AMBIGUOUS-ACCEPTANCE-RUN7",
+        "RC-OBS-SMTP-AMBIGUOUS-DUPLICATE-RUN7"
+      ],
+      "limitations": [
+        "This demonstrates a possible ambiguous outcome, not a universal provider behaviour or an SMTP-provided idempotency guarantee."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-SMTP-COMPOSER-RETENTION-001",
+      "facet": "behavior",
+      "subject": "Composer retains message fields after the tested SMTP failure paths",
+      "proposition": "After the tested MAIL FROM, RCPT TO, DATA, timeout and lost-final-ack failures, the compose form remained open with the original recipient and subject, allowing a deliberate correction or retry.",
+      "trigger": "An SMTP submission attempt fails before Roundcube completes its success path.",
+      "applicability": {
+        "referenceVersion": "Roundcube 1.7.7",
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runtime": "Private deterministic SMTP fault sink",
+        "scenario": "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-SMTP-COMPOSER-RETAINED-RUN7"
+      ],
+      "limitations": [
+        "Only the tested desktop composer and injected failures were observed."
       ]
     }
   ],
@@ -4081,6 +4964,36 @@
       "limitations": [
         "Artifact contains browser screenshots, HTML/control snapshots, browser video, HTTP request/response observations, container logs, and independent IMAP verification. A readable report and structured observations are retained in the repository."
       ]
+    },
+    {
+      "evidenceId": "RC-EV-SMTP-FAULT-MATRIX-RUN7",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-runtime-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "roundcube-1.7.7",
+        "collector": "Reverse-Engineering Agent SMTP fault-matrix workflow",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48835236582"
+      },
+      "capturedAt": "2026-12-11T17:23:08Z",
+      "locator": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48835236582/artifacts/16550562634",
+      "digest": "116dcdf328b60e40e2d69344b520794ba60f3b572dda245bf665525a4456492d",
+      "sizeBytes": 1874819,
+      "redaction": {
+        "status": "partial",
+        "description": "Synthetic test account only; SMTP AUTH values in this successful run's raw command log are base64-encoded disposable credentials. No user or provider credentials were used.",
+        "paths": [
+          "SMTP AUTH command payloads for synthetic test account"
+        ]
+      },
+      "retention": {
+        "status": "external",
+        "access": "GitHub Actions artifact; 30-day retention",
+        "expiresAt": "2027-01-10T17:23:03Z"
+      },
+      "limitations": [
+        "Artifact contains browser video, per-case screenshots and HTML, browser request/response observations, SMTP command/reply event records, accepted-message ledger, independent verification summary, and container logs/metadata."
+      ]
     }
   ],
   "coverage": [
@@ -4107,16 +5020,18 @@
     {
       "facet": "behavior",
       "status": "partial",
-      "reason": "Core mailbox workflows, draft and response interactions, manual refresh after a new arrival, and IMAP interruption/recovery actions are runtime-observed; remaining failure and persistence paths are incomplete.",
+      "reason": "Core mailbox workflows, compose/draft/sent interactions, manual refresh, SMTP error-state composer retention and manual retry after ambiguous acceptance are runtime-observed. Additional keyboard/accessibility and untested failure/persistence paths remain incomplete.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
         "RC-SCENARIO-INDIVIDUAL-SEND",
-        "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY"
+        "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
+        "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-RUN21",
-        "RC-EXEC-INBOX-IMAP-RUN46"
+        "RC-EXEC-INBOX-IMAP-RUN46",
+        "RC-EXEC-SMTP-FAULT-MATRIX-RUN7"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -4158,13 +5073,15 @@
         "RC-SCENARIO-CORE-UI",
         "RC-SCENARIO-INDIVIDUAL-SEND",
         "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE",
-        "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY"
+        "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
+        "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-RUN21",
         "RC-EXEC-RUN26",
-        "RC-EXEC-INBOX-IMAP-RUN46"
+        "RC-EXEC-INBOX-IMAP-RUN46",
+        "RC-EXEC-SMTP-FAULT-MATRIX-RUN7"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -4187,16 +5104,18 @@
     {
       "facet": "messaging",
       "status": "partial",
-      "reason": "Inbox receive/list/read, a new message appearing after manual refresh, individual SMTP submission, and local mailbox persistence are runtime-observed. Automatic arrival polling and other SMTP/IMAP failure classes remain incomplete.",
+      "reason": "Inbox receive/list/read, new arrival/manual refresh, individual SMTP submission, local mailbox persistence, and ambiguous SMTP acceptance followed by a manual retry producing two accepted copies with the same Message-ID are runtime-observed. Automatic arrival polling, real-provider delivery events and other protocol failure classes remain incomplete.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
         "RC-SCENARIO-INDIVIDUAL-SEND",
-        "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY"
+        "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
+        "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-RUN21",
-        "RC-EXEC-INBOX-IMAP-RUN46"
+        "RC-EXEC-INBOX-IMAP-RUN46",
+        "RC-EXEC-SMTP-FAULT-MATRIX-RUN7"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -4271,16 +5190,18 @@
     {
       "facet": "errors-recovery",
       "status": "partial",
-      "reason": "Missing-recipient validation, unsaved-compose discard, SMTP connection outage/manual retry, invalid login/session expiry, and IMAP host-unreachable refresh failure/recovery are runtime-observed. Other protocol rejection and timeout variants remain incomplete.",
+      "reason": "Runtime evidence now includes missing-recipient validation, unsaved-compose discard, SMTP connection outage/manual retry, invalid credentials/session expiry, IMAP host-unreachable failure/recovery, SMTP MAIL FROM 451/550, RCPT TO 450/550, DATA 554, and a five-second final-response timeout. TLS/authentication failures, other timeout positions, automatic retry and real-provider response variants remain incomplete.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
         "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE",
-        "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY"
+        "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
+        "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-RUN26",
-        "RC-EXEC-INBOX-IMAP-RUN46"
+        "RC-EXEC-INBOX-IMAP-RUN46",
+        "RC-EXEC-SMTP-FAULT-MATRIX-RUN7"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -4289,16 +5210,18 @@
     {
       "facet": "integrations",
       "status": "partial",
-      "reason": "GreenMail IMAP/SMTP happy paths, one IMAP host-unreachable refresh failure, and reconnection/reload recovery are runtime-observed. Other protocol failure classes and real-provider behaviour remain untested.",
+      "reason": "GreenMail IMAP/SMTP success, IMAP host-unreachable refresh failure/recovery, and a deterministic SMTP fault matrix covering MAIL/RCPT 4xx/5xx, DATA 554, final-response timeout and lost-250 ambiguous acceptance are runtime-observed. Real-provider behaviour, TLS/authentication failures and delivery events remain untested.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
         "RC-SCENARIO-INDIVIDUAL-SEND",
-        "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY"
+        "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
+        "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-RUN21",
-        "RC-EXEC-INBOX-IMAP-RUN46"
+        "RC-EXEC-INBOX-IMAP-RUN46",
+        "RC-EXEC-SMTP-FAULT-MATRIX-RUN7"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -4338,14 +5261,16 @@
       "status": "observed",
       "scenarioIds": [
         "RC-SCENARIO-SMTP-OUTAGE-RECOVERY",
-        "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY"
+        "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
+        "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE"
       ],
       "executionIds": [
         "RC-EXEC-RUN27",
-        "RC-EXEC-INBOX-IMAP-RUN46"
+        "RC-EXEC-INBOX-IMAP-RUN46",
+        "RC-EXEC-SMTP-FAULT-MATRIX-RUN7"
       ],
       "limitations": [
-        "Connection loss and manual retry observed; server rejection responses, automatic retry and ambiguous acceptance not tested."
+        "Connection outage, explicit SMTP 4xx/5xx rejection, DATA 554, final-response timeout and ambiguous acceptance with duplicate manual retry observed; automatic retry, TLS/authentication failures, other timeout positions and provider-specific policies remain untested."
       ]
     }
   ],
@@ -4355,7 +5280,8 @@
     "Only one synthetic mailbox, one seeded Inbox message, one draft, one saved response, one sent message and one desktop viewport were exercised.",
     "Roundcube canned responses store body text and do not provide a complete subject+body template; a separate template-focused reference is required.",
     "GitHub Actions artifacts have time-limited retention; the readable runtime report and critical structured evidence should be retained in the repository.",
-    "Item 2 observed the empty Inbox, new arrival after manual refresh, and one IMAP host-unreachable refresh failure followed by recovery. Other IMAP/SMTP error classes, automatic arrival polling and recovery without a user reload remain untested."
+    "Item 2 observed the empty Inbox, new arrival after manual refresh, and one IMAP host-unreachable refresh failure followed by recovery. Other IMAP/SMTP error classes, automatic arrival polling and recovery without a user reload remain untested.",
+    "SMTP fault matrix run #7 used a custom isolated sink and a five-second smtp_timeout override; its results do not establish real-provider policies or external delivery."
   ],
   "replicationScope": {
     "scopeId": "roundcube-webmail-core-v1",
@@ -4620,7 +5546,7 @@
         "dimension": "protocol exchanges and failures",
         "requirement": "required",
         "status": "partial",
-        "rationale": "Successful IMAP login/list/read state, local SMTP send/Sent persistence, and one IMAP host-unreachable refresh failure followed by recovery are runtime-confirmed. SMTP server-returned rejection, SMTP timeout/ambiguous acceptance, other IMAP failure classes, and recovery without page reload remain untested.",
+        "rationale": "Successful IMAP login/list/read, SMTP individual send and Sent persistence, SMTP MAIL FROM 451/550, RCPT TO 450/550, DATA 554, a five-second final-response timeout, ambiguous acceptance with duplicate manual retry, and IMAP host-unreachable refresh failure/recovery are runtime-confirmed. Real-provider contracts, TLS/authentication failures, other timeout positions, automatic retry and delivery events remain untested.",
         "observationRefs": [
           "RC-OBS-IMAP-INTEGRATION"
         ],
@@ -4821,13 +5747,86 @@
         "evidenceRefs": [
           "RC-EV-INBOX-IMAP-RUN46"
         ]
+      },
+      {
+        "propertyId": "RC-PROP-SMTP-REJECTIONS",
+        "facet": "errors-recovery",
+        "subject": "SMTP MAIL FROM and RCPT TO 4xx/5xx rejection variants",
+        "dimension": "exact server reply, UI error, compose retention and no acceptance",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-SMTP-MAIL-451-RUN7",
+          "RC-OBS-SMTP-MAIL-550-RUN7",
+          "RC-OBS-SMTP-RCPT-450-RUN7",
+          "RC-OBS-SMTP-RCPT-550-RUN7"
+        ],
+        "evidenceRefs": [
+          "RC-EV-SMTP-FAULT-MATRIX-RUN7"
+        ]
+      },
+      {
+        "propertyId": "RC-PROP-SMTP-DATA-REJECTION",
+        "facet": "errors-recovery",
+        "subject": "SMTP DATA-stage rejection",
+        "dimension": "554 response feedback and non-acceptance",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-SMTP-DATA-554-RUN7"
+        ],
+        "evidenceRefs": [
+          "RC-EV-SMTP-FAULT-MATRIX-RUN7"
+        ]
+      },
+      {
+        "propertyId": "RC-PROP-SMTP-TIMEOUT",
+        "facet": "errors-recovery",
+        "subject": "SMTP final-response timeout",
+        "dimension": "client timeout feedback and server-side acceptance state",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-SMTP-TIMEOUT-RUN7"
+        ],
+        "evidenceRefs": [
+          "RC-EV-SMTP-FAULT-MATRIX-RUN7"
+        ]
+      },
+      {
+        "propertyId": "RC-PROP-SMTP-AMBIGUOUS-ACCEPTANCE",
+        "facet": "messaging",
+        "subject": "Ambiguous SMTP acceptance and manual retry duplicate risk",
+        "dimension": "lost final acknowledgement, sink acceptance and repeated submission",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-SMTP-AMBIGUOUS-DUPLICATE-RUN7"
+        ],
+        "evidenceRefs": [
+          "RC-EV-SMTP-FAULT-MATRIX-RUN7"
+        ]
+      },
+      {
+        "propertyId": "RC-PROP-SMTP-COMPOSER-RETENTION",
+        "facet": "behavior",
+        "subject": "Compose form retention after SMTP errors",
+        "dimension": "recipient and subject survive rejected/uncertain submissions",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-SMTP-COMPOSER-RETAINED-RUN7"
+        ],
+        "evidenceRefs": [
+          "RC-EV-SMTP-FAULT-MATRIX-RUN7"
+        ]
       }
     ],
     "completeness": {
       "status": "incomplete",
-      "assessedAt": "2026-12-11T16:56:23Z",
+      "assessedAt": "2026-12-11T17:23:08Z",
       "assessmentMethod": "Compare runtime scenarios, source-derived findings and all 15 facet properties against the Roundcube replication inventory.",
-      "rationale": "Core mailbox workflows, empty Inbox state, new arrival/manual refresh, one IMAP host-unreachable failure and recovery, missing-recipient validation, logout discard, relogin persistence, responsive overflow, SMTP outage/manual retry, invalid credential rejection and server-side session expiry/reauthentication are runtime-observed. The session-expiry test also captured client keep-alive/refresh requests and accounted for the source-enforced 120-second minimum. Draft autosave trigger, other SMTP/IMAP rejection and timeout classes, complete accessibility, broader API/security/configuration and performance properties remain partial, source-derived or untested."
+      "rationale": "Core mailbox workflows, empty Inbox, new arrival/manual refresh, IMAP interruption/recovery, invalid login/session expiry, SMTP connection outage/manual retry, MAIL FROM 451/550, RCPT TO 450/550, DATA 554, a five-second final-response timeout and ambiguous acceptance followed by a manual retry that created two accepted copies with the same Message-ID are runtime-observed. Real-provider behaviour, TLS/authentication failures, other timeout positions, automatic retry/idempotency contracts, draft delete/re-save and complete cross-cutting accessibility/security/API/performance coverage remain partial or untested."
     }
   }
 }
