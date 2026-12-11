@@ -40,6 +40,9 @@ async function snapshot(name) {
 }
 async function recordScenario(id, status, details) {
   evidence.scenarios.push({ id, status, details });
+}
+
+async function runFollowupScenarios() {
   // Exercise the actual empty-recipient validation path through the visible UI.
   await page.goto(base + '/?_task=mail', { waitUntil: 'domcontentloaded' });
   await page.locator('#messagelist').waitFor({ timeout: 30000 });
@@ -150,7 +153,6 @@ async function recordScenario(id, status, details) {
 
   await fs.writeFile(path.join(out, 'observations.json'), JSON.stringify(evidence, null, 2));
 }
-
 try {
   await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.locator('#rcmloginuser').waitFor({ timeout: 30000 });
@@ -332,6 +334,7 @@ try {
     visibleText: sentText.slice(0, 1800)
   });
 
+  await runFollowupScenarios();
   await fs.writeFile(path.join(out, 'observations.json'), JSON.stringify(evidence, null, 2));
 } catch (error) {
   evidence.failure = String(error?.stack || error);
