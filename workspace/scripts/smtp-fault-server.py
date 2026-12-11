@@ -18,6 +18,13 @@ OUT.mkdir(parents=True, exist_ok=True)
 STATE = OUT / "smtp-fault-state.json"
 MESSAGES = OUT / "smtp-fault-accepted.jsonl"
 EVENTS = OUT / "smtp-fault-events.jsonl"
+CONTROL = OUT / "control.json"
+
+def current_mode():
+    try:
+        return json.loads(CONTROL.read_text(encoding="utf-8")).get("mode", "normal")
+    except (FileNotFoundError, json.JSONDecodeError):
+        return "normal"
 
 def log(path, value):
     with path.open("a", encoding="utf-8") as f:
@@ -102,11 +109,12 @@ async def handle(reader, writer):
                     subject = next((x[8:].strip() for x in payload.splitlines() if x.lower().startswith("subject:")), "")
                     recipient = recipients[0].lower()
                     data_attempt += 1
-                    event = {"at": datetime.now(timezone.utc).isoformat(), "stage": "DATA", "recipient": recipient, "subject": subject, "attempt": data_attempt}
-                    if recipient.startswith("data-554@"):
+                    mode = current_mode()
+                    event = {"at": datetime.now(timezone.utc).isoformat(), "stage": "DATA", "mode": mode, "recipient": recipient, "subject": subject, "attempt": data_attempt}
+                    if mode == "data-554":
                         log(EVENTS, {**event, "result": "554-rejected"})
                         writer.write(b"554 5.6.0 Synthetic DATA-stage rejection\r\n")
-                    elif recipient.startswith("timeout@"):
+                    elif mode == "timeout":
                         log(EVENTS, {**event, "result": "delayed-without-acceptance"})
                         await writer.drain()
                         await asyncio.sleep(15)
@@ -114,7 +122,7 @@ async def handle(reader, writer):
                         writer.close()
                         await writer.wait_closed()
                         return
-                    elif recipient.startswith("ambiguous@"):
+                    elif mode == "ambiguous-first":
                         record = {"at": datetime.now(timezone.utc).isoformat(), "sender": sender, "recipients": recipients, "subject": subject, "rawMessage": payload, "acceptance": "stored-before-final-250-lost", "attempt": data_attempt}
                         log(MESSAGES, record)
                         snapshot()
