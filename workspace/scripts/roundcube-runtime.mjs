@@ -53,12 +53,9 @@ async function runFollowupScenarios() {
   await page.locator('#compose-subject').fill('RC-INVALID-001');
   await page.locator('#composebody').fill('This message must not be submitted without a recipient.');
   let recipientValidationDialog = null;
-  page.once('dialog', async dialog => {
-    recipientValidationDialog = dialog.message();
-    await dialog.accept();
-  });
-  await page.locator('button.send, button[type="submit"].send').first().click();
-  await page.waitForTimeout(700);
+    await page.locator('button.send, button[type="submit"].send').first().click();
+  await page.locator('.ui-dialog-buttonpane button').filter({ hasText: 'OK' }).click();
+  await page.waitForTimeout(300);
   const validationText = await page.locator('body').innerText();
   const invalidRecipientObserved = Boolean(recipientValidationDialog?.toLowerCase().includes('recipient')) ||
     validationText.includes('Please enter at least one recipient.');
@@ -75,7 +72,7 @@ async function runFollowupScenarios() {
   // Logout and authenticate again to test persistence across a new session.
   await page.locator('a.logout').click();
   await page.locator('#rcmloginuser').waitFor({ timeout: 20000 });
-  await page.locator('#rcmloginuser').fill('test1@localhost');
+  await page.locator('#rcmloginuser').fill('test1');
   await page.locator('#rcmloginpwd').fill('pwd1');
   await page.locator('#rcmloginsubmit').click();
   await page.locator('#messagelist').waitFor({ timeout: 30000 });
