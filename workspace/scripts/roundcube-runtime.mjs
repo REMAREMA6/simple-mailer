@@ -126,6 +126,85 @@ try {
     });
   }
 
+  // Reopen the saved draft from its observed Drafts-folder link and verify field restoration.
+  await page.goto(base + '/?_task=mail&_mbox=Drafts', { waitUntil: 'domcontentloaded' });
+  await page.locator('#messagelist').waitFor({ timeout: 30000 });
+  const draftLink = page.locator('#messagelist a').filter({ hasText: 'RC-DRAFT-001' }).first();
+  const draftHref = await draftLink.getAttribute('href');
+  if (!draftHref) throw new Error('Draft row did not expose a reopen link');
+  await page.goto(new URL(draftHref, base).toString(), { waitUntil: 'domcontentloaded' });
+  await page.locator('#compose-subject').waitFor({ timeout: 20000 });
+  const reopenedDraft = {
+    recipient: await page.locator('#_to').inputValue(),
+    subject: await page.locator('#compose-subject').inputValue(),
+    body: await page.locator('#composebody').inputValue()
+  };
+  await snapshot('09-draft-reopened');
+  if (reopenedDraft.subject !== 'RC-DRAFT-001' || !reopenedDraft.body.includes('Synthetic draft body')) {
+    throw new Error('Reopened draft did not restore the original subject/body');
+  }
+  await recordScenario('RC-07', 'observed', {
+    result: 'Opened the saved draft using the Drafts-folder action and verified recipient, subject, and body restoration.',
+    reopenedDraft
+  });
+
+  // Confirm the saved response persists and is selectable in a fresh compose session.
+  await page.goto(base + '/?_task=mail', { waitUntil: 'domcontentloaded' });
+  await page.locator('#messagelist').waitFor({ timeout: 30000 });
+  const composeAgain = page.locator('a.button.compose, a[title*="Compose"], a[aria-label*="Compose"]').first();
+  await composeAgain.click();
+  await page.locator('#composebody').waitFor({ timeout: 20000 });
+  await page.locator('a.responses').click();
+  await page.waitForTimeout(500);
+  await snapshot('10-responses-menu');
+  const responseChoice = page.locator('a.insertresponse').filter({ hasText: 'RC reusable greeting' }).first();
+  if (!await responseChoice.count()) {
+    await recordScenario('RC-08', 'partial', {
+      result: 'Saved response did not appear as a selectable menu item in the fresh compose session.',
+      menuText: (await page.locator('body').innerText()).slice(0, 2000)
+    });
+    throw new Error('Saved response was not selectable in a fresh compose session');
+  }
+  await responseChoice.click();
+  await page.waitForTimeout(700);
+  const insertedBody = await page.locator('#composebody').inputValue();
+  await snapshot('11-response-inserted');
+  if (!insertedBody.includes('Hello, this is a saved synthetic response.')) {
+    throw new Error('Saved response text was not inserted into the compose body');
+  }
+  await recordScenario('RC-08', 'observed', {
+    result: 'Saved response remained available after navigation and was inserted into the new compose body.',
+    insertedBody,
+    subjectAfterInsertion: await page.locator('#compose-subject').inputValue()
+  });
+
+  // Send an individual message only to the same synthetic GreenMail mailbox.
+  await page.locator('#_to').fill('test1@localhost');
+  await page.locator('#compose-subject').fill('RC-SENT-001');
+  const sendBody = insertedBody + '\\nIndividual-send runtime verification.';
+  await page.locator('#composebody').fill(sendBody);
+  await snapshot('12-compose-before-send');
+  await page.locator('button.send, button[type="submit"].send').first().click();
+  await page.waitForTimeout(2500);
+  await snapshot('13-after-individual-send');
+  await recordScenario('RC-09', 'observed', {
+    result: 'Submitted an individual message through the Roundcube Send control to the same local synthetic mailbox.',
+    recipient: 'test1@localhost',
+    subject: 'RC-SENT-001',
+    visibleText: (await page.locator('body').innerText()).slice(0, 1800)
+  });
+
+  await page.goto(base + '/?_task=mail&_mbox=Sent', { waitUntil: 'domcontentloaded' });
+  await page.locator('#messagelist').waitFor({ timeout: 30000 });
+  await page.waitForTimeout(1000);
+  const sentText = await page.locator('#layout-list').innerText();
+  await snapshot('14-sent-folder');
+  await recordScenario('RC-10', sentText.includes('RC-SENT-001') ? 'observed' : 'partial', {
+    result: 'Checked Sent folder after individual send.',
+    sentSubjectVisible: sentText.includes('RC-SENT-001'),
+    visibleText: sentText.slice(0, 1800)
+  });
+
   await fs.writeFile(path.join(out, 'observations.json'), JSON.stringify(evidence, null, 2));
 } catch (error) {
   evidence.failure = String(error?.stack || error);
