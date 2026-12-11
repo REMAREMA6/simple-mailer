@@ -2990,7 +2990,7 @@
       },
       {
         "propertyId": "RC-PROP-UNSAVED-DISCARD",
-        "facet": "errors-recovery",
+        "facet": "behavior",
         "subject": "Confirm before discarding unsaved compose",
         "dimension": "logout confirmation and discard action",
         "requirement": "required",
