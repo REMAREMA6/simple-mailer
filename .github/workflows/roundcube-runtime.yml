@@ -88,7 +88,7 @@ jobs:
           mkdir -p workspace/captures/roundcube/session-test-config
           cat > workspace/captures/roundcube/session-test-config/session-lifetime.php <<'PHP'
           <?php
-          $config['session_lifetime'] = 1;
+          $config['session_lifetime'] = 10;
           PHP
           cat workspace/captures/roundcube/session-test-config/session-lifetime.php
 
