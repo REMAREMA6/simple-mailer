@@ -4,7 +4,7 @@ This is the implementation-readiness matrix across the reference software. It se
 
 ## Reference key
 
-- **SMM:** Smart-Mass-Mailer, MIT, commit cd4a6e48eb314732bb20254fd77dd6ecc6c5369f; happy-path and controlled SMTP partial-failure runs 48806689253 and 48807093245 (repeat with pinned harness dependencies).
+- **SMM:** Smart-Mass-Mailer, MIT, commit cd4a6e48eb314732bb20254fd77dd6ecc6c5369f; happy-path, controlled SMTP partial-failure runs 48806689253/48807093245, and blank/invalid/duplicate import matrix run 48809486489.
 - **RC:** Roundcube Webmail 1.7.7, GPL-3.0, commit 3b774bc6272db5eeb680a802d83eb75d86a6fbb6; successful baseline run #21; expanded follow-up run #26 and SMTP outage/manual-retry run #27 passed.
 - **JMAP-WM:** JMAP Webmail 1.7.3, MIT, commit fc7b22a74a50877c984b5e3427fe086a434d0ad0; 48 upstream utility tests + 5 research-owned React component tests passed in Actions run #8 (53 total). No full JMAP-server browser session yet.
 - **GreenMail:** 2.1.15 disposable local IMAP/SMTP test server used with RC.
@@ -30,12 +30,12 @@ This is the implementation-readiness matrix across the reference software. It se
 | Edit message after template insertion without changing saved template | JMAP-WM uses controlled composer state and separate store object | Component-level runtime tested | Full browser session not yet tested |
 | Placeholder prompt, fill and skip | JMAP-WM component test fills placeholder; source implements skip/raw insertion | Fill flow component-tested; skip source-derived | Full browser UI capture, missing-value behavior |
 | Reuse same template for individual and bulk | JMAP-WM template picker/composer supports compose; bulk integration not shown | Partial | Demonstrate same subject/body model can feed individual and bulk composer, or record Simple Mailer integration rule |
-| Import recipient list | SMM Excel workbook successful path | Runtime captured for Excel happy path | Owner file-format requirement unresolved; invalid/blank/duplicate rows |
+| Import recipient list | SMM Excel workbook successful path plus isolated blank/invalid/duplicate cases in run 48809486489 | Runtime captured for happy path and three edge cases | Blank/malformed values terminate with unhandled exceptions before SMTP; exact duplicate address is sent twice. Mixed valid-invalid row order and normalization remain untested; owner file-format requirement unresolved. |
 | Send separate message per recipient | SMM + Mailpit | Runtime captured | Verify additional recipient edge cases |
 | Recipient privacy / avoid exposing other recipients | SMM per-recipient messages | Runtime captured for tested one-recipient-per-message design | Error/failure case |
 | Sequential bulk batches and delay | SMM configured per-message pacing | Runtime captured for simple sequential loop | Larger batch, boundary conditions, interruption/resume |
 | Provider per-request and rate limits | SendGrid example only | Declared contract example | Provider-neutral policy plus selected provider contract at implementation time |
-| Bulk partial failure, retry, no duplicate resubmission | SMM controlled SMTP failure runs 48806689253 and repeat 48807093245 | Partial | First message accepted; second MAIL FROM rejected with 451; process exited non-zero without final completion. Retry, manual restart, duplicate prevention and resume remain untested. |
+| Bulk partial failure, retry, no duplicate resubmission | SMM controlled SMTP failure runs 48806689253/48807093245 and import matrix 48809486489 | Partial | SMTP 451 after one accepted message terminates the process; blank/malformed email also terminates before SMTP; duplicate exact address is sent twice. Retry, restart/idempotency, mixed-row recovery and resume remain untested. |
 | Schedule/delay batches | SMM in-process delay only; SendGrid scheduled-send example | Partial | Durable scheduling/recovery behaviour if required by scope |
 | Progress and completion | SMM console per-recipient and final output | Runtime captured for console output | UI-level progress/result model |
 | Security, configuration, persistence, API and messaging facets | RC/JMAP-WM source reviews and declared contracts | Mixed source-derived / unknown | Runtime boundary evidence for key in-scope facets and final validation |
@@ -45,7 +45,7 @@ This is the implementation-readiness matrix across the reference software. It se
 | Facet | Current status | Reference source / next work |
 |---|---|---|
 | Interface | Partial | RC desktop and phone/tablet viewport metrics captured; JMAP template picker, composer and manager component-tested, not full browser |
-| Behaviour | Partial | Core RC and SMM happy paths plus SMM SMTP 451 partial failure captured; remaining error/recovery paths incomplete |
+| Behaviour | Partial | Core RC and SMM happy paths, SMTP 451 partial failure, blank/malformed import aborts and duplicate-recipient behaviour captured; remaining error/recovery paths incomplete |
 | Business Rules | Partial/source-derived | Recipient validation observed in RC screenshot; template-name and bulk semantics documented |
 | Data | Source-derived | RC source + JMAP template schema; compare actual runtime stored records |
 | Persistence | Partial | IMAP folder persistence and draft/response relogin persistence captured; JMAP localStorage rehydration component-tested |
@@ -55,7 +55,7 @@ This is the implementation-readiness matrix across the reference software. It se
 | Authorization and Permissions | Unknown/source-derived | Inspect mailbox/user isolation boundaries and relevant provider contracts |
 | Security Controls | Source-derived/unknown | Review session, credential, transport, HTML sanitization and recipient privacy; runtime-check key boundaries |
 | Background Processing | Partial/source-derived | SMM sequential pacing and termination on SMTP rejection observed; Roundcube autosave default source-derived; durable schedule behaviour not demonstrated |
-| Errors and Recovery | Partial | SMM second-recipient SMTP 451 rejection and Roundcube missing-recipient/discard plus SMTP connection-failure/manual-retry behaviour (run #27) observed; IMAP outage/recovery, SMTP rejection variants, restart/idempotency and ambiguous acceptance remain |
+| Errors and Recovery | Partial | SMM second-recipient SMTP 451 rejection, blank/malformed import aborts, duplicate-row sends and Roundcube missing-recipient/discard plus SMTP connection-failure/manual-retry behaviour (run #27) observed; IMAP outage/recovery, SMTP rejection variants, mixed-row continuation, restart/idempotency and ambiguous acceptance remain |
 | Integrations | Partial | GreenMail, Mailpit, JMAP server contract; no full JMAP server session |
 | Configuration | Partial/source-derived | RC defaults and overrides inspected; effective runtime config and provider config boundaries pending |
 | Performance and Resource Behaviour | Unknown | Capture proportionate mailbox/list and bulk throughput/resource behaviour; avoid enterprise-scale testing |
