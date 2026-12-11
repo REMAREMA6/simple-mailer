@@ -1,0 +1,46 @@
+name: Validate Software Rules capture
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "workspace/software-rules/**"
+      - ".github/workflows/validate-capture.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: REMAREMA6/software-rules
+          ref: 0426f45c783c1b1cdcc3136781cdabca76c1a02b
+          path: reference/software-rules
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install Software Rules validation dependencies
+        run: npm install --prefix reference/software-rules/conformance/validation
+      - name: Validate capture JSON Schema
+        run: |
+          mkdir -p reference/software-rules/schemas/v1/fixtures/valid
+          cp workspace/software-rules/capture.json reference/software-rules/schemas/v1/fixtures/valid/simple-mailer-capture.json
+          npm run validate --prefix reference/software-rules/conformance/validation
+      - name: Validate cross-record integrity
+        run: |
+          node --input-type=module <<'EOF'
+          import fs from "node:fs";
+          import { validateCapture } from "./reference/software-rules/conformance/integrity/validate-integrity.mjs";
+          const capture = JSON.parse(fs.readFileSync("workspace/software-rules/capture.json", "utf8"));
+          const errors = validateCapture(capture);
+          if (errors.length) {
+            console.error(errors.map((error) => "FAIL " + error).join("\n"));
+            process.exit(1);
+          }
+          console.log("PASS cross-record integrity and replication inventory.");
+          EOF
