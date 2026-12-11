@@ -1,7 +1,7 @@
 # Simple Mailer — reverse-engineering research handoff
 
 **Issue:** [#10](https://github.com/REMAREMA6/simple-mailer/issues/10)
-**Research status:** Complete for the current provider-neutral reference scope. Provider-specific limits remain conditional on the eventual provider choice.
+**Research status:** In progress. This handoff must not be treated as implementation-ready until the complete webmail, template and bulk-send coverage matrix is evidence-backed and the integrated Software Rules capture validates.
 
 ## 1. Product boundary confirmed
 
@@ -16,7 +16,7 @@ Simple Mailer is a personal utility for one person:
 
 No newsletter platform, subscriptions, marketing automation, CRM, segmentation, campaign analytics, multi-user administration, or scale-out architecture.
 
-## 2. Reference examined
+## 2. References examined
 
 **Smart-Mass-Mailer** — https://github.com/nakov/Smart-Mass-Mailer
 
@@ -26,6 +26,23 @@ No newsletter platform, subscriptions, marketing automation, CRM, segmentation, 
 - Uses an Excel workbook, one HTML template, SMTP, one recipient per message, and a configurable delay.
 - First successful runtime capture: [GitHub Actions run #7](https://github.com/REMAREMA6/simple-mailer/actions/runs/48790407395).
 - Test used two synthetic `.test` addresses and a local Mailpit SMTP sink. No real provider or recipient was involved.
+
+### Additional reference software
+
+**Roundcube Webmail 1.7.7** — core webmail UI reference.
+- Source commit: `3b774bc6272db5eeb680a802d83eb75d86a6fbb6`; licence GPL-3.0.
+- Runtime environment: `roundcube/roundcubemail:1.7.7-apache` + GreenMail 2.1.15 + Playwright 1.57.0 + Chromium on GitHub Actions Ubuntu 24.04.
+- Runtime evidence: [run #21](https://github.com/REMAREMA6/simple-mailer/actions/runs/48798843190), artifact [16529970178](https://github.com/REMAREMA6/simple-mailer/actions/runs/48798843190/artifacts/16529970178).
+- Expanded run #25 (missing-recipient dialog, logout/login persistence, mobile/tablet layout) is pending: [Actions run #25](https://github.com/REMAREMA6/simple-mailer/actions/runs/48803607590).
+- Source inspection: `workspace/research/roundcube-source-inspection.md`; coverage: `workspace/research/roundcube-coverage.md`.
+
+**JMAP Webmail 1.7.3** — complete reusable email-template reference.
+- Source commit: `fc7b22a74a50877c984b5e3427fe086a434d0ad0`; licence MIT.
+- Source inspection: `workspace/research/jmap-webmail-templates-source-inspection.md`.
+- 48 template utility tests passed in [Actions run #1](https://github.com/REMAREMA6/simple-mailer/actions/runs/48802966339); report: `workspace/captures/jmap-webmail-template-tests-run-1.md`.
+- Source shows complete subject/body templates, editable composer application, placeholder handling, and browser-local persistence. These remain source-derived until UI/runtime capture.
+
+**Software inventory:** `workspace/research/software-inventory.md` lists reference applications, test services, dependencies, browsers, runtimes, licences, pins, and evidence.
 
 ## 3. Evidence-backed reference behaviour
 
@@ -96,3 +113,16 @@ CSV versus Excel import is also not explicitly confirmed by the owner. CSV is th
 - `workspace/software-rules/README.md` — capture index.
 
 The capture passed Software Rules schema validation and cross-record integrity validation in [validation workflow run #1](https://github.com/REMAREMA6/simple-mailer/actions/runs/48790887319). Its coverage remains explicitly incomplete for unsupported or untested behaviours; validation confirms structure and reference integrity, not exhaustive behavioural coverage.
+
+
+## 8. Current completion gate
+
+This work is **not complete yet**. Remaining work is tracked in issue #10 and the feature/facet coverage documents. In particular:
+- Finish Roundcube missing-recipient, session persistence, responsive, and recovery/failure scenarios; keep harness defects separate from product behaviour.
+- Complete JMAP template UI/runtime verification, including create/edit/delete, selection, subject/body application, placeholder prompt/skip, post-insertion editing, and localStorage persistence across reload.
+- Capture controlled mail-server/provider failure and recovery where the reference supports safe testing.
+- Complete cross-facet source/contract coverage and integrate the required rule records.
+- Re-run schema and cross-record integrity validation after the integrated capture is updated.
+- Only then mark the handoff ready to start implementation.
+
+Do not claim that a source review or a passing utility test is equivalent to a complete runtime capture.
