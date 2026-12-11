@@ -68,3 +68,46 @@ All paths below are at commit `3b774bc6272db5eeb680a802d83eb75d86a6fbb6`:
 - `skins/elastic/templates/compose.html`
 
 These are source-derived findings only. Runtime verification is still pending.
+
+
+## Cross-cutting source inspection — send, Sent, SMTP and session controls
+
+All findings below are from the pinned Roundcube 1.7.7 source commit. They are source-derived, not runtime-confirmed unless explicitly linked to a later runtime observation.
+
+### Individual sending and recipient validation
+- `program/actions/mail/send.php` creates the sendmail operation, reads the submitted compose data, and delegates header parsing to `rcmail_sendmail::headers_input()`.
+- `program/include/rcmail_sendmail.php::headers_input()` parses To/Cc/Bcc through `email_input_format()`, records invalid email input, enforces `max_recipients` when configured above zero, and checks the sender identity.
+- The default configuration sets `max_recipients = 0` (no application-level recipient-count cap). This is not a provider sending limit.
+- `program/lib/Roundcube/rcube.php` invokes the configured SMTP client; on SMTP failure it raises an error and invokes the `message_send_error` plugin hook. On success it invokes `message_sent`.
+- `program/lib/Roundcube/rcube_smtp.php` resolves SMTP host/user/password from configuration, supports TLS/SSL schemes and authentication, and sends through the SMTP connection. The default config uses SMTP host `localhost:587`, username `%u`, and password `%p`.
+- Default `sendmail_delay` is 0 seconds; it can impose a minimum interval between sends when configured above zero.
+
+### Sent and Drafts persistence
+- `rcmail_sendmail::save_message()` stores a draft in the configured Drafts mailbox when in savedraft mode. For a sent message, it uses the submitted `_store_target` or configured `sent_mbox`, unless `no_save_sent_messages` is enabled.
+- Before appending a message, the method checks whether the target folder exists and is subscribed; it creates or subscribes the folder if needed.
+- Defaults: `drafts_mbox = 'Drafts'`, `sent_mbox = 'Sent'`, and `no_save_sent_messages = false`.
+- `program/actions/mail/send.php` removes the previous saved draft after a successful send or save operation when the draft-save identifier is present. Runtime must verify the exact transition and IMAP state.
+
+### Draft autosave
+- Default `draft_autosave = 300` seconds (five minutes), and the value can be changed in user preferences.
+- `program/actions/mail/compose.php` exposes the effective draft mailbox and autosave value to the client when a Drafts mailbox is configured.
+- `program/actions/settings/prefs_save.php` persists the user-level `draft_autosave` preference. Runtime must verify actual effective preference and the autosave request/persistence behaviour.
+
+### Session and security-related defaults
+- Default `session_lifetime = 10` minutes; session storage defaults to the database driver unless configured otherwise.
+- `program/lib/Roundcube/rcube.php` sets PHP session cookies to use cookies only, sets HttpOnly, sets Secure according to HTTPS detection, and applies the configured session lifetime and SameSite policy.
+- `program/lib/Roundcube/rcube_session.php` uses a time-slot based authentication cookie and optionally binds sessions to client IP when `ip_check` is enabled. Default `ip_check = false`.
+- Default `force_https = false`; deployment must configure HTTPS at the application or trusted reverse-proxy boundary. The runtime test uses HTTP only inside the isolated local test network and is not a production security posture.
+- The sample `des_key` in defaults is a placeholder. The Docker image supplies a generated/runtime key; record the actual key only as present/absent/length metadata, never capture the secret value.
+- Default `use_secure_urls = false`; this is a separate URL-token feature, not a replacement for HTTPS or session protections.
+
+### Configuration and integration boundaries
+- Default IMAP host is `localhost:143`; default SMTP host is `localhost:587`; SMTP username/password placeholders are `%u` and `%p`.
+- The test harness overrides the IMAP/SMTP hosts and ports to GreenMail. This is a test-only configuration.
+- Roundcube's application database stores user/configuration/session/response metadata; actual mailbox messages, Drafts and Sent items are stored by the IMAP service. Do not conflate Roundcube SQL metadata with mail-folder storage.
+- The source default recipient-count cap is zero (unlimited at the Roundcube application layer), but SMTP provider/server policies and rate limits remain separate contracts.
+
+### Recipient input control and browser interaction
+- `skins/elastic/ui.js::recipient_input()` transforms the original To/Cc/Bcc field into a tokenized visible input plus recipient chips; the original field is hidden and used for form serialization.
+- The widget parses recipient addresses when separators such as comma, semicolon, or space are entered; Enter commits only when the autocomplete popup is not visible.
+- The initial Playwright script interacted with the wrong control/commit sequence and received a recipient-required alert. The visible-input DOM and separator handling have now been inspected at the pinned source revision. The corrected script uses the visible input and an explicit comma separator, then asserts the serialized hidden field value before sending.
