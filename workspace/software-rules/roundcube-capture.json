@@ -343,6 +343,70 @@
       "stoppingCriteria": [
         "All validation, discard, relogin, persistence and viewport observations have been captured."
       ]
+    },
+    {
+      "scenarioId": "RC-SCENARIO-SMTP-OUTAGE-RECOVERY",
+      "title": "Disconnect SMTP service during send, then reconnect and retry",
+      "purpose": "Observe the visible failure boundary and whether Roundcube preserves the composed message for manual retry after SMTP connectivity returns.",
+      "facetIds": [
+        "errors-recovery",
+        "messaging",
+        "behavior",
+        "integrations"
+      ],
+      "subject": "Roundcube SMTP outage and manual recovery",
+      "preconditions": [
+        "Roundcube 1.7.7 and GreenMail 2.1.15 run in an isolated Docker network.",
+        "The synthetic mailbox is authenticated and a valid recipient chip is committed in the compose form.",
+        "GreenMail remains running but is temporarily disconnected from the Roundcube private Docker network during the send attempt."
+      ],
+      "actor": {
+        "state": "observed",
+        "value": "Synthetic mailbox user test1@localhost in Playwright-controlled Chromium."
+      },
+      "trigger": "Activate Send while GreenMail is disconnected from the private Docker network.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Compose RC-SMTP-RECOVERED-001 for test1@example.com and commit the visible recipient chip."
+        },
+        {
+          "sequence": 2,
+          "action": "Disconnect GreenMail from the roundcube-reference Docker network."
+        },
+        {
+          "sequence": 3,
+          "action": "Activate Send and capture the visible SMTP connection error and compose state."
+        },
+        {
+          "sequence": 4,
+          "action": "Reconnect GreenMail to the same Docker network."
+        },
+        {
+          "sequence": 5,
+          "action": "Manually activate Send again using the retained compose form."
+        },
+        {
+          "sequence": 6,
+          "action": "Verify the recovered message appears in Sent and independently search Sent over IMAP."
+        }
+      ],
+      "inputs": {
+        "subject": "RC-SMTP-RECOVERED-001",
+        "recipient": "test1@example.com",
+        "failureInjection": "Docker network disconnect between Roundcube and GreenMail",
+        "recovery": "Reconnect GreenMail and manually retry the retained compose form"
+      },
+      "expectedOutcomes": [],
+      "observableQuestions": [
+        "Does Roundcube surface the SMTP connection failure?",
+        "Does the compose form retain recipient, subject and body?",
+        "Can the owner manually retry after SMTP connectivity returns?",
+        "Does the accepted retry create a Sent copy?"
+      ],
+      "stoppingCriteria": [
+        "The SMTP failure is visible, the retry outcome is recorded, and any Sent copy is independently checked over IMAP."
+      ]
     }
   ],
   "executions": [
@@ -627,6 +691,71 @@
       "limitations": [
         "GreenMail confirms local SMTP acceptance and mailbox storage only; external delivery is not established.",
         "Viewport checks establish no horizontal document/body overflow at the tested widths, not complete responsive usability or accessibility conformance."
+      ]
+    },
+    {
+      "executionId": "RC-EXEC-RUN27",
+      "scenarioId": "RC-SCENARIO-SMTP-OUTAGE-RECOVERY",
+      "targetId": "roundcube-1.7.7",
+      "startedAt": "2026-12-11T14:57:07Z",
+      "endedAt": "2026-12-11T14:59:15Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48807954760",
+        "artifact": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48807954760/artifacts/16534484736",
+        "roundcubeSourceCommit": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "roundcubeImageDigest": "sha256:78658af19b96e0e82071f83e2de2ca5c398bb2157d342a7869fcd64a18c0515a",
+        "greenmailVersion": "2.1.15",
+        "greenmailImageDigest": "sha256:309ba544ea482e5d4265d09921cdab07c8dad2cc4481d715c9b8ff5d3f0a149f",
+        "runner": "Ubuntu 24.04",
+        "browser": "Chromium 143 / Playwright 1.57.0",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "syntheticDataOnly": true
+      },
+      "actualInputs": {
+        "subject": "RC-SMTP-RECOVERED-001",
+        "recipient": "test1@example.com",
+        "smtpFailure": "GreenMail disconnected from roundcube-reference network",
+        "manualRetry": true
+      },
+      "trigger": "Playwright interaction with pinned Roundcube while the GreenMail SMTP service was temporarily unreachable.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Disconnected GreenMail from the Docker network immediately before Send."
+        },
+        {
+          "sequence": 2,
+          "action": "Roundcube displayed 'SMTP Error (): Connection to server failed.'; the compose form remained open with recipient and message content."
+        },
+        {
+          "sequence": 3,
+          "action": "Reconnected GreenMail to the Docker network."
+        },
+        {
+          "sequence": 4,
+          "action": "Manually retried Send; Roundcube closed the compose form and listed RC-SMTP-RECOVERED-001 in Sent."
+        },
+        {
+          "sequence": 5,
+          "action": "Independent IMAP verification found RC-SMTP-RECOVERED-001 in Sent with the Seen flag."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "Reverse-Engineering Agent runtime capture",
+        "version": "GitHub Actions Roundcube runtime run 48807954760"
+      },
+      "correlationIds": [
+        "48807954760"
+      ],
+      "limitations": [
+        "The SMTP dependency was disconnected at the container-network boundary; no SMTP 4xx/5xx server response was injected.",
+        "Manual retry was observed after service restoration; automatic retry, timeout variants and duplicate submission after ambiguous acceptance were not tested.",
+        "The same GreenMail instance stayed running and was reconnected, preserving its in-memory mailbox state."
       ]
     }
   ],
@@ -1875,6 +2004,68 @@
       "limitations": [
         "No full visual usability review was performed."
       ]
+    },
+    {
+      "observationId": "RC-OBS-SMTP-OUTAGE-RECOVERY-RUN27",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN27",
+      "facet": "errors-recovery",
+      "subject": "SMTP connection failure preserves compose and permits manual retry",
+      "observedAt": "2026-12-11T14:59:15.883Z",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Disconnect GreenMail from Roundcube's private Docker network during a live UI send; inspect rendered error and composer state; reconnect the service, manually retry, then verify Sent independently over IMAP.",
+        "tool": "Playwright 1.57.0 + Docker CLI + Python imaplib",
+        "toolVersion": "Chromium 143 / GreenMail 2.1.15",
+        "interface": "Browser UI, Docker network and IMAP"
+      },
+      "conditions": {
+        "mailbox": "test1@localhost",
+        "recipient": "test1@example.com",
+        "subject": "RC-SMTP-RECOVERED-001",
+        "syntheticDataOnly": true,
+        "failureInjection": "Disconnect GreenMail from roundcube-reference network"
+      },
+      "trigger": "Activate Send while the SMTP host is unreachable from Roundcube.",
+      "payload": {
+        "facet": "errors-recovery",
+        "kind": "failure-recovery-event",
+        "subject": "SMTP connection failure and manual recovery",
+        "trigger": "Roundcube attempts SMTP submission while GreenMail is disconnected from its Docker network.",
+        "operationRef": "Roundcube individual message submission",
+        "error": {
+          "category": "connection",
+          "message": "SMTP Error (): Connection to server failed."
+        },
+        "origin": "Roundcube SMTP client could not connect to GreenMail 2.1.15 while its container was disconnected from the private network.",
+        "propagationBoundary": "Roundcube browser compose submission; error returned to the UI before a Sent copy was created.",
+        "recoveryActions": [
+          {
+            "action": "Reconnect GreenMail to the private Docker network and manually activate Send again using the retained compose form."
+          }
+        ],
+        "recoveryState": "Recipient, subject and body remained in the open compose form after the failed attempt; after reconnect and manual retry, compose closed and the message appeared in Sent.",
+        "terminalOutcome": "Manual retry succeeded; Sent UI and independent IMAP search both confirmed RC-SMTP-RECOVERED-001.",
+        "expectedRejection": true
+      },
+      "rawValue": {
+        "smtpErrorVisible": true,
+        "composeRetainedAfterFailure": true,
+        "retrySucceeded": true,
+        "recoveredMessageInSent": true,
+        "imapSentCopyFound": true,
+        "imapFlags": [
+          "\\\\Seen"
+        ]
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN27"
+      ],
+      "status": "observed",
+      "limitations": [
+        "No server-side 4xx/5xx response or SMTP DATA-stage failure was injected; automatic retry and ambiguous-acceptance duplicate handling remain untested."
+      ]
     }
   ],
   "runtimeRules": [
@@ -2140,6 +2331,25 @@
       ],
       "limitations": [
         "This does not establish database durability beyond the tested session; browser reload was not separately tested."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-SMTP-FAILURE-RECOVERY",
+      "facet": "errors-recovery",
+      "subject": "SMTP connection failure preserves the compose form for manual retry",
+      "proposition": "When the SMTP service was unreachable at send time, Roundcube displayed an SMTP connection error and retained the recipient, subject and body in the open compose form. After the SMTP service was reconnected, a manual retry succeeded and produced a Sent copy confirmed over IMAP.",
+      "trigger": "Submit an individual message while the configured SMTP host cannot be reached.",
+      "applicability": {
+        "referenceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runtime": "Roundcube 1.7.7 + GreenMail 2.1.15",
+        "scenario": "container-network disconnection followed by manual retry"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-SMTP-OUTAGE-RECOVERY-RUN27"
+      ],
+      "limitations": [
+        "Bounded to a connection-unreachable condition and manual retry; automatic retry, SMTP rejection responses and ambiguous acceptance were not tested."
       ]
     }
   ],
@@ -2446,6 +2656,33 @@
       "limitations": [
         "Synthetic local GreenMail environment only; external email delivery is not established."
       ]
+    },
+    {
+      "evidenceId": "RC-EV-RUN27",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "roundcube-1.7.7",
+        "executionId": "RC-EXEC-RUN27",
+        "collector": "GitHub Actions Roundcube runtime capture",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48807954760/artifacts/16534484736"
+      },
+      "capturedAt": "2026-12-11T14:59:18Z",
+      "locator": "GitHub Actions artifact 16534484736; includes SMTP outage/recovery screenshots, rendered HTML, Playwright observations, browser video, container logs and independent IMAP mailbox-verification.json",
+      "digest": "a97529ab29a1f24ad4ae650f03aee5161adf690cc2984faf0ff778d5ac7d1d02",
+      "sizeBytes": 2104320,
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "retained",
+        "access": "GitHub Actions artifact; synthetic mailbox and .test data only",
+        "expiresAt": "2027-01-10T14:59:16Z"
+      },
+      "limitations": [
+        "Artifact is retained by GitHub Actions for 30 days."
+      ]
     }
   ],
   "coverage": [
@@ -2675,6 +2912,20 @@
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
+      ]
+    },
+    {
+      "facet": "errors-recovery",
+      "subject": "SMTP connection outage and manual retry",
+      "status": "observed",
+      "scenarioIds": [
+        "RC-SCENARIO-SMTP-OUTAGE-RECOVERY"
+      ],
+      "executionIds": [
+        "RC-EXEC-RUN27"
+      ],
+      "limitations": [
+        "Connection loss and manual retry observed; server rejection responses, automatic retry and ambiguous acceptance not tested."
       ]
     }
   ],
@@ -3030,13 +3281,28 @@
           "RC-EV-RUN26"
         ],
         "rationale": "An accessibility snapshot was captured; keyboard-only and screen-reader conformance were not tested."
+      },
+      {
+        "propertyId": "RC-PROP-SMTP-OUTAGE-RECOVERY",
+        "facet": "errors-recovery",
+        "subject": "SMTP failure and manual recovery",
+        "dimension": "Visible connection error, compose retention and successful manual retry after service restoration",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-SMTP-OUTAGE-RECOVERY-RUN27"
+        ],
+        "evidenceRefs": [
+          "RC-EV-RUN27"
+        ],
+        "rationale": "Roundcube displayed the SMTP connection failure, retained compose fields, then accepted a manual retry after GreenMail was reconnected; Sent UI and IMAP confirmed the resulting message."
       }
     ],
     "completeness": {
       "status": "incomplete",
-      "assessedAt": "2026-12-11T14:08:10Z",
-      "assessmentMethod": "Property-by-property review of successful Roundcube runtime runs #2, #10, #19 and #21, independent GreenMail IMAP verification, and pinned source inspection against all 15 Software Rules facets.",
-      "rationale": "Inbox listing and full-message show, IMAP Seen transition, compose controls, draft save/reopen, saved-response create/insert, individual send to local SMTP, Sent UI listing, and independent INBOX/Drafts/Sent existence checks are now observed. Still unresolved: invalid/SMTP/IMAP failure and recovery, cross-session persistence, autosave interval, mobile/tablet responsiveness, accessibility/keyboard details, deeper API/database/security/configuration/performance facets, and complete subject+body templates (not supported by Roundcube's canned response form)."
+      "assessedAt": "2026-12-11T15:00:00Z",
+      "assessmentMethod": "Compare runtime scenarios, source-derived findings and all 15 facet properties against the Roundcube replication inventory.",
+      "rationale": "Core mailbox workflows, missing-recipient validation, logout discard, relogin persistence, responsive overflow metrics and one SMTP outage/manual retry path are observed. Draft autosave/edit/delete, IMAP outage/recovery, invalid credentials/session expiry, complete accessibility, deeper API/security/configuration and performance properties remain partial, source-derived or untested."
     }
   }
 }
