@@ -23,7 +23,7 @@ async function login(){
 async function openCompose(recipient,subject,body){
  await page.goto(base+'/?_task=mail',{waitUntil:'domcontentloaded'});
  await page.locator('#messagelist').waitFor({state:'attached',timeout:30000});
- const compose=page.locator('a.button.compose,a[title*="Compose"],a[aria-label*="Compose"],button[title*="Compose"]').first();
+ const compose=page.locator('a.compose:not(.hidden),a.button.compose,a[title*="Compose"],a[aria-label*="Compose"],button[title*="Compose"]').first();
  if(await compose.count()) await compose.click(); else await page.getByText('Compose',{exact:true}).first().click();
  await page.locator('#_to').waitFor({timeout:20000});
  const to=page.locator('#compose_to .recipient-input li.input input');
