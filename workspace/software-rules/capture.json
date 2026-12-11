@@ -1590,21 +1590,19 @@
       },
       {
         "propertyId": "input-error-handling",
-        "facet": "behavior",
+        "facet": "errors-recovery",
         "subject": "Contact import",
         "dimension": "Malformed, blank, and duplicate address handling",
         "requirement": "required",
         "status": "partial",
-        "rationale": "Runtime observed blank and malformed addresses terminating the entire run before SMTP acceptance, and duplicate addresses being sent twice. Other malformed workbook structures, whitespace/case normalization and mixed-row continuation remain untested.",
+        "rationale": "Runtime observed blank and malformed addresses terminating the entire run before SMTP acceptance. Other malformed workbook structures, mixed-row continuation, whitespace/case normalization and resume remain untested.",
         "observationRefs": [
           "SMM-OBS-IMPORT-BLANK-EMAIL-R33",
-          "SMM-OBS-IMPORT-INVALID-EMAIL-R33",
-          "SMM-OBS-IMPORT-DUPLICATE-EMAIL-R33"
+          "SMM-OBS-IMPORT-INVALID-EMAIL-R33"
         ],
         "evidenceRefs": [
           "SMM-EV-IMPORT-BLANK-EMAIL-R33",
-          "SMM-EV-IMPORT-INVALID-EMAIL-R33",
-          "SMM-EV-IMPORT-DUPLICATE-EMAIL-R33"
+          "SMM-EV-IMPORT-INVALID-EMAIL-R33"
         ]
       },
       {
