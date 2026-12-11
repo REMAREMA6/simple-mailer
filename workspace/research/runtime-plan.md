@@ -31,4 +31,4 @@ This reference sends one message at a time over SMTP; it does not model an HTTP 
 
 ## Capture status
 
-Prepared. Workflow has been added to `.github/workflows/reference-capture.yml`. Awaiting the first Actions execution.
+The happy path and a controlled second-recipient SMTP failure have both been executed in GitHub Actions. The happy-path run is recorded in `../captures/smart-mass-mailer-run-7.md`; the failure run is recorded in `../captures/smart-mass-mailer-failure-run-22.md`. The integrated Software Rules capture contains both executions. The failure scenario proved that the first message can be accepted while a later 451 rejection terminates the process without a final completion line. Retry, manual restart/idempotency, malformed import, DATA-stage failure, and durable resume remain untested.
