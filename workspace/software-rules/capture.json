@@ -842,7 +842,8 @@
     "scopeId": "SMM-IMPORT-AND-SEND-SCOPE",
     "description": "Bounded capture of contact spreadsheet import, per-recipient SMTP delivery, configured pacing, and completion output.",
     "facets": [
-      "behavior"
+      "behavior",
+      "errors-recovery"
     ],
     "propertyInventory": [
       {
@@ -950,7 +951,7 @@
       },
       {
         "propertyId": "send-failure-recovery",
-        "facet": "behavior",
+        "facet": "errors-recovery",
         "subject": "SMTP delivery",
         "dimension": "Retry, partial success, and resume after failure",
         "requirement": "required",
