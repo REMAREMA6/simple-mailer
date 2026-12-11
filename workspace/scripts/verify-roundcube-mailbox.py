@@ -67,7 +67,7 @@ results = {
         "inboxSeed": find_subject("INBOX", "RC-SEED-INBOX-001"),
         "draft": find_subject("Drafts", "RC-DRAFT-001"),
         "sent": find_subject("Sent", "RC-SENT-001"),
-        "sentAfterRecovery": find_subject("Sent", "RC-SMTP-RECOVERED-001")
+        "sentAfterRecovery": find_subject("Sent", "RC-SMTP-RECOVERED-001"),\n        "autosavedDraft": find_subject("Drafts", "RC-AUTOSAVE-001")
     }
 }
 client.logout()
