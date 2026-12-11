@@ -54,15 +54,16 @@ async function runFollowupScenarios() {
   await page.locator('#composebody').fill('This message must not be submitted without a recipient.');
   let recipientValidationDialog = null;
     await page.locator('button.send, button[type="submit"].send').first().click();
+  await page.locator('.ui-dialog-content').filter({ hasText: 'Please enter at least one recipient.' }).waitFor({ state: 'visible', timeout: 10000 });
+  const validationDialogText = await page.locator('.ui-dialog-content').innerText();
   await page.locator('.ui-dialog-buttonpane button').filter({ hasText: 'OK' }).click();
   await page.waitForTimeout(300);
   const validationText = await page.locator('body').innerText();
-  const invalidRecipientObserved = Boolean(recipientValidationDialog?.toLowerCase().includes('recipient')) ||
-    validationText.includes('Please enter at least one recipient.');
+  const invalidRecipientObserved = validationDialogText.includes('Please enter at least one recipient.');
   await snapshot('15-invalid-recipient');
   await recordScenario('RC-11', invalidRecipientObserved ? 'observed' : 'partial', {
     result: 'Attempted to send a compose form with no recipient through the visible Send control.',
-    validationDialog: recipientValidationDialog,
+    validationDialog: validationDialogText,
     validationVisible: invalidRecipientObserved,
     composeRemainedOpen: await page.locator('#compose-subject').isVisible().catch(() => false),
     visibleText: validationText.slice(0, 1200)
