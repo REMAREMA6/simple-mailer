@@ -60,7 +60,8 @@ All paths below are from the immutable revision above:
 
 ## Runtime status and limitations
 
-- **Runtime execution:** not yet performed. Source inspection must not be reported as a successful UI/runtime capture.
+- **Browser/runtime UI execution:** not yet performed. Source inspection and unit tests must not be reported as a successful UI/runtime capture.
+- **Pinned source unit tests:** executed in GitHub Actions run #1; 48/48 tests passed for `lib/__tests__/template-utils.test.ts`. Report: [run #1](../captures/jmap-webmail-template-tests-run-1.md); artifact: [16532520063](https://github.com/REMAREMA6/simple-mailer/actions/runs/48802966339/artifacts/16532520063).
 - **Template create/edit/delete, picker selection, field application, placeholder prompts, localStorage persistence, import/export:** source-inferred pending runtime demonstration.
 - **Backend persistence:** templates are held in client-side persisted state; no server-side template storage is established by this reference.
 - **Bulk sending:** not demonstrated by this reference and not within this template-only investigation.
