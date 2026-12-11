@@ -1,0 +1,711 @@
+{
+  "schemaVersion": "0.2.0",
+  "captureId": "SMM-2026-12-11-RUN7",
+  "createdAt": "2026-12-11T13:17:22Z",
+  "purpose": "Capture the narrow contact-import and bulk-send behaviour of Smart-Mass-Mailer as a reference for Simple Mailer.",
+  "target": {
+    "targetId": "smart-mass-mailer",
+    "systemName": "Smart-Mass-Mailer",
+    "systemVersion": "Pinned source revision cd4a6e48eb314732bb20254fd77dd6ecc6c5369f",
+    "build": {
+      "revision": "cd4a6e48eb314732bb20254fd77dd6ecc6c5369f"
+    },
+    "boundary": {
+      "description": "The console application and its configured workbook/template are inside the target boundary. Mailpit is an external SMTP dependency used only as a local test sink.",
+      "included": [
+        "Smart-Mass-Mailer console process",
+        "Configured recipient workbook",
+        "Configured HTML message template",
+        "Configured SMTP client behaviour"
+      ],
+      "excluded": [
+        "Mailpit implementation",
+        "Real email providers",
+        "Recipient mailboxes",
+        "Any newsletter or marketing platform features"
+      ]
+    },
+    "environment": {
+      "platform": "GitHub Actions hosted runner",
+      "os": "Ubuntu 26.04",
+      "runtime": "SDK 11.0.100; original source compiled and executed with TargetFramework=net8.0 compatibility override",
+      "configuration": {
+        "state": "observed",
+        "value": {
+          "smtpHost": "127.0.0.1",
+          "smtpPort": 25,
+          "delayBetweenEmailsMilliseconds": 50,
+          "startRow": 2,
+          "recipientCount": 2,
+          "subject": "Synthetic bulk-send capture"
+        }
+      }
+    }
+  },
+  "scope": {
+    "description": "One successful run importing two synthetic spreadsheet rows and sending one separate email per row through a local SMTP sink. Capture only import-to-send behaviour, per-recipient delivery, configured pacing, and completion output.",
+    "facetIds": [
+      "behavior"
+    ],
+    "subjects": [
+      "contact spreadsheet import",
+      "per-recipient SMTP send",
+      "inter-message pacing",
+      "console progress and completion"
+    ]
+  },
+  "collector": {
+    "name": "Reverse-Engineering Agent capture",
+    "version": "Simple Mailer issue #10 / first runtime capture",
+    "methodDescription": "External black-box observation using GitHub Actions console output and Mailpit's local HTTP API response."
+  },
+  "scenarios": [
+    {
+      "scenarioId": "SMM-SCENARIO-HAPPY-2-RECIPIENTS",
+      "title": "Import two valid contacts and send one message to each",
+      "purpose": "Observe the simplest successful import-and-bulk-send path.",
+      "facetIds": [
+        "behavior"
+      ],
+      "subject": "Smart-Mass-Mailer contact import and send",
+      "preconditions": [
+        "A synthetic Excel workbook has an email/name header row and two valid .test recipient rows.",
+        "A local Mailpit SMTP service is listening on 127.0.0.1:25.",
+        "A sender, subject, HTML template, and 50ms inter-message delay are configured."
+      ],
+      "actor": {
+        "state": "observed",
+        "value": "GitHub Actions hosted runner executing the console application"
+      },
+      "trigger": "Start the console application with the generated appsettings.json.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Read the first worksheet and its email/name columns."
+        },
+        {
+          "sequence": 2,
+          "action": "Process the first valid recipient row and send its email through SMTP."
+        },
+        {
+          "sequence": 3,
+          "action": "Wait for the configured inter-message delay."
+        },
+        {
+          "sequence": 4,
+          "action": "Process the second valid recipient row and send its email through SMTP."
+        },
+        {
+          "sequence": 5,
+          "action": "Print final completion output and exit."
+        }
+      ],
+      "inputs": {
+        "recipientFile": "recipients.xlsx",
+        "recipientRows": 2,
+        "columns": [
+          "email",
+          "name"
+        ],
+        "recipients": [
+          "capture-one@example.test",
+          "capture-two@example.test"
+        ],
+        "subject": "Synthetic bulk-send capture",
+        "delayBetweenEmailsMilliseconds": 50,
+        "smtpSink": "Mailpit at 127.0.0.1:25"
+      },
+      "expectedOutcomes": [],
+      "observableQuestions": [
+        "Does the application read and process both valid recipient rows?",
+        "Does it create a separate message for each recipient?",
+        "Are the recipients isolated in their own To field?",
+        "Does it apply configured pacing and print completion output?"
+      ],
+      "stoppingCriteria": [
+        "Both synthetic messages are visible in Mailpit and the process exits successfully."
+      ]
+    }
+  ],
+  "executions": [
+    {
+      "executionId": "SMM-EXEC-RUN7",
+      "scenarioId": "SMM-SCENARIO-HAPPY-2-RECIPIENTS",
+      "targetId": "smart-mass-mailer",
+      "startedAt": "2026-12-11T13:17:19.208Z",
+      "endedAt": "2026-12-11T13:17:19.467Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48790407395",
+        "runnerOs": "Ubuntu 26.04",
+        "sdk": "11.0.100",
+        "targetFrameworkOverride": "net8.0",
+        "mailpitImage": "axllent/mailpit:latest",
+        "referenceRevision": "cd4a6e48eb314732bb20254fd77dd6ecc6c5369f",
+        "compatibilityNote": "Project declares netcoreapp2.0; unavailable legacy images led to a net8.0 target override without editing reference source."
+      },
+      "actualInputs": {
+        "recipientFile": "recipients.xlsx",
+        "recipientCount": 2,
+        "recipients": [
+          "capture-one@example.test",
+          "capture-two@example.test"
+        ],
+        "delayBetweenEmailsMilliseconds": 50,
+        "smtpHost": "127.0.0.1",
+        "smtpPort": 25
+      },
+      "trigger": "Console application startup with synthetic configuration.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Application read configured workbook."
+        },
+        {
+          "sequence": 2,
+          "action": "Application sent one message to capture-one@example.test."
+        },
+        {
+          "sequence": 3,
+          "action": "Application sent one message to capture-two@example.test."
+        },
+        {
+          "sequence": 4,
+          "action": "Application printed final Done output."
+        }
+      ],
+      "deviations": [
+        "The target framework was overridden to net8.0 for execution; this is not a native netcoreapp2.0 runtime reproduction.",
+        "Restore emitted an EPPlus 4.1.0 compatibility warning."
+      ],
+      "collector": {
+        "name": "Reverse-Engineering Agent capture",
+        "version": "GitHub Actions run #7"
+      },
+      "limitations": [
+        "Only two valid synthetic contacts and the successful path were exercised."
+      ]
+    }
+  ],
+  "observations": [
+    {
+      "observationId": "SMM-OBS-001",
+      "targetId": "smart-mass-mailer",
+      "executionId": "SMM-EXEC-RUN7",
+      "facet": "behavior",
+      "subject": "Per-recipient message creation and recipient isolation",
+      "observedAt": "2026-12-11T13:17:19.416Z",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Inspect the Mailpit API response after the console application completed.",
+        "tool": "Mailpit HTTP API",
+        "interface": "GET /api/v1/messages"
+      },
+      "conditions": {
+        "recipientCount": 2,
+        "syntheticAddresses": true,
+        "smtpSink": "local Mailpit"
+      },
+      "trigger": "Successful completion of the two-recipient send scenario.",
+      "payload": {
+        "facet": "behavior",
+        "kind": "triggered-operation",
+        "subject": "One message sent for each recipient row",
+        "trigger": "Process each row in the recipient workbook.",
+        "actions": [
+          {
+            "sequence": 1,
+            "action": "Send a message with capture-one@example.test as the only To recipient."
+          },
+          {
+            "sequence": 2,
+            "action": "Send a message with capture-two@example.test as the only To recipient."
+          }
+        ],
+        "outputs": [
+          {
+            "messageCount": 2,
+            "firstRecipient": "capture-one@example.test",
+            "secondRecipient": "capture-two@example.test"
+          },
+          {
+            "sameSender": true,
+            "sameSubject": true,
+            "subject": "Synthetic bulk-send capture"
+          },
+          {
+            "personalizedBodySnippets": [
+              "Hello Capture One, this is a synthetic capture message.",
+              "Hello Capture Two, this is a synthetic capture message."
+            ]
+          }
+        ],
+        "sideEffects": [
+          "Mailpit stored two separate SMTP messages."
+        ]
+      },
+      "rawValue": {
+        "mailpitTotal": 2,
+        "toFields": [
+          [
+            "capture-two@example.test"
+          ],
+          [
+            "capture-one@example.test"
+          ]
+        ]
+      },
+      "evidenceRefs": [
+        "SMM-EV-MAILPIT-JSON"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Only two valid contacts were tested; this does not establish behaviour for large lists or malformed rows."
+      ]
+    },
+    {
+      "observationId": "SMM-OBS-002",
+      "targetId": "smart-mass-mailer",
+      "executionId": "SMM-EXEC-RUN7",
+      "facet": "behavior",
+      "subject": "Sequential sending, configured pacing, and completion output",
+      "observedAt": "2026-12-11T13:17:19.467Z",
+      "sequence": 2,
+      "method": {
+        "class": "external",
+        "procedure": "Inspect timestamped GitHub Actions console logs and Mailpit message creation timestamps.",
+        "tool": "GitHub Actions job log and Mailpit API",
+        "interface": "Workflow console output + GET /api/v1/messages"
+      },
+      "conditions": {
+        "configuredDelayMilliseconds": 50,
+        "recipientCount": 2
+      },
+      "trigger": "Run the two-recipient send scenario.",
+      "payload": {
+        "facet": "behavior",
+        "kind": "triggered-operation",
+        "subject": "Sequential send loop and console progress",
+        "trigger": "Application processes recipient rows.",
+        "actions": [
+          {
+            "sequence": 1,
+            "action": "Print progress for recipient 1 and send the message."
+          },
+          {
+            "sequence": 2,
+            "action": "Print Done after the first SMTP send returns."
+          },
+          {
+            "sequence": 3,
+            "action": "Print progress for recipient 2 and send the message."
+          },
+          {
+            "sequence": 4,
+            "action": "Print Done after the second SMTP send returns."
+          },
+          {
+            "sequence": 5,
+            "action": "Print final Done after the loop."
+          }
+        ],
+        "outputs": [
+          {
+            "text": "[1 of 2] Sending email to: capture-one@example.test (Name = Capture One) ... Done."
+          },
+          {
+            "text": "[2 of 2] Sending email to: capture-two@example.test (Name = Capture Two) ... Done."
+          },
+          {
+            "text": "Done."
+          }
+        ],
+        "timing": {
+          "configuredDelayMilliseconds": 50,
+          "mailpitMessageCreatedAt": [
+            "2026-12-11T13:17:19.322Z",
+            "2026-12-11T13:17:19.416Z"
+          ],
+          "observedMessageTimestampDifferenceMilliseconds": 94
+        },
+        "termination": "The console application printed final Done and exited successfully."
+      },
+      "rawValue": {
+        "estimatedTimeLine": "Estimated time: 00:00:00.1500000 hours",
+        "configuredDelayMilliseconds": 50
+      },
+      "evidenceRefs": [
+        "SMM-EV-WORKFLOW-LOG",
+        "SMM-EV-MAILPIT-JSON"
+      ],
+      "status": "observed",
+      "limitations": [
+        "94ms timestamp difference includes send/processing overhead; it is not the exact Thread.Sleep duration."
+      ]
+    }
+  ],
+  "runtimeRules": [
+    {
+      "ruleId": "SMM-RULE-001",
+      "facet": "behavior",
+      "subject": "Per-recipient SMTP delivery",
+      "proposition": "For the tested workbook scenario, the application emits one separate SMTP message per valid recipient row, with only that row's address in the message To field.",
+      "trigger": "The console application processes a valid recipient row.",
+      "applicability": {
+        "referenceRevision": "cd4a6e48eb314732bb20254fd77dd6ecc6c5369f",
+        "input": "two valid email/name rows"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "SMM-OBS-001"
+      ],
+      "limitations": [
+        "Bounded to the two-row happy-path scenario; does not establish invalid or duplicate address behaviour."
+      ]
+    },
+    {
+      "ruleId": "SMM-RULE-002",
+      "facet": "behavior",
+      "subject": "Sequential pacing and completion",
+      "proposition": "For the tested configuration, recipient messages are sent sequentially; the application reports per-recipient completion and a final completion line, with a configured delay between messages.",
+      "trigger": "The application processes the recipient list.",
+      "applicability": {
+        "referenceRevision": "cd4a6e48eb314732bb20254fd77dd6ecc6c5369f",
+        "delayBetweenEmailsMilliseconds": 50
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "SMM-OBS-002"
+      ],
+      "limitations": [
+        "The test does not establish persistent scheduling, restart recovery, or provider-side scheduled delivery."
+      ]
+    }
+  ],
+  "sourceRules": [
+    {
+      "ruleId": "SMM-SRC-001",
+      "facet": "behavior",
+      "subject": "Estimated remaining duration calculation",
+      "proposition": "The source calculates the remaining row count as endRow minus startRow even though the processing loop includes both endpoints; for a two-row test this undercounts the remaining rows by one. The printed estimate is also followed by the literal label 'hours' although the value is formatted as a TimeSpan.",
+      "reasoning": "SmartMassMailer.cs sets mailsLeft to workSheet.Dimension.End.Row - startRow, multiplies that count by delay + 100ms, then prints the TimeSpan followed by the word hours. The run processed two rows but printed 00:00:00.1500000 hours with a 50ms delay.",
+      "sourceEvidenceRefs": [
+        "SMM-EV-SOURCE-CODE"
+      ],
+      "assumptions": [
+        "The test workbook had a header row and exactly two recipient rows; startRow was 2."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "established",
+      "execution": "established",
+      "verificationState": "runtime-supported",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "This is a defect in the reference's displayed estimate, not a requirement for Simple Mailer."
+      ]
+    },
+    {
+      "ruleId": "SMM-SRC-002",
+      "facet": "behavior",
+      "subject": "Failure handling and retry",
+      "proposition": "The inspected send loop contains no explicit catch/retry/checkpoint logic around SmtpClient.Send; the source therefore does not define a recovery path in the inspected flow.",
+      "reasoning": "The inspected Main loop calls SendEmail synchronously and does not wrap the call in a visible try/catch or persist recipient progress. This is a source-level observation only; exception propagation and process termination were not tested.",
+      "sourceEvidenceRefs": [
+        "SMM-EV-SOURCE-CODE"
+      ],
+      "assumptions": [],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "established",
+      "execution": "established",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Invalid-address and SMTP-failure scenarios were not executed."
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "evidenceId": "SMM-EV-MAILPIT-JSON",
+      "evidenceClass": "runtime",
+      "evidenceType": "mailpit-api-response",
+      "mediaType": "application/json",
+      "origin": {
+        "targetId": "smart-mass-mailer",
+        "executionId": "SMM-EXEC-RUN7",
+        "collector": "Reverse-Engineering Agent capture",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/blob/main/workspace/captures/smart-mass-mailer-mailpit.json"
+      },
+      "capturedAt": "2026-12-11T13:17:19.500Z",
+      "locator": "workspace/captures/smart-mass-mailer-mailpit.json",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "retained",
+        "access": "Repository workspace; synthetic .test addresses only"
+      },
+      "limitations": [
+        "Mailpit API message summary does not include full raw SMTP wire data."
+      ]
+    },
+    {
+      "evidenceId": "SMM-EV-WORKFLOW-LOG",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-job-log",
+      "mediaType": "text/plain",
+      "origin": {
+        "targetId": "smart-mass-mailer",
+        "executionId": "SMM-EXEC-RUN7",
+        "collector": "Reverse-Engineering Agent capture",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48790407395"
+      },
+      "capturedAt": "2026-12-11T13:17:22Z",
+      "locator": "GitHub Actions run #7 job logs",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "retained",
+        "access": "GitHub Actions run logs"
+      },
+      "limitations": [
+        "Console output records app progress, not the raw SMTP protocol exchange."
+      ]
+    },
+    {
+      "evidenceId": "SMM-EV-SOURCE-CODE",
+      "evidenceClass": "source-artifact",
+      "evidenceType": "source-file",
+      "mediaType": "text/plain",
+      "origin": {
+        "targetId": "smart-mass-mailer",
+        "sourceUri": "https://github.com/nakov/Smart-Mass-Mailer/blob/cd4a6e48eb314732bb20254fd77dd6ecc6c5369f/SmartMassMailer.cs",
+        "sourceRevision": "cd4a6e48eb314732bb20254fd77dd6ecc6c5369f",
+        "location": "SmartMassMailer.cs"
+      },
+      "capturedAt": "2026-12-11T13:12:00Z",
+      "locator": "https://github.com/nakov/Smart-Mass-Mailer/blob/cd4a6e48eb314732bb20254fd77dd6ecc6c5369f/SmartMassMailer.cs",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "retained",
+        "access": "Public upstream Git repository"
+      },
+      "limitations": [
+        "Source inspection does not prove runtime reachability by itself."
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "facet": "behavior",
+      "subject": "Excel contact import",
+      "status": "observed",
+      "scenarioIds": [
+        "SMM-SCENARIO-HAPPY-2-RECIPIENTS"
+      ],
+      "executionIds": [
+        "SMM-EXEC-RUN7"
+      ],
+      "limitations": [
+        "Only two valid rows tested; malformed/blank/duplicate handling not observed."
+      ]
+    },
+    {
+      "facet": "behavior",
+      "subject": "Per-recipient message delivery",
+      "status": "observed",
+      "scenarioIds": [
+        "SMM-SCENARIO-HAPPY-2-RECIPIENTS"
+      ],
+      "executionIds": [
+        "SMM-EXEC-RUN7"
+      ]
+    },
+    {
+      "facet": "behavior",
+      "subject": "Configured inter-message pacing",
+      "status": "observed",
+      "scenarioIds": [
+        "SMM-SCENARIO-HAPPY-2-RECIPIENTS"
+      ],
+      "executionIds": [
+        "SMM-EXEC-RUN7"
+      ]
+    },
+    {
+      "facet": "behavior",
+      "subject": "Progress and completion output",
+      "status": "observed",
+      "scenarioIds": [
+        "SMM-SCENARIO-HAPPY-2-RECIPIENTS"
+      ],
+      "executionIds": [
+        "SMM-EXEC-RUN7"
+      ]
+    },
+    {
+      "facet": "behavior",
+      "subject": "Invalid/blank/duplicate contact handling",
+      "status": "not-observed",
+      "reason": "Only valid unique synthetic contacts were included."
+    },
+    {
+      "facet": "behavior",
+      "subject": "Provider API batching and request limits",
+      "status": "not-observed",
+      "reason": "This SMTP console reference sends one recipient per SMTP message and does not expose a provider HTTP batch API."
+    },
+    {
+      "facet": "behavior",
+      "subject": "Durable scheduling and provider-native scheduled sends",
+      "status": "not-observed",
+      "reason": "The reference only implements an in-process delay between recipient sends."
+    },
+    {
+      "facet": "behavior",
+      "subject": "Failure retry and resume",
+      "status": "not-observed",
+      "reason": "No failure scenario was executed."
+    }
+  ],
+  "limitations": [
+    "Reference target framework is netcoreapp2.0, but the runtime capture used a net8.0 compatibility override because legacy .NET Core 2.0 container images were unavailable.",
+    "EPPlus 4.1.0 emitted a package compatibility warning under net8.0.",
+    "Only one happy-path run with two valid synthetic contacts was executed.",
+    "No invalid address, duplicate, SMTP failure, restart, or large-list scenario was executed.",
+    "The reference does not establish provider HTTP batch limits or durable scheduling."
+  ],
+  "replicationScope": {
+    "scopeId": "SMM-IMPORT-AND-SEND-SCOPE",
+    "description": "Bounded capture of contact spreadsheet import, per-recipient SMTP delivery, configured pacing, and completion output.",
+    "facets": [
+      "behavior"
+    ],
+    "propertyInventory": [
+      {
+        "propertyId": "contact-import-excel",
+        "facet": "behavior",
+        "subject": "Excel contact import",
+        "dimension": "Read email/name rows from first worksheet",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "SMM-OBS-001"
+        ],
+        "evidenceRefs": [
+          "SMM-EV-MAILPIT-JSON"
+        ],
+        "rationale": "Two valid rows were processed successfully."
+      },
+      {
+        "propertyId": "one-message-per-recipient",
+        "facet": "behavior",
+        "subject": "SMTP delivery",
+        "dimension": "Separate message per contact row",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "SMM-OBS-001"
+        ],
+        "evidenceRefs": [
+          "SMM-EV-MAILPIT-JSON"
+        ],
+        "rationale": "Mailpit contained two separate messages."
+      },
+      {
+        "propertyId": "recipient-isolation",
+        "facet": "behavior",
+        "subject": "SMTP delivery",
+        "dimension": "Only the current contact is in each To field",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "SMM-OBS-001"
+        ],
+        "evidenceRefs": [
+          "SMM-EV-MAILPIT-JSON"
+        ],
+        "rationale": "Each captured message contained one corresponding To address."
+      },
+      {
+        "propertyId": "inter-message-delay",
+        "facet": "behavior",
+        "subject": "Send pacing",
+        "dimension": "Configured sleep between sends",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "SMM-OBS-002"
+        ],
+        "evidenceRefs": [
+          "SMM-EV-WORKFLOW-LOG",
+          "SMM-EV-MAILPIT-JSON"
+        ],
+        "rationale": "Configured delay was 50ms; two messages were observed in sequence."
+      },
+      {
+        "propertyId": "progress-and-completion",
+        "facet": "behavior",
+        "subject": "Console output",
+        "dimension": "Per-recipient progress and final completion",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "SMM-OBS-002"
+        ],
+        "evidenceRefs": [
+          "SMM-EV-WORKFLOW-LOG"
+        ],
+        "rationale": "The log contains two per-recipient Done lines and a final Done line."
+      },
+      {
+        "propertyId": "input-error-handling",
+        "facet": "behavior",
+        "subject": "Contact import",
+        "dimension": "Malformed, blank, and duplicate address handling",
+        "requirement": "required",
+        "status": "not-observed",
+        "rationale": "No invalid or duplicate input scenario was run."
+      },
+      {
+        "propertyId": "provider-api-batching",
+        "facet": "behavior",
+        "subject": "Bulk send",
+        "dimension": "HTTP provider recipient/request limits",
+        "requirement": "required",
+        "status": "not-applicable",
+        "rationale": "This SMTP-only reference has no provider HTTP batch API; provider contracts must be researched separately."
+      },
+      {
+        "propertyId": "durable-scheduling",
+        "facet": "behavior",
+        "subject": "Send scheduling",
+        "dimension": "Persisted scheduled batches and restart recovery",
+        "requirement": "required",
+        "status": "not-applicable",
+        "rationale": "This reference only has an in-process sleep and no durable scheduler."
+      },
+      {
+        "propertyId": "send-failure-recovery",
+        "facet": "behavior",
+        "subject": "SMTP delivery",
+        "dimension": "Retry, partial success, and resume after failure",
+        "requirement": "required",
+        "status": "not-observed",
+        "rationale": "No send failure or process restart was exercised."
+      }
+    ],
+    "completeness": {
+      "status": "incomplete",
+      "assessedAt": "2026-12-11T13:17:22Z",
+      "assessmentMethod": "Compare the declared property inventory against the single completed two-recipient happy-path execution and source inspection.",
+      "rationale": "The happy path is observed, but invalid input, failure recovery, provider API batching, and durable scheduling remain untested or outside this reference's capability."
+    }
+  }
+}
