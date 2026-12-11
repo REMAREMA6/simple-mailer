@@ -4076,8 +4076,8 @@
         "subject": "Session/CSRF/credential protections",
         "dimension": "runtime security control behaviour",
         "requirement": "required",
-        "status": "partial",
-        "rationale": "Session expiry and invalid-credential rejection are now runtime-captured as individual identity/authentication properties. Broader session-cookie, transport, credential storage, CSRF, HTML sanitization and deployment security controls remain source-inferred or unknown.",
+        "status": "source-inferred",
+        "rationale": "Session expiry and invalid-credential rejection are runtime-captured as individual identity/authentication properties. Broader session-cookie, transport, credential storage, CSRF, HTML sanitization and deployment security controls remain source-inferred or unknown.",
         "evidenceRefs": [
           "RC-EV-SOURCE"
         ]
