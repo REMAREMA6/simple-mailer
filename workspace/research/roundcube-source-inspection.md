@@ -37,3 +37,34 @@
 - Source reading alone does not establish rendered UI appearance, accessibility semantics, actual IMAP commands, SMTP acceptance, persistence across browser sessions, autosave timing, or failure feedback.
 - Runtime scenarios must capture browser state/screenshots, requests, IMAP/SMTP server state, and database state where accessible.
 - Every source-derived proposition must cite the exact commit and path, and must remain marked source-inferred until runtime corroborates it.
+
+
+## Additional source inspection — saved responses and draft configuration
+
+- `program/actions/settings/responses.php` builds the response-management list from the user's saved compose responses.
+- `program/lib/Roundcube/rcube_user.php` contains `insert_response` and `update_response`; the response handlers call these methods to persist the record in the per-user data store. Exact database persistence details must be confirmed in the runtime database capture.
+- `program/include/rcmail.php` contains `get_compose_response` and `get_compose_responses`, which are used to retrieve an individual saved response and enumerate responses for the UI.
+- `program/actions/mail/compose.php` builds the compose response selector and exposes saved responses to the compose UI. The compose toolbar has a Responses menu.
+- `config/defaults.inc.php` sets `draft_autosave` to 300 seconds by default (five minutes); user preferences can change the value. This is a declared default in source, not evidence that a five-minute autosave occurred in our runtime session.
+- `program/actions/settings/response_save.php` stores the response fields `name`, `data`, and `is_html`; it does not store a subject field. `response_get.php` returns the response body and inserts it into the compose editor. This confirms the full subject+body template gap at the source-code level.
+
+## Exact source locations inspected
+
+All paths below are at commit `3b774bc6272db5eeb680a802d83eb75d86a6fbb6`:
+- `docs/INSTALL.md`
+- `config/defaults.inc.php`
+- `program/actions/mail/list.php`
+- `program/actions/mail/show.php`
+- `program/actions/mail/compose.php`
+- `program/actions/mail/send.php`
+- `program/include/rcmail_sendmail.php`
+- `program/actions/settings/responses.php`
+- `program/actions/settings/response_edit.php`
+- `program/actions/settings/response_save.php`
+- `program/actions/settings/response_get.php`
+- `program/lib/Roundcube/rcube_user.php`
+- `program/include/rcmail.php`
+- `skins/elastic/templates/mail.html`
+- `skins/elastic/templates/compose.html`
+
+These are source-derived findings only. Runtime verification is still pending.
