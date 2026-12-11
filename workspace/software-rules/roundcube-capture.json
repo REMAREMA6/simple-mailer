@@ -2199,7 +2199,7 @@
       "targetId": "roundcube-1.7.7",
       "executionId": "RC-EXEC-AUTOSAVE-RUN28",
       "facet": "background-processing",
-      "subject": "A populated compose form was persisted as a draft after waiting beyond 300 seconds",
+      "subject": "Draft persistence after idle interval and navigation",
       "sequence": 1,
       "method": {
         "class": "external",
@@ -2217,41 +2217,55 @@
       "trigger": "Leave a populated compose form open beyond the source-declared default autosave interval.",
       "payload": {
         "facet": "background-processing",
-        "kind": "time-delayed-persistence",
-        "subject": "Automatic draft persistence",
-        "trigger": "315079ms elapsed after composing without explicit Save Draft.",
-        "actions": [
+        "kind": "job-lifecycle",
+        "subject": "Draft persistence after idle interval and navigation",
+        "job": "Roundcube compose draft persistence",
+        "trigger": "Compose a synthetic message, wait 315079ms without explicit Save Draft, then navigate to the Drafts folder.",
+        "schedule": {
+          "sourceDeclaredDefaultSeconds": 300,
+          "observedIdleIntervalMs": 315079
+        },
+        "worker": {
+          "observed": "No distinct autosave action was identified in the captured request trace during the idle interval.",
+          "evidence": "Raw request events are retained in the run artifact."
+        },
+        "lifecycle": [
           {
             "sequence": 1,
-            "action": "Wait beyond 300 seconds."
+            "state": "composed",
+            "detail": "Synthetic recipient, subject and body entered."
           },
           {
             "sequence": 2,
-            "action": "Inspect Drafts folder."
+            "state": "idle",
+            "durationMs": 315079,
+            "detail": "No user interaction during wait."
           },
           {
             "sequence": 3,
-            "action": "Reopen saved item."
+            "state": "navigate-away",
+            "detail": "Browser navigated to Drafts; this may trigger draft persistence."
           },
           {
             "sequence": 4,
-            "action": "Verify independent IMAP mailbox state."
+            "state": "persisted",
+            "detail": "Draft visible in Drafts and reopened with all fields intact; independently found over IMAP."
           }
         ],
-        "outputs": [
-          {
-            "draftVisibleAfterWait": true,
-            "recipient": "test1@example.com,",
-            "subject": "RC-AUTOSAVE-001",
-            "body": "Synthetic draft used to observe Roundcube default autosave timing.",
-            "restoredFieldsMatch": true,
-            "imapFolder": "Drafts",
-            "imapFound": true,
-            "imapFlags": [
-              "\\\\Seen"
-            ]
-          }
-        ],
+        "inputs": {
+          "recipient": "test1@example.com",
+          "subject": "RC-AUTOSAVE-001",
+          "body": "Synthetic draft used to observe Roundcube default autosave timing."
+        },
+        "output": {
+          "draftVisibleAfterNavigation": true,
+          "restoredFieldsMatch": true,
+          "imapFolder": "Drafts",
+          "imapFound": true,
+          "imapFlags": [
+            "\\\\Seen"
+          ]
+        },
         "sideEffects": [
           "A persisted Drafts item was present and could be reopened with the original recipient, subject and body."
         ]
@@ -2266,11 +2280,9 @@
       "evidenceRefs": [
         "RC-EV-AUTOSAVE-RUN28"
       ],
-      "status": "observed",
+      "status": "partial",
       "limitations": [
-        "No matching autosave network request was captured by the request recorder.",
-        "Effective per-user autosave setting was not read; source default alone does not prove the effective interval.",
-        "This does not establish browser-reload or cross-session survival for this specific autosaved item."
+        "The UI and IMAP confirm a saved draft after navigating away from Compose, but the raw request trace does not identify a distinct timer-triggered autosave request during the idle interval. Navigation-triggered persistence is not separated in this run. A corrected capture is in progress."
       ]
     }
   ],
