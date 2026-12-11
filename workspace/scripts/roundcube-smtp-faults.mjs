@@ -21,7 +21,10 @@ async function login(){
  await page.locator('#messagelist').waitFor({state:'attached',timeout:45000});
 }
 async function openCompose(recipient,subject,body){
- await page.goto(base+'/?_task=mail&_action=compose',{waitUntil:'domcontentloaded'});
+ await page.goto(base+'/?_task=mail',{waitUntil:'domcontentloaded'});
+ const compose=page.locator('a.compose:visible').first();
+ await compose.waitFor({state:'visible',timeout:20000});
+ await compose.click();
  await page.locator('#compose-subject').waitFor({timeout:20000});
  const to=page.locator('#compose_to .recipient-input li.input input');
  await to.waitFor({state:'visible',timeout:10000});
