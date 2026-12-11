@@ -65,6 +65,7 @@ results = {
     "folders": folders,
     "checks": {
         "inboxSeed": find_subject("INBOX", "RC-SEED-INBOX-001"),
+        "inboxArrivalAfterRefresh": find_subject("INBOX", "RC-ARRIVAL-REFRESH-001"),
         "draft": find_subject("Drafts", "RC-DRAFT-001"),
         "sent": find_subject("Sent", "RC-SENT-001"),
         "sentAfterRecovery": find_subject("Sent", "RC-SMTP-RECOVERED-001"),
@@ -76,8 +77,9 @@ os.makedirs("workspace/captures/roundcube", exist_ok=True)
 with open("workspace/captures/roundcube/mailbox-verification.json", "w") as handle:
     json.dump(results, handle, indent=2)
 
-assert results["checks"]["inboxSeed"]["found"], "Seeded inbox message missing"
-assert results["checks"]["inboxSeed"]["seen"], "Full-message open did not set the IMAP Seen flag"
+assert not results["checks"]["inboxSeed"]["found"], "Original seed message should have been removed when creating the empty Inbox state"
+assert results["checks"]["inboxArrivalAfterRefresh"]["found"], "Newly arrived message missing from INBOX over IMAP"
+assert not results["checks"]["inboxArrivalAfterRefresh"]["seen"], "Newly arrived message should remain unread after list refresh"
 assert results["checks"]["draft"]["found"], "Saved draft missing from Drafts folder"
 assert results["checks"]["sent"]["found"], "Individual sent message missing from Sent folder"
 observations_path = "workspace/captures/roundcube/observations.json"
