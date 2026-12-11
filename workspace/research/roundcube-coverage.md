@@ -32,15 +32,15 @@ This is the property inventory for the approved reference scope. A status is not
 | F-IN-07 | Preserve unread state until opened | Unknown | Needs before/after IMAP flag check |
 | F-CM-01 | Open a new compose form | Unknown | Awaiting UI capture |
 | F-CM-02 | Enter To recipient, subject, and body | Source-inferred | Compose template identifies `#_to`, `#compose-subject`, `#composebody` |
-| F-CM-03 | Send an individual email | Unknown | Must observe SMTP acceptance and UI feedback |
+| F-CM-03 | Send an individual email | Partial | Send attempts failed recipient validation because automation populated the hidden serialization field, not the visible tokenized input; successful send pending |
 | F-CM-04 | Reject or report invalid/missing recipient input | Unknown | Failure/validation scenario pending |
 | F-CM-05 | Show success/failure feedback after send | Unknown | Awaiting runtime |
 | F-DR-01 | Save a message as a draft | Source-inferred | Send action has draft-save path; runtime pending |
 | F-DR-02 | Autosave draft at configured interval | Source-inferred | Source default is 300 seconds; runtime must confirm actual preference and persistence |
 | F-DR-03 | List saved drafts in Drafts folder | Unknown | Runtime pending |
-| F-DR-04 | Reopen a saved draft | Source-inferred | Compose supports draft mode; runtime pending |
+| F-DR-04 | Reopen a saved draft | Captured | Run #10 restored recipient, subject and body from Drafts |
 | F-DR-05 | Edit and re-save a draft | Unknown | Runtime pending |
-| F-DR-06 | Preserve draft across browser reload/session | Unknown | Runtime pending |
+| F-DR-06 | Preserve draft across browser reload/session | Unknown | Restored after navigation in same session; reload/new session not tested |
 | F-DR-07 | Delete/discard a draft | Unknown | Runtime pending |
 | F-ST-01 | Store sent copy in configured Sent folder | Source-inferred | Source default `no_save_sent_messages=false`; runtime pending |
 | F-ST-02 | Display Sent folder and sent-message list | Unknown | Runtime pending |
@@ -49,8 +49,8 @@ This is the property inventory for the approved reference scope. A status is not
 | F-RS-01 | Open response/template settings | Unknown | Runtime route/UI discovery pending |
 | F-RS-02 | Create and name a saved response | Source-inferred | Response edit/save handlers; runtime pending |
 | F-RS-03 | Persist response for the user | Source-inferred | User insert/update methods; runtime DB check pending |
-| F-RS-04 | List and select saved response in composer | Source-inferred | Compose responses list and toolbar menu; runtime pending |
-| F-RS-05 | Insert saved response into message body | Source-inferred | response_get invokes insert_response; runtime pending |
+| F-RS-04 | List and select saved response in composer | Captured | Run #10 selected the named response from the toolbar menu in a fresh compose session |
+| F-RS-05 | Insert saved response into message body | Captured | Run #10 observed response text inserted and success toast displayed |
 | F-RS-06 | Edit inserted content without changing saved response | Unknown | Runtime pending |
 | F-RS-07 | Save subject and body together as one complete template | Unavailable / gap | Source form stores name, text, HTML flag; no subject field |
 | F-RS-08 | Reuse the same response for individual and bulk composition | Unknown | Roundcube has no bulk-send workflow in approved scope |
@@ -70,14 +70,14 @@ Review all 15 facets required by the Software Rules methodology. Mark not applic
 
 | Facet | Required property coverage | Status |
 |---|---|---|
-| Interface | Login, inbox, message view, compose, draft, sent, settings/response screens; responsive/accessibility details | Unknown |
-| Behaviour | Mailbox listing/open/read, compose/send, draft save/reopen, saved responses | Unknown |
+| Interface | Login, inbox, message view, compose, draft, sent, settings/response screens; responsive/accessibility details | Partial — desktop UI observed; responsive/accessibility pending |
+| Behaviour | Mailbox listing/open/read, compose/send, draft save/reopen, saved responses | Partial — inbox/open, draft save/reopen and response insertion observed; send/read pending |
 | Business Rules | Recipient validation, draft/sent semantics, response required fields, send constraints | Source-inferred + runtime pending |
 | Data | Message headers/body/flags, compose fields, response record fields, user records | Source-inferred + runtime pending |
 | Persistence | IMAP mailbox storage, sent/draft folders, response storage, session/SQLite state | Unknown |
 | API | HTTP endpoints/actions, request methods and responses for UI operations | Unknown |
 | Messaging | IMAP/SMTP protocol exchanges and message acceptance/storage | Unknown |
-| Identity and Authentication | Mailbox login, session creation, authentication failure and logout | Unknown |
+| Identity and Authentication | Mailbox login, session creation, authentication failure and logout | Partial — successful login observed; invalid credentials/logout pending |
 | Authorization and Permissions | Per-mailbox isolation and access to user-specific responses | Unknown |
 | Security Controls | Session/cookie handling, CSRF/request protections, credential handling, HTML sanitization | Source-inferred + runtime pending |
 | Background Processing | Draft autosave timer and any asynchronous mail/UI work | Source-inferred + runtime pending |
@@ -96,13 +96,14 @@ Review all 15 facets required by the Software Rules methodology. Mark not applic
 | RC-04 | Compose message and save draft | Pending |
 | RC-05 | Draft appears in Drafts and can be reopened | Pending |
 | RC-06 | Create named saved response and insert into compose body | Pending |
-| RC-07 | Send individual message and verify local SMTP/IMAP Sent copy | Planned |
-| RC-08 | Invalid/missing recipient validation | Planned |
-| RC-09 | Controlled SMTP failure and visible result | Planned |
-| RC-10 | Controlled IMAP interruption and recovery | Planned |
-| RC-11 | Browser reload/session persistence | Planned |
-| RC-12 | Desktop/tablet/mobile responsive comparison | Planned |
-| RC-13 | Database before/after snapshots for drafts/responses | Planned |
+| RC-07 | Reopen saved draft and verify fields restored | Captured |
+| RC-08 | Select saved response and insert into fresh compose body | Captured |
+| RC-09 | Send individual message and verify local SMTP/IMAP Sent copy | Partial — recipient validation observed; successful send pending |
+| RC-10 | Invalid/missing recipient validation | Planned |
+| RC-11 | Controlled SMTP failure and visible result | Planned |
+| RC-12 | Controlled IMAP interruption and recovery | Planned |
+| RC-14 | Desktop/tablet/mobile responsive comparison | Planned |
+| RC-15 | Database before/after snapshots for drafts/responses | Planned |
 
 ## Completeness rule
 
