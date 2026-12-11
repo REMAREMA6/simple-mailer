@@ -1069,17 +1069,24 @@
       "trigger": "Submit compose form without serialized recipient.",
       "payload": {
         "facet": "errors-recovery",
-        "kind": "validation-failure",
+        "kind": "failure-recovery-event",
         "subject": "Recipient-required validation",
-        "trigger": "Submit compose form without serialized recipient.",
-        "failure": {
+        "trigger": "Submit compose form when the serialized recipient field is empty.",
+        "operationRef": "Roundcube individual send form submission",
+        "error": {
           "category": "validation",
           "message": "Please enter at least one recipient."
         },
-        "recovery": {
-          "userAction": "Dismiss alert and enter/commit recipient using visible tokenized input.",
-          "outcome": "Compose form remains open."
-        }
+        "origin": "Client-side compose validation in the Roundcube browser UI",
+        "propagationBoundary": "Compose form validation before an SMTP submission is attempted.",
+        "recoveryActions": [
+          {
+            "action": "Dismiss the validation alert and enter/commit a recipient through the visible tokenized recipient input."
+          }
+        ],
+        "recoveryState": "Compose form remains open with the subject and body retained.",
+        "terminalOutcome": "No SMTP send was submitted.",
+        "expectedRejection": true
       },
       "evidenceRefs": [
         "RC-EV-RUN10"
