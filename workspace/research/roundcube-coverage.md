@@ -74,18 +74,18 @@ Review all 15 facets required by the Software Rules methodology. Mark not applic
 
 | Facet | Required property coverage | Status |
 |---|---|---|
-| Interface | Login, inbox, message view, compose, draft, sent, settings/response screens; responsive/accessibility details | Partial — desktop UI observed; responsive/accessibility pending |
-| Behaviour | Mailbox listing/open/read, compose/send, draft save/reopen, saved responses | Partial — inbox/open, draft save/reopen and response insertion observed; send/read pending |
+| Interface | Login, inbox, message view, compose, draft, sent, settings/response screens; responsive/accessibility details | Partial — desktop UI and 390px/768px no-overflow metrics observed; full visual, keyboard and screen-reader review pending |
+| Behaviour | Mailbox listing/open/read, compose/send, draft save/reopen, saved responses | Partial — inbox/open/read, compose/send, draft save/reopen and response insertion observed; edit/re-save and failure/recovery paths remain |
 | Business Rules | Recipient validation, draft/sent semantics, response required fields, send constraints | Source-inferred + runtime pending |
 | Data | Message headers/body/flags, compose fields, response record fields, user records | Source-inferred + runtime pending |
-| Persistence | IMAP mailbox storage, sent/draft folders, response storage, session/SQLite state | Unknown |
+| Persistence | IMAP mailbox storage, sent/draft folders, response storage, session/SQLite state | Partial — IMAP folder state and draft/response persistence across logout/login observed; DB internals and browser reload pending |
 | API | HTTP endpoints/actions, request methods and responses for UI operations | Unknown |
 | Messaging | IMAP/SMTP protocol exchanges and message acceptance/storage | Unknown |
-| Identity and Authentication | Mailbox login, session creation, authentication failure and logout | Partial — successful login observed; invalid credentials/logout pending |
+| Identity and Authentication | Mailbox login, session creation, authentication failure and logout | Partial — successful login and logout/relogin observed; invalid credentials/session expiry pending |
 | Authorization and Permissions | Per-mailbox isolation and access to user-specific responses | Unknown |
 | Security Controls | Session/cookie handling, CSRF/request protections, credential handling, HTML sanitization | Source-inferred + runtime pending |
 | Background Processing | Draft autosave timer and any asynchronous mail/UI work | Source-inferred + runtime pending |
-| Errors and Recovery | IMAP/SMTP outage, invalid input, interrupted requests, recovery | Unknown |
+| Errors and Recovery | IMAP/SMTP outage, invalid input, interrupted requests, recovery | Partial — missing-recipient validation and unsaved-compose discard observed; controlled IMAP/SMTP outage and recovery pending |
 | Integrations | IMAP server, SMTP server, database, browser/runtime dependencies | Source-inferred + runtime pending |
 | Configuration | IMAP/SMTP hosts/ports, database, default folders, autosave, editor settings | Source-inferred + runtime pending |
 | Performance and Resource Behaviour | Startup, mailbox list/message view latency, autosave/send duration, resource use under the tested fixture | Unknown |
@@ -103,10 +103,10 @@ Review all 15 facets required by the Software Rules methodology. Mark not applic
 | RC-07 | Reopen saved draft and verify fields restored | Captured |
 | RC-08 | Select saved response and insert into fresh compose body | Captured |
 | RC-09 | Send individual message and verify local SMTP/IMAP Sent copy | Captured — browser send and independent GreenMail IMAP Sent-copy verification passed; external delivery not tested |
-| RC-10 | Invalid/missing recipient validation | Planned |
+| RC-10 | Invalid/missing recipient validation | Captured — run #26 |
 | RC-11 | Controlled SMTP failure and visible result | Planned |
 | RC-12 | Controlled IMAP interruption and recovery | Planned |
-| RC-14 | Desktop/tablet/mobile responsive comparison | Planned |
+| RC-14 | Desktop/tablet/mobile responsive comparison | Captured for 390px/768px overflow metrics; full usability review pending |
 | RC-15 | Database before/after snapshots for drafts/responses | Planned |
 
 ### Latest run update (2026-12-11)
