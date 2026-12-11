@@ -1,0 +1,77 @@
+name: JMAP Webmail template reference verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/jmap-template-reference.yml"
+      - "workspace/research/jmap-webmail-templates-source-inspection.md"
+      - "workspace/reference-scopes/jmap-webmail-templates.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  template-reference-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out research workspace
+        uses: actions/checkout@v4
+
+      - name: Check out pinned JMAP Webmail source
+        uses: actions/checkout@v4
+        with:
+          repository: root-fr/jmap-webmail
+          ref: fc7b22a74a50877c984b5e3427fe086a434d0ad0
+          path: reference/jmap-webmail
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: reference/jmap-webmail/package-lock.json
+
+      - name: Record exact reference identity and runtime
+        working-directory: reference/jmap-webmail
+        run: |
+          git rev-parse HEAD | tee ../../workspace/captures/jmap-webmail-source-commit.txt
+          node --version | tee ../../workspace/captures/jmap-webmail-node-version.txt
+          npm --version | tee ../../workspace/captures/jmap-webmail-npm-version.txt
+          sha256sum package-lock.json | tee ../../workspace/captures/jmap-webmail-lockfile-sha256.txt
+          test "$(git rev-parse HEAD)" = "fc7b22a74a50877c984b5e3427fe086a434d0ad0"
+
+      - name: Install pinned dependency graph
+        working-directory: reference/jmap-webmail
+        run: npm ci
+
+      - name: Run template utility tests
+        working-directory: reference/jmap-webmail
+        run: npx vitest run lib/__tests__/template-utils.test.ts
+
+      - name: Preserve test report and source inventory
+        if: always()
+        run: |
+          mkdir -p workspace/captures
+          {
+            echo "# JMAP Webmail template reference test run"
+            echo
+            echo "- Source: root-fr/jmap-webmail"
+            echo "- Commit: fc7b22a74a50877c984b5e3427fe086a434d0ad0"
+            echo "- Licence: MIT"
+            echo "- Test command: npx vitest run lib/__tests__/template-utils.test.ts"
+            echo "- Purpose: verify placeholder parsing/substitution, name validation, template filtering, import/export and sanitization utilities."
+            echo "- This is source-level unit-test execution, not a browser/runtime UI capture."
+          } > workspace/captures/jmap-webmail-template-tests.md
+
+      - name: Upload reference test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jmap-webmail-template-reference-evidence
+          path: |
+            workspace/captures/jmap-webmail-*
+          if-no-files-found: error
+          retention-days: 30
