@@ -1252,12 +1252,20 @@
         "facet": "behavior",
         "kind": "triggered-operation",
         "subject": "Full-message view",
-        "trigger": "Activate Inbox subject link with _action=show.",
-        "outputs": {
-          "pageTitle": "Roundcube Webmail :: RC-SEED-INBOX-001",
-          "sender": "sender@example.test",
-          "body": "Synthetic incoming message for Roundcube runtime observation."
-        },
+        "trigger": "Activate the Inbox subject link with _action=show.",
+        "actions": [
+          {
+            "sequence": 1,
+            "action": "Follow the observed subject link to the full-message view."
+          }
+        ],
+        "outputs": [
+          {
+            "pageTitle": "Roundcube Webmail :: RC-SEED-INBOX-001",
+            "sender": "sender@example.test",
+            "body": "Synthetic incoming message for Roundcube runtime observation."
+          }
+        ],
         "sideEffects": [
           "Roundcube displayed the full message view and its message actions."
         ]
@@ -1292,17 +1300,26 @@
       "trigger": "Activate Send on a populated compose form.",
       "payload": {
         "facet": "messaging",
-        "kind": "triggered-operation",
-        "subject": "Individual message send",
-        "trigger": "Submit valid compose form through Send.",
-        "outputs": {
-          "recipient": "test1@example.com",
-          "subject": "RC-SENT-001",
-          "sentFolderItemVisible": true
+        "kind": "message-lifecycle",
+        "subject": "Individual message submitted to local SMTP service",
+        "channel": "SMTP submission to GreenMail 2.1.15",
+        "message": {
+          "headers": {
+            "to": "test1@example.com",
+            "subject": "RC-SENT-001"
+          },
+          "payload": {
+            "body": "Synthetic individual-send runtime verification."
+          }
         },
-        "sideEffects": [
-          "Roundcube returned to the mail UI; the sent message was subsequently visible in Sent."
-        ]
+        "producer": "Roundcube 1.7.7",
+        "consumer": "GreenMail 2.1.15",
+        "acceptedAt": "2026-12-11T14:08:05Z",
+        "processingOutcome": {
+          "status": "accepted-in-local-test-environment",
+          "sentMailboxSubject": "RC-SENT-001",
+          "externalDelivery": "not tested"
+        }
       },
       "evidenceRefs": [
         "RC-EV-RUN21"
@@ -1334,11 +1351,32 @@
       "payload": {
         "facet": "interface",
         "kind": "snapshot",
-        "subject": "Sent message list",
-        "outputs": {
-          "subjectVisible": true,
-          "sender": "test1@example.com",
-          "visibleText": "RC-SENT-001"
+        "subject": "Sent folder list after individual send",
+        "viewport": {
+          "width": 1440,
+          "height": 1000,
+          "unit": "css-px"
+        },
+        "nodes": [
+          {
+            "nodeId": "sent-message-row",
+            "nodeType": "mail-list-row",
+            "content": {
+              "subject": "RC-SENT-001",
+              "sender": "test1@example.com"
+            }
+          }
+        ],
+        "renderingEvidence": [
+          "14-sent-folder.png",
+          "14-sent-folder.html"
+        ],
+        "completeness": {
+          "status": "observed",
+          "dimensions": [
+            "sent message subject",
+            "sender"
+          ]
         }
       },
       "evidenceRefs": [
@@ -1370,35 +1408,36 @@
       "trigger": "After browser scenarios complete, connect independently to GreenMail IMAP and search INBOX, Drafts and Sent.",
       "payload": {
         "facet": "persistence",
-        "kind": "state-verification",
-        "subject": "Mailbox state after Roundcube workflows",
-        "outputs": {
-          "inboxSeed": {
-            "folder": "INBOX",
+        "kind": "state-operation",
+        "subject": "Independent IMAP verification of Inbox, Drafts and Sent",
+        "store": "GreenMail IMAP mailboxes",
+        "operation": "query",
+        "selector": {
+          "INBOX": "RC-SEED-INBOX-001",
+          "Drafts": "RC-DRAFT-001",
+          "Sent": "RC-SENT-001"
+        },
+        "afterState": {
+          "INBOX": {
             "found": true,
             "flags": [
               "\\\\Seen"
-            ],
-            "seen": true
+            ]
           },
-          "draft": {
-            "folder": "Drafts",
+          "Drafts": {
             "found": true,
             "flags": [
               "\\\\Seen"
-            ],
-            "seen": true
+            ]
           },
-          "sent": {
-            "folder": "Sent",
+          "Sent": {
             "found": true,
             "flags": [
               "\\\\Seen"
-            ],
-            "seen": true
+            ]
           }
         },
-        "sideEffects": []
+        "commitResult": "Read-only IMAP search and FETCH (FLAGS) completed successfully; all three expected messages were found."
       },
       "evidenceRefs": [
         "RC-EV-RUN21"
@@ -1880,7 +1919,7 @@
       },
       "capturedAt": "2026-12-11T14:08:07Z",
       "locator": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48798843190/artifacts/16529970178",
-      "digest": "sha256:6c21184fa61bf904118fe6478228537e33f20f68acf8f1b536c37dafb24ec81d",
+      "digest": "6c21184fa61bf904118fe6478228537e33f20f68acf8f1b536c37dafb24ec81d",
       "sizeBytes": 1098956,
       "redaction": {
         "status": "partial",
