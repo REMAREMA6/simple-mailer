@@ -67,7 +67,8 @@ results = {
         "inboxSeed": find_subject("INBOX", "RC-SEED-INBOX-001"),
         "draft": find_subject("Drafts", "RC-DRAFT-001"),
         "sent": find_subject("Sent", "RC-SENT-001"),
-        "sentAfterRecovery": find_subject("Sent", "RC-SMTP-RECOVERED-001"),\n        "autosavedDraft": find_subject("Drafts", "RC-AUTOSAVE-001")
+        "sentAfterRecovery": find_subject("Sent", "RC-SMTP-RECOVERED-001"),
+        "autosavedDraft": find_subject("Drafts", "RC-AUTOSAVE-001")
     }
 }
 client.logout()
@@ -86,4 +87,7 @@ if os.path.exists(observations_path):
     smtp_scenario = next((item for item in observed.get("scenarios", []) if item.get("id") == "RC-17"), None)
     if smtp_scenario and smtp_scenario.get("details", {}).get("retrySucceeded"):
         assert results["checks"]["sentAfterRecovery"]["found"], "Recovered SMTP retry was not found in Sent over IMAP"
+    autosave_scenario = next((item for item in observed.get("scenarios", []) if item.get("id") == "RC-18"), None)
+    if autosave_scenario and autosave_scenario.get("details", {}).get("draftVisibleAfterWait"):
+        assert results["checks"]["autosavedDraft"]["found"], "UI-observed autosaved draft was not found over IMAP"
 print(json.dumps(results, indent=2))
