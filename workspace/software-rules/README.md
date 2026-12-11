@@ -4,8 +4,8 @@
 
 - `capture.json` — Software Rules schema v0.2.0 capture for Smart-Mass-Mailer happy-path and controlled SMTP partial-failure runs.
 - Target revision: `nakov/Smart-Mass-Mailer@cd4a6e48eb314732bb20254fd77dd6ecc6c5369f`.
-- Evidence: `../captures/smart-mass-mailer-mailpit.json`, `../captures/smart-mass-mailer-run-7.md`, and [Actions run #7](https://github.com/REMAREMA6/simple-mailer/actions/runs/48790407395).
-- Validation: JSON Schema and cross-record integrity passed in [validation workflow run #1](https://github.com/REMAREMA6/simple-mailer/actions/runs/48790887319).
+- Evidence: `../captures/smart-mass-mailer-mailpit.json`, `../captures/smart-mass-mailer-run-7.md`, and [happy-path Actions run #7](https://github.com/REMAREMA6/simple-mailer/actions/runs/48790407395). The controlled SMTP failure is documented in `../captures/smart-mass-mailer-failure-run-22.md`; initial and pinned repeat runs are [48806689253](https://github.com/REMAREMA6/simple-mailer/actions/runs/48806689253) and [48807093245](https://github.com/REMAREMA6/simple-mailer/actions/runs/48807093245).
+- Validation: both capture JSON Schemas and cross-record integrity passed in [validation workflow run #21](https://github.com/REMAREMA6/simple-mailer/actions/runs/48807184798).
 
 ## Interpretation
 
