@@ -4212,7 +4212,6 @@
         "requirement": "required",
         "status": "captured",
         "observationRefs": [
-          "RC-OBS-SESSION-KEEPALIVE-RUN42",
           "RC-OBS-SESSION-EXPIRY-RUN42",
           "RC-OBS-SESSION-REAUTH-RUN42"
         ],
@@ -4220,6 +4219,21 @@
           "RC-EV-SESSION-RUN42"
         ],
         "rationale": "The config override was loaded, 12 keep-alive and 3 refresh requests were intercepted during 180002ms, the next mailbox request returned to login with an expired-session message, and valid reauthentication restored the Inbox. The source-enforced minimum is 120 seconds."
+      },
+      {
+        "propertyId": "RC-PROP-SESSION-KEEPALIVE",
+        "facet": "background-processing",
+        "subject": "Browser-side session keep-alive and refresh requests",
+        "dimension": "periodic request generation while authenticated tab remains open",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-SESSION-KEEPALIVE-RUN42"
+        ],
+        "evidenceRefs": [
+          "RC-EV-SESSION-RUN42"
+        ],
+        "rationale": "The runtime capture observed 12 keep-alive and 3 refresh requests over 180002ms. Playwright intercepted these requests before they reached the server to isolate session expiry."
       }
     ],
     "completeness": {
