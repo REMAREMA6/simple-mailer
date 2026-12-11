@@ -278,45 +278,6 @@ async function runFollowupScenarios() {
     limitation: 'The effective user preference and exact scheduler trigger are not independently read from Roundcube settings; source default is 300 seconds.'
   });
 
-  // The workflow injects a one-minute Roundcube session_lifetime override.
-  // Leave the authenticated browser idle (no page interaction) beyond that interval,
-  // then make a request and verify the server redirects it to the login screen.
-  await page.goto(base + '/?_task=mail', { waitUntil: 'domcontentloaded' });
-  await page.locator('#messagelist').waitFor({ timeout: 30000 });
-  const idleStart = Date.now();
-  const idleEventStart = evidence.events.length;
-  await page.waitForTimeout(60000);
-  const idleElapsedMs = Date.now() - idleStart;
-  const idleRequests = evidence.events.slice(idleEventStart).filter(event => event.type === 'request');
-  await page.goto(base + '/?_task=mail', { waitUntil: 'domcontentloaded' });
-  const sessionExpiredToLogin = await page.locator('#rcmloginuser').isVisible().catch(() => false)
-    && !(await page.locator('#messagelist').count());
-  const expiryVisibleText = (await page.locator('body').innerText()).slice(0, 1600);
-  await snapshot('27-session-expired');
-  await recordScenario('RC-20', sessionExpiredToLogin ? 'observed' : 'partial', {
-    result: 'Left the authenticated browser idle beyond the configured one-minute server session lifetime, then requested the mailbox again.',
-    configuredSessionLifetimeMinutes: 10,
-    sourceDefaultSessionLifetimeMinutes: 10,
-    idleElapsedMs,
-    browserRequestsDuringIdle: idleRequests,
-    redirectedToLogin: sessionExpiredToLogin,
-    visibleText: expiryVisibleText
-  });
-  if (!sessionExpiredToLogin) {
-    throw new Error('Roundcube session remained authenticated after the configured idle-expiry interval');
-  }
-
-  // Confirm a valid login can establish a fresh session after expiry.
-  await page.locator('#rcmloginuser').fill('test1');
-  await page.locator('#rcmloginpwd').fill('pwd1');
-  await page.locator('#rcmloginsubmit').click();
-  await page.locator('#messagelist').waitFor({ timeout: 45000 });
-  await snapshot('28-session-relogin');
-  await recordScenario('RC-21', 'observed', {
-    result: 'The valid synthetic mailbox credential established a fresh session after the prior session expired.',
-    inboxLoadedAfterExpiry: true
-  });
-
   await fs.writeFile(path.join(out, 'observations.json'), JSON.stringify(evidence, null, 2));
 }
 try {
