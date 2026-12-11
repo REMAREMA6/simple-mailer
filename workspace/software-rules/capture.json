@@ -381,6 +381,26 @@
       "limitations": [
         "The test does not establish persistent scheduling, restart recovery, or provider-side scheduled delivery."
       ]
+    },
+    {
+      "ruleId": "SMM-RULE-003",
+      "facet": "behavior",
+      "subject": "Estimated duration display",
+      "proposition": "In the tested two-recipient scenario with a 50ms configured delay, the console displayed an estimated duration of 00:00:00.1500000 and appended the label 'hours'.",
+      "trigger": "Application startup before recipient processing.",
+      "applicability": {
+        "referenceRevision": "cd4a6e48eb314732bb20254fd77dd6ecc6c5369f",
+        "recipientCount": 2,
+        "delayBetweenEmailsMilliseconds": 50,
+        "startRow": 2
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "SMM-OBS-002"
+      ],
+      "limitations": [
+        "This records the displayed value only; the off-by-one calculation is separately source-derived."
+      ]
     }
   ],
   "sourceRules": [
@@ -401,7 +421,9 @@
       "deployment": "established",
       "execution": "established",
       "verificationState": "runtime-supported",
-      "linkedRuntimeRuleIds": [],
+      "linkedRuntimeRuleIds": [
+        "SMM-RULE-003"
+      ],
       "limitations": [
         "This is a defect in the reference's displayed estimate, not a requirement for Simple Mailer."
       ]
