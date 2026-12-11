@@ -10,6 +10,8 @@
 - Fixture: two synthetic `.test` recipients; no real addresses or external mail provider.
 - Artifact: [controlled SMTP failure evidence, artifact 16534848687](https://github.com/REMAREMA6/simple-mailer/actions/runs/48806689253/artifacts/16534848687)
 - Artifact SHA-256: `53f7f262231f21368aab3b5d16807bc75cc5d0af415f6d159c5a4b01610b1880`
+- Reproducibility rerun: [run 48807093245](https://github.com/REMAREMA6/simple-mailer/actions/runs/48807093245), [artifact 16534039669](https://github.com/REMAREMA6/simple-mailer/actions/runs/48807093245/artifacts/16534039669), SHA-256 `cc52d193150c7a4cdccc4a923020205db9ace514dd30a68e588cf8a60926c8da`.
+- The repeat run used pinned harness dependencies: `aiosmtpd 1.4.6`, `atpublic 9.0.0`, and `openpyxl 3.1.5`; it reproduced the same accepted-first / rejected-second / non-zero-exit result.
 
 ## Injected condition
 
