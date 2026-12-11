@@ -1,11 +1,28 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { TemplatePicker } from '@/components/templates/template-picker';
+import { EmailComposer } from '@/components/email/email-composer';
 import { useTemplateStore } from '@/stores/template-store';
 import type { EmailTemplate } from '@/lib/template-types';
 
 vi.mock('@/stores/auth-store', () => ({
-  useAuthStore: () => ({ primaryIdentity: { name: 'Synthetic Sender', email: 'sender@example.test' } }),
+  useAuthStore: () => ({
+    primaryIdentity: { id: 'synthetic-identity', name: 'Synthetic Sender', email: 'sender@example.test' },
+    identities: [],
+    client: {
+      uploadBlob: vi.fn(),
+      createDraft: vi.fn().mockResolvedValue('synthetic-draft'),
+    },
+  }),
+}));
+
+vi.mock('@/stores/contact-store', () => ({
+  useContactStore: (selector: (state: { getAutocomplete: () => never[] }) => unknown) =>
+    selector({ getAutocomplete: () => [] }),
+}));
+
+vi.mock('@/stores/identity-store', () => ({
+  useIdentityStore: () => ({ identitiesByAccount: {}, primaryAccountId: null }),
 }));
 
 const sampleTemplate = (): Omit<EmailTemplate, 'id' | 'createdAt' | 'updatedAt'> => ({
@@ -52,6 +69,31 @@ describe('JMAP Webmail template picker UI', () => {
     fireEvent.click(screen.getByRole('button', { name: /Synthetic welcome/ }));
 
     await waitFor(() => expect(onSelect).toHaveBeenCalledWith(template, {}));
+  });
+
+
+  it('applies a selected template to the real composer and keeps the saved template unchanged when edited', async () => {
+    const template = useTemplateStore.getState().addTemplate(sampleTemplate());
+    render(<EmailComposer onSend={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'use_template' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Synthetic welcome/ }));
+    fireEvent.change(await screen.findByPlaceholderText('enter_value'), {
+      target: { value: 'Amina' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'insert_with_values' }));
+
+    const subject = await screen.findByPlaceholderText('subject_placeholder');
+    const body = await screen.findByPlaceholderText('body_placeholder');
+    expect(subject).toHaveValue('Welcome Amina');
+    expect(body).toHaveValue('Hello Amina, this is a saved template.');
+
+    fireEvent.change(subject, { target: { value: 'Edited for this message' } });
+    expect(subject).toHaveValue('Edited for this message');
+    expect(useTemplateStore.getState().templates.find((item) => item.id === template.id)).toMatchObject({
+      subject: 'Welcome {{recipient_name}}',
+      body: 'Hello {{recipient_name}}, this is a saved template.',
+    });
   });
 
   it('persists saved templates in browser localStorage across store rehydration', async () => {
