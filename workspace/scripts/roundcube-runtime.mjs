@@ -278,6 +278,118 @@ async function runFollowupScenarios() {
     limitation: 'The effective user preference and exact scheduler trigger are not independently read from Roundcube settings; source default is 300 seconds.'
   });
 
+
+  // Empty Inbox, new arrival, manual refresh, and IMAP outage/recovery.
+  // Clear only the synthetic mailbox INBOX; Drafts and Sent remain untouched.
+  const clearInbox = `import imaplib
+m=imaplib.IMAP4("127.0.0.1",3143); m.login("test1","pwd1")
+status,_=m.select("INBOX"); assert status=="OK"
+status,data=m.search(None,"ALL"); assert status=="OK"
+ids=data[0].split()
+if ids:
+ m.store(b",".join(ids),"+FLAGS.SILENT",r"(\\Deleted)")
+ m.expunge()
+print("cleared_inbox_count="+str(len(ids)))
+m.logout()`;
+  const clearResult = execFileSync('python', ['-c', clearInbox], { encoding: 'utf8' }).trim();
+  await page.goto(base + '/?_task=mail', { waitUntil: 'domcontentloaded' });
+  await page.locator('#messagelist').waitFor({ timeout: 30000 });
+  await page.waitForTimeout(1000);
+  const emptyInboxText = await page.locator('#layout-list').innerText();
+  await snapshot('26-empty-inbox');
+  const emptyInboxObserved = /(no messages|no mail|empty|folder is empty)/i.test(emptyInboxText)
+    || await page.locator('#messagelist tbody tr').count() === 0;
+  await recordScenario('RC-20', emptyInboxObserved ? 'observed' : 'partial', {
+    result: 'Deleted only synthetic INBOX messages over IMAP, then loaded the live Roundcube Inbox.',
+    clearOperation: clearResult,
+    messageRows: await page.locator('#messagelist tbody tr').count(),
+    emptyStateText: emptyInboxText.slice(0, 1200),
+    emptyInboxObserved
+  });
+  if (!emptyInboxObserved) throw new Error('Roundcube did not display an empty Inbox state after the INBOX was emptied');
+
+  const arrival = `import smtplib
+from email.message import EmailMessage
+m=EmailMessage(); m["From"]="arrival@example.test"; m["To"]="test1@example.com"
+m["Subject"]="RC-ARRIVAL-REFRESH-001"; m.set_content("Synthetic message delivered while the Roundcube Inbox is open.")
+with smtplib.SMTP("127.0.0.1",3025,timeout=20) as smtp:
+ smtp.ehlo(); smtp.login("test1","pwd1"); smtp.send_message(m)
+print("synthetic_arrival_accepted_by_local_greenmail")`;
+  const arrivalResult = execFileSync('python', ['-c', arrival], { encoding: 'utf8' }).trim();
+  await page.waitForTimeout(1200);
+  const refreshButton = page.locator('a.button.refresh, button.button.refresh, a[title*="Refresh"], button[title*="Refresh"], a[aria-label*="Refresh"], button[aria-label*="Refresh"]').first();
+  if (!await refreshButton.count()) {
+    await snapshot('27-refresh-control-not-found');
+    throw new Error('Could not locate the visible Roundcube Inbox refresh control');
+  }
+  await refreshButton.click();
+  await page.locator('#messagelist').getByText('RC-ARRIVAL-REFRESH-001').waitFor({ timeout: 20000 });
+  const arrivalListText = await page.locator('#layout-list').innerText();
+  await snapshot('27-new-arrival-after-refresh');
+  const arrivalVisibleAfterRefresh = arrivalListText.includes('RC-ARRIVAL-REFRESH-001');
+  await recordScenario('RC-21', arrivalVisibleAfterRefresh ? 'observed' : 'partial', {
+    result: 'Injected one synthetic incoming message through GreenMail SMTP while the Inbox was open, then activated Roundcube refresh.',
+    injection: arrivalResult,
+    refreshControl: await refreshButton.evaluate(el => ({ tag:el.tagName, className:el.className, title:el.getAttribute('title'), aria:el.getAttribute('aria-label') })),
+    arrivalVisibleAfterRefresh,
+    inboxText: arrivalListText.slice(0, 1200)
+  });
+  if (!arrivalVisibleAfterRefresh) throw new Error('New incoming message did not appear after manual refresh');
+
+  // Interrupt the IMAP service path while the browser remains authenticated.
+  // GreenMail stays running; disconnecting its network isolates Roundcube from it.
+  let imapNetworkDisconnected = false;
+  let imapFailureText = '';
+  let imapRequestEvents = [];
+  try {
+    const eventStart = evidence.events.length;
+    execFileSync('docker', ['network', 'disconnect', 'roundcube-reference', 'greenmail'], { stdio: 'pipe' });
+    imapNetworkDisconnected = true;
+    const refreshResponse = page.waitForResponse(response => {
+      const u = new URL(response.url());
+      return u.searchParams.get('_task') === 'mail' && response.request().method() === 'POST';
+    }, { timeout: 12000 }).catch(() => null);
+    await refreshButton.click();
+    const response = await refreshResponse;
+    await page.waitForTimeout(2500);
+    imapFailureText = (await page.locator('body').innerText()).slice(0, 3000);
+    imapRequestEvents = evidence.events.slice(eventStart).filter(event =>
+      event.type === 'request' || event.type === 'response'
+    );
+    await snapshot('28-imap-interruption');
+    evidence.scenarios.push({
+      id: 'RC-22',
+      status: response && response.status() >= 400 || /(error|failed|connection|server|unable)/i.test(imapFailureText) ? 'observed' : 'partial',
+      details: {
+        result: 'Disconnected GreenMail from Roundcube’s private Docker network while the authenticated Inbox remained open, then activated the visible refresh control.',
+        responseStatus: response?.status() ?? null,
+        visibleFailureFeedback: /(error|failed|connection|server|unable)/i.test(imapFailureText),
+        visibleText: imapFailureText,
+        requestEvents: imapRequestEvents
+      }
+    });
+    if (!response && !/(error|failed|connection|server|unable)/i.test(imapFailureText)) {
+      throw new Error('IMAP interruption did not produce a captured request failure or visible failure feedback');
+    }
+  } finally {
+    if (imapNetworkDisconnected) {
+      execFileSync('docker', ['network', 'connect', 'roundcube-reference', 'greenmail'], { stdio: 'pipe' });
+      await page.waitForTimeout(2000);
+    }
+  }
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('#messagelist').waitFor({ timeout: 30000 });
+  await page.waitForTimeout(1200);
+  const recoveryListText = await page.locator('#layout-list').innerText();
+  const recoveredAfterImap = recoveryListText.includes('RC-ARRIVAL-REFRESH-001');
+  await snapshot('29-imap-recovery');
+  await recordScenario('RC-23', recoveredAfterImap ? 'observed' : 'partial', {
+    result: 'Reconnected GreenMail to the same Docker network, reloaded the authenticated Inbox, and checked whether the synthetic message was listed again.',
+    recoveredAfterImap,
+    inboxText: recoveryListText.slice(0, 1200)
+  });
+  if (!recoveredAfterImap) throw new Error('Inbox did not recover after GreenMail IMAP connectivity was restored');
+
   await fs.writeFile(path.join(out, 'observations.json'), JSON.stringify(evidence, null, 2));
 }
 try {
