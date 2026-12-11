@@ -3038,11 +3038,5 @@
       "assessmentMethod": "Property-by-property review of successful Roundcube runtime runs #2, #10, #19 and #21, independent GreenMail IMAP verification, and pinned source inspection against all 15 Software Rules facets.",
       "rationale": "Inbox listing and full-message show, IMAP Seen transition, compose controls, draft save/reopen, saved-response create/insert, individual send to local SMTP, Sent UI listing, and independent INBOX/Drafts/Sent existence checks are now observed. Still unresolved: invalid/SMTP/IMAP failure and recovery, cross-session persistence, autosave interval, mobile/tablet responsiveness, accessibility/keyboard details, deeper API/database/security/configuration/performance facets, and complete subject+body templates (not supported by Roundcube's canned response form)."
     }
-  },
-  "completeness": {
-    "status": "incomplete",
-    "assessedAt": "2026-12-11T14:37:52Z",
-    "assessmentMethod": "Property-by-property review of Roundcube runtime runs #2, #10, #19, #21 and #26, independent GreenMail IMAP verification, and pinned source inspection against all 15 Software Rules facets.",
-    "rationale": "Core login, Inbox, full-message read/Seen transition, compose, draft save/reopen, saved response create/insert, individual send/Sent, missing-recipient validation, unsaved-compose discard confirmation, draft/response persistence across logout/login, and phone/tablet no-horizontal-overflow metrics are runtime-observed. SMTP/IMAP failure recovery, autosave timing, saved-draft deletion, full keyboard/accessibility conformance, deeper API/database/security/configuration/performance facets, and complete subject+body templates remain unresolved."
   }
 }
