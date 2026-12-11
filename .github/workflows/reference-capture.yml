@@ -100,8 +100,8 @@ jobs:
       - name: Prepare synthetic two-recipient failure fixture
         working-directory: reference/Smart-Mass-Mailer
         run: |
-          python -m pip install openpyxl
-          sudo -n python -m pip install --break-system-packages aiosmtpd
+          python -m pip install openpyxl==3.1.5
+          sudo -n python -m pip install --break-system-packages aiosmtpd==1.4.6 atpublic==9.0.0
           python ../../simple-mailer/workspace/scripts/prepare_reference.py
       - name: Start SMTP sink that rejects the second message
         working-directory: reference/Smart-Mass-Mailer
