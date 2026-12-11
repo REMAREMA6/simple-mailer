@@ -1,0 +1,132 @@
+name: Roundcube reference runtime capture
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/roundcube-runtime.yml"
+      - "workspace/scripts/roundcube-runtime.mjs"
+      - "workspace/reference-scopes/roundcube.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  roundcube-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out Simple Mailer research workspace
+        uses: actions/checkout@v4
+
+      - name: Set up Node and Python
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install browser automation
+        run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright install --with-deps chromium
+
+      - name: Create isolated Docker network
+        run: docker network create roundcube-reference
+
+      - name: Start pinned GreenMail test server
+        run: |
+          docker run -d --name greenmail --network roundcube-reference \
+            -e 'GREENMAIL_OPTS=-Dgreenmail.setup.test.imap -Dgreenmail.setup.test.smtp -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.users=test1:pwd1@localhost' \
+            -p 3025:3025 -p 3143:3143 \
+            greenmail/standalone:2.1.15
+          for attempt in $(seq 1 45); do
+            if (echo > /dev/tcp/127.0.0.1/3143) >/dev/null 2>&1 && (echo > /dev/tcp/127.0.0.1/3025) >/dev/null 2>&1; then
+              echo "GreenMail IMAP and SMTP ports are accepting connections."
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs greenmail
+          exit 1
+
+      - name: Seed one synthetic incoming message
+        run: |
+          python - <<'PY'
+          import smtplib
+          from email.message import EmailMessage
+
+          msg = EmailMessage()
+          msg["From"] = "sender@example.test"
+          msg["To"] = "test1@localhost"
+          msg["Subject"] = "RC-SEED-INBOX-001"
+          msg.set_content("Synthetic incoming message for Roundcube runtime observation.")
+          with smtplib.SMTP("127.0.0.1", 3025, timeout=15) as smtp:
+              smtp.login("test1", "pwd1")
+              smtp.send_message(msg)
+          print("Seeded one synthetic message into the disposable GreenMail mailbox.")
+          PY
+
+      - name: Install the approved Roundcube release
+        run: |
+          docker pull roundcube/roundcubemail:1.7.7-apache
+          docker run -d --name roundcube --network roundcube-reference \
+            -p 8080:80 \
+            -e ROUNDCUBEMAIL_DEFAULT_HOST=greenmail \
+            -e ROUNDCUBEMAIL_DEFAULT_PORT=3143 \
+            -e ROUNDCUBEMAIL_SMTP_SERVER=greenmail \
+            -e ROUNDCUBEMAIL_SMTP_PORT=3025 \
+            -e ROUNDCUBEMAIL_DB_TYPE=sqlite \
+            roundcube/roundcubemail:1.7.7-apache
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/ >/tmp/roundcube-login.html; then
+              echo "Roundcube HTTP endpoint is responding."
+              break
+            fi
+            sleep 3
+          done
+          test -s /tmp/roundcube-login.html
+          docker image inspect roundcube/roundcubemail:1.7.7-apache --format '{{json .RepoDigests}}' | tee workspace/captures/roundcube-image-digest.json
+          docker image inspect greenmail/standalone:2.1.15 --format '{{json .RepoDigests}}' | tee workspace/captures/greenmail-image-digest.json
+
+      - name: Verify GreenMail mailbox contains the seed message
+        run: |
+          python - <<'PY'
+          import imaplib
+          m = imaplib.IMAP4("127.0.0.1", 3143)
+          m.login("test1", "pwd1")
+          status, _ = m.select("INBOX")
+          assert status == "OK", "Could not select INBOX"
+          status, data = m.search(None, "SUBJECT", '"RC-SEED-INBOX-001"')
+          assert status == "OK" and data[0].split(), "Seed message was not found in GreenMail"
+          print("GreenMail independently confirms the seeded INBOX message.")
+          m.logout()
+          PY
+
+      - name: Run browser scenarios against the live Roundcube instance
+        env:
+          ROUNDCUBE_URL: http://127.0.0.1:8080
+        run: node workspace/scripts/roundcube-runtime.mjs
+
+      - name: Collect container logs and environment metadata
+        if: always()
+        run: |
+          mkdir -p workspace/captures/roundcube
+          docker logs roundcube > workspace/captures/roundcube/roundcube-container.log 2>&1 || true
+          docker logs greenmail > workspace/captures/roundcube/greenmail-container.log 2>&1 || true
+          docker inspect roundcube > workspace/captures/roundcube/roundcube-container-inspect.json 2>&1 || true
+          docker inspect greenmail > workspace/captures/roundcube/greenmail-container-inspect.json 2>&1 || true
+          docker version > workspace/captures/roundcube/docker-version.txt 2>&1 || true
+          docker image inspect roundcube/roundcubemail:1.7.7-apache > workspace/captures/roundcube/roundcube-image-inspect.json 2>&1 || true
+          docker image inspect greenmail/standalone:2.1.15 > workspace/captures/roundcube/greenmail-image-inspect.json 2>&1 || true
+
+      - name: Upload raw runtime evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: roundcube-1.7.7-runtime-capture
+          path: workspace/captures/roundcube/
+          if-no-files-found: warn
+          retention-days: 30
