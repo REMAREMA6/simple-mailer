@@ -4788,8 +4788,7 @@
         "requirement": "required",
         "status": "captured",
         "observationRefs": [
-          "RC-OBS-INBOX-ARRIVAL-RUN46",
-          "RC-OBS-INBOX-ARRIVAL-IMAP-RUN46"
+          "RC-OBS-INBOX-ARRIVAL-RUN46"
         ],
         "evidenceRefs": [
           "RC-EV-INBOX-IMAP-RUN46"
@@ -4803,7 +4802,20 @@
         "requirement": "required",
         "status": "captured",
         "observationRefs": [
-          "RC-OBS-IMAP-OUTAGE-RUN46",
+          "RC-OBS-IMAP-OUTAGE-RUN46"
+        ],
+        "evidenceRefs": [
+          "RC-EV-INBOX-IMAP-RUN46"
+        ]
+      },
+      {
+        "propertyId": "RC-PROP-INBOX-ARRIVAL-PERSISTENCE",
+        "facet": "persistence",
+        "subject": "New incoming message remains stored and unread after refresh and IMAP recovery",
+        "dimension": "IMAP existence and FLAGS after reconnect",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
           "RC-OBS-INBOX-ARRIVAL-IMAP-RUN46"
         ],
         "evidenceRefs": [
