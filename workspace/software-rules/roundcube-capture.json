@@ -2,7 +2,7 @@
   "schemaVersion": "0.2.0",
   "captureId": "ROUNDCUBE-1.7.7-RUN2",
   "createdAt": "2026-12-11T13:39:35Z",
-  "purpose": "Initial Reference Software Rules capture for Roundcube Webmail 1.7.7. Runtime rules are based only on the observed GitHub Actions run #2; source-derived findings remain separate and unverified.",
+  "purpose": "Reference Software Rules capture for Roundcube Webmail 1.7.7. Runtime observations from GitHub Actions runs #2, #10, #19 and #21 are distinguished from pinned-source findings. The capture remains incomplete for untested cross-cutting facets and failure cases.",
   "target": {
     "targetId": "roundcube-1.7.7",
     "systemName": "Roundcube Webmail",
@@ -48,7 +48,7 @@
     }
   },
   "scope": {
-    "description": "Initial runtime pass: authenticate one synthetic mailbox, list/open a seeded Inbox message, inspect the compose UI, save a draft and observe it in Drafts, and create a named saved response. Later passes must cover send, draft reopen, saved-response insertion, failures, responsive UI, and other facets.",
+    "description": "Reference webmail workflows: authenticate, receive/list/open messages, compose and send an individual email, save/reopen drafts, create and insert saved body responses, inspect Sent, and verify mailbox state independently over IMAP. The full subject+body template feature is not provided by Roundcube canned responses and remains a separate reference gap.",
     "facetIds": [
       "interface",
       "behavior",
@@ -76,7 +76,7 @@
   },
   "collector": {
     "name": "Reverse-Engineering Agent runtime capture",
-    "version": "Simple Mailer issue #10 / Roundcube Actions run #2",
+    "version": "Simple Mailer issue #10 / Roundcube Actions runs #2, #10, #19 and #21",
     "methodDescription": "GitHub Actions runs the exact Roundcube 1.7.7 image in a Docker network with GreenMail. Playwright 1.57.0 interacts with the live UI and captures screenshots, rendered HTML/control inventories, request/response metadata, and browser video."
   },
   "scenarios": [
@@ -210,6 +210,68 @@
       "stoppingCriteria": [
         "Draft and response observations are captured; send attempt result is recorded."
       ]
+    },
+    {
+      "scenarioId": "RC-SCENARIO-INDIVIDUAL-SEND",
+      "title": "Open a received message, send an individual message, and verify mailbox state",
+      "purpose": "Observe the full-message read transition and successful individual send/Sent persistence using a disposable local mail server.",
+      "facetIds": [
+        "interface",
+        "behavior",
+        "messaging",
+        "persistence",
+        "integrations"
+      ],
+      "subject": "Full-message view, individual send, and Sent folder",
+      "preconditions": [
+        "Roundcube 1.7.7 is running in an isolated GitHub Actions Docker network.",
+        "GreenMail 2.1.15 contains one seeded synthetic Inbox message and a synthetic mailbox.",
+        "Browser uses the visible tokenized recipient input and commits the recipient chip before Send.",
+        "No external mail delivery is configured."
+      ],
+      "actor": {
+        "state": "observed",
+        "value": "Synthetic mailbox user test1@localhost."
+      },
+      "trigger": "Open the seeded message through its subject link, compose a new message to the synthetic mailbox, send it, then inspect Sent and verify IMAP state.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Follow the observed message subject link with _action=show and inspect the full message body."
+        },
+        {
+          "sequence": 2,
+          "action": "Compose an individual email to test1@example.com using the visible recipient input and commit its recipient chip."
+        },
+        {
+          "sequence": 3,
+          "action": "Enter subject RC-SENT-001 and a synthetic body, then activate Send."
+        },
+        {
+          "sequence": 4,
+          "action": "Open Sent and inspect the RC-SENT-001 list item."
+        },
+        {
+          "sequence": 5,
+          "action": "Use an independent IMAP client to inspect the Inbox, Drafts and Sent folders and fetch message flags."
+        }
+      ],
+      "inputs": {
+        "seedSubject": "RC-SEED-INBOX-001",
+        "recipient": "test1@example.com",
+        "sentSubject": "RC-SENT-001",
+        "draftSubject": "RC-DRAFT-001"
+      },
+      "expectedOutcomes": [],
+      "observableQuestions": [
+        "Does full-message show mark the Inbox message Seen?",
+        "Does a valid committed recipient allow Send to complete?",
+        "Does the message appear in Sent?",
+        "Can the Inbox, Drafts and Sent copies be independently found over IMAP?"
+      ],
+      "stoppingCriteria": [
+        "Browser observations and independent IMAP checks are written to the runtime artifact."
+      ]
     }
   ],
   "executions": [
@@ -340,6 +402,76 @@
       ],
       "limitations": [
         "IMAP flags and Sent folder were not independently verified."
+      ]
+    },
+    {
+      "executionId": "RC-EXEC-RUN21",
+      "scenarioId": "RC-SCENARIO-INDIVIDUAL-SEND",
+      "targetId": "roundcube-1.7.7",
+      "startedAt": "2026-12-11T14:06:42Z",
+      "endedAt": "2026-12-11T14:08:10Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48798843190",
+        "artifact": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48798843190/artifacts/16529970178",
+        "roundcubeSourceCommit": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "roundcubeImageDigest": "sha256:78658af19b96e0e82071f83e2de2ca5c398bb2157d342a7869fcd64a18c0515a",
+        "greenmailVersion": "2.1.15",
+        "greenmailImageDigest": "sha256:309ba544ea482e5d4265d09921cdab07c8dad2cc4481d715c9b8ff5d3f0a149f",
+        "runner": "Ubuntu 24.04",
+        "browser": "Chromium 143 / Playwright 1.57.0",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        }
+      },
+      "actualInputs": {
+        "mailbox": "test1@localhost",
+        "seedSubject": "RC-SEED-INBOX-001",
+        "draftSubject": "RC-DRAFT-001",
+        "recipient": "test1@example.com",
+        "sentSubject": "RC-SENT-001",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Playwright browser interaction against the pinned Roundcube image, followed by independent GreenMail IMAP verification.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Opened the seeded Inbox message using its actual _action=show subject link; full subject, sender, date and body rendered."
+        },
+        {
+          "sequence": 2,
+          "action": "Created and saved draft RC-DRAFT-001; it appeared in Drafts and reopened with recipient, subject and body restored."
+        },
+        {
+          "sequence": 3,
+          "action": "Created saved response RC reusable greeting and inserted it into a fresh compose body; subject remained empty."
+        },
+        {
+          "sequence": 4,
+          "action": "Committed test1@example.com using the visible tokenized recipient input, entered RC-SENT-001 and activated Send."
+        },
+        {
+          "sequence": 5,
+          "action": "Opened Sent; RC-SENT-001 appeared in the Sent list."
+        },
+        {
+          "sequence": 6,
+          "action": "Independent IMAP FETCH confirmed the seeded Inbox message, saved Drafts message and sent message; all three were found and had the Seen flag."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "Reverse-Engineering Agent runtime capture",
+        "version": "GitHub Actions Roundcube runtime workflow run #21"
+      },
+      "correlationIds": [
+        "48798843190"
+      ],
+      "limitations": [
+        "GreenMail proves successful local SMTP acceptance and mailbox storage only; it does not prove delivery to an external recipient.",
+        "Only one synthetic mailbox, one message per folder, one desktop viewport and a successful path were tested.",
+        "Failure/recovery, responsive layout and other cross-cutting facets remain incomplete."
       ]
     }
   ],
@@ -1095,6 +1227,186 @@
       "limitations": [
         "Validation was induced by test harness using wrong hidden field; not evidence correctly entered recipients are rejected."
       ]
+    },
+    {
+      "observationId": "RC-OBS-MESSAGE-SHOW",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN21",
+      "facet": "behavior",
+      "subject": "Open full message through subject show action",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Follow the subject anchor observed in the Inbox row, which carries _action=show, then inspect the rendered message body.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Browser UI"
+      },
+      "conditions": {
+        "messageSubject": "RC-SEED-INBOX-001",
+        "action": "show",
+        "viewport": "1440x1000"
+      },
+      "trigger": "Navigate through the observed message subject link.",
+      "payload": {
+        "facet": "behavior",
+        "kind": "triggered-operation",
+        "subject": "Full-message view",
+        "trigger": "Activate Inbox subject link with _action=show.",
+        "outputs": {
+          "pageTitle": "Roundcube Webmail :: RC-SEED-INBOX-001",
+          "sender": "sender@example.test",
+          "body": "Synthetic incoming message for Roundcube runtime observation."
+        },
+        "sideEffects": [
+          "Roundcube displayed the full message view and its message actions."
+        ]
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN21"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The IMAP Seen transition is recorded separately in RC-OBS-IMAP-MAILBOX-VERIFY."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-INDIVIDUAL-SEND",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN21",
+      "facet": "messaging",
+      "subject": "Successful individual send to synthetic mailbox",
+      "sequence": 2,
+      "method": {
+        "class": "external",
+        "procedure": "Enter and commit a synthetic recipient using the visible tokenized recipient control, fill subject/body, activate Send and inspect the resulting UI state.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Browser UI"
+      },
+      "conditions": {
+        "recipient": "test1@example.com",
+        "subject": "RC-SENT-001",
+        "visibleRecipientChipCommitted": true
+      },
+      "trigger": "Activate Send on a populated compose form.",
+      "payload": {
+        "facet": "messaging",
+        "kind": "triggered-operation",
+        "subject": "Individual message send",
+        "trigger": "Submit valid compose form through Send.",
+        "outputs": {
+          "recipient": "test1@example.com",
+          "subject": "RC-SENT-001",
+          "sentFolderItemVisible": true
+        },
+        "sideEffects": [
+          "Roundcube returned to the mail UI; the sent message was subsequently visible in Sent."
+        ]
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN21"
+      ],
+      "status": "observed",
+      "limitations": [
+        "External delivery is not tested; independent GreenMail confirmation is recorded separately."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-SENT-FOLDER",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN21",
+      "facet": "interface",
+      "subject": "Sent folder lists the sent message",
+      "sequence": 3,
+      "method": {
+        "class": "external",
+        "procedure": "Navigate to Sent after the individual send and inspect the rendered message list.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Browser UI"
+      },
+      "conditions": {
+        "folder": "Sent",
+        "subject": "RC-SENT-001"
+      },
+      "trigger": "Open Sent folder.",
+      "payload": {
+        "facet": "interface",
+        "kind": "snapshot",
+        "subject": "Sent message list",
+        "outputs": {
+          "subjectVisible": true,
+          "sender": "test1@example.com",
+          "visibleText": "RC-SENT-001"
+        }
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN21"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The independent IMAP verification is recorded separately."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-IMAP-MAILBOX-VERIFY",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN21",
+      "facet": "persistence",
+      "subject": "Independent IMAP verification of Inbox, Drafts and Sent",
+      "sequence": 4,
+      "method": {
+        "class": "external",
+        "procedure": "Use Python imaplib to search each expected subject in its folder and fetch FLAGS separately, without using Roundcube's browser session.",
+        "tool": "Python imaplib",
+        "interface": "GreenMail IMAP"
+      },
+      "conditions": {
+        "server": "GreenMail 2.1.15",
+        "mailbox": "test1@localhost",
+        "readOnlyFolderSelection": true
+      },
+      "trigger": "After browser scenarios complete, connect independently to GreenMail IMAP and search INBOX, Drafts and Sent.",
+      "payload": {
+        "facet": "persistence",
+        "kind": "state-verification",
+        "subject": "Mailbox state after Roundcube workflows",
+        "outputs": {
+          "inboxSeed": {
+            "folder": "INBOX",
+            "found": true,
+            "flags": [
+              "\\\\Seen"
+            ],
+            "seen": true
+          },
+          "draft": {
+            "folder": "Drafts",
+            "found": true,
+            "flags": [
+              "\\\\Seen"
+            ],
+            "seen": true
+          },
+          "sent": {
+            "folder": "Sent",
+            "found": true,
+            "flags": [
+              "\\\\Seen"
+            ],
+            "seen": true
+          }
+        },
+        "sideEffects": []
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN21"
+      ],
+      "status": "observed",
+      "limitations": [
+        "GreenMail is a local test sink; results do not establish external SMTP delivery."
+      ]
     }
   ],
   "runtimeRules": [
@@ -1243,6 +1555,66 @@
       ],
       "limitations": [
         "DOM-specific to the tested skin/version; corrected visible-input workflow is pending."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-READ-FLAG-001",
+      "facet": "messaging",
+      "subject": "Opening a full message marks it Seen",
+      "proposition": "In the tested Roundcube 1.7.7 flow, opening a seeded Inbox message through the full-message _action=show view resulted in the corresponding IMAP message carrying the \\\\Seen flag when independently fetched after the browser scenario.",
+      "trigger": "Open the message through its Inbox subject link using _action=show.",
+      "applicability": {
+        "roundcubeVersion": "1.7.7",
+        "mailService": "GreenMail 2.1.15",
+        "messageSubject": "RC-SEED-INBOX-001"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-MESSAGE-SHOW",
+        "RC-OBS-IMAP-MAILBOX-VERIFY"
+      ],
+      "limitations": [
+        "Only the tested full-message show action was measured; preview-only selection is not equivalent and was not found to set Seen in the earlier run."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-INDIVIDUAL-SEND-001",
+      "facet": "messaging",
+      "subject": "Send an individual email",
+      "proposition": "With a valid recipient committed through the visible tokenized recipient control, Roundcube's Send action submitted the message to the configured local SMTP service and the sent message was subsequently found in GreenMail's Sent mailbox.",
+      "trigger": "Submit a compose form with a committed recipient, subject and body using Send.",
+      "applicability": {
+        "roundcubeVersion": "1.7.7",
+        "mailService": "GreenMail 2.1.15",
+        "recipient": "test1@example.com",
+        "subject": "RC-SENT-001"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-INDIVIDUAL-SEND",
+        "RC-OBS-IMAP-MAILBOX-VERIFY"
+      ],
+      "limitations": [
+        "Local SMTP acceptance and Sent storage only; no external delivery or provider-specific deliverability is established."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-SENT-LIST-001",
+      "facet": "interface",
+      "subject": "Display sent message in Sent folder",
+      "proposition": "After the tested individual send, the Sent folder displayed the sent message subject RC-SENT-001; independent IMAP search found the same subject in the Sent mailbox.",
+      "trigger": "Open Sent after a successful individual send.",
+      "applicability": {
+        "roundcubeVersion": "1.7.7",
+        "subject": "RC-SENT-001"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-SENT-FOLDER",
+        "RC-OBS-IMAP-MAILBOX-VERIFY"
+      ],
+      "limitations": [
+        "One sent message in one synthetic mailbox was tested."
       ]
     }
   ],
@@ -1495,18 +1867,47 @@
       "limitations": [
         "Partial browser execution; individual sending did not complete."
       ]
+    },
+    {
+      "evidenceId": "RC-EV-RUN21",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-runtime-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "roundcube-1.7.7",
+        "collector": "Reverse-Engineering Agent runtime capture",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48798843190"
+      },
+      "capturedAt": "2026-12-11T14:08:07Z",
+      "locator": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48798843190/artifacts/16529970178",
+      "digest": "sha256:6c21184fa61bf904118fe6478228537e33f20f68acf8f1b536c37dafb24ec81d",
+      "sizeBytes": 1098956,
+      "redaction": {
+        "status": "partial",
+        "description": "Raw container logs and rendered HTML may include transient session or request tokens; do not publish outside the research workspace without review."
+      },
+      "retention": {
+        "status": "external",
+        "access": "GitHub Actions artifact; available until 2027-01-10",
+        "expiresAt": "2027-01-10T14:08:07Z"
+      },
+      "limitations": [
+        "Synthetic local GreenMail environment only; external email delivery is not established."
+      ]
     }
   ],
   "coverage": [
     {
       "facet": "interface",
-      "status": "observed",
-      "reason": "Observed in the initial Roundcube UI run.",
+      "status": "partial",
+      "reason": "Successful UI and mailbox-state workflows are runtime-observed in runs #2, #10 and #21; failure/recovery and additional cross-cutting properties remain untested.",
       "scenarioIds": [
-        "RC-SCENARIO-CORE-UI"
+        "RC-SCENARIO-CORE-UI",
+        "RC-SCENARIO-INDIVIDUAL-SEND"
       ],
       "executionIds": [
-        "RC-EXEC-RUN2"
+        "RC-EXEC-RUN2",
+        "RC-EXEC-RUN21"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -1514,13 +1915,15 @@
     },
     {
       "facet": "behavior",
-      "status": "observed",
-      "reason": "Observed in the initial Roundcube UI run.",
+      "status": "partial",
+      "reason": "Successful UI and mailbox-state workflows are runtime-observed in runs #2, #10 and #21; failure/recovery and additional cross-cutting properties remain untested.",
       "scenarioIds": [
-        "RC-SCENARIO-CORE-UI"
+        "RC-SCENARIO-CORE-UI",
+        "RC-SCENARIO-INDIVIDUAL-SEND"
       ],
       "executionIds": [
-        "RC-EXEC-RUN2"
+        "RC-EXEC-RUN2",
+        "RC-EXEC-RUN21"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -1556,13 +1959,15 @@
     },
     {
       "facet": "persistence",
-      "status": "planned",
-      "reason": "Facet inventory established; runtime scenarios not yet executed.",
+      "status": "partial",
+      "reason": "Successful UI and mailbox-state workflows are runtime-observed in runs #2, #10 and #21; failure/recovery and additional cross-cutting properties remain untested.",
       "scenarioIds": [
-        "RC-SCENARIO-CORE-UI"
+        "RC-SCENARIO-CORE-UI",
+        "RC-SCENARIO-INDIVIDUAL-SEND"
       ],
       "executionIds": [
-        "RC-EXEC-RUN2"
+        "RC-EXEC-RUN2",
+        "RC-EXEC-RUN21"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -1584,13 +1989,15 @@
     },
     {
       "facet": "messaging",
-      "status": "planned",
-      "reason": "Facet inventory established; runtime scenarios not yet executed.",
+      "status": "partial",
+      "reason": "Successful UI and mailbox-state workflows are runtime-observed in runs #2, #10 and #21; failure/recovery and additional cross-cutting properties remain untested.",
       "scenarioIds": [
-        "RC-SCENARIO-CORE-UI"
+        "RC-SCENARIO-CORE-UI",
+        "RC-SCENARIO-INDIVIDUAL-SEND"
       ],
       "executionIds": [
-        "RC-EXEC-RUN2"
+        "RC-EXEC-RUN2",
+        "RC-EXEC-RUN21"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -1668,13 +2075,15 @@
     },
     {
       "facet": "integrations",
-      "status": "planned",
-      "reason": "Facet inventory established; runtime scenarios not yet executed.",
+      "status": "partial",
+      "reason": "Successful UI and mailbox-state workflows are runtime-observed in runs #2, #10 and #21; failure/recovery and additional cross-cutting properties remain untested.",
       "scenarioIds": [
-        "RC-SCENARIO-CORE-UI"
+        "RC-SCENARIO-CORE-UI",
+        "RC-SCENARIO-INDIVIDUAL-SEND"
       ],
       "executionIds": [
-        "RC-EXEC-RUN2"
+        "RC-EXEC-RUN2",
+        "RC-EXEC-RUN21"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -1710,10 +2119,12 @@
     }
   ],
   "limitations": [
-    "This is an initial partial capture, not a complete reference ruleset.",
-    "The initial run did not independently verify IMAP Seen flags, draft reopen, individual send, Sent folder, response insertion, failures/recovery, or responsive viewports.",
-    "The full subject+body email-template requirement is not demonstrated by Roundcube's built-in saved response editor.",
-    "Runtime artifact has time-limited retention; important evidence must be copied into the repository before expiry."
+    "Reference capture remains incomplete; successful happy paths do not establish failure/recovery or all 15 facets.",
+    "GreenMail verifies only local SMTP acceptance and mailbox storage; no external recipient delivery was attempted or measured.",
+    "Only one synthetic mailbox, one seeded Inbox message, one draft, one saved response, one sent message and one desktop viewport were exercised.",
+    "Roundcube canned responses store body text and do not provide a complete subject+body template; a separate template-focused reference is required.",
+    "Invalid recipients, SMTP/IMAP outages, interrupted operations, retry/recovery, autosave timing, cross-session persistence, responsive UI, keyboard/accessibility, database internals and performance remain incomplete.",
+    "GitHub Actions artifacts have time-limited retention; the readable runtime report and critical structured evidence should be retained in the repository."
   ],
   "replicationScope": {
     "scopeId": "roundcube-webmail-core-v1",
@@ -1772,10 +2183,12 @@
         "requirement": "required",
         "status": "captured",
         "observationRefs": [
-          "RC-OBS-MESSAGE-OPEN"
+          "RC-OBS-MESSAGE-OPEN",
+          "RC-OBS-MESSAGE-SHOW"
         ],
         "evidenceRefs": [
-          "RC-EV-RUN2"
+          "RC-EV-RUN2",
+          "RC-EV-RUN21"
         ]
       },
       {
@@ -1826,11 +2239,14 @@
         "subject": "IMAP Seen flag transition after opening",
         "dimension": "protocol state before/after",
         "requirement": "required",
-        "status": "source-inferred",
+        "status": "captured",
         "evidenceRefs": [
-          "RC-EV-SOURCE"
+          "RC-EV-RUN21"
         ],
-        "rationale": "Source show action contains SEEN handling; no IMAP flag before/after was measured in this runtime execution."
+        "rationale": "Full-message _action=show was exercised and an independent IMAP FLAGS fetch confirmed \\\\Seen on the seeded Inbox message. Preview-only row selection was separately distinguished.",
+        "observationRefs": [
+          "RC-OBS-IMAP-MAILBOX-VERIFY"
+        ]
       },
       {
         "propertyId": "RC-PROP-DRAFT-REOPEN",
@@ -1840,9 +2256,10 @@
         "requirement": "required",
         "status": "captured",
         "evidenceRefs": [
-          "RC-EV-RUN10"
+          "RC-EV-RUN10",
+          "RC-EV-RUN21"
         ],
-        "rationale": "Source supports draft UID compose mode, but this initial run did not reopen the draft. A later runtime execution is planned.",
+        "rationale": "Reopening RC-DRAFT-001 restored recipient, subject and body in the same authenticated session; independent IMAP search confirmed the Drafts item exists.",
         "observationRefs": [
           "RC-OBS-DRAFT-REOPEN"
         ]
@@ -1853,10 +2270,14 @@
         "subject": "Send individual message",
         "dimension": "SMTP submission and acceptance",
         "requirement": "required",
-        "status": "source-inferred",
-        "rationale": "Source inspection identifies the SMTP send path and error/success hooks; successful send remains unobserved at runtime.",
+        "status": "captured",
+        "rationale": "The visible recipient token was committed, Send completed, and GreenMail independently contained RC-SENT-001 in Sent. External delivery is not established.",
         "evidenceRefs": [
-          "RC-EV-SOURCE"
+          "RC-EV-RUN21"
+        ],
+        "observationRefs": [
+          "RC-OBS-INDIVIDUAL-SEND",
+          "RC-OBS-IMAP-MAILBOX-VERIFY"
         ]
       },
       {
@@ -1865,10 +2286,14 @@
         "subject": "Sent copy persistence",
         "dimension": "Sent folder copy after SMTP send",
         "requirement": "required",
-        "status": "source-inferred",
-        "rationale": "Source inspection identifies the default Sent mailbox and append routine; runtime confirmation after a successful send remains pending.",
+        "status": "captured",
+        "rationale": "Sent list UI showed RC-SENT-001 and independent IMAP search found it in Sent.",
         "evidenceRefs": [
-          "RC-EV-SOURCE"
+          "RC-EV-RUN21"
+        ],
+        "observationRefs": [
+          "RC-OBS-SENT-FOLDER",
+          "RC-OBS-IMAP-MAILBOX-VERIFY"
         ]
       },
       {
@@ -1879,7 +2304,8 @@
         "requirement": "required",
         "status": "captured",
         "evidenceRefs": [
-          "RC-EV-RUN10"
+          "RC-EV-RUN10",
+          "RC-EV-RUN21"
         ],
         "rationale": "Source response_get handler invokes client insert_response; runtime insertion was not tested.",
         "observationRefs": [
@@ -1953,12 +2379,14 @@
         "dimension": "protocol exchanges and failures",
         "requirement": "required",
         "status": "partial",
-        "rationale": "Successful IMAP login and Inbox retrieval were observed, but SMTP sending and protocol failure behaviour were not exercised.",
+        "rationale": "Successful IMAP login/list/read flag and local SMTP send/Sent persistence are runtime-confirmed; IMAP/SMTP outage, rejection and recovery behaviour remain untested.",
         "observationRefs": [
-          "RC-OBS-IMAP-INTEGRATION"
+          "RC-OBS-IMAP-INTEGRATION",
+          "RC-OBS-IMAP-MAILBOX-VERIFY"
         ],
         "evidenceRefs": [
-          "RC-EV-RUN2"
+          "RC-EV-RUN2",
+          "RC-EV-RUN21"
         ]
       },
       {
@@ -1997,9 +2425,9 @@
     ],
     "completeness": {
       "status": "incomplete",
-      "assessedAt": "2026-12-11T13:51:52Z",
-      "assessmentMethod": "Property-by-property review of the initial run #2 runtime evidence and pinned source inspection against the approved reference scope and all 15 Software Rules facets.",
-      "rationale": "Draft reopen and saved-response insertion are now runtime-captured. Successful individual sending, Sent-folder persistence, IMAP flags, failures/recovery, responsive UI and several cross-cutting facets remain unresolved."
+      "assessedAt": "2026-12-11T14:08:10Z",
+      "assessmentMethod": "Property-by-property review of successful Roundcube runtime runs #2, #10, #19 and #21, independent GreenMail IMAP verification, and pinned source inspection against all 15 Software Rules facets.",
+      "rationale": "Inbox listing and full-message show, IMAP Seen transition, compose controls, draft save/reopen, saved-response create/insert, individual send to local SMTP, Sent UI listing, and independent INBOX/Drafts/Sent existence checks are now observed. Still unresolved: invalid/SMTP/IMAP failure and recovery, cross-session persistence, autosave interval, mobile/tablet responsiveness, accessibility/keyboard details, deeper API/database/security/configuration/performance facets, and complete subject+body templates (not supported by Roundcube's canned response form)."
     }
   }
 }
