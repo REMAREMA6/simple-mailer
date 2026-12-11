@@ -5,7 +5,7 @@ This is the implementation-readiness matrix across the reference software. It se
 ## Reference key
 
 - **SMM:** Smart-Mass-Mailer, MIT, commit cd4a6e48eb314732bb20254fd77dd6ecc6c5369f; happy-path, controlled SMTP partial-failure runs 48806689253/48807093245, and blank/invalid/duplicate import matrix run 48809486489.
-- **RC:** Roundcube Webmail 1.7.7, GPL-3.0, commit 3b774bc6272db5eeb680a802d83eb75d86a6fbb6; successful baseline run #21; expanded follow-up run #26, SMTP outage/manual-retry run #27, invalid-credentials run #38, session-expiry/reauthentication run #42, and empty-Inbox/new-arrival/refresh/IMAP outage-recovery run #46 passed.
+- **RC:** Roundcube Webmail 1.7.7, GPL-3.0, commit 3b774bc6272db5eeb680a802d83eb75d86a6fbb6; successful baseline run #21; expanded follow-up run #26, SMTP outage/manual-retry run #27, invalid-credentials run #38, session-expiry/reauthentication run #42, and empty-Inbox/new-arrival/refresh/IMAP outage-recovery run #46, and SMTP rejection/timeout/ambiguous-acceptance run #7 passed.
 - **JMAP-WM:** JMAP Webmail 1.7.3, MIT, commit fc7b22a74a50877c984b5e3427fe086a434d0ad0; 48 upstream utility tests + 5 research-owned React component tests passed in Actions run #8 (53 total). No full JMAP-server browser session yet.
 - **GreenMail:** 2.1.15 disposable local IMAP/SMTP test server used with RC.
 - **Mailpit:** image pinned by resolved digest sha256:e8e223dffcee725fc0e54371980e4c640a8994bcc38426a381f71988ef0749ec in the repeat bulk capture.
@@ -18,12 +18,12 @@ This is the implementation-readiness matrix across the reference software. It se
 | Receive and list incoming messages | RC + GreenMail; seeded Inbox, explicit empty state, new arrival after manual refresh, independent IMAP check; run #46 | Runtime captured for happy path, empty Inbox, new arrival after manual refresh, and unread IMAP state | Automatic arrival polling/push latency and other IMAP failure classes remain untested |
 | Open full message and mark read | RC full message-show action; IMAP Seen check | Runtime captured | Unread-before-open state and row preview distinction retained |
 | Compose new individual message | RC visible composer controls | Runtime captured | Field validation/error cases |
-| Send individual message | RC send to GreenMail and Sent copy | Runtime captured for local SMTP acceptance and SMTP connection failure/manual retry (run #27) | SMTP server rejection response, timeout variants and ambiguous-acceptance handling |
+| Send individual message | RC send to GreenMail and Sent copy; SMTP fault matrix run #7 against isolated sink | Runtime captured for local SMTP acceptance, connection failure/manual retry (run #27), MAIL FROM 451/550, RCPT TO 450/550, DATA 554, five-second final-response timeout, and ambiguous acceptance followed by duplicate manual retry | Real-provider response policies, TLS/auth failures, other timeout positions, automatic retry and delivery events |
 | Save draft and list in Drafts | RC UI + IMAP | Runtime captured | Autosave timing, edit/re-save and saved-draft deletion remain untested; logout/relogin persistence captured |
 | Reopen draft and restore fields | RC UI | Runtime captured | Edit then re-save and delete |
 | Protect unsaved compose when navigating/logout | RC run #26 recorded discard prompt and selected Discard | Runtime captured in run #26 | Cancel branch remains untested |
 | Show Sent folder and sent copy | RC UI + GreenMail IMAP | Runtime captured | Open sent copy and inspect content |
-| Distinguish acceptance from delivery | SMTP sink boundary; SendGrid example contract | Contract/boundary documented | Selected provider's delivery event/receipt contract when provider is selected |
+| Distinguish acceptance from delivery | SMTP sink boundary; RFC 5321 §§4.2.1 and 4.2.5; SMTP fault matrix run #7 | Runtime captured for explicit rejection/no-acceptance timeout and ambiguous accepted-but-unacknowledged submission; SMTP final 250 boundary documented | Selected provider's delivery event/receipt contract when provider is selected; local sink acceptance is not final delivery |
 | Create and name reusable template | JMAP-WM source and form implementation | Source-derived + component-level runtime evidence | Full browser/JMAP-server UI capture |
 | Store complete subject and body together | JMAP-WM template model; component tests select and return template | Source-derived + component-level runtime evidence; persistence rehydration tested | Full browser UI capture and persistence across real browser reload |
 | Select template and prefill subject/body | JMAP-WM component picker tests; composer source handler | Picker and composer interaction captured at component level; actual subject/body prefill and editing without saved-template mutation tested | Mount composer with picker and verify visible fields update |
@@ -56,7 +56,7 @@ This is the implementation-readiness matrix across the reference software. It se
 | Security Controls | Source-derived/unknown | Review session, credential, transport, HTML sanitization and recipient privacy; runtime-check key boundaries |
 | Background Processing | Partial/source-derived | SMM sequential pacing and termination on SMTP rejection observed; Roundcube autosave default remains source-derived/partial; Roundcube browser keep-alive and refresh requests were runtime-observed (12 and 3 over 180002ms) during the session-expiry test; durable schedule behaviour not demonstrated |
 | Errors and Recovery | Partial | SMM second-recipient SMTP 451 rejection, blank/malformed import aborts, duplicate-row sends and Roundcube missing-recipient/discard, SMTP connection-failure/manual-retry (run #27), invalid-login feedback (run #38) and expired-session redirect/reauthentication (run #42) observed; IMAP outage/recovery, SMTP rejection variants, mixed-row continuation, restart/idempotency and ambiguous acceptance remain |
-| Integrations | Partial | GreenMail IMAP/SMTP success plus one IMAP host-unreachable refresh failure and reconnection/reload recovery (run #46), Mailpit, JMAP server contract; no full JMAP server session |
+| Integrations | Partial | GreenMail IMAP/SMTP success, IMAP host-unreachable refresh failure/recovery (run #46), and isolated SMTP sink fault matrix covering MAIL/RCPT 4xx/5xx, DATA 554, timeout and ambiguous acceptance (run #7); Mailpit and JMAP server contract; no full JMAP server session or real provider |
 | Configuration | Partial/source-derived | RC defaults and overrides inspected; effective runtime config and provider config boundaries pending |
 | Performance and Resource Behaviour | Unknown | Capture proportionate mailbox/list and bulk throughput/resource behaviour; avoid enterprise-scale testing |
 
@@ -73,3 +73,15 @@ The matrix is complete only when each required row has evidence-backed status an
 - The empty Inbox displayed “The list is empty.” / “Mailbox is empty” with zero message rows; a newly injected message appeared after manual Refresh.
 - During an IMAP host-unreachable injection, Roundcube's `check-recent` AJAX call returned HTTP 200 but displayed an application-level server error. After network reconnection and Inbox reload, the message reappeared and independent IMAP inspection found it unread (`FLAGS ()`).
 - Limits: only Docker-network/DNS unreachability was injected; other IMAP error classes, automatic polling, and recovery without a user reload remain untested.
+
+
+### Roundcube SMTP rejection, timeout and ambiguous acceptance — run #7
+
+- [Runtime workflow run #7](https://github.com/REMAREMA6/simple-mailer/actions/runs/48835236582) passed the browser scenarios and independent acceptance-ledger assertions.
+- [Evidence artifact](https://github.com/REMAREMA6/simple-mailer/actions/runs/48835236582/artifacts/16550562634) — SHA-256: `116dcdf328b60e40e2d69344b520794ba60f3b572dda245bf665525a4456492d`.
+- [Readable report](../captures/roundcube/item-3-smtp-fault-matrix-report.md).
+- Roundcube displayed stage-specific errors for MAIL FROM 451/550, RCPT TO 450/550 and DATA 554, retaining the compose form for all tested failures.
+- With `smtp_timeout=5`, a 15-second final-response delay produced `SMTP Error: [-1]`; the sink had not accepted the message in that specific timeout scenario.
+- In the ambiguous case, the sink stored the message then dropped the connection before final 250. Roundcube reported an error and retained the compose form. A manual retry was accepted, resulting in two sink records with the same Message-ID. This is direct evidence that a blind retry after an ambiguous SMTP outcome can duplicate a message.
+- Protocol interpretation: [RFC 5321](https://www.rfc-editor.org/rfc/rfc5321.html), especially §§4.2.1 and 4.2.5. Local sink acceptance does not establish external delivery.
+- Limits: custom private sink, synthetic recipients, no relay; other timeout points, TLS/authentication failures, automatic retry and real-provider policies remain untested.
