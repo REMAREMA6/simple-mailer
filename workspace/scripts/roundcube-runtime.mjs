@@ -70,8 +70,12 @@ async function runFollowupScenarios() {
   });
   if (!invalidRecipientObserved) throw new Error('Expected empty-recipient validation was not observed');
 
-  // Logout and authenticate again to test persistence across a new session.
+  // Logout with unsaved compose changes. Roundcube asks whether to discard them.
   await page.locator('a.logout').click();
+  await page.locator('.ui-dialog-content').filter({ hasText: 'The message has not been sent and has unsaved changes.' }).waitFor({ state: 'visible', timeout: 10000 });
+  const discardPrompt = await page.locator('.ui-dialog-content').innerText();
+  await snapshot('16-discard-confirmation');
+  await page.locator('.ui-dialog-buttonpane button').filter({ hasText: 'Discard' }).click();
   await page.locator('#rcmloginuser').waitFor({ timeout: 20000 });
   await page.locator('#rcmloginuser').fill('test1');
   await page.locator('#rcmloginpwd').fill('pwd1');
@@ -79,7 +83,8 @@ async function runFollowupScenarios() {
   await page.locator('#messagelist').waitFor({ timeout: 30000 });
   await snapshot('16-after-relogin-inbox');
   await recordScenario('RC-12', 'observed', {
-    result: 'Logged out and authenticated again with the same synthetic mailbox.',
+    result: 'Roundcube prompted before discarding unsaved compose changes; Discard was selected, then the same synthetic mailbox authenticated again.',
+    discardPrompt,
     inboxLoadedAfterRelogin: true
   });
 
