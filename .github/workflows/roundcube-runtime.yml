@@ -40,7 +40,7 @@ jobs:
       - name: Start pinned GreenMail test server
         run: |
           docker run -d --name greenmail --network roundcube-reference \
-            -e 'GREENMAIL_OPTS=-Dgreenmail.setup.test.imap -Dgreenmail.setup.test.smtp -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.users=test1:pwd1@localhost' \
+            -e 'GREENMAIL_OPTS=-Dgreenmail.setup.test.imap -Dgreenmail.setup.test.smtp -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.users=test1:pwd1@example.com' \
             -p 3025:3025 -p 3143:3143 \
             greenmail/standalone:2.1.15
           for attempt in $(seq 1 45); do
@@ -62,7 +62,7 @@ jobs:
 
           msg = EmailMessage()
           msg["From"] = "sender@example.test"
-          msg["To"] = "test1@localhost"
+          msg["To"] = "test1@example.com"
           msg["Subject"] = "RC-SEED-INBOX-001"
           msg.set_content("Synthetic incoming message for Roundcube runtime observation.")
           last_error = None
