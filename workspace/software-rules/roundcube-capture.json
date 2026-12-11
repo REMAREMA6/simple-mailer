@@ -2,7 +2,7 @@
   "schemaVersion": "0.2.0",
   "captureId": "ROUNDCUBE-1.7.7-RUN2",
   "createdAt": "2026-12-11T13:39:35Z",
-  "purpose": "Reference Software Rules capture for Roundcube Webmail 1.7.7. Runtime observations from GitHub Actions runs #2, #10, #19 and #21 are distinguished from pinned-source findings. The capture remains incomplete for untested cross-cutting facets and failure cases.",
+  "purpose": "Reference Software Rules capture for Roundcube Webmail 1.7.7. Runtime observations from GitHub Actions runs #2, #10, #19, #21 and #26 are distinguished from pinned-source findings. The capture remains incomplete for untested cross-cutting facets and failure cases.",
   "target": {
     "targetId": "roundcube-1.7.7",
     "systemName": "Roundcube Webmail",
@@ -76,7 +76,7 @@
   },
   "collector": {
     "name": "Reverse-Engineering Agent runtime capture",
-    "version": "Simple Mailer issue #10 / Roundcube Actions runs #2, #10, #19 and #21",
+    "version": "Simple Mailer issue #10 / Roundcube Actions runs #2, #10, #19, #21 and #26",
     "methodDescription": "GitHub Actions runs the exact Roundcube 1.7.7 image in a Docker network with GreenMail. Playwright 1.57.0 interacts with the live UI and captures screenshots, rendered HTML/control inventories, request/response metadata, and browser video."
   },
   "scenarios": [
@@ -271,6 +271,77 @@
       ],
       "stoppingCriteria": [
         "Browser observations and independent IMAP checks are written to the runtime artifact."
+      ]
+    },
+    {
+      "scenarioId": "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE",
+      "title": "Missing-recipient validation, unsaved-compose discard, new-session persistence and responsive layout",
+      "purpose": "Exercise missing-recipient validation, logout with unsaved changes, new-session persistence of drafts and saved responses, and phone/tablet viewport behaviour.",
+      "facetIds": [
+        "errors-recovery",
+        "behavior",
+        "persistence",
+        "identity-authentication",
+        "interface"
+      ],
+      "subject": "Validation, discard, session persistence and responsive UI",
+      "preconditions": [
+        "Roundcube 1.7.7 and GreenMail 2.1.15 are running in an isolated GitHub Actions network.",
+        "Synthetic Inbox seed, saved draft RC-DRAFT-001 and saved response RC reusable greeting exist.",
+        "Only synthetic mailbox credentials and test content are used."
+      ],
+      "actor": {
+        "state": "observed",
+        "value": "Synthetic mailbox user test1@localhost."
+      },
+      "trigger": "Open the seeded message through its subject link, compose a new message to the synthetic mailbox, send it, then inspect Sent and verify IMAP state.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Open compose and attempt to send with no recipient; capture the visible validation dialog."
+        },
+        {
+          "sequence": 2,
+          "action": "Dismiss the validation dialog and click Logout with unsaved compose changes."
+        },
+        {
+          "sequence": 3,
+          "action": "Capture the unsaved-message confirmation and select Discard."
+        },
+        {
+          "sequence": 4,
+          "action": "Log in again with the same synthetic mailbox credentials."
+        },
+        {
+          "sequence": 5,
+          "action": "Verify the saved draft remains in Drafts."
+        },
+        {
+          "sequence": 6,
+          "action": "Verify the saved response remains selectable and insertable."
+        },
+        {
+          "sequence": 7,
+          "action": "Capture phone viewport 390x844 and tablet viewport 768x1024; inspect horizontal overflow."
+        }
+      ],
+      "inputs": {
+        "missingRecipientSubject": "RC-INVALID-001",
+        "draftSubject": "RC-DRAFT-001",
+        "savedResponseName": "RC reusable greeting",
+        "phoneViewport": "390x844",
+        "tabletViewport": "768x1024",
+        "syntheticDataOnly": true
+      },
+      "expectedOutcomes": [],
+      "observableQuestions": [
+        "Does Roundcube prevent send without a recipient and display a visible validation message?",
+        "Does logout warn before discarding unsaved compose changes?",
+        "Do saved drafts and saved responses remain after a new login?",
+        "Does the page overflow horizontally at phone and tablet widths?"
+      ],
+      "stoppingCriteria": [
+        "All validation, discard, relogin, persistence and viewport observations have been captured."
       ]
     }
   ],
@@ -472,6 +543,90 @@
         "GreenMail proves successful local SMTP acceptance and mailbox storage only; it does not prove delivery to an external recipient.",
         "Only one synthetic mailbox, one message per folder, one desktop viewport and a successful path were tested.",
         "Failure/recovery, responsive layout and other cross-cutting facets remain incomplete."
+      ]
+    },
+    {
+      "executionId": "RC-EXEC-RUN26",
+      "scenarioId": "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE",
+      "targetId": "roundcube-1.7.7",
+      "startedAt": "2026-12-11T14:36:00Z",
+      "endedAt": "2026-12-11T14:37:52Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48804147895",
+        "artifact": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48804147895/artifacts/16534690468",
+        "roundcubeSourceCommit": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "roundcubeImageDigest": "sha256:78658af19b96e0e82071f83e2de2ca5c398bb2157d342a7869fcd64a18c0515a",
+        "greenmailVersion": "2.1.15",
+        "greenmailImageDigest": "sha256:309ba544ea482e5d4265d09921cdab07c8dad2cc4481d715c9b8ff5d3f0a149f",
+        "runner": "Ubuntu 24.04",
+        "browser": "Chromium 143 / Playwright 1.57.0",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        }
+      },
+      "actualInputs": {
+        "mailbox": "test1@localhost",
+        "missingRecipientSubject": "RC-INVALID-001",
+        "draftSubject": "RC-DRAFT-001",
+        "savedResponseName": "RC reusable greeting",
+        "phoneViewport": {
+          "width": 390,
+          "height": 844
+        },
+        "tabletViewport": {
+          "width": 768,
+          "height": 1024
+        },
+        "syntheticDataOnly": true
+      },
+      "trigger": "Playwright interaction against pinned Roundcube image, followed by independent GreenMail IMAP verification.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Attempted send without recipient; visible dialog text was 'Please enter at least one recipient.' and compose remained open."
+        },
+        {
+          "sequence": 2,
+          "action": "Clicked Logout with unsaved compose changes; Roundcube displayed 'The message has not been sent and has unsaved changes. Do you want to discard your changes?'."
+        },
+        {
+          "sequence": 3,
+          "action": "Selected Discard, logged in again, and confirmed the Inbox loaded."
+        },
+        {
+          "sequence": 4,
+          "action": "Confirmed RC-DRAFT-001 remained in Drafts after relogin."
+        },
+        {
+          "sequence": 5,
+          "action": "Confirmed RC reusable greeting remained selectable and inserted its body after relogin."
+        },
+        {
+          "sequence": 6,
+          "action": "At 390x844, document/body scroll widths were 390; accessibility snapshot captured."
+        },
+        {
+          "sequence": 7,
+          "action": "At 768x1024, document/body scroll widths were 768."
+        },
+        {
+          "sequence": 8,
+          "action": "Independent IMAP verification found Inbox seed, Drafts item and Sent item; all three had \\\\Seen flags."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "Reverse-Engineering Agent runtime capture",
+        "version": "GitHub Actions Roundcube runtime workflow run #26"
+      },
+      "correlationIds": [
+        "48804147895"
+      ],
+      "limitations": [
+        "GreenMail confirms local SMTP acceptance and mailbox storage only; external delivery is not established.",
+        "Viewport checks establish no horizontal document/body overflow at the tested widths, not complete responsive usability or accessibility conformance."
       ]
     }
   ],
@@ -1447,6 +1602,288 @@
       "limitations": [
         "GreenMail is a local test sink; results do not establish external SMTP delivery."
       ]
+    },
+    {
+      "observationId": "RC-OBS-INVALID-RECIPIENT-RUN26",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN26",
+      "facet": "errors-recovery",
+      "subject": "Block send when recipient is missing",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Exercise the pinned Roundcube UI with Playwright and retain screenshot, rendered HTML, controls and observation JSON.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Browser UI"
+      },
+      "conditions": {
+        "mailbox": "test1@localhost",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Block send when recipient is missing",
+      "payload": {
+        "facet": "errors-recovery",
+        "kind": "triggered-operation",
+        "subject": "Missing recipient validation",
+        "trigger": "Activate Send with no recipient in the compose form.",
+        "actions": [
+          {
+            "sequence": 1,
+            "action": "Enter a synthetic subject/body but leave To empty."
+          },
+          {
+            "sequence": 2,
+            "action": "Activate Send."
+          },
+          {
+            "sequence": 3,
+            "action": "Capture and dismiss the visible validation dialog."
+          }
+        ],
+        "outputs": [
+          {
+            "validationMessage": "Please enter at least one recipient.",
+            "composeRemainedOpen": true,
+            "sendPrevented": true
+          }
+        ],
+        "sideEffects": [
+          "No message was submitted to SMTP."
+        ]
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN26"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Only the missing-recipient case was exercised; malformed and rejected addresses remain untested."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-DISCARD-PROMPT-RUN26",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN26",
+      "facet": "behavior",
+      "subject": "Warn before discarding unsaved compose changes",
+      "sequence": 2,
+      "method": {
+        "class": "external",
+        "procedure": "Exercise the pinned Roundcube UI with Playwright and retain screenshot, rendered HTML, controls and observation JSON.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Browser UI"
+      },
+      "conditions": {
+        "mailbox": "test1@localhost",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Warn before discarding unsaved compose changes",
+      "payload": {
+        "facet": "behavior",
+        "kind": "triggered-operation",
+        "subject": "Unsaved compose discard confirmation",
+        "trigger": "Click Logout while an unsent compose form has unsaved changes.",
+        "actions": [
+          {
+            "sequence": 1,
+            "action": "Click Logout."
+          },
+          {
+            "sequence": 2,
+            "action": "Roundcube displays a confirmation dialog."
+          },
+          {
+            "sequence": 3,
+            "action": "Select Discard."
+          }
+        ],
+        "outputs": [
+          {
+            "confirmation": "The message has not been sent and has unsaved changes. Do you want to discard your changes?",
+            "discardAction": "Discard",
+            "logoutContinued": true
+          }
+        ]
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN26"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Only the Discard branch was selected; Cancel branch was not exercised."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-SESSION-PERSISTENCE-RUN26",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN26",
+      "facet": "persistence",
+      "subject": "Draft and saved response persist across logout/login",
+      "sequence": 3,
+      "method": {
+        "class": "external",
+        "procedure": "Exercise the pinned Roundcube UI with Playwright and retain screenshot, rendered HTML, controls and observation JSON.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Browser UI"
+      },
+      "conditions": {
+        "mailbox": "test1@localhost",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Draft and saved response persist across logout/login",
+      "payload": {
+        "facet": "persistence",
+        "kind": "state-operation",
+        "subject": "New-session persistence of draft and saved response",
+        "store": "Roundcube IMAP Drafts folder and Roundcube saved response preferences",
+        "operation": "query-after-relogin",
+        "selector": {
+          "draftSubject": "RC-DRAFT-001",
+          "savedResponseName": "RC reusable greeting"
+        },
+        "afterState": {
+          "draft": {
+            "foundInDrafts": true
+          },
+          "savedResponse": {
+            "available": true,
+            "insertedBody": "Hello, this is a saved synthetic response."
+          }
+        },
+        "commitResult": "After logout and new login, the saved draft remained in Drafts and the named response remained selectable and insertable."
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN26"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Browser reload without logout and database internals were not separately tested."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-RESPONSIVE-PHONE-RUN26",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN26",
+      "facet": "interface",
+      "subject": "Phone viewport layout metrics",
+      "sequence": 4,
+      "method": {
+        "class": "external",
+        "procedure": "Exercise the pinned Roundcube UI with Playwright and retain screenshot, rendered HTML, controls and observation JSON.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Browser UI"
+      },
+      "conditions": {
+        "mailbox": "test1@localhost",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Phone viewport layout metrics",
+      "payload": {
+        "facet": "interface",
+        "kind": "snapshot",
+        "subject": "Phone viewport 390x844",
+        "platformContext": {
+          "browser": "Chromium 143",
+          "viewport": "390x844"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844,
+          "unit": "css-px"
+        },
+        "roots": [
+          "application-shell"
+        ],
+        "nodes": [
+          {
+            "nodeId": "document-layout",
+            "nodeType": "layout-metrics",
+            "content": {
+              "viewportWidth": 390,
+              "documentScrollWidth": 390,
+              "bodyScrollWidth": 390,
+              "horizontalOverflow": false
+            }
+          }
+        ],
+        "renderingEvidence": [
+          "19-mobile-390.png",
+          "19-mobile-390.html",
+          "19-mobile-390-controls.json",
+          "19-mobile-aria.txt"
+        ]
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN26"
+      ],
+      "status": "observed",
+      "limitations": [
+        "No full keyboard-only or screen-reader conformance test was run."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-RESPONSIVE-TABLET-RUN26",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN26",
+      "facet": "interface",
+      "subject": "Tablet viewport layout metrics",
+      "sequence": 5,
+      "method": {
+        "class": "external",
+        "procedure": "Exercise the pinned Roundcube UI with Playwright and retain screenshot, rendered HTML, controls and observation JSON.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Browser UI"
+      },
+      "conditions": {
+        "mailbox": "test1@localhost",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Tablet viewport layout metrics",
+      "payload": {
+        "facet": "interface",
+        "kind": "snapshot",
+        "subject": "Tablet viewport 768x1024",
+        "platformContext": {
+          "browser": "Chromium 143",
+          "viewport": "768x1024"
+        },
+        "viewport": {
+          "width": 768,
+          "height": 1024,
+          "unit": "css-px"
+        },
+        "roots": [
+          "application-shell"
+        ],
+        "nodes": [
+          {
+            "nodeId": "document-layout",
+            "nodeType": "layout-metrics",
+            "content": {
+              "viewportWidth": 768,
+              "documentScrollWidth": 768,
+              "bodyScrollWidth": 768,
+              "horizontalOverflow": false
+            }
+          }
+        ],
+        "renderingEvidence": [
+          "20-tablet-768.png",
+          "20-tablet-768.html",
+          "20-tablet-768-controls.json"
+        ]
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN26"
+      ],
+      "status": "observed",
+      "limitations": [
+        "No full visual usability review was performed."
+      ]
     }
   ],
   "runtimeRules": [
@@ -1655,6 +2092,63 @@
       ],
       "limitations": [
         "One sent message in one synthetic mailbox was tested."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-INVALID-RECIPIENT-001",
+      "facet": "errors-recovery",
+      "subject": "Prevent sending without a recipient",
+      "proposition": "When the compose form has no recipient, activating Send displays a recipient-required validation dialog and keeps the compose form open; the message is not submitted.",
+      "trigger": "Activate Send with an empty To field.",
+      "applicability": {
+        "roundcubeVersion": "1.7.7",
+        "mailService": "GreenMail 2.1.15",
+        "syntheticDataOnly": true
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-INVALID-RECIPIENT-RUN26"
+      ],
+      "limitations": [
+        "Only the empty-recipient case was tested."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-DISCARD-CONFIRM-001",
+      "facet": "behavior",
+      "subject": "Confirm before discarding unsent compose",
+      "proposition": "When the user logs out with unsent compose changes, Roundcube displays a confirmation asking whether to discard; selecting Discard allows logout to continue.",
+      "trigger": "Click Logout with unsaved compose changes.",
+      "applicability": {
+        "roundcubeVersion": "1.7.7",
+        "mailService": "GreenMail 2.1.15",
+        "syntheticDataOnly": true
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-DISCARD-PROMPT-RUN26"
+      ],
+      "limitations": [
+        "Cancel branch was not tested."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-SESSION-PERSIST-001",
+      "facet": "persistence",
+      "subject": "Persist saved draft and saved response across login sessions",
+      "proposition": "In the tested GreenMail-backed Roundcube session, the saved draft and named response remained available after logout and a subsequent login.",
+      "trigger": "Save draft and named response, logout, then login again.",
+      "applicability": {
+        "roundcubeVersion": "1.7.7",
+        "mailService": "GreenMail 2.1.15",
+        "syntheticDataOnly": true
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-SESSION-PERSISTENCE-RUN26"
+      ],
+      "limitations": [
+        "This does not establish database durability beyond the tested session; browser reload was not separately tested."
       ]
     }
   ],
@@ -1934,20 +2428,49 @@
       "limitations": [
         "Synthetic local GreenMail environment only; external email delivery is not established."
       ]
+    },
+    {
+      "evidenceId": "RC-EV-RUN26",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-runtime-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "roundcube-1.7.7",
+        "collector": "Reverse-Engineering Agent runtime capture",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48804147895"
+      },
+      "capturedAt": "2026-12-11T14:37:52Z",
+      "locator": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48804147895/artifacts/16534690468",
+      "digest": "b34cccf9d4288250425ac14997d2f1a63744a916f1bbca186f9b60326250f51f",
+      "sizeBytes": 1815874,
+      "redaction": {
+        "status": "partial",
+        "description": "Raw container logs and rendered HTML may include transient session or request tokens; do not publish outside the research workspace without review."
+      },
+      "retention": {
+        "status": "external",
+        "access": "GitHub Actions artifact; available until 2027-01-10",
+        "expiresAt": "2027-01-10T14:37:50Z"
+      },
+      "limitations": [
+        "Synthetic local GreenMail environment only; external email delivery is not established."
+      ]
     }
   ],
   "coverage": [
     {
       "facet": "interface",
       "status": "partial",
-      "reason": "Successful UI and mailbox-state workflows are runtime-observed in runs #2, #10 and #21; failure/recovery and additional cross-cutting properties remain untested.",
+      "reason": "Desktop workflows, phone/tablet no-horizontal-overflow metrics, and a phone accessibility snapshot are runtime-observed; full keyboard/screen-reader review and visual usability remain incomplete.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
-        "RC-SCENARIO-INDIVIDUAL-SEND"
+        "RC-SCENARIO-INDIVIDUAL-SEND",
+        "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
-        "RC-EXEC-RUN21"
+        "RC-EXEC-RUN21",
+        "RC-EXEC-RUN26"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -2000,14 +2523,16 @@
     {
       "facet": "persistence",
       "status": "partial",
-      "reason": "Successful UI and mailbox-state workflows are runtime-observed in runs #2, #10 and #21; failure/recovery and additional cross-cutting properties remain untested.",
+      "reason": "IMAP Inbox/Drafts/Sent state and draft/saved-response persistence across logout/login are runtime-observed; autosave, deletion, and backend internals remain incomplete.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
-        "RC-SCENARIO-INDIVIDUAL-SEND"
+        "RC-SCENARIO-INDIVIDUAL-SEND",
+        "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
-        "RC-EXEC-RUN21"
+        "RC-EXEC-RUN21",
+        "RC-EXEC-RUN26"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -2046,12 +2571,14 @@
     {
       "facet": "identity-authentication",
       "status": "observed",
-      "reason": "Observed in the initial Roundcube UI run.",
+      "reason": "Successful login, logout, and relogin are runtime-observed; invalid credentials and session expiry remain untested.",
       "scenarioIds": [
-        "RC-SCENARIO-CORE-UI"
+        "RC-SCENARIO-CORE-UI",
+        "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE"
       ],
       "executionIds": [
-        "RC-EXEC-RUN2"
+        "RC-EXEC-RUN2",
+        "RC-EXEC-RUN26"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -2102,12 +2629,14 @@
     {
       "facet": "errors-recovery",
       "status": "partial",
-      "reason": "Observed recipient-required validation when the serialized recipient field was empty; other failure/recovery paths remain untested.",
+      "reason": "Missing-recipient validation and unsaved-compose discard confirmation are runtime-observed in run #26; SMTP/IMAP failure and recovery remain untested.",
       "scenarioIds": [
-        "RC-SCENARIO-CORE-UI"
+        "RC-SCENARIO-CORE-UI",
+        "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE"
       ],
       "executionIds": [
-        "RC-EXEC-RUN2"
+        "RC-EXEC-RUN2",
+        "RC-EXEC-RUN26"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -2164,7 +2693,8 @@
     "Only one synthetic mailbox, one seeded Inbox message, one draft, one saved response, one sent message and one desktop viewport were exercised.",
     "Roundcube canned responses store body text and do not provide a complete subject+body template; a separate template-focused reference is required.",
     "Invalid recipients, SMTP/IMAP outages, interrupted operations, retry/recovery, autosave timing, cross-session persistence, responsive UI, keyboard/accessibility, database internals and performance remain incomplete.",
-    "GitHub Actions artifacts have time-limited retention; the readable runtime report and critical structured evidence should be retained in the repository."
+    "GitHub Actions artifacts have time-limited retention; the readable runtime report and critical structured evidence should be retained in the repository.",
+    "Run #26 closes missing-recipient validation, unsaved-compose discard confirmation, draft and saved-response persistence after logout/login, and phone/tablet horizontal-overflow checks. SMTP/IMAP outages, autosave timing, saved-draft deletion, keyboard-only accessibility, database internals and controlled performance remain incomplete."
   ],
   "replicationScope": {
     "scopeId": "roundcube-webmail-core-v1",
@@ -2381,10 +2911,13 @@
         "subject": "Invalid recipient handling",
         "dimension": "validation and visible error response",
         "requirement": "required",
-        "status": "source-inferred",
-        "rationale": "Source inspection identifies email parsing and invalid-address handling; runtime validation scenarios remain pending.",
+        "status": "captured",
+        "rationale": "Run #26 RC-11 visibly displayed 'Please enter at least one recipient.' and kept compose open; no send occurred.",
         "evidenceRefs": [
-          "RC-EV-SOURCE"
+          "RC-EV-RUN26"
+        ],
+        "observationRefs": [
+          "RC-OBS-INVALID-RECIPIENT-RUN26"
         ]
       },
       {
@@ -2393,8 +2926,15 @@
         "subject": "Responsive layout",
         "dimension": "tablet/mobile viewport changes",
         "requirement": "required",
-        "status": "unknown",
-        "rationale": "Only a 1440x1000 desktop viewport was captured."
+        "status": "captured",
+        "rationale": "At 390x844 and 768x1024, document/body scroll widths equalled viewport width; no horizontal overflow was observed.",
+        "observationRefs": [
+          "RC-OBS-RESPONSIVE-PHONE-RUN26",
+          "RC-OBS-RESPONSIVE-TABLET-RUN26"
+        ],
+        "evidenceRefs": [
+          "RC-EV-RUN26"
+        ]
       },
       {
         "propertyId": "RC-PROP-SECURITY",
@@ -2456,6 +2996,49 @@
         "requirement": "optional",
         "status": "excluded",
         "exclusionReason": "Bulk sending is investigated in the separate Smart-Mass-Mailer reference capture; Roundcube is the primary webmail reference for inbox/compose/draft/sent workflows."
+      },
+      {
+        "propertyId": "RC-PROP-UNSAVED-DISCARD",
+        "facet": "errors-recovery",
+        "subject": "Confirm before discarding unsaved compose",
+        "dimension": "logout confirmation and discard action",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-DISCARD-PROMPT-RUN26"
+        ],
+        "evidenceRefs": [
+          "RC-EV-RUN26"
+        ]
+      },
+      {
+        "propertyId": "RC-PROP-CROSS-SESSION-PERSISTENCE",
+        "facet": "persistence",
+        "subject": "Draft and saved response persist after logout/login",
+        "dimension": "new authenticated session",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-SESSION-PERSISTENCE-RUN26"
+        ],
+        "evidenceRefs": [
+          "RC-EV-RUN26"
+        ]
+      },
+      {
+        "propertyId": "RC-PROP-ACCESSIBILITY-SNAPSHOT",
+        "facet": "interface",
+        "subject": "Accessibility snapshot of phone viewport",
+        "dimension": "DOM accessibility snapshot",
+        "requirement": "required",
+        "status": "partial",
+        "observationRefs": [
+          "RC-OBS-RESPONSIVE-PHONE-RUN26"
+        ],
+        "evidenceRefs": [
+          "RC-EV-RUN26"
+        ],
+        "rationale": "An accessibility snapshot was captured; keyboard-only and screen-reader conformance were not tested."
       }
     ],
     "completeness": {
@@ -2464,5 +3047,11 @@
       "assessmentMethod": "Property-by-property review of successful Roundcube runtime runs #2, #10, #19 and #21, independent GreenMail IMAP verification, and pinned source inspection against all 15 Software Rules facets.",
       "rationale": "Inbox listing and full-message show, IMAP Seen transition, compose controls, draft save/reopen, saved-response create/insert, individual send to local SMTP, Sent UI listing, and independent INBOX/Drafts/Sent existence checks are now observed. Still unresolved: invalid/SMTP/IMAP failure and recovery, cross-session persistence, autosave interval, mobile/tablet responsiveness, accessibility/keyboard details, deeper API/database/security/configuration/performance facets, and complete subject+body templates (not supported by Roundcube's canned response form)."
     }
+  },
+  "completeness": {
+    "status": "incomplete",
+    "assessedAt": "2026-12-11T14:37:52Z",
+    "assessmentMethod": "Property-by-property review of Roundcube runtime runs #2, #10, #19, #21 and #26, independent GreenMail IMAP verification, and pinned source inspection against all 15 Software Rules facets.",
+    "rationale": "Core login, Inbox, full-message read/Seen transition, compose, draft save/reopen, saved response create/insert, individual send/Sent, missing-recipient validation, unsaved-compose discard confirmation, draft/response persistence across logout/login, and phone/tablet no-horizontal-overflow metrics are runtime-observed. SMTP/IMAP failure recovery, autosave timing, saved-draft deletion, full keyboard/accessibility conformance, deeper API/database/security/configuration/performance facets, and complete subject+body templates remain unresolved."
   }
 }
