@@ -1,4 +1,4 @@
-# JMAP Webmail template utility test — GitHub Actions run #6
+# JMAP Webmail template utility test — GitHub Actions run #7
 
 - Workflow: [JMAP Webmail template reference verification](https://github.com/REMAREMA6/simple-mailer/actions/runs/48802966339)
 - Reference: `root-fr/jmap-webmail`
@@ -10,10 +10,10 @@
 - Vitest: 4.1.11 (resolved from the pinned lockfile)
 - Install: `npm ci`
 - Test command: `npx vitest run lib/__tests__/template-utils.test.ts workspace-template-ui.test.tsx`
-- Result: **51 tests passed; 2 test files passed.**
+- Result: **52 tests passed; 2 test files passed.**
 - Artifact: [JMAP template reference evidence](https://github.com/REMAREMA6/simple-mailer/actions/runs/48802966339/artifacts/16531986902)
-- Artifact SHA-256: `ef33e0bca16cc92073a5885a12bbf404af9ca207b26b1f58e55423969c9e45e5`
+- Artifact SHA-256: `5ed4c844256b1e39dda0f4ab1ce63df03aa8ae41e2290ed55b72e9c6ff3d852e`
 
-The tests exercise placeholder extraction/substitution, unresolved-placeholder handling, sanitization, name validation, autofill, filtering, JSON import/export, actual React template-picker interactions (placeholder prompt and direct selection), and Zustand localStorage persistence/rehydration.
+The tests exercise placeholder extraction/substitution, unresolved-placeholder handling, sanitization, name validation, autofill, filtering, JSON import/export, actual React template-picker interactions (placeholder prompt and direct selection), composer subject/body prefill, editable inserted message without changing saved template, and Zustand localStorage persistence/rehydration.
 
 **Evidence boundary:** the React picker and store were exercised in jsdom, including browser localStorage rehydration. This demonstrates component-level UI behaviour, not a full browser session or authenticated JMAP server interaction. Sending remains outside this template-only capture.
