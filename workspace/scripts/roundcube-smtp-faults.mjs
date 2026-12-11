@@ -34,6 +34,7 @@ async function openCompose(recipient,subject,body){
  await page.locator('#composebody').fill(body);
 }
 async function submitCase(test){
+ await fs.writeFile(path.join(out,'control.json'),JSON.stringify({mode:test.mode||'normal'}));
  await openCompose(test.recipient,test.subject,'Synthetic SMTP fault case: '+test.id);
  const start=evidence.events.length;
  await snapshot(test.id+'-before-send');
@@ -57,11 +58,12 @@ async function resetToInbox(){
 try{
  await login();
  const cases=[
-  {id:'mail-451',recipient:'normal-451@example.test',senderMode:'MAIL 451 temporary rejection',subject:'RC-SMTP-MAIL-451-001'},
-  {id:'mail-550',recipient:'normal-550@example.test',senderMode:'MAIL 550 permanent rejection',subject:'RC-SMTP-MAIL-550-001'},
-  {id:'rcpt-550',recipient:'rcpt-550@example.test',senderMode:'RCPT 550 recipient rejection',subject:'RC-SMTP-RCPT-550-001'},
-  {id:'data-554',recipient:'data-554@example.test',senderMode:'DATA 554 rejection',subject:'RC-SMTP-DATA-554-001'},
-  {id:'timeout',recipient:'timeout@example.test',senderMode:'DATA response delayed beyond configured SMTP timeout; no message stored',subject:'RC-SMTP-TIMEOUT-001',waitMs:18000}
+  {id:'mail-451',mode:'mail-451',recipient:'normal-451@example.test',senderMode:'MAIL 451 temporary rejection',subject:'RC-SMTP-MAIL-451-001'},
+  {id:'mail-550',mode:'mail-550',recipient:'normal-550@example.test',senderMode:'MAIL 550 permanent rejection',subject:'RC-SMTP-MAIL-550-001'},
+  {id:'rcpt-450',mode:'rcpt-450',recipient:'temporary@example.test',senderMode:'RCPT 450 temporary recipient rejection',subject:'RC-SMTP-RCPT-450-001'},
+  {id:'rcpt-550',mode:'rcpt-550',recipient:'permanent@example.test',senderMode:'RCPT 550 permanent recipient rejection',subject:'RC-SMTP-RCPT-550-001'},
+  {id:'data-554',mode:'data-554',recipient:'data-reject@example.test',senderMode:'DATA 554 rejection',subject:'RC-SMTP-DATA-554-001'},
+  {id:'timeout',mode:'timeout',recipient:'timeout@example.test',senderMode:'DATA response delayed beyond configured SMTP timeout; no message stored',subject:'RC-SMTP-TIMEOUT-001',waitMs:18000}
  ];
  for(const test of cases){
   const result=await submitCase(test);
@@ -69,11 +71,12 @@ try{
   if(!result.composeRetained) throw new Error('Compose was not retained after '+test.id);
   await resetToInbox();
  }
- const ambiguous={id:'ambiguous-first-attempt',recipient:'ambiguous@example.test',senderMode:'Sink durably stores DATA then closes before final 250 response',subject:'RC-SMTP-AMBIGUOUS-001'};
+ const ambiguous={id:'ambiguous-first-attempt',mode:'ambiguous-first',recipient:'ambiguous@example.test',senderMode:'Sink durably stores DATA then closes before final 250 response',subject:'RC-SMTP-AMBIGUOUS-001'};
  const first=await submitCase(ambiguous);
  if(!/error|failed|connection|server|timeout/i.test(first.body)) throw new Error('Ambiguous first attempt did not surface a client-visible failure');
  if(!first.composeRetained) throw new Error('Compose not retained after ambiguous first attempt; cannot test manual retry');
  // Re-submit the same retained compose form; server accepts the second attempt.
+ await fs.writeFile(path.join(out,'control.json'),JSON.stringify({mode:'normal'}));
  await page.locator('button.send,button[type="submit"].send').first().click();
  await page.locator('#compose-subject').waitFor({state:'hidden',timeout:25000});
  await page.waitForTimeout(1000);
