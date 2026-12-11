@@ -56,9 +56,13 @@ describe('JMAP Webmail template picker UI', () => {
 
   it('persists saved templates in browser localStorage across store rehydration', async () => {
     const template = useTemplateStore.getState().addTemplate(sampleTemplate());
-    expect(localStorage.getItem('template-storage')).toContain(template.id);
+    const persistedSnapshot = localStorage.getItem('template-storage');
+    expect(persistedSnapshot).toContain(template.id);
 
+    // Simulate a fresh page load: clear in-memory state, then restore the
+    // persisted browser storage snapshot before Zustand rehydrates.
     useTemplateStore.setState({ templates: [], recentTemplateIds: [] });
+    localStorage.setItem('template-storage', persistedSnapshot!);
     await useTemplateStore.persist.rehydrate();
 
     expect(useTemplateStore.getState().templates).toHaveLength(1);
