@@ -1,0 +1,1408 @@
+{
+  "schemaVersion": "0.2.0",
+  "captureId": "ROUNDCUBE-1.7.7-RUN2",
+  "createdAt": "2026-12-11T13:39:35Z",
+  "purpose": "Initial Reference Software Rules capture for Roundcube Webmail 1.7.7. Runtime rules are based only on the observed GitHub Actions run #2; source-derived findings remain separate and unverified.",
+  "target": {
+    "targetId": "roundcube-1.7.7",
+    "systemName": "Roundcube Webmail",
+    "systemVersion": "1.7.7",
+    "build": {
+      "version": "1.7.7",
+      "revision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+      "artifactDigest": "sha256:78658af19b96e0e82071f83e2de2ca5c398bb2157d342a7869fcd64a18c0515a"
+    },
+    "boundary": {
+      "description": "Roundcube 1.7.7 browser webmail client connected to a disposable GreenMail IMAP/SMTP service. This reference capture covers mailbox UI and message workflows; GreenMail is a test dependency, not part of Roundcube.",
+      "included": [
+        "Roundcube web application and Elastic skin",
+        "Roundcube mailbox UI and user settings",
+        "IMAP interaction with synthetic GreenMail mailbox",
+        "SMTP interaction with synthetic GreenMail server"
+      ],
+      "excluded": [
+        "GreenMail implementation",
+        "Real email providers or user mailboxes",
+        "Real recipients or external SMTP delivery",
+        "Bulk campaign functionality",
+        "Simple Mailer implementation"
+      ]
+    },
+    "environment": {
+      "platform": "GitHub Actions hosted runner",
+      "os": "Ubuntu 24.04",
+      "runtime": "Roundcube 1.7.7 Apache image; Apache 2.4.71; PHP 8.4.28; Playwright 1.57.0; headless Chromium 143",
+      "browser": "Headless Chromium 143 via Playwright 1.57.0",
+      "configuration": {
+        "state": "observed",
+        "value": {
+          "roundcubeImage": "roundcube/roundcubemail:1.7.7-apache",
+          "roundcubeImageDigest": "sha256:78658af19b96e0e82071f83e2de2ca5c398bb2157d342a7869fcd64a18c0515a",
+          "greenmailImage": "greenmail/standalone:2.1.15",
+          "greenmailImageDigest": "sha256:309ba544ea482e5d4265d09921cdab07c8dad2cc4481d715c9b8ff5d3f0a149f",
+          "viewport": "1440x1000",
+          "mailbox": "test1@localhost",
+          "syntheticDataOnly": true
+        }
+      }
+    }
+  },
+  "scope": {
+    "description": "Initial runtime pass: authenticate one synthetic mailbox, list/open a seeded Inbox message, inspect the compose UI, save a draft and observe it in Drafts, and create a named saved response. Later passes must cover send, draft reopen, saved-response insertion, failures, responsive UI, and other facets.",
+    "facetIds": [
+      "interface",
+      "behavior",
+      "business-rules",
+      "data",
+      "persistence",
+      "api",
+      "messaging",
+      "identity-authentication",
+      "authorization-permissions",
+      "security-controls",
+      "background-processing",
+      "errors-recovery",
+      "integrations",
+      "configuration",
+      "performance-resource-behaviour"
+    ],
+    "subjects": [
+      "login/session",
+      "Inbox listing and message view",
+      "compose form",
+      "draft save and folder listing",
+      "saved response editor"
+    ]
+  },
+  "collector": {
+    "name": "Reverse-Engineering Agent runtime capture",
+    "version": "Simple Mailer issue #10 / Roundcube Actions run #2",
+    "methodDescription": "GitHub Actions runs the exact Roundcube 1.7.7 image in a Docker network with GreenMail. Playwright 1.57.0 interacts with the live UI and captures screenshots, rendered HTML/control inventories, request/response metadata, and browser video."
+  },
+  "scenarios": [
+    {
+      "scenarioId": "RC-SCENARIO-CORE-UI",
+      "title": "Login, read a message, compose/save a draft, and create a saved response",
+      "purpose": "Observe core webmail UI workflows in the pinned Roundcube release.",
+      "facetIds": [
+        "interface",
+        "behavior",
+        "identity-authentication",
+        "api"
+      ],
+      "subject": "Roundcube core webmail UI",
+      "preconditions": [
+        "Roundcube 1.7.7 container is running on an isolated GitHub Actions Docker network.",
+        "GreenMail 2.1.15 is running with one synthetic mailbox.",
+        "A synthetic message with subject RC-SEED-INBOX-001 was seeded into INBOX and independently verified via IMAP.",
+        "No external SMTP delivery is configured."
+      ],
+      "actor": {
+        "state": "observed",
+        "value": "Synthetic mailbox user test1@localhost authenticated in a headless browser."
+      },
+      "trigger": "Start Playwright browser, open Roundcube, and complete the defined UI workflow.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Open Roundcube login page and submit the synthetic mailbox credentials."
+        },
+        {
+          "sequence": 2,
+          "action": "Inspect the Inbox list for the seeded message."
+        },
+        {
+          "sequence": 3,
+          "action": "Select the seeded message and inspect the message view."
+        },
+        {
+          "sequence": 4,
+          "action": "Open Compose and inspect To, Subject, body, and compose options."
+        },
+        {
+          "sequence": 5,
+          "action": "Enter a synthetic recipient, subject, and body, then activate Save Draft."
+        },
+        {
+          "sequence": 6,
+          "action": "Open Drafts and inspect the saved draft row."
+        },
+        {
+          "sequence": 7,
+          "action": "Open response settings, create a named saved response, and inspect the saved form."
+        }
+      ],
+      "inputs": {
+        "mailbox": "test1@localhost",
+        "seedSubject": "RC-SEED-INBOX-001",
+        "draftSubject": "RC-DRAFT-001",
+        "draftRecipient": "recipient@example.test",
+        "savedResponseName": "RC reusable greeting"
+      },
+      "expectedOutcomes": [],
+      "observableQuestions": [
+        "Does login establish a session and load the mailbox?",
+        "Does the seeded message appear and open?",
+        "Which compose fields and options are rendered?",
+        "Does Save Draft create a visible Drafts item?",
+        "Which fields does the saved-response editor expose?"
+      ],
+      "stoppingCriteria": [
+        "All seven UI actions have been attempted and the captured browser evidence has been written."
+      ]
+    }
+  ],
+  "executions": [
+    {
+      "executionId": "RC-EXEC-RUN2",
+      "scenarioId": "RC-SCENARIO-CORE-UI",
+      "targetId": "roundcube-1.7.7",
+      "startedAt": "2026-12-11T13:39:19Z",
+      "endedAt": "2026-12-11T13:39:35Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48793992606",
+        "roundcubeSourceCommit": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "roundcubeImageDigest": "sha256:78658af19b96e0e82071f83e2de2ca5c398bb2157d342a7869fcd64a18c0515a",
+        "greenmailVersion": "2.1.15",
+        "greenmailImageDigest": "sha256:309ba544ea482e5d4265d09921cdab07c8dad2cc4481d715c9b8ff5d3f0a149f",
+        "runner": "Ubuntu 24.04",
+        "browser": "Chromium 143 / Playwright 1.57.0",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        }
+      },
+      "actualInputs": {
+        "mailbox": "test1@localhost",
+        "seedSubject": "RC-SEED-INBOX-001",
+        "draftRecipient": "recipient@example.test",
+        "draftSubject": "RC-DRAFT-001",
+        "draftBody": "Synthetic draft body created by the Roundcube runtime capture.",
+        "savedResponseName": "RC reusable greeting",
+        "savedResponseBody": "Hello, this is a saved synthetic response."
+      },
+      "trigger": "Playwright execution against the live Roundcube container.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "POST login returned HTTP 302; subsequent mail task GET returned HTTP 200."
+        },
+        {
+          "sequence": 2,
+          "action": "Inbox displayed one synthetic message."
+        },
+        {
+          "sequence": 3,
+          "action": "Message view rendered subject, sender, date, body, and message actions."
+        },
+        {
+          "sequence": 4,
+          "action": "Compose rendered From, To, Subject, body, toolbar and options panel."
+        },
+        {
+          "sequence": 5,
+          "action": "Save Draft control activated."
+        },
+        {
+          "sequence": 6,
+          "action": "Drafts folder displayed RC-DRAFT-001."
+        },
+        {
+          "sequence": 7,
+          "action": "Saved response editor accepted name and body and displayed saved values."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "Reverse-Engineering Agent runtime capture",
+        "version": "GitHub Actions run #2"
+      },
+      "correlationIds": [
+        "48793992606"
+      ],
+      "limitations": [
+        "Read/unread IMAP flags were not independently checked in this run.",
+        "Draft was not reopened in this run; that was subsequently confirmed in a separate partial run #7.",
+        "Saved response was created but not selected/inserted in this run.",
+        "Individual sending and Sent-folder persistence were not exercised.",
+        "Only desktop viewport 1440x1000 was captured."
+      ]
+    }
+  ],
+  "observations": [
+    {
+      "observationId": "RC-OBS-LOGIN",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN2",
+      "facet": "identity-authentication",
+      "subject": "Synthetic mailbox login",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Submit synthetic username/password in the Roundcube login form and observe redirect into the mail task.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Browser UI"
+      },
+      "conditions": {
+        "mailbox": "test1@localhost",
+        "syntheticCredentials": true
+      },
+      "trigger": "Submit login form.",
+      "payload": {
+        "facet": "identity-authentication",
+        "kind": "authentication-event",
+        "subject": "Mailbox user login",
+        "principalRef": "test1@localhost",
+        "mechanism": "Roundcube mailbox login using configured IMAP authentication",
+        "protocol": "HTTP session followed by IMAP authentication",
+        "credentialType": "synthetic username/password",
+        "outcome": "success",
+        "session": {
+          "established": true
+        }
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN2"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Only successful login was exercised; invalid credentials, expiry, logout and session renewal remain untested."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-LOGIN-HTTP",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN2",
+      "facet": "api",
+      "subject": "Login HTTP request and redirect",
+      "sequence": 2,
+      "method": {
+        "class": "external",
+        "procedure": "Record browser request/response metadata during the login submission.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Browser network event listeners"
+      },
+      "conditions": {
+        "queryTokensRedacted": true
+      },
+      "trigger": "Submit the login form.",
+      "payload": {
+        "facet": "api",
+        "kind": "request-response",
+        "subject": "Roundcube login form submission",
+        "protocol": "HTTP",
+        "endpoint": "/",
+        "method": "POST",
+        "target": "Roundcube web application",
+        "request": {
+          "path": "/",
+          "query": {
+            "_task": "login"
+          },
+          "authContext": {
+            "credentialValues": "not retained"
+          }
+        },
+        "response": {
+          "status": 302,
+          "contentType": "text/html"
+        },
+        "redirects": [
+          {
+            "to": "/?_task=mail",
+            "observedStatus": 200
+          }
+        ]
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN2"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Request body, cookies, CSRF tokens and credential values were not retained."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-INBOX",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN2",
+      "facet": "interface",
+      "subject": "Inbox list after login",
+      "sequence": 3,
+      "method": {
+        "class": "platform-inspection",
+        "procedure": "Capture full-page screenshot, rendered HTML, and interactive control inventory after login.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Browser DOM and screenshot"
+      },
+      "conditions": {
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "messageCount": 1
+      },
+      "trigger": "Mail task loads after successful login.",
+      "payload": {
+        "facet": "interface",
+        "kind": "snapshot",
+        "subject": "Inbox list and webmail shell",
+        "platformContext": {
+          "browser": "Chromium 143",
+          "viewport": "1440x1000"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000,
+          "unit": "css-px"
+        },
+        "roots": [
+          "application-shell"
+        ],
+        "nodes": [
+          {
+            "nodeId": "app-navigation",
+            "nodeType": "navigation",
+            "content": [
+              "Compose",
+              "Mail",
+              "Contacts",
+              "Settings"
+            ]
+          },
+          {
+            "nodeId": "folder-list",
+            "nodeType": "folder-list",
+            "content": [
+              "Inbox"
+            ]
+          },
+          {
+            "nodeId": "message-list",
+            "nodeType": "message-list",
+            "content": [
+              {
+                "from": "sender@example.test",
+                "subject": "RC-SEED-INBOX-001",
+                "count": 1
+              }
+            ]
+          }
+        ],
+        "renderingEvidence": [
+          "02-inbox.png",
+          "02-inbox.html",
+          "02-inbox-controls.json"
+        ],
+        "completeness": {
+          "status": "partial",
+          "dimensions": [
+            "visible desktop layout",
+            "folder and message list",
+            "seed message metadata"
+          ],
+          "notCaptured": [
+            "computed styles",
+            "full accessibility tree",
+            "mobile/tablet layouts"
+          ]
+        }
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN2"
+      ],
+      "status": "observed",
+      "limitations": [
+        "DOM snapshot is a selected control/layout summary, not a full computed-style or accessibility-tree export."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-MESSAGE-OPEN",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN2",
+      "facet": "behavior",
+      "subject": "Open an Inbox message",
+      "sequence": 4,
+      "method": {
+        "class": "external",
+        "procedure": "Click the seeded message row and inspect the resulting message pane.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Browser UI"
+      },
+      "conditions": {
+        "messageSubject": "RC-SEED-INBOX-001"
+      },
+      "trigger": "Select the seeded message row.",
+      "payload": {
+        "facet": "behavior",
+        "kind": "triggered-operation",
+        "subject": "Open selected Inbox message",
+        "trigger": "Click the Inbox message row.",
+        "actions": [
+          {
+            "sequence": 1,
+            "action": "Select row with subject RC-SEED-INBOX-001."
+          },
+          {
+            "sequence": 2,
+            "action": "Roundcube renders the message pane."
+          }
+        ],
+        "outputs": [
+          {
+            "subject": "RC-SEED-INBOX-001",
+            "from": "sender@example.test",
+            "body": "Synthetic incoming message for Roundcube runtime observation."
+          },
+          {
+            "actions": [
+              "Reply",
+              "Reply all",
+              "Forward",
+              "Delete",
+              "Mark",
+              "More"
+            ]
+          }
+        ]
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN2"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The IMAP Seen flag before/after opening was not checked in this execution."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-COMPOSE",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN2",
+      "facet": "interface",
+      "subject": "Compose form and options",
+      "sequence": 5,
+      "method": {
+        "class": "platform-inspection",
+        "procedure": "Capture compose screenshot, HTML and control inventory after opening Compose.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Browser DOM and screenshot"
+      },
+      "conditions": {
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        }
+      },
+      "trigger": "Activate Compose navigation.",
+      "payload": {
+        "facet": "interface",
+        "kind": "snapshot",
+        "subject": "New message compose form",
+        "platformContext": {
+          "browser": "Chromium 143"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000,
+          "unit": "css-px"
+        },
+        "nodes": [
+          {
+            "nodeId": "from",
+            "nodeType": "select"
+          },
+          {
+            "nodeId": "to",
+            "nodeType": "recipient-input"
+          },
+          {
+            "nodeId": "subject",
+            "nodeType": "text-input"
+          },
+          {
+            "nodeId": "body",
+            "nodeType": "message-editor"
+          },
+          {
+            "nodeId": "toolbar",
+            "nodeType": "toolbar",
+            "content": [
+              "Save",
+              "Attach",
+              "Signature",
+              "Responses",
+              "Spell"
+            ]
+          },
+          {
+            "nodeId": "options-panel",
+            "nodeType": "options-panel",
+            "content": [
+              "Return receipt",
+              "Delivery status notification",
+              "Keep formatting",
+              "Priority",
+              "Save sent message in"
+            ]
+          }
+        ],
+        "renderingEvidence": [
+          "04-compose-before-draft.png",
+          "04-compose-before-draft.html",
+          "04-compose-before-draft-controls.json"
+        ],
+        "completeness": {
+          "status": "partial",
+          "dimensions": [
+            "visible compose fields",
+            "toolbar actions",
+            "options panel"
+          ],
+          "notCaptured": [
+            "keyboard focus order",
+            "computed styles",
+            "small viewport behaviour"
+          ]
+        }
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN2"
+      ],
+      "status": "observed",
+      "limitations": [
+        "No individual message was sent in this execution."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-DRAFT-SAVE",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN2",
+      "facet": "behavior",
+      "subject": "Save a composed message as a draft",
+      "sequence": 6,
+      "method": {
+        "class": "external",
+        "procedure": "Enter synthetic compose values, activate Save, and navigate to Drafts.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Browser UI"
+      },
+      "conditions": {
+        "recipient": "recipient@example.test",
+        "subject": "RC-DRAFT-001"
+      },
+      "trigger": "Activate Save Draft after entering recipient, subject and body.",
+      "payload": {
+        "facet": "behavior",
+        "kind": "triggered-operation",
+        "subject": "Save message as draft",
+        "trigger": "Activate the Save Draft control.",
+        "actions": [
+          {
+            "sequence": 1,
+            "action": "Enter synthetic recipient, subject and body."
+          },
+          {
+            "sequence": 2,
+            "action": "Activate Save Draft."
+          },
+          {
+            "sequence": 3,
+            "action": "Open Drafts folder."
+          }
+        ],
+        "outputs": [
+          {
+            "draftSubjectVisibleInDraftsFolder": true,
+            "subject": "RC-DRAFT-001",
+            "recipient": "recipient@example.test"
+          }
+        ],
+        "sideEffects": [
+          "Draft item appeared in Drafts folder list."
+        ]
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN2"
+      ],
+      "status": "observed",
+      "limitations": [
+        "This run did not reopen the draft; exact field restoration was confirmed later in partial run #7."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-RESPONSE-FORM",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN2",
+      "facet": "interface",
+      "subject": "Saved response editor fields",
+      "sequence": 7,
+      "method": {
+        "class": "platform-inspection",
+        "procedure": "Open the add-response form, inspect controls, enter a synthetic name/body and save.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Browser DOM and screenshot"
+      },
+      "conditions": {
+        "responseName": "RC reusable greeting"
+      },
+      "trigger": "Navigate to the saved-response creation form.",
+      "payload": {
+        "facet": "interface",
+        "kind": "snapshot",
+        "subject": "Create saved response form",
+        "platformContext": {
+          "browser": "Chromium 143"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000,
+          "unit": "css-px"
+        },
+        "nodes": [
+          {
+            "nodeId": "response-name",
+            "nodeType": "text-input",
+            "attributes": {
+              "label": "Name"
+            }
+          },
+          {
+            "nodeId": "response-body",
+            "nodeType": "message-editor"
+          },
+          {
+            "nodeId": "save",
+            "nodeType": "button",
+            "content": "Save"
+          }
+        ],
+        "renderingEvidence": [
+          "07-response-form-route.png",
+          "07-response-form-route.html",
+          "07-response-form-route-controls.json",
+          "08-response-saved.png",
+          "08-response-saved.html"
+        ],
+        "completeness": {
+          "status": "partial",
+          "dimensions": [
+            "name field",
+            "body editor",
+            "save action"
+          ],
+          "notCaptured": [
+            "persistence after new session",
+            "insert into compose",
+            "subject field absent in rendered form"
+          ]
+        }
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN2"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The form showed no subject field. This is evidence of the tested UI form, not a universal claim until source inspection and other routes are considered."
+      ]
+    }
+  ],
+  "runtimeRules": [
+    {
+      "ruleId": "RC-RULE-LOGIN-001",
+      "facet": "identity-authentication",
+      "subject": "Successful mailbox login",
+      "proposition": "With the tested synthetic mailbox credentials and configured GreenMail IMAP service, submitting Roundcube's login form establishes a session and redirects the browser into the mail task.",
+      "trigger": "Submit valid synthetic mailbox credentials.",
+      "applicability": {
+        "roundcubeVersion": "1.7.7",
+        "mailService": "GreenMail 2.1.15",
+        "actor": "test1@localhost"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-LOGIN"
+      ],
+      "limitations": [
+        "Only the successful login path was tested."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-INBOX-001",
+      "facet": "interface",
+      "subject": "Inbox message listing",
+      "proposition": "After successful login with one message in the mailbox, the Inbox list displays the seeded message's sender and subject and shows one message in the list.",
+      "trigger": "Load the mail task after login.",
+      "applicability": {
+        "roundcubeVersion": "1.7.7",
+        "viewport": "1440x1000",
+        "inboxMessageCount": 1
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-INBOX"
+      ],
+      "limitations": [
+        "One synthetic message and one desktop viewport were tested."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-MESSAGE-OPEN-001",
+      "facet": "behavior",
+      "subject": "Open message in Inbox",
+      "proposition": "Selecting the tested Inbox row opens a message view showing the message subject, sender, date and body, with message actions including reply, forward, delete and mark.",
+      "trigger": "Select an Inbox message row.",
+      "applicability": {
+        "roundcubeVersion": "1.7.7",
+        "messageSubject": "RC-SEED-INBOX-001"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-MESSAGE-OPEN"
+      ],
+      "limitations": [
+        "Read/unread flag transition was not independently measured in run #2."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-COMPOSE-001",
+      "facet": "interface",
+      "subject": "Compose form controls",
+      "proposition": "The tested new-message compose screen exposes From, To, Subject and message-body controls, plus Save, Attach, Signature, Responses and Spell toolbar actions and a message-options panel.",
+      "trigger": "Open Compose.",
+      "applicability": {
+        "roundcubeVersion": "1.7.7",
+        "viewport": "1440x1000"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-COMPOSE"
+      ],
+      "limitations": [
+        "Only visible controls at one desktop viewport were captured."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-DRAFT-001",
+      "facet": "behavior",
+      "subject": "Save and list a draft",
+      "proposition": "In the tested flow, entering a recipient, subject and body and activating Save Draft results in an item with the entered subject appearing in the Drafts folder.",
+      "trigger": "Activate Save Draft in a populated compose form.",
+      "applicability": {
+        "roundcubeVersion": "1.7.7",
+        "draftSubject": "RC-DRAFT-001"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-DRAFT-SAVE"
+      ],
+      "limitations": [
+        "Reopen restoration was confirmed in a later partial execution, not this initial execution."
+      ]
+    }
+  ],
+  "sourceRules": [
+    {
+      "ruleId": "RC-SRC-READ-001",
+      "facet": "behavior",
+      "subject": "Message read flag handling",
+      "proposition": "The inspected message-show action contains handling for messages not yet marked SEEN and updates the message read state in the show flow.",
+      "reasoning": "Source inspection of program/actions/mail/show.php identifies the branch that marks a message SEEN. Runtime IMAP flags were not checked in run #2.",
+      "sourceEvidenceRefs": [
+        "RC-EV-SOURCE"
+      ],
+      "assumptions": [],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Requires an IMAP before/after flag check in a later runtime run."
+      ]
+    },
+    {
+      "ruleId": "RC-SRC-DRAFT-001",
+      "facet": "background-processing",
+      "subject": "Default draft autosave interval",
+      "proposition": "The source default configuration sets draft_autosave to 300 seconds (five minutes), unless overridden by user preferences or configuration.",
+      "reasoning": "config/defaults.inc.php declares draft_autosave = 300; program/actions/mail/compose.php exposes the effective value to the client. Actual autosave timing was not observed in run #2.",
+      "sourceEvidenceRefs": [
+        "RC-EV-SOURCE"
+      ],
+      "assumptions": [
+        "No runtime override was established by the run #2 capture."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Must inspect effective runtime preference and verify actual autosave with a timed browser scenario."
+      ]
+    },
+    {
+      "ruleId": "RC-SRC-RESP-001",
+      "facet": "data",
+      "subject": "Saved response data shape",
+      "proposition": "Roundcube's saved response edit/save handlers persist a name, response data and HTML-mode flag; the response editor does not include a subject field, so the built-in saved response is not a complete subject-and-body email template.",
+      "reasoning": "program/actions/settings/response_edit.php renders name and text controls; response_save.php stores name/data/is_html; response_get.php inserts the saved response into the compose body. The runtime form screenshot also shows only Name and body editor.",
+      "sourceEvidenceRefs": [
+        "RC-EV-SOURCE"
+      ],
+      "assumptions": [],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source confirms the inspected built-in response feature; does not establish that no separate extension/plugin can add full templates."
+      ]
+    }
+  ],
+  "declaredContracts": [],
+  "evidence": [
+    {
+      "evidenceId": "RC-EV-RUN2",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-runtime-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "roundcube-1.7.7",
+        "collector": "Reverse-Engineering Agent runtime capture",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48793992606"
+      },
+      "capturedAt": "2026-12-11T13:39:35Z",
+      "locator": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48793992606/artifacts/16526293031",
+      "digest": "7fc3bf00d43c49e7f4a87cd3c5bbe4f3d1870d12b1a79f880d36fe635790c33f",
+      "sizeBytes": 517110,
+      "redaction": {
+        "status": "partial",
+        "description": "Browser request metadata omits query values; raw Apache logs may include transient session/CSRF query tokens and are retained only as restricted research evidence.",
+        "paths": [
+          "session and CSRF token values"
+        ]
+      },
+      "retention": {
+        "status": "external",
+        "access": "GitHub Actions artifact; available until 2027-01-10",
+        "expiresAt": "2027-01-10T13:39:34Z"
+      },
+      "limitations": [
+        "Artifact retention is time-limited; preserve important screenshots/observations in repository before expiry."
+      ]
+    },
+    {
+      "evidenceId": "RC-EV-SOURCE",
+      "evidenceClass": "source-artifact",
+      "evidenceType": "git-source-revision",
+      "mediaType": "text/markdown",
+      "origin": {
+        "targetId": "roundcube-1.7.7",
+        "collector": "Source inspection",
+        "sourceUri": "https://github.com/roundcube/roundcubemail/tree/3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "location": "docs/INSTALL.md; config/defaults.inc.php; program/actions/mail/show.php; program/actions/mail/compose.php; program/actions/settings/response_edit.php; program/actions/settings/response_save.php; program/actions/settings/response_get.php; program/lib/Roundcube/rcube_user.php; skins/elastic/templates/compose.html"
+      },
+      "capturedAt": "2026-12-11T13:30:00Z",
+      "locator": "workspace/research/roundcube-source-inspection.md",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "retained",
+        "access": "Simple Mailer repository workspace"
+      },
+      "limitations": [
+        "Source-derived statements are not runtime facts."
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "facet": "interface",
+      "status": "observed",
+      "reason": "Observed in the initial Roundcube UI run.",
+      "scenarioIds": [
+        "RC-SCENARIO-CORE-UI"
+      ],
+      "executionIds": [
+        "RC-EXEC-RUN2"
+      ],
+      "limitations": [
+        "See replicationScope.propertyInventory for property-level status."
+      ]
+    },
+    {
+      "facet": "behavior",
+      "status": "observed",
+      "reason": "Observed in the initial Roundcube UI run.",
+      "scenarioIds": [
+        "RC-SCENARIO-CORE-UI"
+      ],
+      "executionIds": [
+        "RC-EXEC-RUN2"
+      ],
+      "limitations": [
+        "See replicationScope.propertyInventory for property-level status."
+      ]
+    },
+    {
+      "facet": "business-rules",
+      "status": "planned",
+      "reason": "Facet inventory established; runtime scenarios not yet executed.",
+      "scenarioIds": [
+        "RC-SCENARIO-CORE-UI"
+      ],
+      "executionIds": [
+        "RC-EXEC-RUN2"
+      ],
+      "limitations": [
+        "See replicationScope.propertyInventory for property-level status."
+      ]
+    },
+    {
+      "facet": "data",
+      "status": "planned",
+      "reason": "Facet inventory established; runtime scenarios not yet executed.",
+      "scenarioIds": [
+        "RC-SCENARIO-CORE-UI"
+      ],
+      "executionIds": [
+        "RC-EXEC-RUN2"
+      ],
+      "limitations": [
+        "See replicationScope.propertyInventory for property-level status."
+      ]
+    },
+    {
+      "facet": "persistence",
+      "status": "planned",
+      "reason": "Facet inventory established; runtime scenarios not yet executed.",
+      "scenarioIds": [
+        "RC-SCENARIO-CORE-UI"
+      ],
+      "executionIds": [
+        "RC-EXEC-RUN2"
+      ],
+      "limitations": [
+        "See replicationScope.propertyInventory for property-level status."
+      ]
+    },
+    {
+      "facet": "api",
+      "status": "partial",
+      "reason": "Only login HTTP redirect metadata captured; other API request/response properties remain incomplete.",
+      "scenarioIds": [
+        "RC-SCENARIO-CORE-UI"
+      ],
+      "executionIds": [
+        "RC-EXEC-RUN2"
+      ],
+      "limitations": [
+        "See replicationScope.propertyInventory for property-level status."
+      ]
+    },
+    {
+      "facet": "messaging",
+      "status": "planned",
+      "reason": "Facet inventory established; runtime scenarios not yet executed.",
+      "scenarioIds": [
+        "RC-SCENARIO-CORE-UI"
+      ],
+      "executionIds": [
+        "RC-EXEC-RUN2"
+      ],
+      "limitations": [
+        "See replicationScope.propertyInventory for property-level status."
+      ]
+    },
+    {
+      "facet": "identity-authentication",
+      "status": "observed",
+      "reason": "Observed in the initial Roundcube UI run.",
+      "scenarioIds": [
+        "RC-SCENARIO-CORE-UI"
+      ],
+      "executionIds": [
+        "RC-EXEC-RUN2"
+      ],
+      "limitations": [
+        "See replicationScope.propertyInventory for property-level status."
+      ]
+    },
+    {
+      "facet": "authorization-permissions",
+      "status": "planned",
+      "reason": "Facet inventory established; runtime scenarios not yet executed.",
+      "scenarioIds": [
+        "RC-SCENARIO-CORE-UI"
+      ],
+      "executionIds": [
+        "RC-EXEC-RUN2"
+      ],
+      "limitations": [
+        "See replicationScope.propertyInventory for property-level status."
+      ]
+    },
+    {
+      "facet": "security-controls",
+      "status": "planned",
+      "reason": "Facet inventory established; runtime scenarios not yet executed.",
+      "scenarioIds": [
+        "RC-SCENARIO-CORE-UI"
+      ],
+      "executionIds": [
+        "RC-EXEC-RUN2"
+      ],
+      "limitations": [
+        "See replicationScope.propertyInventory for property-level status."
+      ]
+    },
+    {
+      "facet": "background-processing",
+      "status": "planned",
+      "reason": "Facet inventory established; runtime scenarios not yet executed.",
+      "scenarioIds": [
+        "RC-SCENARIO-CORE-UI"
+      ],
+      "executionIds": [
+        "RC-EXEC-RUN2"
+      ],
+      "limitations": [
+        "See replicationScope.propertyInventory for property-level status."
+      ]
+    },
+    {
+      "facet": "errors-recovery",
+      "status": "planned",
+      "reason": "Facet inventory established; runtime scenarios not yet executed.",
+      "scenarioIds": [
+        "RC-SCENARIO-CORE-UI"
+      ],
+      "executionIds": [
+        "RC-EXEC-RUN2"
+      ],
+      "limitations": [
+        "See replicationScope.propertyInventory for property-level status."
+      ]
+    },
+    {
+      "facet": "integrations",
+      "status": "planned",
+      "reason": "Facet inventory established; runtime scenarios not yet executed.",
+      "scenarioIds": [
+        "RC-SCENARIO-CORE-UI"
+      ],
+      "executionIds": [
+        "RC-EXEC-RUN2"
+      ],
+      "limitations": [
+        "See replicationScope.propertyInventory for property-level status."
+      ]
+    },
+    {
+      "facet": "configuration",
+      "status": "planned",
+      "reason": "Facet inventory established; runtime scenarios not yet executed.",
+      "scenarioIds": [
+        "RC-SCENARIO-CORE-UI"
+      ],
+      "executionIds": [
+        "RC-EXEC-RUN2"
+      ],
+      "limitations": [
+        "See replicationScope.propertyInventory for property-level status."
+      ]
+    },
+    {
+      "facet": "performance-resource-behaviour",
+      "status": "planned",
+      "reason": "Facet inventory established; runtime scenarios not yet executed.",
+      "scenarioIds": [
+        "RC-SCENARIO-CORE-UI"
+      ],
+      "executionIds": [
+        "RC-EXEC-RUN2"
+      ],
+      "limitations": [
+        "See replicationScope.propertyInventory for property-level status."
+      ]
+    }
+  ],
+  "limitations": [
+    "This is an initial partial capture, not a complete reference ruleset.",
+    "The initial run did not independently verify IMAP Seen flags, draft reopen, individual send, Sent folder, response insertion, failures/recovery, or responsive viewports.",
+    "The full subject+body email-template requirement is not demonstrated by Roundcube's built-in saved response editor.",
+    "Runtime artifact has time-limited retention; important evidence must be copied into the repository before expiry."
+  ],
+  "replicationScope": {
+    "scopeId": "roundcube-webmail-core-v1",
+    "description": "Declared reference scope includes login, inbox/receive/read, individual compose/send, drafts, sent, saved responses, UI state, persistence, protocols, authentication, security, errors/recovery, configuration and performance. This initial capture only covers the first successful UI workflows; additional scenarios are required.",
+    "facets": [
+      "interface",
+      "behavior",
+      "business-rules",
+      "data",
+      "persistence",
+      "api",
+      "messaging",
+      "identity-authentication",
+      "authorization-permissions",
+      "security-controls",
+      "background-processing",
+      "errors-recovery",
+      "integrations",
+      "configuration",
+      "performance-resource-behaviour"
+    ],
+    "propertyInventory": [
+      {
+        "propertyId": "RC-PROP-LOGIN",
+        "facet": "identity-authentication",
+        "subject": "Successful mailbox login/session",
+        "dimension": "valid credential flow",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-LOGIN"
+        ],
+        "evidenceRefs": [
+          "RC-EV-RUN2"
+        ]
+      },
+      {
+        "propertyId": "RC-PROP-INBOX-LIST",
+        "facet": "interface",
+        "subject": "Inbox message list",
+        "dimension": "one seeded message displayed",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-INBOX"
+        ],
+        "evidenceRefs": [
+          "RC-EV-RUN2"
+        ]
+      },
+      {
+        "propertyId": "RC-PROP-OPEN-MESSAGE",
+        "facet": "behavior",
+        "subject": "Open message and render body",
+        "dimension": "message view",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-MESSAGE-OPEN"
+        ],
+        "evidenceRefs": [
+          "RC-EV-RUN2"
+        ]
+      },
+      {
+        "propertyId": "RC-PROP-COMPOSE-FIELDS",
+        "facet": "interface",
+        "subject": "Compose controls",
+        "dimension": "From/To/Subject/body and options",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-COMPOSE"
+        ],
+        "evidenceRefs": [
+          "RC-EV-RUN2"
+        ]
+      },
+      {
+        "propertyId": "RC-PROP-DRAFT-SAVE",
+        "facet": "behavior",
+        "subject": "Save draft and list in Drafts",
+        "dimension": "draft creation and folder listing",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-DRAFT-SAVE"
+        ],
+        "evidenceRefs": [
+          "RC-EV-RUN2"
+        ]
+      },
+      {
+        "propertyId": "RC-PROP-RESPONSE-CREATE",
+        "facet": "interface",
+        "subject": "Create named saved response",
+        "dimension": "name/body editor and save action",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-RESPONSE-FORM"
+        ],
+        "evidenceRefs": [
+          "RC-EV-RUN2"
+        ]
+      },
+      {
+        "propertyId": "RC-PROP-READ-FLAG",
+        "facet": "messaging",
+        "subject": "IMAP Seen flag transition after opening",
+        "dimension": "protocol state before/after",
+        "requirement": "required",
+        "status": "source-inferred",
+        "evidenceRefs": [
+          "RC-EV-SOURCE"
+        ],
+        "rationale": "Source show action contains SEEN handling; no IMAP flag before/after was measured in this runtime execution."
+      },
+      {
+        "propertyId": "RC-PROP-DRAFT-REOPEN",
+        "facet": "behavior",
+        "subject": "Reopen saved draft and restore fields",
+        "dimension": "recipient/subject/body restoration",
+        "requirement": "required",
+        "status": "source-inferred",
+        "evidenceRefs": [
+          "RC-EV-SOURCE"
+        ],
+        "rationale": "Source supports draft UID compose mode, but this initial run did not reopen the draft. A later runtime execution is planned."
+      },
+      {
+        "propertyId": "RC-PROP-INDIVIDUAL-SEND",
+        "facet": "messaging",
+        "subject": "Send individual message",
+        "dimension": "SMTP submission and acceptance",
+        "requirement": "required",
+        "status": "unknown",
+        "rationale": "Not exercised in the initial runtime run."
+      },
+      {
+        "propertyId": "RC-PROP-SENT-FOLDER",
+        "facet": "persistence",
+        "subject": "Sent copy persistence",
+        "dimension": "Sent folder copy after SMTP send",
+        "requirement": "required",
+        "status": "unknown",
+        "rationale": "Not exercised in the initial runtime run."
+      },
+      {
+        "propertyId": "RC-PROP-RESPONSE-INSERT",
+        "facet": "behavior",
+        "subject": "Select saved response and insert into compose body",
+        "dimension": "saved response retrieval and insertion",
+        "requirement": "required",
+        "status": "source-inferred",
+        "evidenceRefs": [
+          "RC-EV-SOURCE"
+        ],
+        "rationale": "Source response_get handler invokes client insert_response; runtime insertion was not tested."
+      },
+      {
+        "propertyId": "RC-PROP-FULL-TEMPLATE",
+        "facet": "data",
+        "subject": "Reusable complete subject-and-body template",
+        "dimension": "template data model and selection",
+        "requirement": "required",
+        "status": "partial",
+        "observationRefs": [
+          "RC-OBS-RESPONSE-FORM"
+        ],
+        "evidenceRefs": [
+          "RC-EV-RUN2"
+        ],
+        "rationale": "The tested built-in response editor exposes a name and body editor but no subject field. This only partially overlaps with the owner's complete subject+body template requirement."
+      },
+      {
+        "propertyId": "RC-PROP-DRAFT-AUTOSAVE",
+        "facet": "background-processing",
+        "subject": "Automatic draft save interval and trigger",
+        "dimension": "effective interval and persisted autosave",
+        "requirement": "required",
+        "status": "source-inferred",
+        "evidenceRefs": [
+          "RC-EV-SOURCE"
+        ],
+        "rationale": "Source declares a 300-second default, but effective runtime preference and actual autosave timing were not tested."
+      },
+      {
+        "propertyId": "RC-PROP-INVALID-INPUT",
+        "facet": "errors-recovery",
+        "subject": "Invalid recipient handling",
+        "dimension": "validation and visible error response",
+        "requirement": "required",
+        "status": "unknown",
+        "rationale": "Not exercised in the initial runtime run."
+      },
+      {
+        "propertyId": "RC-PROP-RESPONSIVE",
+        "facet": "interface",
+        "subject": "Responsive layout",
+        "dimension": "tablet/mobile viewport changes",
+        "requirement": "required",
+        "status": "unknown",
+        "rationale": "Only a 1440x1000 desktop viewport was captured."
+      },
+      {
+        "propertyId": "RC-PROP-SECURITY",
+        "facet": "security-controls",
+        "subject": "Session/CSRF/credential protections",
+        "dimension": "runtime security control behaviour",
+        "requirement": "required",
+        "status": "unknown",
+        "rationale": "No dedicated security scenarios were executed; secret values were not captured."
+      },
+      {
+        "propertyId": "RC-PROP-IMAP-SMTP",
+        "facet": "integrations",
+        "subject": "IMAP and SMTP integration behaviour",
+        "dimension": "protocol exchanges and failures",
+        "requirement": "required",
+        "status": "partial",
+        "rationale": "Synthetic mailbox connectivity and seed presence were confirmed, but detailed IMAP/SMTP protocol exchanges and failure behaviour were not captured."
+      },
+      {
+        "propertyId": "RC-PROP-CONFIG",
+        "facet": "configuration",
+        "subject": "Effective mail/database/autosave configuration",
+        "dimension": "runtime values and effects",
+        "requirement": "required",
+        "status": "partial",
+        "rationale": "Container environment values and image versions were recorded; effective Roundcube configuration was not fully inspected."
+      },
+      {
+        "propertyId": "RC-PROP-PERFORMANCE",
+        "facet": "performance-resource-behaviour",
+        "subject": "Core workflow latency/resource use",
+        "dimension": "repeatable timing and resource measurements",
+        "requirement": "required",
+        "status": "unknown",
+        "rationale": "No controlled performance measurement was taken."
+      },
+      {
+        "propertyId": "RC-PROP-BULK",
+        "facet": "behavior",
+        "subject": "Bulk recipient import and batch send",
+        "dimension": "bulk sending",
+        "requirement": "optional",
+        "status": "excluded",
+        "exclusionReason": "Bulk sending is investigated in the separate Smart-Mass-Mailer reference capture; Roundcube is the primary webmail reference for inbox/compose/draft/sent workflows."
+      }
+    ],
+    "completeness": {
+      "status": "incomplete",
+      "assessedAt": "2026-12-11T13:39:35Z",
+      "assessmentMethod": "Property-by-property review of the initial run #2 runtime evidence and pinned source inspection against the approved reference scope and all 15 Software Rules facets.",
+      "rationale": "Several required properties remain unknown, partial or source-inferred; this is explicitly an initial partial capture. Source-derived rules do not count as runtime-captured."
+    }
+  }
+}
