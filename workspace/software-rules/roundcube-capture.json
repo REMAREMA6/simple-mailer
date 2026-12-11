@@ -712,6 +712,91 @@
       "limitations": [
         "The form showed no subject field. This is evidence of the tested UI form, not a universal claim until source inspection and other routes are considered."
       ]
+    },
+    {
+      "observationId": "RC-OBS-IMAP-INTEGRATION",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN2",
+      "facet": "integrations",
+      "subject": "Roundcube connection to the local IMAP service",
+      "sequence": 8,
+      "method": {
+        "class": "external",
+        "procedure": "Run Roundcube against GreenMail and observe successful login plus Inbox retrieval of the seeded message; verify the same seeded message independently through IMAP before browser execution.",
+        "tool": "GitHub Actions Docker logs and Playwright",
+        "toolVersion": "Playwright 1.57.0",
+        "interface": "Local IMAP service and browser UI"
+      },
+      "conditions": {
+        "provider": "GreenMail 2.1.15",
+        "host": "greenmail",
+        "port": 3143,
+        "syntheticMailbox": "test1@localhost"
+      },
+      "trigger": "Roundcube authenticates the synthetic mailbox and loads Inbox.",
+      "payload": {
+        "facet": "integrations",
+        "kind": "external-interaction",
+        "subject": "Roundcube IMAP mailbox integration",
+        "provider": "GreenMail 2.1.15",
+        "boundary": "Roundcube container to GreenMail IMAP service on the private Docker network",
+        "direction": "bidirectional",
+        "operation": "Authenticate mailbox and list/retrieve Inbox message",
+        "protocolRef": "IMAP",
+        "dependencyOutcome": "Roundcube login and Inbox listing succeeded; seeded message displayed."
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN2"
+      ],
+      "status": "observed",
+      "limitations": [
+        "This establishes successful IMAP use in the tested path, not full IMAP command traces or failure behaviour; SMTP sending was not exercised."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-CONTAINER-CONFIG",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN2",
+      "facet": "configuration",
+      "subject": "Roundcube container mail-service configuration",
+      "sequence": 9,
+      "method": {
+        "class": "platform-inspection",
+        "procedure": "Inspect the docker run environment and container inspection metadata captured by the workflow.",
+        "tool": "Docker inspect",
+        "interface": "Container environment metadata"
+      },
+      "conditions": {
+        "runner": "GitHub Actions Ubuntu 24.04"
+      },
+      "trigger": "Start the pinned Roundcube container.",
+      "payload": {
+        "facet": "configuration",
+        "kind": "effective-configuration",
+        "subject": "Roundcube container environment for isolated test",
+        "key": "ROUNDCUBEMAIL_DEFAULT_HOST / ROUNDCUBEMAIL_DEFAULT_PORT / ROUNDCUBEMAIL_SMTP_SERVER / ROUNDCUBEMAIL_SMTP_PORT / ROUNDCUBEMAIL_DB_TYPE",
+        "value": {
+          "imapHost": "greenmail",
+          "imapPort": 3143,
+          "smtpHost": "greenmail",
+          "smtpPort": 3025,
+          "databaseType": "sqlite"
+        },
+        "valueType": "container environment values",
+        "origin": "GitHub Actions docker run command",
+        "scope": "single test container",
+        "targetContext": {
+          "image": "roundcube/roundcubemail:1.7.7-apache",
+          "digest": "sha256:78658af19b96e0e82071f83e2de2ca5c398bb2157d342a7869fcd64a18c0515a"
+        }
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN2"
+      ],
+      "status": "observed",
+      "limitations": [
+        "This records configured container environment variables, not a full dump of Roundcube's resolved effective configuration or user preference overrides."
+      ]
     }
   ],
   "runtimeRules": [
@@ -1368,7 +1453,13 @@
         "dimension": "protocol exchanges and failures",
         "requirement": "required",
         "status": "partial",
-        "rationale": "Synthetic mailbox connectivity and seed presence were confirmed, but detailed IMAP/SMTP protocol exchanges and failure behaviour were not captured."
+        "rationale": "Successful IMAP login and Inbox retrieval were observed, but SMTP sending and protocol failure behaviour were not exercised.",
+        "observationRefs": [
+          "RC-OBS-IMAP-INTEGRATION"
+        ],
+        "evidenceRefs": [
+          "RC-EV-RUN2"
+        ]
       },
       {
         "propertyId": "RC-PROP-CONFIG",
@@ -1377,7 +1468,13 @@
         "dimension": "runtime values and effects",
         "requirement": "required",
         "status": "partial",
-        "rationale": "Container environment values and image versions were recorded; effective Roundcube configuration was not fully inspected."
+        "rationale": "The container's IMAP/SMTP host/port and SQLite environment values were captured; full resolved configuration and effective user preferences remain uninspected.",
+        "observationRefs": [
+          "RC-OBS-CONTAINER-CONFIG"
+        ],
+        "evidenceRefs": [
+          "RC-EV-RUN2"
+        ]
       },
       {
         "propertyId": "RC-PROP-PERFORMANCE",
