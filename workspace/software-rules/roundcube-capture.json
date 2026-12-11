@@ -2,7 +2,7 @@
   "schemaVersion": "0.2.0",
   "captureId": "ROUNDCUBE-1.7.7-RUN2",
   "createdAt": "2026-12-11T13:39:35Z",
-  "purpose": "Reference Software Rules capture for Roundcube Webmail 1.7.7. Runtime observations from GitHub Actions runs #2, #10, #19, #21, #26, #27, #38 and #42 are distinguished from pinned-source findings. The capture remains incomplete for untested cross-cutting facets and failure cases.",
+  "purpose": "Reference Software Rules capture for Roundcube Webmail 1.7.7. Runtime observations from GitHub Actions runs #2, #10, #19, #21, #26, #27, #38, #42 and #46 are distinguished from pinned-source findings. The capture remains incomplete for untested cross-cutting facets and failure cases.",
   "target": {
     "targetId": "roundcube-1.7.7",
     "systemName": "Roundcube Webmail",
@@ -593,6 +593,91 @@
       "stoppingCriteria": [
         "The mailbox request is redirected to login with an expired-session message and valid reauthentication restores the Inbox."
       ]
+    },
+    {
+      "scenarioId": "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
+      "title": "Observe empty Inbox, incoming arrival, manual refresh, and IMAP interruption/recovery",
+      "purpose": "Capture Roundcube's visible empty-mailbox state, refresh behaviour for a new incoming message, and the failure/recovery boundary when its IMAP service becomes unreachable.",
+      "facetIds": [
+        "interface",
+        "behavior",
+        "messaging",
+        "integrations",
+        "errors-recovery",
+        "persistence"
+      ],
+      "subject": "Roundcube Inbox lifecycle and IMAP failure/recovery",
+      "preconditions": [
+        "Pinned Roundcube 1.7.7 and GreenMail 2.1.15 run on an isolated GitHub Actions Docker network.",
+        "The synthetic test1@localhost mailbox is authenticated in Playwright-controlled Chromium.",
+        "Only synthetic mailbox data and local test messages are used; no external delivery is configured."
+      ],
+      "actor": {
+        "state": "observed",
+        "value": "Synthetic mailbox user test1@localhost in Playwright-controlled Chromium."
+      },
+      "trigger": "Delete the existing synthetic INBOX messages, observe the empty folder, inject a new incoming message, refresh, interrupt IMAP connectivity, then restore connectivity.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Use IMAP to delete and expunge the three existing synthetic INBOX messages; leave Drafts and Sent untouched."
+        },
+        {
+          "sequence": 2,
+          "action": "Explicitly navigate to ?_task=mail&_mbox=INBOX and inspect the empty-state message list."
+        },
+        {
+          "sequence": 3,
+          "action": "While the Inbox remains open, inject RC-ARRIVAL-REFRESH-001 through the local GreenMail SMTP service."
+        },
+        {
+          "sequence": 4,
+          "action": "Activate the visible Roundcube Refresh control and inspect the message list."
+        },
+        {
+          "sequence": 5,
+          "action": "Disconnect GreenMail from the private Docker network while leaving the authenticated Inbox open."
+        },
+        {
+          "sequence": 6,
+          "action": "Activate Refresh and capture the HTTP response and visible application error."
+        },
+        {
+          "sequence": 7,
+          "action": "Reconnect GreenMail to the same private Docker network."
+        },
+        {
+          "sequence": 8,
+          "action": "Reload the Inbox and verify the new message appears again."
+        },
+        {
+          "sequence": 9,
+          "action": "Independently search INBOX over IMAP and fetch FLAGS for the new message."
+        }
+      ],
+      "inputs": {
+        "mailbox": "test1@localhost",
+        "deletedInboxMessages": 3,
+        "arrival": {
+          "from": "arrival@example.test",
+          "to": "test1@example.com",
+          "subject": "RC-ARRIVAL-REFRESH-001"
+        },
+        "refreshControlTitle": "Check for new messages",
+        "failureInjection": "Disconnect GreenMail from roundcube-reference Docker network",
+        "recovery": "Reconnect GreenMail and reload Inbox"
+      },
+      "expectedOutcomes": [],
+      "observableQuestions": [
+        "Does Roundcube render an explicit empty state when INBOX contains no messages?",
+        "Does manual Refresh show a newly arrived message?",
+        "How does Roundcube surface an IMAP host-unreachable failure?",
+        "Does the message list recover after the IMAP service becomes reachable again?",
+        "Does the new message remain unread after list refresh?"
+      ],
+      "stoppingCriteria": [
+        "Empty state and zero message rows are captured; new arrival appears after manual refresh; IMAP interruption produces visible failure feedback; reconnected Inbox displays the message again; independent IMAP lookup confirms its unread flag."
+      ]
     }
   ],
   "executions": [
@@ -1122,6 +1207,85 @@
       "limitations": [
         "The test uses a one-minute configured lifetime to shorten the run; pinned Roundcube source clamps the effective minimum to 120 seconds. The production default of 10 minutes was not waited out in this test.",
         "The test isolates server-side expiry by blocking client keep-alive and refresh requests; it does not claim that an open, connected Roundcube tab naturally expires while its keep-alive requests continue succeeding."
+      ]
+    },
+    {
+      "executionId": "RC-EXEC-INBOX-IMAP-RUN46",
+      "scenarioId": "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
+      "targetId": "roundcube-1.7.7",
+      "startedAt": "2026-12-11T16:45:35Z",
+      "endedAt": "2026-12-11T16:56:23Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48828579768",
+        "roundcubeSourceCommit": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "roundcubeImageDigest": "sha256:78658af19b96e0e82071f83e2de2ca5c398bb2157d342a7869fcd64a18c0515a",
+        "greenmailVersion": "2.1.15",
+        "greenmailImageDigest": "sha256:309ba544ea482e5d4265d09921cdab07c8dad2cc4481d715c9b8ff5d3f0a149f",
+        "runner": "GitHub Actions Ubuntu 24.04",
+        "browser": "Chromium 143 / Playwright 1.57.0",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        }
+      },
+      "actualInputs": {
+        "mailbox": "test1@localhost",
+        "deletedInboxMessages": 3,
+        "arrivalSubject": "RC-ARRIVAL-REFRESH-001",
+        "arrivalRecipient": "test1@example.com",
+        "arrivalSender": "arrival@example.test",
+        "refreshControlTitle": "Check for new messages",
+        "imapFailureInjection": "Docker network disconnect",
+        "imapRecovery": "Docker network reconnect"
+      },
+      "trigger": "Playwright browser execution and independent Python imaplib verification against pinned Roundcube and GreenMail.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Deleted and expunged three synthetic INBOX messages through IMAP."
+        },
+        {
+          "sequence": 2,
+          "action": "Explicitly selected INBOX; Roundcube showed 'The list is empty.' and 'Mailbox is empty' with zero message rows."
+        },
+        {
+          "sequence": 3,
+          "action": "Submitted RC-ARRIVAL-REFRESH-001 through GreenMail SMTP while Inbox remained open."
+        },
+        {
+          "sequence": 4,
+          "action": "Activated Roundcube's visible Refresh control; the new message appeared in the list."
+        },
+        {
+          "sequence": 5,
+          "action": "Disconnected GreenMail from Roundcube's Docker network and activated Refresh."
+        },
+        {
+          "sequence": 6,
+          "action": "The check-recent request returned HTTP 200 while the rendered UI displayed 'Could not connect to greenmail:3143'."
+        },
+        {
+          "sequence": 7,
+          "action": "Reconnected GreenMail and reloaded Inbox; RC-ARRIVAL-REFRESH-001 appeared again."
+        },
+        {
+          "sequence": 8,
+          "action": "Independent IMAP verification found the original seed absent and the new message present with FLAGS () (unread)."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "Reverse-Engineering Agent runtime capture",
+        "version": "GitHub Actions Roundcube runtime run #46"
+      },
+      "correlationIds": [
+        "48828579768"
+      ],
+      "limitations": [
+        "The IMAP outage was a host-unreachable/DNS failure caused by Docker network disconnection; other IMAP error codes and timeout classes were not tested.",
+        "Recovery was observed after a user-triggered page reload; automatic recovery without reload was not established.",
+        "The local GreenMail acceptance is not evidence of external delivery."
       ]
     }
   ],
@@ -2774,6 +2938,269 @@
       "limitations": [
         "Only the synthetic username/password login path was tested."
       ]
+    },
+    {
+      "observationId": "RC-OBS-INBOX-EMPTY-RUN46",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-INBOX-IMAP-RUN46",
+      "facet": "interface",
+      "subject": "Empty INBOX renders explicit empty-mailbox feedback",
+      "observedAt": "2026-12-11T16:52:00Z",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Delete and expunge all synthetic INBOX messages over IMAP, explicitly select INBOX in Roundcube, then inspect the rendered message list and DOM.",
+        "tool": "Playwright 1.57.0 + Python imaplib",
+        "toolVersion": "Chromium 143 / GreenMail 2.1.15",
+        "interface": "Browser UI and IMAP"
+      },
+      "conditions": {
+        "mailbox": "test1@localhost",
+        "deletedMessageCount": 3,
+        "selectedMailbox": "INBOX",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Load INBOX after all messages have been removed.",
+      "payload": {
+        "facet": "interface",
+        "kind": "snapshot",
+        "subject": "Empty Inbox state",
+        "platformContext": {
+          "browser": "Chromium 143",
+          "viewport": "1440x1000"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000,
+          "unit": "css-px"
+        },
+        "roots": [
+          "application-shell"
+        ],
+        "nodes": [
+          {
+            "nodeId": "message-list",
+            "nodeType": "message-list",
+            "content": []
+          },
+          {
+            "nodeId": "empty-state",
+            "nodeType": "status",
+            "content": [
+              "The list is empty.",
+              "Mailbox is empty"
+            ]
+          }
+        ],
+        "renderingEvidence": [
+          "26-empty-inbox.png",
+          "26-empty-inbox.html",
+          "26-empty-inbox-controls.json"
+        ]
+      },
+      "rawValue": {
+        "selectedMailbox": "INBOX",
+        "messageRows": 0,
+        "emptyStateText": "The list is empty.\\nMailbox is empty",
+        "clearOperation": "cleared_inbox_count=3"
+      },
+      "evidenceRefs": [
+        "RC-EV-INBOX-IMAP-RUN46"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The empty state was tested for the synthetic INBOX; other folders and server-specific mailbox behaviours were not included."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-INBOX-ARRIVAL-RUN46",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-INBOX-IMAP-RUN46",
+      "facet": "messaging",
+      "subject": "New incoming message appears after manual Inbox refresh",
+      "observedAt": "2026-12-11T16:53:00Z",
+      "sequence": 2,
+      "method": {
+        "class": "external",
+        "procedure": "Inject one synthetic message through GreenMail SMTP while the Inbox is open, activate the visible Refresh control, and inspect the updated list.",
+        "tool": "Playwright 1.57.0 + Python smtplib",
+        "toolVersion": "Chromium 143 / GreenMail 2.1.15",
+        "interface": "Browser UI and local SMTP/IMAP"
+      },
+      "conditions": {
+        "mailbox": "test1@localhost",
+        "sender": "arrival@example.test",
+        "recipient": "test1@example.com",
+        "subject": "RC-ARRIVAL-REFRESH-001",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Activate the visible Refresh control after a new message has been accepted by GreenMail.",
+      "payload": {
+        "facet": "messaging",
+        "kind": "message-lifecycle",
+        "subject": "Incoming message becomes visible after manual refresh",
+        "channel": "SMTP injection into GreenMail 2.1.15 followed by Roundcube IMAP refresh",
+        "message": {
+          "headers": {
+            "from": "arrival@example.test",
+            "to": "test1@example.com",
+            "subject": "RC-ARRIVAL-REFRESH-001"
+          },
+          "payload": {
+            "body": "Synthetic message delivered while the Roundcube Inbox is open."
+          }
+        },
+        "producer": "Local synthetic SMTP test client",
+        "consumer": "GreenMail 2.1.15 / Roundcube 1.7.7 Inbox",
+        "processingOutcome": {
+          "status": "accepted-in-local-test-environment",
+          "visibleAfterManualRefresh": true,
+          "externalDelivery": "not tested"
+        }
+      },
+      "rawValue": {
+        "injection": "synthetic_arrival_accepted_by_local_greenmail",
+        "refreshControl": {
+          "tag": "A",
+          "className": "button icon toolbar-button refresh",
+          "title": "Check for new messages"
+        },
+        "arrivalVisibleAfterRefresh": true
+      },
+      "evidenceRefs": [
+        "RC-EV-INBOX-IMAP-RUN46"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The scenario verifies appearance after a manual refresh; it does not establish automatic polling or push/IDLE arrival latency."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-IMAP-OUTAGE-RUN46",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-INBOX-IMAP-RUN46",
+      "facet": "errors-recovery",
+      "subject": "IMAP host-unreachable failure is displayed during refresh",
+      "observedAt": "2026-12-11T16:54:00Z",
+      "sequence": 3,
+      "method": {
+        "class": "external",
+        "procedure": "Disconnect GreenMail from Roundcube's private Docker network during an authenticated Inbox session, activate Refresh, and inspect the AJAX response plus rendered error feedback.",
+        "tool": "Playwright 1.57.0 + Docker CLI",
+        "toolVersion": "Chromium 143 / GreenMail 2.1.15",
+        "interface": "Browser UI, HTTP request boundary and Docker network"
+      },
+      "conditions": {
+        "mailbox": "test1@localhost",
+        "failureInjection": "GreenMail disconnected from roundcube-reference network",
+        "requestAction": "check-recent"
+      },
+      "trigger": "Activate Inbox refresh while the configured IMAP host is unreachable.",
+      "payload": {
+        "facet": "errors-recovery",
+        "kind": "failure-recovery-event",
+        "subject": "IMAP refresh while GreenMail is unreachable",
+        "trigger": "Roundcube performs check-recent while GreenMail is disconnected from the private Docker network.",
+        "operationRef": "Roundcube Inbox refresh / IMAP recent-message check",
+        "error": {
+          "category": "connection",
+          "message": "Could not connect to greenmail:3143: php_network_getaddresses: getaddrinfo for greenmail failed: Temporary failure in name resolution"
+        },
+        "origin": "GreenMail container was disconnected from the private Docker network; Roundcube could not resolve its IMAP host.",
+        "propagationBoundary": "Roundcube AJAX check-recent request returned HTTP 200 but the application response displayed a server error in the UI.",
+        "recoveryActions": [
+          {
+            "action": "Reconnect GreenMail to the private Docker network, then reload the Inbox."
+          }
+        ],
+        "recoveryState": "After reconnection and page reload, the previously received synthetic message appeared in the Inbox again.",
+        "terminalOutcome": "IMAP service interruption was visibly reported; after connectivity restoration, Inbox listing recovered."
+      },
+      "rawValue": {
+        "request": {
+          "method": "POST",
+          "task": "mail",
+          "action": "check-recent",
+          "status": 200
+        },
+        "visibleFailureFeedback": true,
+        "visibleText": "Server Error: Could not connect to greenmail:3143: php_network_getaddresses: getaddrinfo for greenmail failed: Temporary failure in name resolution",
+        "recoveredAfterImap": true
+      },
+      "evidenceRefs": [
+        "RC-EV-INBOX-IMAP-RUN46"
+      ],
+      "status": "observed",
+      "limitations": [
+        "HTTP 200 was returned for the AJAX request despite application-level failure feedback; status code alone is insufficient to infer success.",
+        "Only host-unreachable/DNS failure was injected; protocol rejection codes and timeout variants remain untested."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-INBOX-ARRIVAL-IMAP-RUN46",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-INBOX-IMAP-RUN46",
+      "facet": "persistence",
+      "subject": "New arrival persists in INBOX and remains unread after refresh and IMAP recovery",
+      "observedAt": "2026-12-11T16:56:18Z",
+      "sequence": 4,
+      "method": {
+        "class": "external",
+        "procedure": "After browser refresh and IMAP reconnect/reload, independently search the GreenMail INBOX and fetch FLAGS for the new arrival; also verify the original seed was removed.",
+        "tool": "Python imaplib 3.12",
+        "toolVersion": "GreenMail 2.1.15",
+        "interface": "IMAP protocol"
+      },
+      "conditions": {
+        "mailbox": "test1@localhost",
+        "subject": "RC-ARRIVAL-REFRESH-001",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Complete the refresh and IMAP interruption/recovery sequence, then independently inspect mailbox state.",
+      "payload": {
+        "facet": "persistence",
+        "kind": "state-operation",
+        "subject": "Independent IMAP verification of empty Inbox and recovered arrival",
+        "store": "GreenMail IMAP INBOX",
+        "operation": "query",
+        "selector": {
+          "INBOX": [
+            "RC-SEED-INBOX-001",
+            "RC-ARRIVAL-REFRESH-001"
+          ]
+        },
+        "afterState": {
+          "INBOX": {
+            "seedMessage": {
+              "found": false
+            },
+            "arrivalMessage": {
+              "found": true,
+              "flags": [],
+              "seen": false
+            }
+          }
+        },
+        "commitResult": "Read-only IMAP search and FETCH (FLAGS) completed successfully; the seed was absent and the new arrival was present with FLAGS ()."
+      },
+      "rawValue": {
+        "inboxSeed": {
+          "found": false
+        },
+        "inboxArrivalAfterRefresh": {
+          "found": true,
+          "messageId": "1",
+          "flags": [],
+          "seen": false
+        }
+      },
+      "evidenceRefs": [
+        "RC-EV-INBOX-IMAP-RUN46"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The message was stored in disposable GreenMail; external delivery and provider-specific state semantics were not tested."
+      ]
     }
   ],
   "runtimeRules": [
@@ -3141,6 +3568,67 @@
       ],
       "limitations": [
         "The test did not run a parallel control allowing these requests to reach the server; their session-refresh semantics are supported by pinned source inspection, not this intercepted-request run alone."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-INBOX-EMPTY-001",
+      "facet": "interface",
+      "subject": "Empty Inbox displays explicit empty-state feedback",
+      "proposition": "When the INBOX contains no messages, Roundcube displays 'The list is empty.' and 'Mailbox is empty' with zero message rows.",
+      "trigger": "Load the INBOX after all messages have been removed.",
+      "applicability": {
+        "referenceVersion": "Roundcube 1.7.7",
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runtime": "GreenMail 2.1.15 synthetic mailbox",
+        "scenario": "delete three INBOX messages and load the empty folder"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-INBOX-EMPTY-RUN46"
+      ],
+      "limitations": [
+        "Observed for the synthetic INBOX in the tested Roundcube configuration."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-INBOX-REFRESH-001",
+      "facet": "messaging",
+      "subject": "Manual refresh updates the Inbox with a newly arrived message",
+      "proposition": "After a new message was accepted by GreenMail while the Inbox was open, activating Roundcube's visible Refresh control caused the message to appear in the Inbox list.",
+      "trigger": "Activate the visible Inbox Refresh control after a message arrives.",
+      "applicability": {
+        "referenceVersion": "Roundcube 1.7.7",
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runtime": "GreenMail 2.1.15 synthetic mailbox",
+        "scenario": "inject RC-ARRIVAL-REFRESH-001 then activate Refresh"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-INBOX-ARRIVAL-RUN46"
+      ],
+      "limitations": [
+        "Automatic polling/push arrival timing was not tested."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-IMAP-OUTAGE-RECOVERY-001",
+      "facet": "errors-recovery",
+      "subject": "IMAP refresh reports host-unreachable errors and recovers after connectivity returns",
+      "proposition": "When GreenMail was disconnected from Roundcube's private network, a manual refresh produced visible application-level server error feedback even though the AJAX response status was HTTP 200. After GreenMail was reconnected and the Inbox reloaded, the previously received message appeared again and remained stored unread.",
+      "trigger": "Refresh the Inbox while its IMAP host is unreachable; restore connectivity and reload.",
+      "applicability": {
+        "referenceVersion": "Roundcube 1.7.7",
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runtime": "GreenMail 2.1.15 synthetic mailbox",
+        "scenario": "Docker network disconnect/reconnect around check-recent"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-IMAP-OUTAGE-RUN46",
+        "RC-OBS-INBOX-ARRIVAL-IMAP-RUN46"
+      ],
+      "limitations": [
+        "Only network/DNS unreachability was tested; timeouts, IMAP protocol rejection, authentication failure, and recovery without page reload remain untested."
       ]
     }
   ],
@@ -3563,22 +4051,54 @@
       "limitations": [
         "The dedicated session test uses a one-minute config override; pinned Roundcube source clamps effective session lifetime to at least 120 seconds."
       ]
+    },
+    {
+      "evidenceId": "RC-EV-INBOX-IMAP-RUN46",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-runtime-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "roundcube-1.7.7",
+        "collector": "Reverse-Engineering Agent runtime capture",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48828579768"
+      },
+      "capturedAt": "2026-12-11T16:56:20Z",
+      "locator": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48828579768/artifacts/16545744299",
+      "digest": "7c107ee9a76515efd3660af689a46c6e65d3709caaf98151ccea570ceb814df1",
+      "sizeBytes": 5526285,
+      "redaction": {
+        "status": "partial",
+        "description": "Synthetic mailbox and message data only; session and CSRF values remain restricted in raw browser traces.",
+        "paths": [
+          "session and CSRF token values"
+        ]
+      },
+      "retention": {
+        "status": "external",
+        "access": "GitHub Actions artifact; 30-day retention",
+        "expiresAt": "2027-01-10T16:56:19Z"
+      },
+      "limitations": [
+        "Artifact contains browser screenshots, HTML/control snapshots, browser video, HTTP request/response observations, container logs, and independent IMAP verification. A readable report and structured observations are retained in the repository."
+      ]
     }
   ],
   "coverage": [
     {
       "facet": "interface",
       "status": "partial",
-      "reason": "Desktop workflows, phone/tablet no-horizontal-overflow metrics, and a phone accessibility snapshot are runtime-observed; full keyboard/screen-reader review and visual usability remain incomplete.",
+      "reason": "Desktop workflows, phone/tablet no-horizontal-overflow metrics, phone accessibility snapshot, and the explicit empty-Inbox state are runtime-observed; full keyboard/screen-reader review and visual usability remain incomplete.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
         "RC-SCENARIO-INDIVIDUAL-SEND",
-        "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE"
+        "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE",
+        "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-RUN21",
-        "RC-EXEC-RUN26"
+        "RC-EXEC-RUN26",
+        "RC-EXEC-INBOX-IMAP-RUN46"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -3587,14 +4107,16 @@
     {
       "facet": "behavior",
       "status": "partial",
-      "reason": "Successful UI and mailbox-state workflows are runtime-observed in runs #2, #10 and #21; failure/recovery and additional cross-cutting properties remain untested.",
+      "reason": "Core mailbox workflows, draft and response interactions, manual refresh after a new arrival, and IMAP interruption/recovery actions are runtime-observed; remaining failure and persistence paths are incomplete.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
-        "RC-SCENARIO-INDIVIDUAL-SEND"
+        "RC-SCENARIO-INDIVIDUAL-SEND",
+        "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
-        "RC-EXEC-RUN21"
+        "RC-EXEC-RUN21",
+        "RC-EXEC-INBOX-IMAP-RUN46"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -3631,16 +4153,18 @@
     {
       "facet": "persistence",
       "status": "partial",
-      "reason": "IMAP Inbox/Drafts/Sent state and draft/saved-response persistence across logout/login are runtime-observed; autosave, deletion, and backend internals remain incomplete.",
+      "reason": "IMAP Inbox/Drafts/Sent state, new-arrival unread state after refresh/recovery, draft/saved-response relogin persistence, and autosave draft persistence are runtime-observed; draft deletion/re-save and browser-reload persistence remain incomplete.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
         "RC-SCENARIO-INDIVIDUAL-SEND",
-        "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE"
+        "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE",
+        "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-RUN21",
-        "RC-EXEC-RUN26"
+        "RC-EXEC-RUN26",
+        "RC-EXEC-INBOX-IMAP-RUN46"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -3663,14 +4187,16 @@
     {
       "facet": "messaging",
       "status": "partial",
-      "reason": "Successful UI and mailbox-state workflows are runtime-observed in runs #2, #10 and #21; failure/recovery and additional cross-cutting properties remain untested.",
+      "reason": "Inbox receive/list/read, a new message appearing after manual refresh, individual SMTP submission, and local mailbox persistence are runtime-observed. Automatic arrival polling and other SMTP/IMAP failure classes remain incomplete.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
-        "RC-SCENARIO-INDIVIDUAL-SEND"
+        "RC-SCENARIO-INDIVIDUAL-SEND",
+        "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
-        "RC-EXEC-RUN21"
+        "RC-EXEC-RUN21",
+        "RC-EXEC-INBOX-IMAP-RUN46"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -3745,14 +4271,16 @@
     {
       "facet": "errors-recovery",
       "status": "partial",
-      "reason": "Missing-recipient validation and unsaved-compose discard confirmation are runtime-observed in run #26; SMTP/IMAP failure and recovery remain untested.",
+      "reason": "Missing-recipient validation, unsaved-compose discard, SMTP connection outage/manual retry, invalid login/session expiry, and IMAP host-unreachable refresh failure/recovery are runtime-observed. Other protocol rejection and timeout variants remain incomplete.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
-        "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE"
+        "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE",
+        "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
-        "RC-EXEC-RUN26"
+        "RC-EXEC-RUN26",
+        "RC-EXEC-INBOX-IMAP-RUN46"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -3761,14 +4289,16 @@
     {
       "facet": "integrations",
       "status": "partial",
-      "reason": "Successful UI and mailbox-state workflows are runtime-observed in runs #2, #10 and #21; failure/recovery and additional cross-cutting properties remain untested.",
+      "reason": "GreenMail IMAP/SMTP happy paths, one IMAP host-unreachable refresh failure, and reconnection/reload recovery are runtime-observed. Other protocol failure classes and real-provider behaviour remain untested.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
-        "RC-SCENARIO-INDIVIDUAL-SEND"
+        "RC-SCENARIO-INDIVIDUAL-SEND",
+        "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
-        "RC-EXEC-RUN21"
+        "RC-EXEC-RUN21",
+        "RC-EXEC-INBOX-IMAP-RUN46"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -3807,10 +4337,12 @@
       "subject": "SMTP connection outage and manual retry",
       "status": "observed",
       "scenarioIds": [
-        "RC-SCENARIO-SMTP-OUTAGE-RECOVERY"
+        "RC-SCENARIO-SMTP-OUTAGE-RECOVERY",
+        "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY"
       ],
       "executionIds": [
-        "RC-EXEC-RUN27"
+        "RC-EXEC-RUN27",
+        "RC-EXEC-INBOX-IMAP-RUN46"
       ],
       "limitations": [
         "Connection loss and manual retry observed; server rejection responses, automatic retry and ambiguous acceptance not tested."
@@ -3822,9 +4354,8 @@
     "GreenMail verifies only local SMTP acceptance and mailbox storage; no external recipient delivery was attempted or measured.",
     "Only one synthetic mailbox, one seeded Inbox message, one draft, one saved response, one sent message and one desktop viewport were exercised.",
     "Roundcube canned responses store body text and do not provide a complete subject+body template; a separate template-focused reference is required.",
-    "Invalid recipients, SMTP/IMAP outages, interrupted operations, retry/recovery, autosave timing, cross-session persistence, responsive UI, keyboard/accessibility, database internals and performance remain incomplete.",
     "GitHub Actions artifacts have time-limited retention; the readable runtime report and critical structured evidence should be retained in the repository.",
-    "Run #26 closes missing-recipient validation, unsaved-compose discard confirmation, draft and saved-response persistence after logout/login, and phone/tablet horizontal-overflow checks. SMTP/IMAP outages, autosave timing, saved-draft deletion, keyboard-only accessibility, database internals and controlled performance remain incomplete."
+    "Item 2 observed the empty Inbox, new arrival after manual refresh, and one IMAP host-unreachable refresh failure followed by recovery. Other IMAP/SMTP error classes, automatic arrival polling and recovery without a user reload remain untested."
   ],
   "replicationScope": {
     "scopeId": "roundcube-webmail-core-v1",
@@ -4089,7 +4620,7 @@
         "dimension": "protocol exchanges and failures",
         "requirement": "required",
         "status": "partial",
-        "rationale": "Successful IMAP login/list/read flag and local SMTP send/Sent persistence are runtime-confirmed; IMAP/SMTP outage, rejection and recovery behaviour remain untested.",
+        "rationale": "Successful IMAP login/list/read state, local SMTP send/Sent persistence, and one IMAP host-unreachable refresh failure followed by recovery are runtime-confirmed. SMTP server-returned rejection, SMTP timeout/ambiguous acceptance, other IMAP failure classes, and recovery without page reload remain untested.",
         "observationRefs": [
           "RC-OBS-IMAP-INTEGRATION"
         ],
@@ -4234,13 +4765,57 @@
           "RC-EV-SESSION-RUN42"
         ],
         "rationale": "The runtime capture observed 12 keep-alive and 3 refresh requests over 180002ms. Playwright intercepted these requests before they reached the server to isolate session expiry."
+      },
+      {
+        "propertyId": "RC-PROP-INBOX-EMPTY",
+        "facet": "interface",
+        "subject": "Empty Inbox state",
+        "dimension": "explicit empty feedback and zero message rows",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-INBOX-EMPTY-RUN46"
+        ],
+        "evidenceRefs": [
+          "RC-EV-INBOX-IMAP-RUN46"
+        ]
+      },
+      {
+        "propertyId": "RC-PROP-INBOX-ARRIVAL-REFRESH",
+        "facet": "messaging",
+        "subject": "New incoming message appears after manual refresh",
+        "dimension": "arrival visibility and unread state",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-INBOX-ARRIVAL-RUN46",
+          "RC-OBS-INBOX-ARRIVAL-IMAP-RUN46"
+        ],
+        "evidenceRefs": [
+          "RC-EV-INBOX-IMAP-RUN46"
+        ]
+      },
+      {
+        "propertyId": "RC-PROP-IMAP-OUTAGE-RECOVERY",
+        "facet": "errors-recovery",
+        "subject": "IMAP interruption and recovery",
+        "dimension": "visible failure feedback, persistence and mailbox list recovery",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-IMAP-OUTAGE-RUN46",
+          "RC-OBS-INBOX-ARRIVAL-IMAP-RUN46"
+        ],
+        "evidenceRefs": [
+          "RC-EV-INBOX-IMAP-RUN46"
+        ]
       }
     ],
     "completeness": {
       "status": "incomplete",
-      "assessedAt": "2026-12-11T16:07:30Z",
+      "assessedAt": "2026-12-11T16:56:23Z",
       "assessmentMethod": "Compare runtime scenarios, source-derived findings and all 15 facet properties against the Roundcube replication inventory.",
-      "rationale": "Core mailbox workflows, missing-recipient validation, logout discard, relogin persistence, responsive overflow, SMTP outage/manual retry, invalid credential rejection and server-side session expiry/reauthentication are runtime-observed. The session-expiry test also captured client keep-alive/refresh requests and accounted for the source-enforced 120-second minimum. Draft autosave trigger, IMAP outage/recovery, complete accessibility, broader API/security/configuration and performance properties remain partial, source-derived or untested."
+      "rationale": "Core mailbox workflows, empty Inbox state, new arrival/manual refresh, one IMAP host-unreachable failure and recovery, missing-recipient validation, logout discard, relogin persistence, responsive overflow, SMTP outage/manual retry, invalid credential rejection and server-side session expiry/reauthentication are runtime-observed. The session-expiry test also captured client keep-alive/refresh requests and accounted for the source-enforced 120-second minimum. Draft autosave trigger, other SMTP/IMAP rejection and timeout classes, complete accessibility, broader API/security/configuration and performance properties remain partial, source-derived or untested."
     }
   }
 }
