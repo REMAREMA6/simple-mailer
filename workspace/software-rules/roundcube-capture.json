@@ -397,20 +397,7 @@
           "02-inbox.png",
           "02-inbox.html",
           "02-inbox-controls.json"
-        ],
-        "completeness": {
-          "status": "partial",
-          "dimensions": [
-            "visible desktop layout",
-            "folder and message list",
-            "seed message metadata"
-          ],
-          "notCaptured": [
-            "computed styles",
-            "full accessibility tree",
-            "mobile/tablet layouts"
-          ]
-        }
+        ]
       },
       "evidenceRefs": [
         "RC-EV-RUN2"
@@ -556,20 +543,7 @@
           "04-compose-before-draft.png",
           "04-compose-before-draft.html",
           "04-compose-before-draft-controls.json"
-        ],
-        "completeness": {
-          "status": "partial",
-          "dimensions": [
-            "visible compose fields",
-            "toolbar actions",
-            "options panel"
-          ],
-          "notCaptured": [
-            "keyboard focus order",
-            "computed styles",
-            "small viewport behaviour"
-          ]
-        }
+        ]
       },
       "evidenceRefs": [
         "RC-EV-RUN2"
@@ -690,20 +664,7 @@
           "07-response-form-route-controls.json",
           "08-response-saved.png",
           "08-response-saved.html"
-        ],
-        "completeness": {
-          "status": "partial",
-          "dimensions": [
-            "name field",
-            "body editor",
-            "save action"
-          ],
-          "notCaptured": [
-            "persistence after new session",
-            "insert into compose",
-            "subject field absent in rendered form"
-          ]
-        }
+        ]
       },
       "evidenceRefs": [
         "RC-EV-RUN2"
@@ -1394,7 +1355,7 @@
       },
       {
         "propertyId": "RC-PROP-FULL-TEMPLATE",
-        "facet": "data",
+        "facet": "interface",
         "subject": "Reusable complete subject-and-body template",
         "dimension": "template data model and selection",
         "requirement": "required",
@@ -1405,7 +1366,7 @@
         "evidenceRefs": [
           "RC-EV-RUN2"
         ],
-        "rationale": "The tested built-in response editor exposes a name and body editor but no subject field. This only partially overlaps with the owner's complete subject+body template requirement."
+        "rationale": "The runtime UI form shows a name field and body editor but no subject field. This only partially overlaps with the owner's complete subject+body template requirement; the underlying stored record shape is separately source-inferred under the data facet."
       },
       {
         "propertyId": "RC-PROP-DRAFT-AUTOSAVE",
