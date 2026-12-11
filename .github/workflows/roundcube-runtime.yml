@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/roundcube-runtime.yml"
-      - "workspace/scripts/roundcube-runtime.mjs"
+      - "workspace/scripts/roundcube-runtime.mjs"\n      - "workspace/scripts/verify-roundcube-mailbox.py"
       - "workspace/reference-scopes/roundcube.md"
   workflow_dispatch:
 
@@ -109,6 +109,9 @@ jobs:
         env:
           ROUNDCUBE_URL: http://127.0.0.1:8080
         run: node workspace/scripts/roundcube-runtime.mjs
+
+      - name: Independently verify inbox read flag, draft persistence, and sent copy over IMAP
+        run: python workspace/scripts/verify-roundcube-mailbox.py
 
       - name: Collect container logs and environment metadata
         if: always()
