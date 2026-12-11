@@ -18,7 +18,7 @@ if status != "OK":
 folders = []
 for row in folder_rows or []:
     line = row.decode("utf-8", "replace")
-    match = re.search(r'"([^"]+)"\\s*$', line)
+    match = re.search(r'"([^"]+)"\s*$', line)
     if match:
         folders.append(match.group(1))
 
@@ -45,7 +45,7 @@ def find_subject(folder, subject):
         elif isinstance(part, bytes):
             entries.append(part)
     metadata = b" ".join(entries)
-    flags_match = re.search(rb"\\bFLAGS\\s+\\(([^)]*)\\)", metadata)
+    flags_match = re.search(rb"\bFLAGS\s+\(([^)]*)\)", metadata)
     if not flags_match:
         raise RuntimeError(f"IMAP FETCH response did not contain FLAGS for {folder}/{subject}: {metadata!r}")
     flags = flags_match.group(1).decode("ascii", "replace").split()
@@ -55,7 +55,7 @@ def find_subject(folder, subject):
         "found": True,
         "messageId": ids[-1].decode("ascii", "replace"),
         "flags": flags,
-        "seen": "\\\\Seen" in flags,
+        "seen": "\\Seen" in flags,
         "fetchMetadata": metadata.decode("utf-8", "replace")
     }
 
