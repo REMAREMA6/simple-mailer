@@ -61,8 +61,13 @@ try {
     visibleText: inboxText.slice(0, 2000)
   });
 
-  const seededRow = page.locator('#messagelist tr').filter({ hasText: 'RC-SEED-INBOX-001' }).first();
-  await seededRow.click();
+  const showLink = page.locator('#messagelist a[href*="_action=show"]').filter({ hasText: 'RC-SEED-INBOX-001' }).first();
+  const showHref = await showLink.getAttribute('href');
+  if (!showHref) throw new Error('The seeded message has no observed full-message link');
+  // A row click only selects the message in Roundcube's preview pane. Follow its actual
+  // subject link to exercise the full-message show action and its read-state transition.
+  await page.goto(new URL(showHref, base).toString(), { waitUntil: 'domcontentloaded' });
+  await page.locator('#messagecontframe').waitFor({ timeout: 20000 });
   await page.waitForTimeout(1200);
   await snapshot('03-message-open');
   await recordScenario('RC-03', 'observed', {
