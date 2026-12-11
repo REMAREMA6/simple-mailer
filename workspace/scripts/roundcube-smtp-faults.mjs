@@ -19,13 +19,12 @@ async function login(){
  await page.locator('#rcmloginpwd').fill('pwd1');
  await page.locator('#rcmloginsubmit').click();
  await page.locator('#messagelist').waitFor({state:'attached',timeout:45000});
+ await page.locator('#rcmloginuser').waitFor({state:'hidden',timeout:15000});
+ await page.getByText('Inbox',{exact:true}).first().waitFor({state:'visible',timeout:15000});
 }
 async function openCompose(recipient,subject,body){
- await page.goto(base+'/?_task=mail',{waitUntil:'domcontentloaded'});
- const compose=page.locator('a.compose:visible').first();
- await compose.waitFor({state:'visible',timeout:20000});
- await compose.click();
- await page.locator('#compose-subject').waitFor({timeout:20000});
+ await page.goto(base+'/?_task=mail&_action=compose',{waitUntil:'domcontentloaded'});
+ await page.locator('#compose-subject').waitFor({timeout:25000});
  const to=page.locator('#compose_to .recipient-input li.input input');
  await to.waitFor({state:'visible',timeout:10000});
  await to.fill(recipient); await to.press(','); await to.press('Tab');
