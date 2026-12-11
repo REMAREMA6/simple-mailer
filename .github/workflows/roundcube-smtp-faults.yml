@@ -85,17 +85,31 @@ jobs:
           ROUNDCUBE_SMTP_FAULT_URL: http://127.0.0.1:8082
         run: node workspace/scripts/roundcube-smtp-faults.mjs
 
-      - name: Independently inspect SMTP sink acceptance ledger
+      - name: Independently verify SMTP rejection, timeout, and ambiguous-acceptance ledger
         if: always()
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
-          p=Path("workspace/captures/roundcube/smtp-faults/smtp-fault-accepted.jsonl")
+          root=Path("workspace/captures/roundcube/smtp-faults")
+          p=root/"smtp-fault-accepted.jsonl"
           rows=[json.loads(x) for x in p.read_text().splitlines() if x.strip()] if p.exists() else []
-          print(json.dumps([{"subject":x["subject"],"recipients":x["recipients"],"acceptance":x["acceptance"],"attempt":x["attempt"]} for x in rows],indent=2))
+          summary=[]
+          for subject in ["RC-SMTP-MAIL-451-001","RC-SMTP-MAIL-550-001","RC-SMTP-RCPT-450-001","RC-SMTP-RCPT-550-001","RC-SMTP-DATA-554-001","RC-SMTP-TIMEOUT-001"]:
+              found=[x for x in rows if x["subject"]==subject]
+              summary.append({"subject":subject,"acceptedCopies":len(found)})
+              assert not found, f"{subject} must not be accepted by the sink"
           ambiguous=[x for x in rows if x["subject"]=="RC-SMTP-AMBIGUOUS-001"]
-          print("ambiguous_acceptance_copies="+str(len(ambiguous)))
+          assert len(ambiguous)==2, f"Expected two accepted ambiguous-case copies after manual retry, got {len(ambiguous)}"
+          outcomes=sorted(x["acceptance"] for x in ambiguous)
+          assert outcomes==["250-returned","stored-before-final-250-lost"], outcomes
+          message_ids=[]
+          for x in ambiguous:
+              message_ids += [line.split(":",1)[1].strip() for line in x["rawMessage"].splitlines() if line.lower().startswith("message-id:")]
+          assert len(message_ids)==2 and message_ids[0]==message_ids[1], f"Retry did not preserve the same Message-ID: {message_ids}"
+          summary.append({"subject":"RC-SMTP-AMBIGUOUS-001","acceptedCopies":2,"outcomes":outcomes,"sameMessageIdOnRetry":True})
+          (root/"smtp-fault-verification.json").write_text(json.dumps({"status":"passed","checks":summary},indent=2)+"\n")
+          print(json.dumps({"status":"passed","checks":summary},indent=2))
           PY
 
       - name: Collect runtime logs and container metadata
