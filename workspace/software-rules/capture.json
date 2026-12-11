@@ -183,6 +183,66 @@
       "stoppingCriteria": [
         "The first message is accepted, the second is rejected, the application exits, and the synthetic sink state plus application log are retained."
       ]
+    },
+    {
+      "scenarioId": "SMM-SCENARIO-IMPORT-EDGE-CASES",
+      "title": "Blank, malformed and duplicate recipient address import cases",
+      "purpose": "Observe how the pinned bulk sender handles empty and malformed email fields and repeated recipient addresses.",
+      "facetIds": [
+        "behavior",
+        "errors-recovery",
+        "data"
+      ],
+      "subject": "Recipient import validation and duplicate handling",
+      "preconditions": [
+        "Pinned Smart-Mass-Mailer revision is executed with .NET 8 compatibility override.",
+        "Each matrix case uses a separate generated Excel workbook and isolated Mailpit service.",
+        "All recipients use synthetic .test domains; no external delivery is possible."
+      ],
+      "actor": {
+        "state": "observed",
+        "value": "GitHub Actions hosted runner executing the pinned console application."
+      },
+      "trigger": "Run the application once for each synthetic import edge-case workbook.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Run with a row containing a blank email and a populated name."
+        },
+        {
+          "sequence": 2,
+          "action": "Run with a row containing the malformed address not-an-email."
+        },
+        {
+          "sequence": 3,
+          "action": "Run with two rows containing the same valid email address but different names."
+        },
+        {
+          "sequence": 4,
+          "action": "Capture process exit status, console exception/output and messages accepted by Mailpit."
+        }
+      ],
+      "inputs": {
+        "cases": [
+          "blank-email",
+          "invalid-email",
+          "duplicate-email"
+        ],
+        "duplicateAddress": "duplicate@example.test",
+        "malformedAddress": "not-an-email",
+        "blankAddress": null,
+        "syntheticDataOnly": true
+      },
+      "expectedOutcomes": [],
+      "observableQuestions": [
+        "Does the application validate or skip a blank email row?",
+        "Does the application validate or skip a malformed email address?",
+        "Does it deduplicate repeated recipient addresses?",
+        "Does a bad row stop processing or permit later rows to continue?"
+      ],
+      "stoppingCriteria": [
+        "Each case has an independently asserted process outcome and corresponding Mailpit message count."
+      ]
     }
   ],
   "executions": [
@@ -364,6 +424,153 @@
         "The failure was injected at SMTP MAIL FROM for the second recipient; other SMTP rejection stages and transient connection failures were not tested.",
         "No automatic retry or resume was observed; manual restart and duplicate-send behaviour were not tested.",
         "The run used a net8.0 compatibility override, not the reference's declared netcoreapp2.0 runtime."
+      ]
+    },
+    {
+      "executionId": "SMM-EXEC-IMPORT-BLANK-R33",
+      "scenarioId": "SMM-SCENARIO-IMPORT-EDGE-CASES",
+      "targetId": "smart-mass-mailer",
+      "startedAt": "2026-12-11T15:05:12Z",
+      "endedAt": "2026-12-11T15:05:43Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48809486489",
+        "artifact": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48809486489/artifacts/16536935162",
+        "referenceRevision": "cd4a6e48eb314732bb20254fd77dd6ecc6c5369f",
+        "runnerOs": "Ubuntu 24.04",
+        "sdk": "8.0.x",
+        "targetFrameworkOverride": "net8.0",
+        "smtpSink": "Mailpit pinned image digest sha256:e8e223dffcee725fc0e54371980e4c640a8994bcc38426a381f71988ef0749ec",
+        "compatibilityNote": "Reference declares netcoreapp2.0; run used a net8.0 target override without modifying reference source."
+      },
+      "actualInputs": {
+        "case": "blank-email",
+        "syntheticWorkbook": "recipients.xlsx",
+        "recipientRows": 1,
+        "recipient": null,
+        "processExitCode": 134,
+        "mailpitAcceptedMessages": 0
+      },
+      "trigger": "Run the pinned Smart-Mass-Mailer console application against a local Mailpit SMTP service using the case-specific workbook.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Blank email causes an unhandled ArgumentNullException and terminates processing before SMTP acceptance."
+        },
+        {
+          "sequence": 2,
+          "action": "Mailpit confirmed zero accepted messages."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "Reverse-Engineering Agent controlled import capture",
+        "version": "GitHub Actions reference runtime run 48809486489"
+      },
+      "correlationIds": [
+        "48809486489"
+      ],
+      "limitations": [
+        "The run uses a net8.0 compatibility override, not the declared .NET Core 2.0 runtime.",
+        "Only the specified single malformed/blank row or two-row duplicate case was tested; mixed valid-invalid ordering and recovery/resume were not tested."
+      ]
+    },
+    {
+      "executionId": "SMM-EXEC-IMPORT-INVALID-R33",
+      "scenarioId": "SMM-SCENARIO-IMPORT-EDGE-CASES",
+      "targetId": "smart-mass-mailer",
+      "startedAt": "2026-12-11T15:05:12Z",
+      "endedAt": "2026-12-11T15:05:46Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48809486489",
+        "artifact": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48809486489/artifacts/16536920140",
+        "referenceRevision": "cd4a6e48eb314732bb20254fd77dd6ecc6c5369f",
+        "runnerOs": "Ubuntu 24.04",
+        "sdk": "8.0.x",
+        "targetFrameworkOverride": "net8.0",
+        "smtpSink": "Mailpit pinned image digest sha256:e8e223dffcee725fc0e54371980e4c640a8994bcc38426a381f71988ef0749ec",
+        "compatibilityNote": "Reference declares netcoreapp2.0; run used a net8.0 target override without modifying reference source."
+      },
+      "actualInputs": {
+        "case": "invalid-email",
+        "syntheticWorkbook": "recipients.xlsx",
+        "recipientRows": 1,
+        "recipient": "not-an-email",
+        "processExitCode": 134,
+        "mailpitAcceptedMessages": 0
+      },
+      "trigger": "Run the pinned Smart-Mass-Mailer console application against a local Mailpit SMTP service using the case-specific workbook.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Malformed email causes an unhandled FormatException and terminates processing before SMTP acceptance."
+        },
+        {
+          "sequence": 2,
+          "action": "Mailpit confirmed zero accepted messages."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "Reverse-Engineering Agent controlled import capture",
+        "version": "GitHub Actions reference runtime run 48809486489"
+      },
+      "correlationIds": [
+        "48809486489"
+      ],
+      "limitations": [
+        "The run uses a net8.0 compatibility override, not the declared .NET Core 2.0 runtime.",
+        "Only the specified single malformed/blank row or two-row duplicate case was tested; mixed valid-invalid ordering and recovery/resume were not tested."
+      ]
+    },
+    {
+      "executionId": "SMM-EXEC-IMPORT-DUPLICATE-R33",
+      "scenarioId": "SMM-SCENARIO-IMPORT-EDGE-CASES",
+      "targetId": "smart-mass-mailer",
+      "startedAt": "2026-12-11T15:05:12Z",
+      "endedAt": "2026-12-11T15:06:04Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48809486489",
+        "artifact": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48809486489/artifacts/16536065858",
+        "referenceRevision": "cd4a6e48eb314732bb20254fd77dd6ecc6c5369f",
+        "runnerOs": "Ubuntu 24.04",
+        "sdk": "8.0.x",
+        "targetFrameworkOverride": "net8.0",
+        "smtpSink": "Mailpit pinned image digest sha256:e8e223dffcee725fc0e54371980e4c640a8994bcc38426a381f71988ef0749ec",
+        "compatibilityNote": "Reference declares netcoreapp2.0; run used a net8.0 target override without modifying reference source."
+      },
+      "actualInputs": {
+        "case": "duplicate-email",
+        "syntheticWorkbook": "recipients.xlsx",
+        "recipientRows": 2,
+        "recipient": "duplicate@example.test",
+        "processExitCode": 0,
+        "mailpitAcceptedMessages": 2
+      },
+      "trigger": "Run the pinned Smart-Mass-Mailer console application against a local Mailpit SMTP service using the case-specific workbook.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "The same valid address in two rows is sent twice as two separate messages; no deduplication occurs."
+        },
+        {
+          "sequence": 2,
+          "action": "Mailpit confirmed two messages, each with the same single To address."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "Reverse-Engineering Agent controlled import capture",
+        "version": "GitHub Actions reference runtime run 48809486489"
+      },
+      "correlationIds": [
+        "48809486489"
+      ],
+      "limitations": [
+        "The run uses a net8.0 compatibility override, not the declared .NET Core 2.0 runtime.",
+        "Only the specified single malformed/blank row or two-row duplicate case was tested; mixed valid-invalid ordering and recovery/resume were not tested."
       ]
     }
   ],
@@ -631,6 +838,171 @@
       "limitations": [
         "Only the second MAIL FROM rejection path was exercised; DATA rejection, connection loss, retry and manual restart/idempotency were not tested."
       ]
+    },
+    {
+      "observationId": "SMM-OBS-IMPORT-BLANK-EMAIL-R33",
+      "targetId": "smart-mass-mailer",
+      "executionId": "SMM-EXEC-IMPORT-BLANK-R33",
+      "facet": "errors-recovery",
+      "subject": "Blank email input causes unhandled exception",
+      "observedAt": "2026-12-11T15:05:43Z",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Run the pinned application with an isolated synthetic workbook; inspect process log/exit code and Mailpit API message list.",
+        "tool": "GitHub Actions + Mailpit HTTP API",
+        "interface": "Console stdout/stderr and GET /api/v1/messages"
+      },
+      "conditions": {
+        "case": "blank-email",
+        "syntheticRecipientsOnly": true,
+        "smtpSink": "local Mailpit"
+      },
+      "trigger": "Process the recipient row(s) in the case-specific workbook.",
+      "payload": {
+        "facet": "errors-recovery",
+        "kind": "failure-recovery-event",
+        "subject": "Blank email row terminates import",
+        "trigger": "The application attempts to add the blank or malformed email value to the message To collection.",
+        "operationRef": "Smart-Mass-Mailer.SendEmail / recipient row processing",
+        "error": {
+          "category": "null-recipient",
+          "message": "System.ArgumentNullException: Value cannot be null. (Parameter 'addresses')"
+        },
+        "origin": "The generated synthetic workbook contains the tested empty or malformed email cell.",
+        "propagationBoundary": "The exception propagates out of the per-row send loop and terminates the console process before SMTP acceptance.",
+        "recoveryActions": [],
+        "recoveryState": "No message was accepted by Mailpit; no later row processing or row-level skip/recovery was observed.",
+        "terminalOutcome": "Unhandled exception; process exit code 134; no successful message completion.",
+        "expectedRejection": true
+      },
+      "rawValue": {
+        "processExitCode": 134,
+        "mailpitAcceptedMessages": 0,
+        "error": "System.ArgumentNullException: Value cannot be null. (Parameter 'addresses')"
+      },
+      "evidenceRefs": [
+        "SMM-EV-IMPORT-BLANK-EMAIL-R33"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The run uses the net8.0 compatibility override; other malformed spreadsheet structures were not exercised."
+      ]
+    },
+    {
+      "observationId": "SMM-OBS-IMPORT-INVALID-EMAIL-R33",
+      "targetId": "smart-mass-mailer",
+      "executionId": "SMM-EXEC-IMPORT-INVALID-R33",
+      "facet": "errors-recovery",
+      "subject": "Malformed email input causes unhandled exception",
+      "observedAt": "2026-12-11T15:05:46Z",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Run the pinned application with an isolated synthetic workbook; inspect process log/exit code and Mailpit API message list.",
+        "tool": "GitHub Actions + Mailpit HTTP API",
+        "interface": "Console stdout/stderr and GET /api/v1/messages"
+      },
+      "conditions": {
+        "case": "invalid-email",
+        "syntheticRecipientsOnly": true,
+        "smtpSink": "local Mailpit"
+      },
+      "trigger": "Process the recipient row(s) in the case-specific workbook.",
+      "payload": {
+        "facet": "errors-recovery",
+        "kind": "failure-recovery-event",
+        "subject": "Malformed email row terminates import",
+        "trigger": "The application attempts to add the blank or malformed email value to the message To collection.",
+        "operationRef": "Smart-Mass-Mailer.SendEmail / recipient row processing",
+        "error": {
+          "category": "invalid-recipient",
+          "message": "System.FormatException: The specified string is not in the form required for an e-mail address."
+        },
+        "origin": "The generated synthetic workbook contains the tested empty or malformed email cell.",
+        "propagationBoundary": "The exception propagates out of the per-row send loop and terminates the console process before SMTP acceptance.",
+        "recoveryActions": [],
+        "recoveryState": "No message was accepted by Mailpit; no later row processing or row-level skip/recovery was observed.",
+        "terminalOutcome": "Unhandled exception; process exit code 134; no successful message completion.",
+        "expectedRejection": true
+      },
+      "rawValue": {
+        "processExitCode": 134,
+        "mailpitAcceptedMessages": 0,
+        "error": "System.FormatException: The specified string is not in the form required for an e-mail address."
+      },
+      "evidenceRefs": [
+        "SMM-EV-IMPORT-INVALID-EMAIL-R33"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The run uses the net8.0 compatibility override; other malformed spreadsheet structures were not exercised."
+      ]
+    },
+    {
+      "observationId": "SMM-OBS-IMPORT-DUPLICATE-EMAIL-R33",
+      "targetId": "smart-mass-mailer",
+      "executionId": "SMM-EXEC-IMPORT-DUPLICATE-R33",
+      "facet": "behavior",
+      "subject": "Duplicate recipient rows are not deduplicated",
+      "observedAt": "2026-12-11T15:06:04Z",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Run the pinned application with an isolated synthetic workbook; inspect process log/exit code and Mailpit API message list.",
+        "tool": "GitHub Actions + Mailpit HTTP API",
+        "interface": "Console stdout/stderr and GET /api/v1/messages"
+      },
+      "conditions": {
+        "case": "duplicate-email",
+        "syntheticRecipientsOnly": true,
+        "smtpSink": "local Mailpit"
+      },
+      "trigger": "Process the recipient row(s) in the case-specific workbook.",
+      "payload": {
+        "facet": "behavior",
+        "kind": "triggered-operation",
+        "subject": "Duplicate address is sent twice",
+        "trigger": "Process two recipient rows containing the same valid email address.",
+        "actions": [
+          {
+            "sequence": 1,
+            "action": "Send a message to duplicate@example.test for the Duplicate First row."
+          },
+          {
+            "sequence": 2,
+            "action": "Send a second message to duplicate@example.test for the Duplicate Second row."
+          }
+        ],
+        "outputs": [
+          {
+            "messageCount": 2,
+            "recipients": [
+              [
+                "duplicate@example.test"
+              ],
+              [
+                "duplicate@example.test"
+              ]
+            ]
+          }
+        ],
+        "sideEffects": [
+          "Mailpit stored two separate messages addressed to the same recipient."
+        ]
+      },
+      "rawValue": {
+        "processExitCode": 0,
+        "mailpitAcceptedMessages": 2,
+        "error": null
+      },
+      "evidenceRefs": [
+        "SMM-EV-IMPORT-DUPLICATE-EMAIL-R33"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The run uses the net8.0 compatibility override; other malformed spreadsheet structures were not exercised."
+      ]
     }
   ],
   "runtimeRules": [
@@ -707,6 +1079,48 @@
       ],
       "limitations": [
         "Bounded to the injected second MAIL FROM rejection; does not establish DATA-stage failure, connection-loss, manual restart, duplicate-send, or durable resume behaviour."
+      ]
+    },
+    {
+      "ruleId": "SMM-RULE-005",
+      "facet": "errors-recovery",
+      "subject": "Blank and malformed email values terminate the bulk run",
+      "proposition": "In separate controlled runs, a blank email cell raised an unhandled ArgumentNullException and a malformed address raised an unhandled FormatException. Both processes exited with code 134 before any SMTP message was accepted; the application did not skip the row or report a recoverable row-level validation error.",
+      "trigger": "The sequential send loop attempts to create a message for a row whose email cell is blank or malformed.",
+      "applicability": {
+        "referenceRevision": "cd4a6e48eb314732bb20254fd77dd6ecc6c5369f",
+        "runtimeOverride": "net8.0",
+        "cases": [
+          "blank-email",
+          "invalid-email"
+        ]
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "SMM-OBS-IMPORT-BLANK-EMAIL-R33",
+        "SMM-OBS-IMPORT-INVALID-EMAIL-R33"
+      ],
+      "limitations": [
+        "Only isolated single-row cases were tested; mixed valid-invalid ordering and subsequent restart/resume were not tested."
+      ]
+    },
+    {
+      "ruleId": "SMM-RULE-006",
+      "facet": "behavior",
+      "subject": "Duplicate recipient rows are sent independently without deduplication",
+      "proposition": "When two workbook rows contained the same valid email address, Smart-Mass-Mailer sent two separate messages to that address and completed successfully. No duplicate-address suppression was observed.",
+      "trigger": "The sequential send loop processes multiple rows with the same valid email address.",
+      "applicability": {
+        "referenceRevision": "cd4a6e48eb314732bb20254fd77dd6ecc6c5369f",
+        "runtimeOverride": "net8.0",
+        "case": "two duplicate rows with different names"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "SMM-OBS-IMPORT-DUPLICATE-EMAIL-R33"
+      ],
+      "limitations": [
+        "Only two identical addresses were tested; normalization/case/whitespace equivalence was not tested."
       ]
     }
   ],
@@ -885,6 +1299,87 @@
       "limitations": [
         "Artifact is retained by GitHub Actions for 30 days; the issue and capture record preserve the result and artifact locator."
       ]
+    },
+    {
+      "evidenceId": "SMM-EV-IMPORT-BLANK-EMAIL-R33",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "smart-mass-mailer",
+        "executionId": "SMM-EXEC-IMPORT-BLANK-R33",
+        "collector": "GitHub Actions isolated import edge-case matrix",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48809486489/artifacts/16536935162"
+      },
+      "capturedAt": "2026-12-11T15:05:43Z",
+      "locator": "GitHub Actions artifact 16536935162; includes workbook, appsettings, console log, process exit code, Mailpit message list and assertion result.",
+      "digest": "7eb4579c68f6714af4385ecd4d5e9399e57a5981fba8bbd81a8d6abc8a0a3dd8",
+      "sizeBytes": 6476,
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "retained",
+        "access": "GitHub Actions artifact; synthetic .test addresses only",
+        "expiresAt": "2027-01-10T15:10:00Z"
+      },
+      "limitations": [
+        "GitHub Actions artifact retention is 30 days."
+      ]
+    },
+    {
+      "evidenceId": "SMM-EV-IMPORT-INVALID-EMAIL-R33",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "smart-mass-mailer",
+        "executionId": "SMM-EXEC-IMPORT-INVALID-R33",
+        "collector": "GitHub Actions isolated import edge-case matrix",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48809486489/artifacts/16536920140"
+      },
+      "capturedAt": "2026-12-11T15:05:46Z",
+      "locator": "GitHub Actions artifact 16536920140; includes workbook, appsettings, console log, process exit code, Mailpit message list and assertion result.",
+      "digest": "8882ee3467f20b6b81b872be523eb592e49a4f8600fb0d9d9ddaab38d3b7d631",
+      "sizeBytes": 6689,
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "retained",
+        "access": "GitHub Actions artifact; synthetic .test addresses only",
+        "expiresAt": "2027-01-10T15:10:00Z"
+      },
+      "limitations": [
+        "GitHub Actions artifact retention is 30 days."
+      ]
+    },
+    {
+      "evidenceId": "SMM-EV-IMPORT-DUPLICATE-EMAIL-R33",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "smart-mass-mailer",
+        "executionId": "SMM-EXEC-IMPORT-DUPLICATE-R33",
+        "collector": "GitHub Actions isolated import edge-case matrix",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48809486489/artifacts/16536065858"
+      },
+      "capturedAt": "2026-12-11T15:06:04Z",
+      "locator": "GitHub Actions artifact 16536065858; includes workbook, appsettings, console log, process exit code, Mailpit message list and assertion result.",
+      "digest": "42e33f5efbe60d7cd7a54b16c8b36497c8f96b7669d883bc1bd4df61b0f20fa8",
+      "sizeBytes": 6550,
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "retained",
+        "access": "GitHub Actions artifact; synthetic .test addresses only",
+        "expiresAt": "2027-01-10T15:10:00Z"
+      },
+      "limitations": [
+        "GitHub Actions artifact retention is 30 days."
+      ]
     }
   ],
   "coverage": [
@@ -938,8 +1433,19 @@
     {
       "facet": "behavior",
       "subject": "Invalid/blank/duplicate contact handling",
-      "status": "not-observed",
-      "reason": "Only valid unique synthetic contacts were included."
+      "status": "observed",
+      "reason": "Only valid unique synthetic contacts were included.",
+      "scenarioIds": [
+        "SMM-SCENARIO-IMPORT-EDGE-CASES"
+      ],
+      "executionIds": [
+        "SMM-EXEC-IMPORT-BLANK-R33",
+        "SMM-EXEC-IMPORT-INVALID-R33",
+        "SMM-EXEC-IMPORT-DUPLICATE-R33"
+      ],
+      "limitations": [
+        "Blank and malformed single-row cases terminate with unhandled exceptions; exact duplicate addresses are sent twice. Mixed ordering, normalization and resume remain untested."
+      ]
     },
     {
       "facet": "behavior",
@@ -973,6 +1479,21 @@
       "limitations": [
         "Only the second MAIL FROM 451 rejection was injected; retry, restart and idempotency remain untested.",
         "The same injected failure outcome was reproduced in a second run with pinned harness dependencies."
+      ]
+    },
+    {
+      "facet": "errors-recovery",
+      "subject": "Blank/malformed recipient import aborts processing",
+      "status": "observed",
+      "scenarioIds": [
+        "SMM-SCENARIO-IMPORT-EDGE-CASES"
+      ],
+      "executionIds": [
+        "SMM-EXEC-IMPORT-BLANK-R33",
+        "SMM-EXEC-IMPORT-INVALID-R33"
+      ],
+      "limitations": [
+        "No row-level validation/skip/recovery; only isolated single-row cases were tested."
       ]
     }
   ],
@@ -1073,8 +1594,18 @@
         "subject": "Contact import",
         "dimension": "Malformed, blank, and duplicate address handling",
         "requirement": "required",
-        "status": "not-observed",
-        "rationale": "No invalid or duplicate input scenario was run."
+        "status": "partial",
+        "rationale": "Runtime observed blank and malformed addresses terminating the entire run before SMTP acceptance, and duplicate addresses being sent twice. Other malformed workbook structures, whitespace/case normalization and mixed-row continuation remain untested.",
+        "observationRefs": [
+          "SMM-OBS-IMPORT-BLANK-EMAIL-R33",
+          "SMM-OBS-IMPORT-INVALID-EMAIL-R33",
+          "SMM-OBS-IMPORT-DUPLICATE-EMAIL-R33"
+        ],
+        "evidenceRefs": [
+          "SMM-EV-IMPORT-BLANK-EMAIL-R33",
+          "SMM-EV-IMPORT-INVALID-EMAIL-R33",
+          "SMM-EV-IMPORT-DUPLICATE-EMAIL-R33"
+        ]
       },
       {
         "propertyId": "provider-api-batching",
@@ -1110,6 +1641,21 @@
           "SMM-EV-SMTP-FAILURE-ARTIFACT",
           "SMM-EV-SMTP-FAILURE-REPEAT-ARTIFACT"
         ]
+      },
+      {
+        "propertyId": "duplicate-recipient-policy",
+        "facet": "behavior",
+        "subject": "Duplicate recipient policy",
+        "dimension": "Duplicate address detection, normalization and send behaviour",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "SMM-OBS-IMPORT-DUPLICATE-EMAIL-R33"
+        ],
+        "evidenceRefs": [
+          "SMM-EV-IMPORT-DUPLICATE-EMAIL-R33"
+        ],
+        "rationale": "Two rows with the same exact valid address generated two distinct accepted messages; no deduplication occurred."
       }
     ],
     "completeness": {
