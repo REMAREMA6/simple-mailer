@@ -21,12 +21,10 @@ async function login(){
  await page.locator('#messagelist').waitFor({state:'attached',timeout:45000});
 }
 async function openCompose(recipient,subject,body){
- await page.goto(base+'/?_task=mail',{waitUntil:'domcontentloaded'});
- await page.locator('#messagelist').waitFor({state:'attached',timeout:30000});
- const compose=page.locator('a.compose:not(.hidden),a.button.compose,a[title*="Compose"],a[aria-label*="Compose"],button[title*="Compose"]').first();
- if(await compose.count()) await compose.click(); else await page.getByText('Compose',{exact:true}).first().click();
- await page.locator('#_to').waitFor({timeout:20000});
+ await page.goto(base+'/?_task=mail&_action=compose',{waitUntil:'domcontentloaded'});
+ await page.locator('#compose-subject').waitFor({timeout:20000});
  const to=page.locator('#compose_to .recipient-input li.input input');
+ await to.waitFor({state:'visible',timeout:10000});
  await to.fill(recipient); await to.press(','); await to.press('Tab');
  const serialized=await page.locator('#_to').inputValue();
  if(!serialized.toLowerCase().includes(recipient.toLowerCase())) throw new Error('Recipient was not committed: '+serialized);
