@@ -1624,33 +1624,24 @@
       "trigger": "Block send when recipient is missing",
       "payload": {
         "facet": "errors-recovery",
-        "kind": "triggered-operation",
+        "kind": "failure-recovery-event",
         "subject": "Missing recipient validation",
         "trigger": "Activate Send with no recipient in the compose form.",
-        "actions": [
+        "operationRef": "Roundcube individual send form submission",
+        "error": {
+          "category": "validation",
+          "message": "Please enter at least one recipient."
+        },
+        "origin": "Client-side compose validation in the Roundcube browser UI",
+        "propagationBoundary": "Compose form validation before an SMTP submission is attempted.",
+        "recoveryActions": [
           {
-            "sequence": 1,
-            "action": "Enter a synthetic subject/body but leave To empty."
-          },
-          {
-            "sequence": 2,
-            "action": "Activate Send."
-          },
-          {
-            "sequence": 3,
-            "action": "Capture and dismiss the visible validation dialog."
+            "action": "Dismiss the validation dialog and enter/commit a recipient through the visible tokenized recipient input."
           }
         ],
-        "outputs": [
-          {
-            "validationMessage": "Please enter at least one recipient.",
-            "composeRemainedOpen": true,
-            "sendPrevented": true
-          }
-        ],
-        "sideEffects": [
-          "No message was submitted to SMTP."
-        ]
+        "recoveryState": "Compose form remains open with the subject and body retained.",
+        "terminalOutcome": "No message was submitted to SMTP.",
+        "expectedRejection": true
       },
       "evidenceRefs": [
         "RC-EV-RUN26"
@@ -1738,7 +1729,7 @@
         "kind": "state-operation",
         "subject": "New-session persistence of draft and saved response",
         "store": "Roundcube IMAP Drafts folder and Roundcube saved response preferences",
-        "operation": "query-after-relogin",
+        "operation": "query",
         "selector": {
           "draftSubject": "RC-DRAFT-001",
           "savedResponseName": "RC reusable greeting"
