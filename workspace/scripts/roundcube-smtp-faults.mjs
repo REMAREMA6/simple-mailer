@@ -18,11 +18,11 @@ async function login(){
  await page.locator('#rcmloginuser').fill('test1');
  await page.locator('#rcmloginpwd').fill('pwd1');
  await page.locator('#rcmloginsubmit').click();
- await page.locator('#messagelist').waitFor({timeout:45000});
+ await page.locator('#messagelist').waitFor({state:'attached',timeout:45000});
 }
 async function openCompose(recipient,subject,body){
  await page.goto(base+'/?_task=mail',{waitUntil:'domcontentloaded'});
- await page.locator('#messagelist').waitFor({timeout:30000});
+ await page.locator('#messagelist').waitFor({state:'attached',timeout:30000});
  const compose=page.locator('a.button.compose,a[title*="Compose"],a[aria-label*="Compose"],button[title*="Compose"]').first();
  if(await compose.count()) await compose.click(); else await page.getByText('Compose',{exact:true}).first().click();
  await page.locator('#_to').waitFor({timeout:20000});
@@ -53,7 +53,7 @@ async function resetToInbox(){
  await page.goto(base+'/?_task=mail',{waitUntil:'domcontentloaded'});
  const discard=page.locator('.ui-dialog-buttonpane button').filter({hasText:'Discard'});
  if(await discard.count()) await discard.click();
- await page.locator('#messagelist').waitFor({timeout:30000});
+ await page.locator('#messagelist').waitFor({state:'attached',timeout:30000});
 }
 try{
  await login();
@@ -83,7 +83,7 @@ try{
  await snapshot('ambiguous-second-attempt-retry');
  evidence.cases.push({id:'ambiguous-second-attempt-retry',subject:ambiguous.subject,result:'retry accepted; compose closed',visibleText:(await page.locator('body').innerText()).slice(0,2000)});
  await page.goto(base+'/?_task=mail&_mbox=Sent',{waitUntil:'domcontentloaded'});
- await page.locator('#messagelist').waitFor({timeout:30000});
+ await page.locator('#messagelist').waitFor({state:'attached',timeout:30000});
  const sent=(await page.locator('#layout-list').innerText()).slice(0,5000);
  evidence.sentFolder={containsAmbiguousSubject:sent.includes(ambiguous.subject),text:sent};
  await snapshot('sent-after-ambiguous-retry');
