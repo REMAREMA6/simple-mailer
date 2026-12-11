@@ -150,6 +150,66 @@
       "stoppingCriteria": [
         "All seven UI actions have been attempted and the captured browser evidence has been written."
       ]
+    },
+    {
+      "scenarioId": "RC-SCENARIO-DRAFT-RESPONSE",
+      "title": "Reopen a draft and reuse a saved response",
+      "purpose": "Verify draft restoration and saved response insertion after navigating away from creation screens.",
+      "facetIds": [
+        "behavior",
+        "interface",
+        "errors-recovery"
+      ],
+      "subject": "Draft reopen and saved response reuse",
+      "preconditions": [
+        "Draft RC-DRAFT-001 exists.",
+        "Saved response RC reusable greeting exists."
+      ],
+      "actor": {
+        "state": "observed",
+        "value": "Synthetic mailbox user test1@localhost."
+      },
+      "trigger": "Reopen draft, then start a fresh compose session and select the saved response.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Open Drafts and follow the draft compose link."
+        },
+        {
+          "sequence": 2,
+          "action": "Inspect restored recipient, subject and body."
+        },
+        {
+          "sequence": 3,
+          "action": "Open a fresh compose form."
+        },
+        {
+          "sequence": 4,
+          "action": "Select RC reusable greeting from Insert a response."
+        },
+        {
+          "sequence": 5,
+          "action": "Inspect body and subject after insertion."
+        },
+        {
+          "sequence": 6,
+          "action": "Attempt send with automation-populated hidden recipient textarea."
+        }
+      ],
+      "inputs": {
+        "draftSubject": "RC-DRAFT-001",
+        "responseName": "RC reusable greeting"
+      },
+      "expectedOutcomes": [],
+      "observableQuestions": [
+        "Does the draft restore recipient, subject and body?",
+        "Does a saved response remain selectable in a fresh compose?",
+        "Does it insert text into the body?",
+        "What validation appears if the serialized recipient is empty?"
+      ],
+      "stoppingCriteria": [
+        "Draft and response observations are captured; send attempt result is recorded."
+      ]
     }
   ],
   "executions": [
@@ -227,6 +287,59 @@
         "Saved response was created but not selected/inserted in this run.",
         "Individual sending and Sent-folder persistence were not exercised.",
         "Only desktop viewport 1440x1000 was captured."
+      ]
+    },
+    {
+      "executionId": "RC-EXEC-RUN10",
+      "scenarioId": "RC-SCENARIO-DRAFT-RESPONSE",
+      "targetId": "roundcube-1.7.7",
+      "startedAt": "2026-12-11T13:50:10Z",
+      "endedAt": "2026-12-11T13:51:51Z",
+      "status": "partial",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48795443769",
+        "roundcubeSourceCommit": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "roundcubeImageDigest": "sha256:78658af19b96e0e82071f83e2de2ca5c398bb2157d342a7869fcd64a18c0515a",
+        "greenmailVersion": "2.1.15",
+        "runner": "Ubuntu 24.04",
+        "browser": "Chromium 143 / Playwright 1.57.0",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        }
+      },
+      "actualInputs": {
+        "draftSubject": "RC-DRAFT-001",
+        "draftRecipient": "recipient@example.test",
+        "savedResponseName": "RC reusable greeting"
+      },
+      "trigger": "Playwright interaction with the live Roundcube UI.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Reopen draft; recipient, subject and body restored."
+        },
+        {
+          "sequence": 2,
+          "action": "Open fresh compose and insert saved response into body."
+        },
+        {
+          "sequence": 3,
+          "action": "Send attempt failed validation because automation populated hidden recipient textarea rather than visible tokenized input."
+        }
+      ],
+      "deviations": [
+        "No successful SMTP send or Sent-folder persistence was established."
+      ],
+      "collector": {
+        "name": "Reverse-Engineering Agent runtime capture",
+        "version": "GitHub Actions run #10"
+      },
+      "correlationIds": [
+        "48795443769"
+      ],
+      "limitations": [
+        "IMAP flags and Sent folder were not independently verified."
       ]
     }
   ],
@@ -758,6 +871,223 @@
       "limitations": [
         "This records configured container environment variables, not a full dump of Roundcube's resolved effective configuration or user preference overrides."
       ]
+    },
+    {
+      "observationId": "RC-OBS-DRAFT-REOPEN",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN10",
+      "facet": "behavior",
+      "subject": "Reopen saved draft and restore compose fields",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Follow the Drafts row compose/reopen link and inspect restored fields.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Browser UI"
+      },
+      "conditions": {
+        "draftSubject": "RC-DRAFT-001",
+        "draftUidObservedInLink": true
+      },
+      "trigger": "Open saved draft from Drafts folder.",
+      "payload": {
+        "facet": "behavior",
+        "kind": "triggered-operation",
+        "subject": "Reopen existing draft",
+        "trigger": "Activate the draft row compose link.",
+        "actions": [
+          {
+            "sequence": 1,
+            "action": "Open Drafts folder."
+          },
+          {
+            "sequence": 2,
+            "action": "Follow draft link containing draft UID and compose action."
+          }
+        ],
+        "outputs": [
+          {
+            "recipient": "recipient@example.test",
+            "subject": "RC-DRAFT-001",
+            "body": "Synthetic draft body created by the Roundcube runtime capture."
+          }
+        ],
+        "sideEffects": [
+          "Compose form reopened with recipient, subject and body restored."
+        ]
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN10"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Same authenticated browser session; cross-session persistence remains untested."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-RESPONSE-INSERT",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN10",
+      "facet": "behavior",
+      "subject": "Select saved response and insert into fresh compose",
+      "sequence": 2,
+      "method": {
+        "class": "external",
+        "procedure": "Navigate away from response settings, open a fresh compose form, select the saved response and inspect the body editor.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Browser UI"
+      },
+      "conditions": {
+        "responseName": "RC reusable greeting",
+        "freshComposeSession": true
+      },
+      "trigger": "Select saved response from Insert a response popup.",
+      "payload": {
+        "facet": "behavior",
+        "kind": "triggered-operation",
+        "subject": "Insert saved response into message body",
+        "trigger": "Select RC reusable greeting from compose response picker.",
+        "actions": [
+          {
+            "sequence": 1,
+            "action": "Open fresh compose form."
+          },
+          {
+            "sequence": 2,
+            "action": "Open toolbar popup data-popup=responses-menu."
+          },
+          {
+            "sequence": 3,
+            "action": "Select RC reusable greeting."
+          }
+        ],
+        "outputs": [
+          {
+            "bodyContains": "Hello, this is a saved synthetic response.",
+            "subject": ""
+          }
+        ],
+        "sideEffects": [
+          "Roundcube displayed Response inserted successfully notification."
+        ]
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN10"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Only body text was inserted; subject remained empty."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-RECIPIENT-CONTROL",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN10",
+      "facet": "interface",
+      "subject": "Tokenized recipient input DOM structure",
+      "sequence": 3,
+      "method": {
+        "class": "platform-inspection",
+        "procedure": "Inspect rendered compose HTML after a recipient chip was visually present.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Browser DOM"
+      },
+      "conditions": {
+        "recipientChipText": "test1@greenmail"
+      },
+      "trigger": "Capture compose form DOM after entering recipient.",
+      "payload": {
+        "facet": "interface",
+        "kind": "snapshot",
+        "subject": "Compose To recipient control",
+        "platformContext": {
+          "browser": "Chromium 143"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000,
+          "unit": "css-px"
+        },
+        "nodes": [
+          {
+            "nodeId": "recipient-field",
+            "nodeType": "tokenized-recipient-input",
+            "attributes": {
+              "visibleInputSelector": "#compose_to .recipient-input li.input input",
+              "hiddenSerializationField": "#_to",
+              "hiddenFieldType": "textarea",
+              "visibleChipClass": "li.recipient"
+            },
+            "content": [
+              "test1@greenmail"
+            ]
+          }
+        ],
+        "renderingEvidence": [
+          "12-compose-before-send.html",
+          "12-compose-before-send.png"
+        ],
+        "completeness": {
+          "status": "observed",
+          "dimensions": [
+            "visible input",
+            "recipient chip",
+            "hidden serialization textarea"
+          ]
+        }
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN10"
+      ],
+      "status": "observed",
+      "limitations": [
+        "DOM observation is used to correct test harness; no successful-send rule is inferred."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-EMPTY-RECIPIENT-VALIDATION",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN10",
+      "facet": "errors-recovery",
+      "subject": "Send validation when no recipient is serialized",
+      "sequence": 4,
+      "method": {
+        "class": "external",
+        "procedure": "Click Send after automation filled hidden recipient textarea without populating visible tokenized recipient input.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Browser UI"
+      },
+      "conditions": {
+        "visibleChipPresent": true,
+        "serializedRecipientFieldEmpty": true,
+        "automationManipulatedHiddenField": true
+      },
+      "trigger": "Submit compose form without serialized recipient.",
+      "payload": {
+        "facet": "errors-recovery",
+        "kind": "validation-failure",
+        "subject": "Recipient-required validation",
+        "trigger": "Submit compose form without serialized recipient.",
+        "failure": {
+          "category": "validation",
+          "message": "Please enter at least one recipient."
+        },
+        "recovery": {
+          "userAction": "Dismiss alert and enter/commit recipient using visible tokenized input.",
+          "outcome": "Compose form remains open."
+        }
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN10"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Validation was induced by test harness using wrong hidden field; not evidence correctly entered recipients are rejected."
+      ]
     }
   ],
   "runtimeRules": [
@@ -851,6 +1181,61 @@
       ],
       "limitations": [
         "Reopen restoration was confirmed in a later partial execution, not this initial execution."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-DRAFT-REOPEN-001",
+      "facet": "behavior",
+      "subject": "Reopen saved draft",
+      "proposition": "Selecting a saved item from the Drafts folder reopens the compose form with the stored recipient, subject and body restored.",
+      "trigger": "Open a draft using the Drafts folder row compose/reopen action.",
+      "applicability": {
+        "roundcubeVersion": "1.7.7",
+        "draftSubject": "RC-DRAFT-001"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-DRAFT-REOPEN"
+      ],
+      "limitations": [
+        "Cross-session persistence was not tested."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-RESPONSE-INSERT-001",
+      "facet": "behavior",
+      "subject": "Insert saved response into compose body",
+      "proposition": "A previously saved named response remains selectable after navigating away from its settings screen; selecting it in a fresh compose session inserts its saved text into the message body while leaving the subject empty.",
+      "trigger": "Select a named saved response from the compose toolbar Insert a response popup.",
+      "applicability": {
+        "roundcubeVersion": "1.7.7",
+        "responseName": "RC reusable greeting"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-RESPONSE-INSERT"
+      ],
+      "limitations": [
+        "The response is body-only and does not prefill a subject."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-RECIPIENT-CONTROL-001",
+      "facet": "interface",
+      "subject": "Tokenized recipient field",
+      "proposition": "The rendered compose form uses a visible tokenized input nested under #compose_to and a separate hidden textarea #_to for form serialization; filling the hidden textarea alone does not establish a valid recipient for the send action.",
+      "trigger": "Inspect compose form DOM and attempt send after populating hidden textarea only.",
+      "applicability": {
+        "roundcubeVersion": "1.7.7",
+        "skin": "Elastic"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-RECIPIENT-CONTROL",
+        "RC-OBS-EMPTY-RECIPIENT-VALIDATION"
+      ],
+      "limitations": [
+        "DOM-specific to the tested skin/version; corrected visible-input workflow is pending."
       ]
     }
   ],
@@ -973,6 +1358,33 @@
       },
       "limitations": [
         "Source-derived statements are not runtime facts."
+      ]
+    },
+    {
+      "evidenceId": "RC-EV-RUN10",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-runtime-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "roundcube-1.7.7",
+        "collector": "Reverse-Engineering Agent runtime capture",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48795443769"
+      },
+      "capturedAt": "2026-12-11T13:51:52Z",
+      "locator": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48795443769/artifacts/16526893086",
+      "digest": "0e777b22b415b4b73ae236425e806bbca54015c900af71ca1532b59fe1d8e56f",
+      "sizeBytes": 1265867,
+      "redaction": {
+        "status": "partial",
+        "description": "Raw container logs and rendered HTML may include transient session or request tokens."
+      },
+      "retention": {
+        "status": "external",
+        "access": "GitHub Actions artifact; available until 2027-01-10",
+        "expiresAt": "2027-01-10T13:51:51Z"
+      },
+      "limitations": [
+        "Partial browser execution; individual sending did not complete."
       ]
     }
   ],
@@ -1133,8 +1545,8 @@
     },
     {
       "facet": "errors-recovery",
-      "status": "planned",
-      "reason": "Facet inventory established; runtime scenarios not yet executed.",
+      "status": "partial",
+      "reason": "Observed recipient-required validation when the serialized recipient field was empty; other failure/recovery paths remain untested.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI"
       ],
@@ -1317,11 +1729,14 @@
         "subject": "Reopen saved draft and restore fields",
         "dimension": "recipient/subject/body restoration",
         "requirement": "required",
-        "status": "source-inferred",
+        "status": "captured",
         "evidenceRefs": [
-          "RC-EV-SOURCE"
+          "RC-EV-RUN10"
         ],
-        "rationale": "Source supports draft UID compose mode, but this initial run did not reopen the draft. A later runtime execution is planned."
+        "rationale": "Source supports draft UID compose mode, but this initial run did not reopen the draft. A later runtime execution is planned.",
+        "observationRefs": [
+          "RC-OBS-DRAFT-REOPEN"
+        ]
       },
       {
         "propertyId": "RC-PROP-INDIVIDUAL-SEND",
@@ -1347,11 +1762,14 @@
         "subject": "Select saved response and insert into compose body",
         "dimension": "saved response retrieval and insertion",
         "requirement": "required",
-        "status": "source-inferred",
+        "status": "captured",
         "evidenceRefs": [
-          "RC-EV-SOURCE"
+          "RC-EV-RUN10"
         ],
-        "rationale": "Source response_get handler invokes client insert_response; runtime insertion was not tested."
+        "rationale": "Source response_get handler invokes client insert_response; runtime insertion was not tested.",
+        "observationRefs": [
+          "RC-OBS-RESPONSE-INSERT"
+        ]
       },
       {
         "propertyId": "RC-PROP-FULL-TEMPLATE",
@@ -1361,10 +1779,12 @@
         "requirement": "required",
         "status": "partial",
         "observationRefs": [
-          "RC-OBS-RESPONSE-FORM"
+          "RC-OBS-RESPONSE-FORM",
+          "RC-OBS-RESPONSE-INSERT"
         ],
         "evidenceRefs": [
-          "RC-EV-RUN2"
+          "RC-EV-RUN2",
+          "RC-EV-RUN10"
         ],
         "rationale": "The runtime UI form shows a name field and body editor but no subject field. This only partially overlaps with the owner's complete subject+body template requirement; the underlying stored record shape is separately source-inferred under the data facet."
       },
@@ -1458,9 +1878,9 @@
     ],
     "completeness": {
       "status": "incomplete",
-      "assessedAt": "2026-12-11T13:39:35Z",
+      "assessedAt": "2026-12-11T13:51:52Z",
       "assessmentMethod": "Property-by-property review of the initial run #2 runtime evidence and pinned source inspection against the approved reference scope and all 15 Software Rules facets.",
-      "rationale": "Several required properties remain unknown, partial or source-inferred; this is explicitly an initial partial capture. Source-derived rules do not count as runtime-captured."
+      "rationale": "Draft reopen and saved-response insertion are now runtime-captured. Successful individual sending, Sent-folder persistence, IMAP flags, failures/recovery, responsive UI and several cross-cutting facets remain unresolved."
     }
   }
 }
