@@ -219,7 +219,7 @@ jobs:
           import json, os
           from pathlib import Path
           case = os.environ["IMPORT_CASE"]
-          status = int(Path("process-exit-code.txt").read_text()) if Path("process-exit-code.txt").exists() else None
+          status = int(Path("process-exit-code.txt").read_text())
           state = json.loads(Path("mailpit.json").read_text())
           messages = state.get("messages", [])
           log = Path("import-case.log").read_text(errors="replace")
