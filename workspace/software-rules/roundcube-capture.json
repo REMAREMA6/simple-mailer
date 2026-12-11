@@ -1789,8 +1789,7 @@
           "RC-OBS-RESPONSE-FORM"
         ],
         "evidenceRefs": [
-          "RC-EV-RUN2",
-          "RC-EV-RUN10"
+          "RC-EV-RUN2"
         ],
         "rationale": "The runtime UI form shows a name field and body editor but no subject field. This only partially overlaps with the owner's complete subject+body template requirement; the underlying stored record shape is separately source-inferred under the data facet."
       },
