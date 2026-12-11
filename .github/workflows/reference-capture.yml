@@ -5,7 +5,8 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/reference-capture.yml"
-      - "workspace/scripts/prepare_reference.py"\n      - "workspace/scripts/prepare_import_case.py"
+      - "workspace/scripts/prepare_reference.py"
+      - "workspace/scripts/prepare_import_case.py"
   workflow_dispatch:
 
 permissions:
