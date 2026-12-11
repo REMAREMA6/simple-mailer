@@ -62,4 +62,4 @@ All three checks passed. This independently confirms the Inbox message's read fl
 
 ## Run outcome
 
-<badge>Success</badge> Browser scenarios and independent IMAP verification both passed in run #21. The reference capture remains **incomplete** until remaining required properties are observed or explicitly justified as source-derived/unavailable/not applicable.
+**Run result: Success** Browser scenarios and independent IMAP verification both passed in run #21. The reference capture remains **incomplete** until remaining required properties are observed or explicitly justified as source-derived/unavailable/not applicable.
