@@ -251,7 +251,7 @@ jobs:
         working-directory: reference/Smart-Mass-Mailer
         run: |
           mkdir -p ../../simple-mailer/workspace/captures/smart-mass-mailer-import/${{ matrix.import_case }}
-          cp import-case.log mailpit.json import-result.json appsettings.json recipients.xlsx ../../simple-mailer/workspace/captures/smart-mass-mailer-import/${{ matrix.import_case }}/ 2>/dev/null || true
+          cp import-case.log process-exit-code.txt mailpit.json import-result.json appsettings.json recipients.xlsx ../../simple-mailer/workspace/captures/smart-mass-mailer-import/${{ matrix.import_case }}/ 2>/dev/null || true
       - name: Upload import edge-case evidence
         if: always()
         uses: actions/upload-artifact@v4
