@@ -235,10 +235,16 @@ async function runFollowupScenarios() {
   await snapshot('24-autosave-before-wait');
   await page.waitForTimeout(315000);
   const elapsedMs = Date.now() - autosaveStart;
-  const autosaveRequests = evidence.events.slice(requestStart).filter(event =>
-    event.type === 'request' && /save|draft/i.test(String(event.action || '') + ' ' + String(event.path || ''))
+  const requestsBeforeLeavingCompose = evidence.events.slice(requestStart).filter(event =>
+    event.type === 'request' && event.method === 'POST'
   );
+  // Navigating away from compose can itself trigger draft persistence; keep that separate
+  // from any save request that may have happened during the idle interval.
+  const requestsBeforeNavigationCount = evidence.events.length;
   await page.goto(base + '/?_task=mail&_mbox=Drafts', { waitUntil: 'domcontentloaded' });
+  const requestsOnLeavingCompose = evidence.events.slice(requestsBeforeNavigationCount).filter(event =>
+    event.type === 'request' && event.method === 'POST'
+  );
   await page.locator('#messagelist').waitFor({ timeout: 30000 });
   const autosaveDraftList = await page.locator('#layout-list').innerText();
   const autosaveDraftVisible = autosaveDraftList.includes('RC-AUTOSAVE-001');
@@ -261,7 +267,7 @@ async function runFollowupScenarios() {
     autosaveReopened.subject === 'RC-AUTOSAVE-001' &&
     autosaveReopened.body.includes('Synthetic draft used to observe'));
   await recordScenario('RC-18', autosaveDraftVisible && autosaveRestored ? 'observed' : 'partial', {
-    result: 'Composed a synthetic message, waited beyond the source-declared default 300-second autosave interval, then inspected Drafts and reopened the saved item.',
+    result: 'Composed a synthetic message, waited beyond the source-declared default 300-second interval without interacting, then navigated away to Drafts and reopened the saved item. Requests during the idle interval are recorded separately from requests triggered by leaving compose.',
     sourceDeclaredDefaultSeconds: 300,
     elapsedMs,
     autosaveRequests,
