@@ -160,7 +160,8 @@ jobs:
           name: smart-mass-mailer-controlled-smtp-failure
           path: simple-mailer/workspace/captures/smart-mass-mailer-failure/
           if-no-files-found: warn
-          retention-days: 30\n
+          retention-days: 30
+
   smart-mass-mailer-import-edge-cases:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -211,6 +212,7 @@ jobs:
           status=$?
           set -e
           cat import-case.log
+          echo "$status" > process-exit-code.txt
           for attempt in $(seq 1 20); do
             if curl -fsS http://127.0.0.1:8025/api/v1/messages -o mailpit.json; then break; fi
             sleep 1
@@ -224,16 +226,19 @@ jobs:
           messages = state.get("messages", [])
           log = Path("import-case.log").read_text(errors="replace")
           if case == "blank-email":
+              assert status != 0, status
               assert len(messages) == 0, messages
               assert "No Address" in log, log
               assert "Done." not in log.split("No Address")[-1], log
               expected = "Blank email aborts processing before SMTP acceptance."
           elif case == "invalid-email":
+              assert status != 0, status
               assert len(messages) == 0, messages
               assert "not-an-email" in log, log
               assert "Done." not in log.split("not-an-email")[-1], log
               expected = "Malformed email aborts processing before SMTP acceptance."
           else:
+              assert status == 0, status
               assert len(messages) == 2, messages
               assert all(len(m.get("To") or []) == 1 and m["To"][0]["Address"] == "duplicate@example.test" for m in messages), messages
               assert len({m["Subject"] for m in messages}) == 1, messages
