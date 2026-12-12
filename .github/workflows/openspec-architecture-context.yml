@@ -1,0 +1,43 @@
+name: OpenSpec architecture validation
+
+on:
+  push:
+    branches: [architect/openspec-init]
+    paths:
+      - ".github/workflows/openspec-architecture-context.yml"
+      - "openspec/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  openspec-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: architect/openspec-init
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install OpenSpec CLI
+        run: npm install --global @fission-ai/openspec@2.4.1
+      - name: Validate architecture artifacts
+        id: validation
+        continue-on-error: true
+        run: |
+          mkdir -p /tmp/openspec-validation
+          openspec schema validate simple-mailer-architecture 2>&1 | tee /tmp/openspec-validation/schema.txt
+          openspec status --change simple-mailer-system-architecture | tee /tmp/openspec-validation/status.txt
+          openspec validate --all 2>&1 | tee /tmp/openspec-validation/validate.txt
+          openspec doctor 2>&1 | tee /tmp/openspec-validation/doctor.txt
+      - name: Upload validation results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: openspec-architecture-validation
+          path: /tmp/openspec-validation/
+          if-no-files-found: error
+          retention-days: 7
