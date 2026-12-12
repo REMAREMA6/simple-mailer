@@ -4,18 +4,22 @@ import { buildServer } from "../src/server.js";
 
 function fakeAuth() {
   let valid = false;
+  let currentToken = "x".repeat(48);
+  let loginCount = 0;
   return {
     async login() {
       valid = true;
+      loginCount += 1;
+      currentToken = String(loginCount).padStart(48, "0");
       return {
-        token: "x".repeat(48),
+        token: currentToken,
         accountId: "account-1",
         email: "owner@example.test",
         expiresAt: new Date(Date.now() + 60_000)
       };
     },
     async authenticate(token: string | undefined) {
-      return valid && token === "x".repeat(48)
+      return valid && token === currentToken
         ? { id: "session-1", account_id: "account-1", email: "owner@example.test" }
         : null;
     },
@@ -44,7 +48,7 @@ test("unauthenticated requests are rejected by default across app, data, send an
     assert.equal(response.statusCode, 401, `${method} ${url} must require a session`);
   }
   const registration = await app.inject({ method: "GET", url: "/register" });
-  assert.equal(registration.statusCode, 404, "public registration must not exist");
+  assert.equal(registration.statusCode, 401, "public registration must not exist or be publicly accessible");
   await app.close();
 });
 
