@@ -11,17 +11,22 @@
       "revision": "3020c01d54dd27d6ed7518d1579dad18ea6294a2"
     },
     "boundary": {
-      "description": "Source inspection of the Cypht webmail application. No runtime execution or product adoption is claimed.",
+      "description": "Pinned Cypht webmail application built and exercised in an isolated Docker network with synthetic application and GreenMail mailbox accounts. No external provider or real delivery is used.",
       "included": [
         "Cypht IMAP client modules",
         "Cypht SMTP transport and message workflow modules",
-        "Cypht PHP session and user configuration implementation"
+        "Cypht PHP session and user configuration implementation",
+        "Cypht browser login/logout and Home navigation",
+        "Cypht account setup and IMAP/SMTP server configuration",
+        "Synthetic mailbox listing, message open, draft and SMTP send runtime paths",
+        "Responsive viewport and HTTP request/response observations"
       ],
       "excluded": [
         "Simple Mailer implementation",
         "External mailbox accounts",
         "Real recipient delivery",
-        "Unrelated news-feed and groupware modules"
+        "Unrelated news-feed and groupware modules",
+        "External mailbox accounts and real recipient delivery"
       ]
     }
   },
