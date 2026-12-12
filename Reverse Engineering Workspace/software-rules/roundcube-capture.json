@@ -7549,12 +7549,10 @@
         "status": "partial",
         "rationale": "Runtime confirms HttpOnly and SameSite=Lax session cookies, a present CSRF token field, and the unauthenticated mailbox route returning the login form. Secure is false in the HTTP-only isolated test. CSRF rejection, HTTPS, XSS sanitization, credential-at-rest, transport TLS and security-header controls remain untested.",
         "evidenceRefs": [
-          "RC-EV-SOURCE",
           "RC-EV-CROSSCUTTING-RUN1"
         ],
         "observationRefs": [
-          "RC-OBS-SECURITY-SESSION-COOKIE-CSRF-CROSSCUT-RUN1",
-          "RC-OBS-API-MAIL-LIST-CROSSCUT-RUN1"
+          "RC-OBS-SECURITY-SESSION-COOKIE-CSRF-CROSSCUT-RUN1"
         ]
       },
       {
