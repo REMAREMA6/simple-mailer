@@ -155,3 +155,6 @@ The capture completeness status therefore remains `incomplete` with an explicit 
 
 
 - **Second Orca capture:** [run 48977693527](https://github.com/REMAREMA6/simple-mailer/actions/runs/48977693527), [artifact 16617989143](https://github.com/REMAREMA6/simple-mailer/actions/runs/48977693527/artifacts/16617989143). Orca 46.1/AT-SPI2 processed 18 physical Tab events. It announced startup, the Chrome frame and browser address bar; no Roundcube control utterances were captured. The property remains partial and human screen-reader verification is unresolved.
+
+
+- **Firefox/Orca follow-up:** [run 48978695866](https://github.com/REMAREMA6/simple-mailer/actions/runs/48978695866), [artifact 16618229221](https://github.com/REMAREMA6/simple-mailer/actions/runs/48978695866/artifacts/16618229221). Firefox Nightly exposed the Roundcube document to Orca 46.1/AT-SPI2; 18 physical Tab events traversed application DOM focus targets. Orca spoke only startup and browser frame, with no Roundcube control utterances. Screen-reader property remains partial.
