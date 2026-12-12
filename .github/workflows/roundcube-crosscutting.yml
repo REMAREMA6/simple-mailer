@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/roundcube-crosscutting.yml"
       - "Reverse Engineering Workspace/scripts/roundcube-crosscutting.mjs"
+      - "Reverse Engineering Workspace/scripts/roundcube-orca-probe.mjs"
   workflow_dispatch:
 
 permissions:
