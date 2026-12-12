@@ -45,11 +45,20 @@ These rules describe Simple Mailer's intended product behaviour and scope. They 
 - **Author:** Product Management Agent.
 - **Product:** Simple Mailer.
 
+## PM-SM-005 — CSV recipient column structure
+
+- **Status:** Approved
+- **Rule:** An imported recipient CSV must contain an `email` column. A `name` column is optional.
+- **Rationale:** The owner accepted the recommendation to keep the import structure minimal: require an email address and allow a name when available.
+- **Source:** Direct owner decision accepting the recommendation, 2026-12-12.
+- **Author:** Product Management Agent.
+- **Product:** Simple Mailer.
+
 ## Interpretation and boundary
 
 - “Single user” is an explicit product-scope decision, not a temporary assumption.
 - “Bulk sending first” does not mean “bulk sending only.”
 - Individual sending and reply handling are required supporting workflows.
-- CSV is the agreed recipient-import format. This decision does not yet specify column names, optional fields, encoding, validation behaviour or file-size limits.
+- CSV is the agreed recipient-import format. Its required column is `email`; `name` is optional. Encoding, validation behaviour and file-size limits remain unspecified.
 - Do not expand supporting capabilities into unrelated full-webmail, CRM, campaign-marketing or team-product requirements without a separate owner decision.
 - These approved rules do not by themselves settle detailed workflow behaviour, provider choice, retention, or implementation design. Those decisions require separate recommendations and owner responses.
