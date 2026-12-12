@@ -13,7 +13,7 @@ This register indexes the structured captures in this workspace. The capture JSO
 | [Iris](captures/iris.capture.json) | fd7ddb3f1ba735887be0a403aaea7df7769ddd58 | 0 | 11 | 0 | 5 | Source inspection; workflow #48991344243 passed (341 passed, 43 skipped on initial no-display test pass; GUI screenshots captured) |
 | [SnappyMail](captures/snappymail.capture.json) | 0e1f52677e54c3caed7ca70120a22a8e058808d3 | 0 | 10 | 0 | 4 | Source inspection only; runtime not yet captured |
 
-Totals across the six imported captures: **48 runtime rules; 47 source-derived rules; 78 observations; 49 evidence records.** Cypht adds nine source-derived rules and seven source-file evidence records; Iris adds eleven and five; SnappyMail adds ten and four. Runtime artifacts from the Cypht/Iris workflows are being incorporated into formal runtime records separately.
+Totals across the six imported captures: **57 runtime rules; 47 source-derived rules; 84 observations; 50 evidence records.** Cypht adds nine source-derived rules and seven source-file evidence records; Iris adds nine runtime rules, eleven source-derived rules, six observations and six evidence records; SnappyMail adds ten source-derived rules and four source-file evidence records.
 
 ## 2. Runtime evidence — investigation stage one
 
