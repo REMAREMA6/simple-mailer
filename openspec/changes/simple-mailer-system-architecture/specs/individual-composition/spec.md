@@ -1,0 +1,21 @@
+# Spec Delta
+
+## Purpose
+
+Defines the single-user workflow for composing and submitting one outbound email.
+
+## ADDED Requirements
+
+### Requirement: Compose an individual outbound message
+The system SHALL allow the single user to compose a message with recipients, subject and body.
+
+#### Scenario: Valid individual submission
+- **WHEN** the user submits a valid composition with at least one eligible recipient
+- **THEN** the system SHALL create a uniquely identified send operation and submit the message through the configured Brevo integration.
+
+### Requirement: Set a per-send reply address
+The system SHALL require or obtain the reply address for each send and set it as the message Reply-To value.
+
+#### Scenario: Reply routing
+- **WHEN** a message is submitted
+- **THEN** its Reply-To SHALL equal the address selected for that send and replies SHALL be handled outside Simple Mailer.
