@@ -179,6 +179,18 @@ The capture completeness status therefore remains `incomplete` with an explicit 
 - **Firefox/Orca follow-up:** [run 48978695866](https://github.com/REMAREMA6/simple-mailer/actions/runs/48978695866), [artifact 16618229221](https://github.com/REMAREMA6/simple-mailer/actions/runs/48978695866/artifacts/16618229221). Firefox Nightly exposed the Roundcube document to Orca 46.1/AT-SPI2; 18 physical Tab events traversed application DOM focus targets. Orca spoke only startup and browser frame, with no Roundcube control utterances. Screen-reader property remains partial.
 
 
+## Owner decision: freeze reference software and infer remaining gaps
+
+**Do not add or capture any more reference software.** The research set is frozen at the six applications already captured: Smart-Mass-Mailer, Roundcube 1.7.7, JMAP Webmail 1.7.3, Cypht, Iris, and SnappyMail.
+
+From now on, do not start new reference installations, runtime sessions, source-code investigations, or test workflows to fill gaps. Work only from the evidence already captured from these six applications in this repository.
+
+Where existing captured runtime evidence does not establish a behaviour, use existing captured source-code evidence if it does. Where neither existing runtime nor source evidence establishes it, write a clearly labelled **inferred rule**. Every inference must name the gap, explain its reasoning, cite relevant authoritative protocol/standards/platform material where appropriate, and record assumptions, confidence, and limitations. Never describe an inference as something a reference application was observed to do.
+
+Do not infer owner-only product decisions such as the selected delivery provider or exact production policy where evidence cannot determine them. Record those as unresolved decisions. Do not add another reference application to resolve them.
+
+This owner decision overrides all earlier “remaining evidence needed”, “work in progress”, and ordered work-queue instructions that call for further reference-software capture. The six existing applications are the fixed and final reference set for this research.
+
 ## Decision: the combined reference rules must cover all 14 Simple Mailer capabilities
 
 **Decision recorded:** the purpose of this research is to capture enough rules from the selected reference software, in aggregate, to explain and inform all 14 capabilities in the agreed Simple Mailer scope. We are not expecting one reference application to implement the whole product, and we are not requiring every capability or facet to have three independent forms of evidence.
