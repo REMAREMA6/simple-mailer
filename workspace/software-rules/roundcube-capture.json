@@ -957,9 +957,21 @@
         "body": "First line: sent-message content verification.\nSecond line: synthetic body remains intact."
       },
       "expectedOutcomes": [
-        "Sent folder contains RC-SENT-OPEN-001.",
-        "Opened message renders subject, recipient and both body lines.",
-        "Independent IMAP RFC822 fetch returns matching From, To, Subject, Message-ID and body."
+        {
+          "outcomeId": "RC-SENT-OPEN-OUTCOME-ROW",
+          "statement": "The Sent folder contains the newly sent message row.",
+          "origin": "test-oracle"
+        },
+        {
+          "outcomeId": "RC-SENT-OPEN-OUTCOME-CONTENT",
+          "statement": "Opening the Sent row renders the subject, recipient and complete two-line body.",
+          "origin": "test-oracle"
+        },
+        {
+          "outcomeId": "RC-SENT-OPEN-OUTCOME-IMAP",
+          "statement": "Independent IMAP RFC822 fetch confirms matching From, To, Subject, Message-ID and body.",
+          "origin": "test-oracle"
+        }
       ],
       "observableQuestions": [
         "Does the sent message appear in the Sent folder?",
@@ -4675,7 +4687,7 @@
       "observationId": "RC-OBS-SENT-OPEN-RUN1",
       "targetId": "roundcube-1.7.7",
       "executionId": "RC-EXEC-SENT-OPEN-RUN1",
-      "facet": "behavior",
+      "facet": "persistence",
       "subject": "Opened Sent message renders complete content matching the stored IMAP message",
       "sequence": 1,
       "method": {
@@ -4692,9 +4704,9 @@
       },
       "trigger": "Open RC-SENT-OPEN-001 from the Sent folder after a successful UI send.",
       "payload": {
-        "facet": "behavior",
+        "facet": "persistence",
         "kind": "state-operation",
-        "subject": "Read/open sent message",
+        "subject": "Open Sent item and read the stored sent copy",
         "store": "Roundcube Sent folder and GreenMail IMAP Sent mailbox",
         "operation": "read",
         "selector": {
