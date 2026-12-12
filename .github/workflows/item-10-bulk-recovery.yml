@@ -60,7 +60,13 @@ jobs:
           python - <<'PY'
           import json, os
           from pathlib import Path
-          ledger=json.loads(Path(os.environ["LEDGER_PATH"]).read_text())
+          log=Path("first-attempt.log").read_text(errors="replace")
+          print("FIRST ATTEMPT LOG:\\n"+log)
+          sink=Path(os.environ["GITHUB_WORKSPACE"])/"smtp-sink.log"
+          print("SMTP SINK LOG:\\n"+(sink.read_text(errors="replace") if sink.exists() else "missing"))
+          ledger_path=Path(os.environ["LEDGER_PATH"])
+          assert ledger_path.exists(), f"SMTP sink did not record a message. App log: {log}"
+          ledger=json.loads(ledger_path.read_text())
           assert len(ledger)==1, ledger
           assert ledger[0]["recipient"].lower()=="first@example.test", ledger
           log=Path("first-attempt.log").read_text(errors="replace")
