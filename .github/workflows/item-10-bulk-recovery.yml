@@ -42,7 +42,7 @@ jobs:
           LEDGER_PATH: ${{ github.workspace }}/recovery-ledger.json
           READY_PATH: ${{ github.workspace }}/sink-ready
         run: |
-          python "Reverse Engineering Workspace/scripts/bulk_recovery_sink.py" > smtp-sink.log 2>&1 &
+          sudo -E python "Reverse Engineering Workspace/scripts/bulk_recovery_sink.py" > smtp-sink.log 2>&1 &
           for i in $(seq 1 20); do test -f sink-ready && break; sleep 1; done
           test -f sink-ready
       - name: Run failure, then restart or resume
