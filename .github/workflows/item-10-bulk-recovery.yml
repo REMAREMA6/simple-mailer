@@ -1,0 +1,120 @@
+name: Item 10 bulk recovery and restart
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/item-10-bulk-recovery.yml"
+      - "Reverse Engineering Workspace/scripts/prepare_bulk_recovery.py"
+      - "Reverse Engineering Workspace/scripts/bulk_recovery_sink.py"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        recovery_mode: [restart-from-start, resume-from-next-row]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: nakov/Smart-Mass-Mailer
+          ref: cd4a6e48eb314732bb20254fd77dd6ecc6c5369f
+          path: reference/Smart-Mass-Mailer
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned test dependencies
+        run: python -m pip install openpyxl==3.1.5 aiosmtpd==1.4.6
+      - name: Prepare synthetic three-recipient job
+        working-directory: reference/Smart-Mass-Mailer
+        env:
+          RECOVERY_MODE: ${{ matrix.recovery_mode }}
+        run: python "../../Reverse Engineering Workspace/scripts/prepare_bulk_recovery.py"
+      - name: Start isolated SMTP fault sink
+        env:
+          LEDGER_PATH: ${{ github.workspace }}/recovery-ledger.json
+          READY_PATH: ${{ github.workspace }}/sink-ready
+        run: |
+          python "Reverse Engineering Workspace/scripts/bulk_recovery_sink.py" > smtp-sink.log 2>&1 &
+          for i in $(seq 1 20); do test -f sink-ready && break; sleep 1; done
+          test -f sink-ready
+      - name: Run failure, then restart or resume
+        working-directory: reference/Smart-Mass-Mailer
+        env:
+          RECOVERY_MODE: ${{ matrix.recovery_mode }}
+          LEDGER_PATH: ${{ github.workspace }}/recovery-ledger.json
+        run: |
+          dotnet restore Smart-Mass-Mailer.csproj -p:TargetFramework=net8.0
+          set +e
+          dotnet run --no-restore --project Smart-Mass-Mailer.csproj -p:TargetFramework=net8.0 > first-attempt.log 2>&1
+          first_status=$?
+          set -e
+          echo "$first_status" > first-exit-code.txt
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          ledger=json.loads(Path(os.environ["LEDGER_PATH"]).read_text())
+          assert len(ledger)==1, ledger
+          assert ledger[0]["recipient"].lower()=="first@example.test", ledger
+          log=Path("first-attempt.log").read_text(errors="replace")
+          assert "second@example.test" in log, log
+          assert "third@example.test" not in log, log
+          assert int(Path("first-exit-code.txt").read_text()) != 0
+          print(json.dumps({"phase":"initial-failure","accepted":ledger,"exitCode":int(Path("first-exit-code.txt").read_text())},indent=2))
+          PY
+          if [ "$RECOVERY_MODE" = "resume-from-next-row" ]; then
+            python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("appsettings.json"); data=json.loads(p.read_text()); data["startRow"]=3; p.write_text(json.dumps(data,indent=2))
+          PY
+          fi
+          set +e
+          dotnet run --no-restore --project Smart-Mass-Mailer.csproj -p:TargetFramework=net8.0 > second-attempt.log 2>&1
+          second_status=$?
+          set -e
+          echo "$second_status" > second-exit-code.txt
+          python - <<'PY'
+          import json, os
+          from collections import Counter
+          from pathlib import Path
+          ledger=json.loads(Path(os.environ["LEDGER_PATH"]).read_text())
+          counts=Counter(x["recipient"].lower() for x in ledger)
+          mode=os.environ["RECOVERY_MODE"]
+          if mode=="restart-from-start":
+              assert int(Path("second-exit-code.txt").read_text())==0
+              assert counts==Counter({"first@example.test":2,"second@example.test":1,"third@example.test":1}), (counts,ledger)
+              finding="A full restart reprocessed the already accepted first recipient. The reference has no duplicate-send prevention."
+          else:
+              assert int(Path("second-exit-code.txt").read_text())==0
+              assert counts==Counter({"first@example.test":1,"second@example.test":1,"third@example.test":1}), (counts,ledger)
+              finding="Changing configured startRow to the failed row allowed a manual resume without duplicating the accepted first recipient; no automatic durable checkpoint exists."
+          result={"mode":mode,"initialExitCode":int(Path("first-exit-code.txt").read_text()),"restartExitCode":int(Path("second-exit-code.txt").read_text()),"acceptedRecipientCounts":dict(counts),"ledger":ledger,"finding":finding}
+          Path("recovery-result.json").write_text(json.dumps(result,indent=2))
+          print(json.dumps(result,indent=2))
+          PY
+      - name: Preserve raw item 10 evidence
+        if: always()
+        working-directory: reference/Smart-Mass-Mailer
+        env:
+          RECOVERY_MODE: ${{ matrix.recovery_mode }}
+        run: |
+          mkdir -p "../../Reverse Engineering Workspace/captures/smart-mass-mailer-item-10/${RECOVERY_MODE}"
+          cp fixture.json recipients.xlsx appsettings.json first-attempt.log second-attempt.log first-exit-code.txt second-exit-code.txt recovery-result.json "../../Reverse Engineering Workspace/captures/smart-mass-mailer-item-10/${RECOVERY_MODE}/" 2>/dev/null || true
+          cp "$GITHUB_WORKSPACE/recovery-ledger.json" "../../Reverse Engineering Workspace/captures/smart-mass-mailer-item-10/${RECOVERY_MODE}/" 2>/dev/null || true
+          cp "$GITHUB_WORKSPACE/smtp-sink.log" "../../Reverse Engineering Workspace/captures/smart-mass-mailer-item-10/${RECOVERY_MODE}/" 2>/dev/null || true
+      - name: Upload item 10 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: item-10-bulk-recovery-${{ matrix.recovery_mode }}
+          path: Reverse Engineering Workspace/captures/smart-mass-mailer-item-10/${{ matrix.recovery_mode }}/
+          if-no-files-found: warn
+          retention-days: 30
