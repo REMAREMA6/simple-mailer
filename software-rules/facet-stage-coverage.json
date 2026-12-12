@@ -172,10 +172,10 @@
           ]
         },
         "source": {
-          "status": "not-captured",
-          "rationale": "No formal API-facet sourceRule is registered in the current capture set; source/API route review has not been recorded as a facet disposition.",
+          "status": "captured",
+          "rationale": "The pinned mail/list AJAX handler has a formal sourceRule describing input handling, mailbox synchronization, header retrieval and response emission; this is a bounded route, not a complete API contract.",
           "references": [
-            "captures/roundcube.capture.json#coverage"
+            "captures/roundcube.capture.json#RC-SRC-API-001"
           ]
         },
         "inference": {
@@ -232,10 +232,10 @@
           ]
         },
         "source": {
-          "status": "source-notes-only",
-          "rationale": "Pinned Roundcube source review discusses session construction and configuration, but no identity-authentication sourceRule is registered.",
+          "status": "captured",
+          "rationale": "The pinned session factory/start path has a formal sourceRule for session storage selection and configured lifetime; credentials, rate limiting and lockout remain outside that narrow finding.",
           "references": [
-            "Reverse Engineering Workspace/research/roundcube-source-inspection.md"
+            "captures/roundcube.capture.json#RC-SRC-IDENTITY-001"
           ]
         },
         "inference": {
@@ -260,10 +260,10 @@
           ]
         },
         "source": {
-          "status": "not-captured",
-          "rationale": "No authorization-permissions sourceRule is registered; the current source review has not recorded a complete resource/action authorization analysis.",
+          "status": "captured",
+          "rationale": "The pinned storage initialization path has a formal sourceRule showing mailbox connection identity is populated from the authenticated session; it does not prove all resource/action authorization.",
           "references": [
-            "captures/roundcube.capture.json#coverage"
+            "captures/roundcube.capture.json#RC-SRC-AUTHZ-001"
           ]
         },
         "inference": {
@@ -349,11 +349,10 @@
           ]
         },
         "source": {
-          "status": "not-captured",
-          "rationale": "No formal errors-recovery sourceRule is registered, although source notes describe some exception/recovery paths.",
+          "status": "captured",
+          "rationale": "The pinned SMTP adapter has a formal sourceRule for command-stage error recording and false-return behaviour; other failure classes remain unverified.",
           "references": [
-            "Reverse Engineering Workspace/research/source-inspection.md",
-            "Reverse Engineering Workspace/research/roundcube-source-inspection.md"
+            "captures/roundcube.capture.json#RC-SRC-ERRORS-001"
           ]
         },
         "inference": {
@@ -379,10 +378,10 @@
           ]
         },
         "source": {
-          "status": "not-captured",
-          "rationale": "No integrations sourceRule is registered; no complete integration-boundary source disposition has been captured.",
+          "status": "captured",
+          "rationale": "Pinned installation documentation and framework initialization have a formal sourceRule for separate HTTP, IMAP, SMTP and metadata-database dependencies; only local test integrations were run.",
           "references": [
-            "captures/roundcube.capture.json#coverage"
+            "captures/roundcube.capture.json#RC-SRC-INTEGRATIONS-001"
           ]
         },
         "inference": {
@@ -436,10 +435,10 @@
           ]
         },
         "source": {
-          "status": "not-captured",
-          "rationale": "No performance-resource-behaviour sourceRule is registered; no pinned-source performance analysis has been recorded.",
+          "status": "not-needed",
+          "rationale": "The current required performance properties are empirical latency/resource/capacity measurements. Source inspection cannot establish those runtime measurements, and no separate algorithmic complexity property has been selected for this facet; runtime profiling remains the valid evidence route.",
           "references": [
-            "captures/roundcube.capture.json#coverage"
+            "captures/roundcube.capture.json#RC-EV-CROSSCUTTING-RUN1"
           ]
         },
         "inference": {
