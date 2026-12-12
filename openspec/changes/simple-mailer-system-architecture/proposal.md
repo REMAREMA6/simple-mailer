@@ -7,7 +7,7 @@ Simple Mailer has an approved product boundary and a completed 14-capability evi
 ## What Changes
 
 - Establish the architecture and boundaries for a single-user, outbound-only email application.
-- Define system contracts for all 14 approved capabilities, keeping observed evidence, product requirements and accepted inferences distinct.
+- Define system contracts for the 13 in-scope capabilities, keeping observed evidence, product requirements and accepted inferences distinct.
 - Establish durable recipient/group, template, send-operation, per-recipient outcome, suppression and provider-reference concepts.
 - Define Brevo as the selected outbound provider and preserve per-send Reply-To.
 - Define privacy-safe individual delivery and user-selected BCC delivery.
@@ -19,7 +19,6 @@ Simple Mailer has an approved product boundary and a completed 14-capability evi
 
 ### New Capabilities
 
-- `inbox`: Explicitly excluded product boundary; no inbox capability will be implemented.
 - `individual-composition`: Compose and submit one message.
 - `recipient-management`: Import, validate, organize and reuse recipient groups.
 - `bulk-composition`: Prepare one shared composition for a selected recipient set.
