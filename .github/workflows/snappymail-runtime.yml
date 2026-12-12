@@ -38,7 +38,7 @@ jobs:
         run: |
           docker run -d --name greenmail --network snappymail-reference \
             -p 3025:3025 -p 3143:3143 \
-            -e GREENMAIL_OPTS="-Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.users=user:secret@example.test -Dgreenmail.users.login=email" \
+            -e GREENMAIL_OPTS="-Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.users=user:secret@example.test,other:othersecret@example.test -Dgreenmail.users.login=email" \
             greenmail/standalone:2.1.3
           for attempt in $(seq 1 60); do
             if python - <<'PY'
@@ -73,13 +73,23 @@ jobs:
           msg.set_content("Seed body for SnappyMail runtime reference testing.")
           smtp.send_message(msg)
           smtp.quit()
-          imap=imaplib.IMAP4("127.0.0.1",3143)
-          imap.login("user@example.test","secret")
-          for folder in ("Sent","Drafts","Trash"):
-              try: imap.create(folder)
-              except Exception: pass
-          imap.logout()
-          print("Seeded synthetic mailbox.")
+          smtp=smtplib.SMTP("127.0.0.1",3025,timeout=5)
+          smtp.login("other@example.test","othersecret")
+          msg2=EmailMessage()
+          msg2["From"]="sender@example.test"
+          msg2["To"]="other@example.test"
+          msg2["Subject"]="SnappyMail second-account marker"
+          msg2.set_content("Second synthetic mailbox marker.")
+          smtp.send_message(msg2)
+          smtp.quit()
+          for address, secret in (("user@example.test","secret"),("other@example.test","othersecret")):
+              imap=imaplib.IMAP4("127.0.0.1",3143)
+              imap.login(address,secret)
+              for folder in ("Sent","Drafts","Trash"):
+                  try: imap.create(folder)
+                  except Exception: pass
+              imap.logout()
+          print("Seeded two isolated synthetic mailboxes.")
           PY
 
       - name: Build the exact SnappyMail source revision
@@ -160,6 +170,8 @@ jobs:
           SNAPPYMAIL_URL: http://127.0.0.1:8888/
           SNAPPYMAIL_USER: user@example.test
           SNAPPYMAIL_PASS: secret
+          SNAPPYMAIL_OTHER_USER: other@example.test
+          SNAPPYMAIL_OTHER_PASS: othersecret
           SNAPPYMAIL_SOURCE_REVISION: 0e1f52677e54c3caed7ca70120a22a8e058808d3
         run: node "Reverse Engineering Workspace/scripts/snappymail-runtime.mjs"
 
