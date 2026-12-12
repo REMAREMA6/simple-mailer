@@ -269,3 +269,20 @@ Required rule derivation order remains:
 **Outstanding specification blocker:** the inspected current main branch of `REMAREMA6/software-rules` contains runtime-rule and source-derived-rule specifications and declared-contract records, but no separate inferred-rules specification or inferred-rule schema. The workspace README records this honestly. Do not invent an inferred record class or treat standards as runtime evidence. Obtain the owner's location/revision for the third specification before creating inferred records.
 
 The research captures retain their own completeness statuses: Smart-Mass-Mailer incomplete, Roundcube incomplete, and JMAP complete only for its narrow template-reuse scope. Schema/integrity validity does not convert any of those statuses into complete replication.
+
+
+## Interim standards-backed inferred rules — 2026-12-12
+
+Owner approved using agent discretion for the third derivation stage, provided the selected format is documented for later incorporation into the canonical Software Rules repository. The Simple Mailer workspace now contains a separate inferred-rule convention:
+- `software-rules/inferred/FORMAT.md` — required record fields, provenance rules, template and explicit upstream-format boundary.
+- `software-rules/inferred/rules.json` — initial inferred records and unresolved gap register.
+- `software-rules/inferred/rule-format.schema.json` — local JSON Schema.
+
+Initial rules:
+- `INF-MESSAGING-001`: distinguish SMTP acceptance/relay handoff from final recipient delivery; IETF RFC 5321 §§6.1, 4.2.5.
+- `INF-INTERFACE-001`: keyboard operability; W3C WCAG 2.2 SC 2.1.1 (Level A).
+- `INF-INTERFACE-002`: focused components not entirely obscured by author-created content; W3C WCAG 2.2 SC 2.4.11 (Level AA).
+
+All are explicitly inferred, unverified and awaiting owner decision. Their derivation and exact references are recorded. Unsupported/provider-dependent properties remain in the unresolved list rather than being guessed. Issue #10 comment 7652971781 records this update.
+
+This local format is not asserted to be part of the upstream Software Rules schema. It is a reviewable bridge the owner can later incorporate or replace.
