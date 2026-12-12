@@ -64,7 +64,7 @@ for (const facet of doc.facets) {
       if (!match) continue;
       anchoredReferences++;
       const id = match[1];
-      const index = stage === "inference" && record.status === "gap-retained" ? gapIndex : (stage === "source" && record.status === "not-needed" ? evidenceIndex : stageIndexes[stage]);
+      const index = stage === "inference" ? (id.startsWith("GAP-") ? gapIndex : inferredIndex) : (stage === "source" && record.status === "not-needed" ? evidenceIndex : stageIndexes[stage]);
       const found = index.get(id);
       if (!found) throw new Error("Broken or wrong-stage reference " + ref + " for " + facet.facetId + "/" + stage);
       if (found.facet && found.facet !== facet.facetId) {
