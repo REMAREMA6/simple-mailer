@@ -4,8 +4,9 @@ on:
   push:
     branches: [developer/simple-mailer-workspace]
     paths:
-      - "db/migrations/**"
-      - "db/tests/**"
+      - "db/migrations/0001_initial_persistence.sql"
+      - "db/tests/verify_o002_schema.sql"
+      - "db/tests/verify_o002_transactional_persistence.sql"
       - ".github/workflows/o002-neon-persistence.yml"
   workflow_dispatch:
 
