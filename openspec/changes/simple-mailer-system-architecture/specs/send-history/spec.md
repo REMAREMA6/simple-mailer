@@ -13,6 +13,13 @@ The system SHALL persist operation ID, timestamps, recipient occurrence, subject
 - **WHEN** the user opens send history for a partially completed operation
 - **THEN** the system SHALL show each recipient occurrence's outcome and preserve accepted results.
 
+### Requirement: Incorporate provider delivery and bounce events
+The system SHALL retain authenticated Brevo delivery and bounce events and associate them with the correct recipient attempt. Duplicate webhook deliveries SHALL NOT duplicate state transitions or inflate counts.
+
+#### Scenario: Delivery or bounce event arrives
+- **WHEN** a valid provider event is received for a known message reference
+- **THEN** the corresponding history record SHALL reflect the authoritative delivery or bounce outcome and retain event provenance.
+
 ### Requirement: Separate history from Sent-folder copies
 The system SHALL maintain operational history independently of any provider Sent-folder copy.
 
