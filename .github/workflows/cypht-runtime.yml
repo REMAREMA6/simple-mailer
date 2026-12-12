@@ -1,0 +1,122 @@
+name: Cypht reference runtime capture
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cypht-runtime.yml"
+      - "Reverse Engineering Workspace/scripts/cypht-runtime.mjs"
+      - "Reverse Engineering Workspace/reference-scopes/cypht.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cypht-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out the pinned Cypht reference
+        uses: actions/checkout@v4
+        with:
+          repository: cypht-org/cypht
+          ref: 3020c01d54dd27d6ed7518d1579dad18ea6294a2
+          path: reference/cypht
+
+      - name: Check out the research scripts
+        uses: actions/checkout@v4
+        with:
+          repository: REMAREMA6/simple-mailer
+          ref: main
+          path: simple-mailer
+
+      - name: Create isolated Docker network
+        run: docker network create cypht-reference
+
+      - name: Start disposable MariaDB
+        run: |
+          docker run -d --name cypht-db --network cypht-reference \
+            -e MYSQL_ROOT_PASSWORD=root_password \
+            -e MYSQL_DATABASE=cypht \
+            -e MYSQL_USER=cypht \
+            -e MYSQL_PASSWORD=cypht_password \
+            mariadb:10
+          for attempt in $(seq 1 60); do
+            if docker exec cypht-db healthcheck.sh --connect --innodb_initialized >/dev/null 2>&1; then
+              echo "MariaDB is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs cypht-db
+          exit 1
+
+      - name: Build the exact Cypht source revision
+        working-directory: reference/cypht
+        run: |
+          test "$(git rev-parse HEAD)" = "3020c01d54dd27d6ed7518d1579dad18ea6294a2"
+          git rev-parse HEAD | tee ../../simple-mailer/"Reverse Engineering Workspace/captures/cypht-source-commit.txt"
+          sha256sum composer.lock | tee ../../simple-mailer/"Reverse Engineering Workspace/captures/cypht-composer-lock-sha256.txt"
+          docker build -t cypht-reference:source-pinned -f docker/Dockerfile .
+
+      - name: Start Cypht with a synthetic application account
+        run: |
+          docker run -d --name cypht-app --network cypht-reference -p 8080:80 \
+            -e AUTH_TYPE=DB \
+            -e AUTH_USERNAME=researcher \
+            -e AUTH_PASSWORD=researcher-password \
+            -e DB_CONNECTION_TYPE=host \
+            -e DB_DRIVER=mysql \
+            -e DB_HOST=cypht-db \
+            -e DB_NAME=cypht \
+            -e DB_USER=cypht \
+            -e DB_PASS=cypht_password \
+            -e SESSION_TYPE=DB \
+            -e USER_CONFIG_TYPE=DB \
+            -e ALLOW_INTERNAL_SERVERS=true \
+            cypht-reference:source-pinned
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/ >/tmp/cypht-initial.html; then
+              echo "Cypht is responding."
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs cypht-app
+          exit 1
+
+      - name: Install Playwright Chromium
+        working-directory: simple-mailer
+        run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright install --with-deps chromium
+
+      - name: Exercise login, session, logout, UI and responsive states
+        working-directory: simple-mailer
+        run: node "Reverse Engineering Workspace/scripts/cypht-runtime.mjs"
+        env:
+          CYPHT_URL: http://127.0.0.1:8080/
+          CYPHT_USER: researcher
+          CYPHT_PASS: researcher-password
+          CYPHT_SOURCE_REVISION: 3020c01d54dd27d6ed7518d1579dad18ea6294a2
+
+      - name: Preserve Cypht runtime evidence
+        if: always()
+        run: |
+          docker logs cypht-app > "simple-mailer/Reverse Engineering Workspace/captures/cypht-app.log" 2>&1 || true
+          docker logs cypht-db > "simple-mailer/Reverse Engineering Workspace/captures/cypht-db.log" 2>&1 || true
+
+      - name: Upload Cypht runtime evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypht-reference-runtime
+          path: |
+            simple-mailer/Reverse Engineering Workspace/captures/cypht/
+            simple-mailer/Reverse Engineering Workspace/captures/cypht-source-commit.txt
+            simple-mailer/Reverse Engineering Workspace/captures/cypht-composer-lock-sha256.txt
+            simple-mailer/Reverse Engineering Workspace/captures/cypht-app.log
+            simple-mailer/Reverse Engineering Workspace/captures/cypht-db.log
+          if-no-files-found: warn
+          retention-days: 30
