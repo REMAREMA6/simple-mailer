@@ -91,7 +91,6 @@ The local record format is documented in [inferred/FORMAT.md](inferred/FORMAT.md
 |---|---|---|---|---|
 | INF-AUTHORIZATION-001 | Authorization and Permissions | OWASP ASVS 5.0.0 V8.2.1/V8.2.2 | Enforce function-level and data-specific access checks. | Not verified |
 | INF-SECURITY-001 | Security Controls | OWASP ASVS 5.0.0 V7.2.3 | Use unique CSPRNG reference session tokens with at least 128 bits entropy when that token model is used. | Not verified |
-|---|---|---|---|---|
 | INF-MESSAGING-001 | Messaging | IETF RFC 5321 §6.1 | Distinguish SMTP server acceptance/relay handoff from final recipient mailbox delivery. | Not verified |
 | INF-INTERFACE-001 | Interface | W3C WCAG 2.2 SC 2.1.1 (Level A) | Make all product functionality keyboard operable. | Not verified |
 | INF-INTERFACE-002 | Interface | W3C WCAG 2.2 SC 2.4.11 (Level AA) | Do not allow author-created content to entirely obscure a keyboard-focused component. | Not verified |
@@ -101,8 +100,10 @@ The local record format is documented in [inferred/FORMAT.md](inferred/FORMAT.md
 - [IETF RFC 5321 — Simple Mail Transfer Protocol](https://www.rfc-editor.org/rfc/rfc5321.html), §6.1: after successful completion of DATA, the receiving SMTP server accepts responsibility for delivering or relaying the message. This supports an accurate SMTP handoff status, not a claim of final mailbox delivery. [Source](https://www.rfc-editor.org/rfc/rfc5321.html).
 - [W3C WCAG 2.2](https://www.w3.org/TR/WCAG22/), SC 2.1.1 (Level A): keyboard operability of functionality. The application-specific keyboard test inventory is the product-level application of the criterion.
 - [W3C WCAG 2.2](https://www.w3.org/TR/WCAG22/), SC 2.4.11 (Level AA): focused components must not be entirely hidden by author-created content. The record deliberately does not claim the stronger AAA requirement in SC 2.4.12.
+- [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/master/5.0), V8.2.1 and V8.2.2: function-level and data-specific access must be restricted to consumers with explicit permissions. These verification requirements support the proposed per-action/per-object authorization rule; they do not establish that the references pass it.
+- [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/master/5.0), V7.2.3: if reference tokens represent user sessions, they must be unique, generated using a CSPRNG and have at least 128 bits of entropy. The inferred rule is conditional on that session architecture.
 
-All three rules remain `not-verified` and `not-requested` for owner decision. Standards are the basis for proposed design rules; they do not prove implementation conformance.
+All five rules remain `not-verified` and `not-requested` for owner decision. Standards are the basis for proposed design rules; they do not prove implementation conformance.
 
 The inferred register also retains unresolved properties where a sufficiently specific authoritative basis or product decision is not yet available, including credential storage/provider secret lifecycle, provider-specific quotas and delivery events, import policy, and durable retry semantics for ambiguous SMTP outcomes. See the `unresolved` array in [inferred/rules.json](inferred/rules.json).
 
