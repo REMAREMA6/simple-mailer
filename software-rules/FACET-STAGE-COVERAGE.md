@@ -68,7 +68,8 @@ The 12 unresolved properties are translated into a dependency-ordered owner deci
 
 ## Next work required
 
-- Resolve or obtain owner decisions for the explicitly retained inference gaps listed in `inferred/rules.json`; add a rule only where an exact authority genuinely applies.
-- Add formal source-stage dispositions/rules or explicit reviewed-no-rule rationales for facets currently marked "Source notes only" or "Not captured".
-- Add missing direct runtime observations, especially the Data facet and Business Rules attribution, and close remaining property-level gaps without promoting source/standard claims to runtime evidence.
-- Extend validation so the 15 facet IDs are all present exactly once in this register and every stage has an allowed, non-empty disposition with a rationale/evidence reference. The validator must fail if a facet is omitted or silently treated as complete.
+- Close the remaining property-level runtime gaps listed in each capture's `replicationScope.propertyInventory`. Every facet currently has runtime evidence, but all 15 remain partial; broader coverage must be earned through additional named scenarios and observations.
+- Extend source inspection only where it can establish a property that runtime evidence cannot. Fourteen facets currently have formal sourceRule records; Performance and Resource Behaviour is explicitly not-needed at source stage for the current empirical measurement properties. Do not add source rules merely to increase counts.
+- Resolve or obtain owner decisions for the 12 explicitly retained inference gaps in `inferred/rules.json`. Add a standards-backed rule only where an exact authoritative clause genuinely applies; otherwise retain a reasoned not-needed/not-applicable disposition or a clearly identified owner decision.
+- Reassess the five inferred proposals with the owner. They remain unverified and unapproved until the product scope and implementation verification are established.
+- After each new capture or owner decision, update the JSON and human-readable registers together and run the combined schema, cross-record and stage-reference validation. The validator must fail if a facet is omitted, a stage reference points to the wrong record class/facet, or an open state is silently promoted to complete.
