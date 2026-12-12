@@ -1094,6 +1094,73 @@
       "limitations": [
         "Source-derived only. Runtime behaviour has not yet been verified."
       ]
+    },
+    {
+      "ruleId": "CYPHT-SRC-FOLDERS-SPECIAL-USE-001",
+      "facet": "configuration",
+      "subject": "Special-purpose mail folders are mapped per mail account",
+      "proposition": "Cypht maintains special-folder roles such as Sent, Drafts, Trash, Archive and Junk in per-account user configuration. For IMAP connections it can discover server-designated special-use mailboxes using the IMAP LIST (SPECIAL-USE) extension; the selected role mappings are then exposed to compose and folder-management interfaces.",
+      "reasoning": "The pinned source reads and writes `special_imap_folders` keyed by IMAP server ID, calls `get_special_use_mailboxes()`, and issues `LIST (SPECIAL-USE) \"\" \"*\"` when supported. The folder-management UI describes the effects of Sent and Trash role assignment.",
+      "sourceEvidenceRefs": [
+        "CYPHT-EV-SRC-FOLDERS"
+      ],
+      "assumptions": [
+        "The inspected modules represent the pinned Cypht revision."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "established",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "The source establishes the mapping and discovery mechanism, not which folder a future product must select by default.",
+        "Runtime verification of role discovery and message routing remains separate."
+      ]
+    },
+    {
+      "ruleId": "CYPHT-SRC-FOLDERS-MUTATION-001",
+      "facet": "behavior",
+      "subject": "Folder create, rename and delete operations require an authenticated mailbox",
+      "proposition": "The folder-management handlers obtain the selected mailbox and proceed with create, rename or delete only when the mailbox exists and is authenticated. Successful mutations invalidate the corresponding folder-list cache; unsuccessful operations produce a failure message.",
+      "reasoning": "The pinned handlers check `$mailbox && $mailbox->authed()` before calling create_folder, rename_folder or delete_folder, then clear `imap_folders_imap_<server-id>_` cache keys on success and emit error messages on failure.",
+      "sourceEvidenceRefs": [
+        "CYPHT-EV-SRC-FOLDERS"
+      ],
+      "assumptions": [
+        "The source handlers are the active paths wired by modules/imap_folders/setup.php."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "established",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "This is a source-derived implementation pattern; runtime success/failure and server-side side effects have not been exercised in this capture."
+      ]
+    },
+    {
+      "ruleId": "CYPHT-SRC-FOLDERS-SUBSCRIPTION-001",
+      "facet": "integrations",
+      "subject": "Folder subscription uses protocol support or a persisted local fallback",
+      "proposition": "For IMAP mailboxes, folder subscription is delegated to the mailbox subscription operation. For non-IMAP mailbox implementations, Cypht emulates subscription state by updating a per-server `unsubscribed_folders` user setting and recording an unsaved session change. Folder listings can then be filtered to subscribed folders.",
+      "reasoning": "Hm_Mailbox::folder_subscription delegates to the IMAP connection when the mailbox is IMAP; otherwise it updates `unsubscribed_folders` in user configuration. get_folders and get_subfolders pass the subscription filter into the underlying provider.",
+      "sourceEvidenceRefs": [
+        "CYPHT-EV-SRC-FOLDERS"
+      ],
+      "assumptions": [
+        "The inspected Hm_Mailbox methods are used by the folder-management handlers."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "established",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "The local fallback is Cypht's non-IMAP implementation and is not evidence that every provider supports equivalent subscription semantics."
+      ]
     }
   ],
   "declaredContracts": [],
@@ -1323,6 +1390,31 @@
       },
       "limitations": [
         "Synthetic application account only; no real mailbox or message data."
+      ]
+    },
+    {
+      "evidenceId": "CYPHT-EV-SRC-FOLDERS",
+      "evidenceClass": "source-artifact",
+      "evidenceType": "pinned-git-source-file",
+      "mediaType": "text/plain",
+      "origin": {
+        "targetId": "cypht-current",
+        "collector": "Reverse-Engineering Agent source inspection",
+        "sourceUri": "https://github.com/cypht-org/cypht/tree/3020c01d54dd27d6ed7518d1579dad18ea6294a2/modules/imap_folders",
+        "sourceRevision": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "location": "modules/imap_folders/modules.php; modules/imap_folders/site.js; modules/imap/hm-imap.php; modules/core/hm-mailbox.php"
+      },
+      "capturedAt": "2026-12-12T17:40:00Z",
+      "locator": "https://github.com/cypht-org/cypht/tree/3020c01d54dd27d6ed7518d1579dad18ea6294a2/modules/imap_folders",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "external",
+        "access": "Public immutable GitHub source revision."
+      },
+      "limitations": [
+        "Source inspection only; no runtime folder-management actions are claimed in this record."
       ]
     }
   ],
