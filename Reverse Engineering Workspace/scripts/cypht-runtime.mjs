@@ -98,10 +98,20 @@ try {
 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.locator(".logout_link").click();
+  await page.locator("#confirm-logout").waitFor({ timeout: 10000 });
+  const logoutPrompt = await page.locator("body").innerText();
+  await snapshot("05-logout-confirmation");
+  evidence.scenarios.push({ id: "CYPHT-RT-LOGOUT-PROMPT", status: "observed", details: {
+    result: "Selecting Logout opens a confirmation state rather than immediately ending the session.",
+    promptTextExcerpt: logoutPrompt.slice(-800),
+    passwordFieldPresent: await page.locator("#logout_password").count() > 0,
+    confirmActionPresent: await page.locator("#confirm-logout").count() > 0
+  }});
+  await page.locator("#confirm-logout").click();
   await page.locator('input[name="username"]').waitFor({ timeout: 20000 });
-  await snapshot("05-logout-login-screen");
+  await snapshot("06-logout-login-screen");
   evidence.scenarios.push({ id: "CYPHT-RT-LOGOUT", status: "observed", details: {
-    result: "Selecting the visible logout control returned the browser to the login form."
+    result: "Confirming logout returned the browser to the unauthenticated login form."
   }});
 
   await fs.writeFile(path.join(out, "runtime-evidence.json"), JSON.stringify(evidence, null, 2));
