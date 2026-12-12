@@ -1,0 +1,42 @@
+name: OpenSpec architecture context
+
+on:
+  push:
+    branches: [architect/openspec-init]
+    paths:
+      - ".github/workflows/openspec-architecture-context.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  openspec-context:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: architect/openspec-init
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install OpenSpec CLI
+        run: npm install --global @fission-ai/openspec@2.4.1
+      - name: Generate authoritative OpenSpec context and artifact instructions
+        run: |
+          mkdir -p /tmp/openspec-context
+          openspec list --json > /tmp/openspec-context/list.json
+          openspec instructions create --json > /tmp/openspec-context/create.json
+          openspec status --change simple-mailer-system-architecture --json > /tmp/openspec-context/status.json
+          for artifact in proposal specs design tasks; do
+            openspec instructions "$artifact" --change simple-mailer-system-architecture --json > "/tmp/openspec-context/$artifact.json" || true
+          done
+          openspec status --change simple-mailer-system-architecture
+      - name: Upload OpenSpec context
+        uses: actions/upload-artifact@v4
+        with:
+          name: openspec-architecture-context
+          path: /tmp/openspec-context/
+          if-no-files-found: error
+          retention-days: 7
