@@ -23,10 +23,28 @@ function fakeAuth() {
   };
 }
 
-test("unauthenticated requests are rejected by default", async () => {
+test("unauthenticated requests are rejected by default across app, data, send and recovery routes", async () => {
   const app = buildServer({ auth: fakeAuth(), webhookToken: "w".repeat(48) });
-  const response = await app.inject({ method: "GET", url: "/" });
-  assert.equal(response.statusCode, 401);
+  app.get("/test/protected", async () => ({ private: true }));
+  app.get("/api/contacts", async () => ({ contacts: [] }));
+  app.post("/api/send", async () => ({ sent: true }));
+  app.post("/auth/recovery", async () => ({ recovered: true }));
+
+  const checks = [
+    ["GET", "/"],
+    ["GET", "/auth/session"],
+    ["GET", "/test/protected"],
+    ["GET", "/api/contacts"],
+    ["POST", "/api/send"],
+    ["POST", "/auth/recovery"]
+  ] as const;
+
+  for (const [method, url] of checks) {
+    const response = await app.inject({ method, url });
+    assert.equal(response.statusCode, 401, `${method} ${url} must require a session`);
+  }
+  const registration = await app.inject({ method: "GET", url: "/register" });
+  assert.equal(registration.statusCode, 404, "public registration must not exist");
   await app.close();
 });
 
@@ -114,5 +132,29 @@ test("health endpoint is public and missing webhook configuration fails closed",
   assert.equal(health.statusCode, 200);
   const webhook = await app.inject({ method: "POST", url: "/webhooks/brevo", payload: {} });
   assert.equal(webhook.statusCode, 503);
+  await app.close();
+});
+
+test("login page is public without creating a registration route", async () => {
+  const app = buildServer({ auth: fakeAuth(), webhookToken: "w".repeat(48) });
+  const response = await app.inject({ method: "GET", url: "/login" });
+  assert.equal(response.statusCode, 200);
+  assert.match(response.body, /Sign in/);
+  await app.close();
+});
+
+test("each successful login rotates the opaque session token", async () => {
+  const app = buildServer({ auth: fakeAuth(), webhookToken: "w".repeat(48) });
+  const first = await app.inject({
+    method: "POST", url: "/auth/login",
+    payload: { email: "owner@example.test", password: "valid-password" }
+  });
+  const second = await app.inject({
+    method: "POST", url: "/auth/login",
+    payload: { email: "owner@example.test", password: "valid-password" }
+  });
+  const firstCookie = String(first.headers["set-cookie"]);
+  const secondCookie = String(second.headers["set-cookie"]);
+  assert.notEqual(firstCookie.split(";")[0], secondCookie.split(";")[0]);
   await app.close();
 });
