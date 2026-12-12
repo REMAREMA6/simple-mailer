@@ -81,4 +81,4 @@ Official protocol and platform documents are indexed separately in [DECLARED-CON
 
 GitHub Actions validates capture schema and cross-record references. A passing validation means the structured records are internally consistent; it does not establish that every reference behaviour has been investigated. The active research coverage is the [15-facet matrix](REFERENCE-CAPTURE-COVERAGE.md).
 
-The earlier inferred-product-rule register and three-stage product-decision checklist are historical artifacts from an incorrect scope interpretation. They are not part of the current reference-software capture acceptance criteria.
+The earlier inferred-product-rule register and three-stage product-decision checklist are archived under `Reverse Engineering Workspace/research/archive/legacy-product-inference/`. They are excluded from active reference capture and CI validation.
