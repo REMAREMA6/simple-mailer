@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/iris-runtime.yml"
       - "Reverse Engineering Workspace/reference-scopes/iris.md"
+      - "Reverse Engineering Workspace/scripts/iris-docx-probe.py"
   workflow_dispatch:
 
 permissions:
