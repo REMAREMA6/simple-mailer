@@ -1,7 +1,7 @@
 # Simple Mailer — reverse-engineering research handoff
 
 **Issue:** [#10](https://github.com/REMAREMA6/simple-mailer/issues/10)
-**Research status:** In progress. Items 1–7 of the ordered work queue are complete. This handoff must not be treated as implementation-ready until the complete webmail, template and bulk-send coverage matrix is evidence-backed and the integrated Software Rules capture validates.
+**Research status:** In progress. Items 1–9 of the ordered work queue are complete. This handoff must not be treated as implementation-ready until the complete webmail, template and bulk-send coverage matrix is evidence-backed and the integrated Software Rules capture validates.
 
 ## 1. Product boundary confirmed
 
@@ -154,3 +154,12 @@ Do not claim that a source review or a passing utility test is equivalent to a c
 **Integrated validation:** both Software Rules capture JSON Schemas and cross-record integrity passed in [validation run 48965117913](https://github.com/REMAREMA6/simple-mailer/actions/runs/48965117913).
 
 **Next ordered item:** 8 — template reuse across individual and bulk composition. Items 1–7 are complete; item 8 has not been started.
+
+
+## Ordered work queue items 8–9 — completion
+
+**Item 8 — template reuse across individual and bulk composition:** browser run pending at this handoff revision. The test mounts the actual JMAP template picker/store in Chromium with separate individual and bulk consumer forms; it checks editable subject/body reuse, unchanged saved template, unchanged bulk recipient list and localStorage reload. The bulk consumer is research-owned, not a native JMAP feature.
+
+**Item 9 — mixed valid/invalid import rows and address normalization: complete.** [Actions run 48966278351](https://github.com/REMAREMA6/simple-mailer/actions/runs/48966278351). Four matrix jobs passed: mixed valid/invalid/valid rows, surrounding whitespace, mixed-case address, and display-name address. The mixed case sent only the first valid row before `.NET FormatException` aborted processing; later valid row was not attempted. Whitespace was parsed away, mixed-case spelling was preserved, and display-name syntax was parsed into separate name/address fields. Report: `Reverse Engineering Workspace/captures/smart-mass-mailer-item-9-mixed-normalization-report.md`.
+
+**Next ordered item:** 10 — bulk recovery: later-recipient continuation, restart, resume, and duplicate-send prevention.

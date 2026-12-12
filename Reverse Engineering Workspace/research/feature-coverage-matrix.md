@@ -110,3 +110,9 @@ The matrix is complete only when each required row has evidence-backed status an
 ### Integrated validation after ordered items 6–7
 
 Both capture JSON Schemas and cross-record integrity passed after adding the Roundcube Sent-open runtime scenario: [validation run 48965117913](https://github.com/REMAREMA6/simple-mailer/actions/runs/48965117913). The Roundcube capture remains correctly marked incomplete overall because unrelated cross-cutting properties remain open.
+
+
+## Ordered queue items 8–9
+
+- **Item 8 — template reuse across individual and bulk composition:** browser workflow in progress at this documentation revision; results will be recorded in `Reverse Engineering Workspace/captures/jmap-template-reuse-browser-report.md`.
+- **Item 9 — mixed import and address normalization:** captured in [Actions run 48966278351](https://github.com/REMAREMA6/simple-mailer/actions/runs/48966278351). Mixed valid/invalid/valid input sent the first row then aborted on the malformed second row; the third was not attempted. Whitespace around an address was accepted and parsed away; mixed-case address spelling was preserved; display-name syntax was parsed into display name and address. Full report: `Reverse Engineering Workspace/captures/smart-mass-mailer-item-9-mixed-normalization-report.md`. Runtime remains bounded by the .NET 8 compatibility override for the pinned .NET Core 2.0 reference.

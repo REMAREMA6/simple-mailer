@@ -1,6 +1,6 @@
-# Simple Mailer research workspace
+# Simple Mailer — Reverse Engineering Workspace
 
-This directory contains the working notes, scripts, runtime captures, evidence, and Software Rules records for issue #10.
+This is the dedicated Reverse Engineering Workspace for issue #10. It contains the reverse-engineering agent's working notes, scripts, runtime captures, evidence, and Software Rules records. It is intentionally named to remain distinct from workspaces used by other agents.
 
 ## Product boundary
 
