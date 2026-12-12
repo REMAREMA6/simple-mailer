@@ -5492,7 +5492,7 @@
         "location": "docs/INSTALL.md; config/defaults.inc.php; program/actions/mail/show.php; program/actions/mail/compose.php; program/actions/mail/send.php; program/include/rcmail_sendmail.php; program/lib/Roundcube/rcube.php; program/lib/Roundcube/rcube_smtp.php; program/lib/Roundcube/rcube_session.php; program/lib/Roundcube/rcube_user.php; program/actions/settings/response_edit.php; program/actions/settings/response_save.php; program/actions/settings/response_get.php; program/lib/Roundcube/rcube_user.php; skins/elastic/ui.js; skins/elastic/templates/compose.html"
       },
       "capturedAt": "2026-12-11T13:30:00Z",
-      "locator": "workspace/research/roundcube-source-inspection.md",
+      "locator": "Reverse Engineering Workspace/research/roundcube-source-inspection.md",
       "redaction": {
         "status": "none"
       },
@@ -5773,7 +5773,7 @@
         "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481"
       },
       "capturedAt": "2026-12-12T10:03:28Z",
-      "locator": "GitHub Actions artifact 16610584709; run-specific repository evidence is stored under workspace/captures/roundcube/draft-lifecycle-evidence/run-6/. Includes Playwright screenshots, rendered HTML, browser videos, request/response events, IMAP mailbox snapshots, container logs and image digests.",
+      "locator": "GitHub Actions artifact 16610584709; run-specific repository evidence is stored under Reverse Engineering Workspace/captures/roundcube/draft-lifecycle-evidence/run-6/. Includes Playwright screenshots, rendered HTML, browser videos, request/response events, IMAP mailbox snapshots, container logs and image digests.",
       "digest": "cf00e1d52bedef19ceb0eaeae3ef13bc08b57e3d4246477292d47a4a97f6ec27",
       "sizeBytes": 5144754,
       "redaction": {

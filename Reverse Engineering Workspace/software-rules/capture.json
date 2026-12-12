@@ -1562,10 +1562,10 @@
         "targetId": "smart-mass-mailer",
         "executionId": "SMM-EXEC-RUN7",
         "collector": "Reverse-Engineering Agent capture",
-        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/blob/main/workspace/captures/smart-mass-mailer-mailpit.json"
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/blob/main/Reverse Engineering Workspace/captures/smart-mass-mailer-mailpit.json"
       },
       "capturedAt": "2026-12-11T13:17:19.500Z",
-      "locator": "workspace/captures/smart-mass-mailer-mailpit.json",
+      "locator": "Reverse Engineering Workspace/captures/smart-mass-mailer-mailpit.json",
       "redaction": {
         "status": "none"
       },
