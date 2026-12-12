@@ -34,6 +34,10 @@ Status meanings:
 | 14 | Configuration | **Partial.** Effective test endpoints and selected SQLite/environment settings inspected; full resolved configuration/preferences not captured. | **Captured (bounded).** Roundcube has configuration sourceRule `RC-SRC-CONFIG-001`; defaults and test overrides are documented. | **No inference recorded.** Remaining configuration policy depends on selected deployment and provider; no extra normative rule is justified yet. | Partial; complete effective configuration inventory remains open. |
 | 15 | Performance and Resource Behaviour | **Partial.** One 22-message Inbox navigation/resource/heap sample and Docker CPU/memory snapshot captured; no distributions, concurrency, saturation or capacity benchmark. | **Not captured.** No performance-resource-behaviour sourceRule is registered. | **No inference recorded.** No product SLO or authoritative quantitative target has been selected; do not invent one. | Partial; repeatable performance envelope and any applicable target remain open. |
 
+## Machine-readable acceptance register
+
+The corresponding machine-readable record is [facet-stage-coverage.json](facet-stage-coverage.json). The [validator](validate-facet-stage-coverage.mjs) checks that all 15 required facet IDs occur exactly once, each has all three stage outcomes, and every stage has a substantive rationale and references. It intentionally accepts open statuses so the register can represent gaps honestly; it does not turn them into completed coverage.
+
 ## Evidence references
 
 - Structured captures:
