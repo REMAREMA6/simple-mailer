@@ -99,10 +99,9 @@
         },
         "inference": {
           "status": "gap-retained",
-          "rationale": "GAP-BUSINESS-001 and GAP-DATA-001 retain import, duplicate, malformed-row and template policy because the references differ and these are owner product decisions, not generic standards requirements.",
+          "rationale": "GAP-BUSINESS-001 retains import, duplicate, malformed-row and template business policy because the references differ and these are owner product decisions, not generic standards requirements. The related data-model gap is tracked separately under the Data facet.",
           "references": [
-            "inferred/rules.json#GAP-BUSINESS-001",
-            "inferred/rules.json#GAP-DATA-001"
+            "inferred/rules.json#GAP-BUSINESS-001"
           ]
         }
       }
