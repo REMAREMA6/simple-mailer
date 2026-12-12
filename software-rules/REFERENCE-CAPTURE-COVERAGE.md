@@ -37,11 +37,15 @@ Cypht source: [repository](https://github.com/cypht-org/cypht), commit `3020c01d
 | Configuration | Roundcube effective test config and defaults; Cypht .env/config source and user-config persistence | Capture Cypht effective runtime configuration and compare with source defaults; record config precedence and invalid/missing settings behaviour. |
 | Performance and Resource Behaviour | One Roundcube 22-message navigation/resource sample; no comparative profile for other references | Repeat measurements with controlled message counts and multiple runs; capture Cypht and bulk sender resource use. Report distributions and exact environment, not product targets. |
 
+## Declared protocol/platform contracts
+
+The external RFC, W3C and security specifications relevant to these references are indexed separately in [DECLARED-CONTRACTS.md](DECLARED-CONTRACTS.md). They are not evidence that an application implements the contract.
+
 ## Work now in progress
 
-1. Complete Cypht's actual runtime UI/session tests, then add disposable IMAP/SMTP services for mail workflows.
-2. Complete Iris's pinned test suite and real GUI capture, then add controlled SMTP integration probes beyond its fake SMTP unit tests.
-3. Execute SnappyMail against a disposable IMAP/SMTP environment and capture the full webmail runtime path.
+1. Complete Cypht's GreenMail runtime capture for inbox, message open, compose, draft, send, Sent and protocol failure/recovery.
+2. Complete SnappyMail's GreenMail runtime capture for login, inbox, message open, then extend to compose, draft, send, Sent and failure/recovery.
+3. Extend the 15-facet comparison for authorization, security and repeatable performance measurements using the existing reference set.
 4. Extend runtime/source captures for properties still only partially represented in the current reference set.
 5. Keep all rules attributed to the exact reference/version and preserve conflicting implementations as separate evidence.
 
