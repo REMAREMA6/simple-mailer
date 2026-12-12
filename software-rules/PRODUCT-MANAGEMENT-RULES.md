@@ -154,3 +154,19 @@ These rules describe Simple Mailer's intended product behaviour and scope. They 
 - The selection of Brevo for bulk sending does not by itself settle how incoming replies are received or whether a separate mailbox/inbound-email setup is required. Preserve reply handling as a product requirement and resolve its technical setup during integration planning.
 - **Owner clarification recorded by PM-SM-012:** For the chosen reply workflow, use the user's existing email address as `Reply-To`. No separate incoming mailbox on the custom sending domain is required. This clarification resolves the earlier open implementation question about whether the custom domain needs its own incoming mailbox; the older note above is retained as historical context and must not override PM-SM-012.
 - These approved rules do not by themselves settle detailed workflow behaviour, retention, or implementation design. Those decisions require separate recommendations and owner responses.
+
+
+## PM-SM-015 — Simple Mailer is outbound-only; replies are handled externally
+
+- **Status:** Approved
+- **Rule:** Simple Mailer is an application for sending email, with bulk sending as its primary purpose. It must not provide an in-app inbox, receive incoming email, display recipient replies, or track/manage reply conversations. The user reads and responds to replies in their existing email application (such as Gmail or Yahoo). Simple Mailer's responsibility is to set the `Reply-To` address supplied for the send so recipients' replies are routed to that external mailbox.
+- **Rationale:** The owner clarified that Simple Mailer is for sending email, not for managing an inbox or tracking replies. The custom domain is only a sending domain. The owner does not want an additional Gmail/Yahoo integration or another inbox integration.
+- **Source:** Direct owner clarification, 2026-12-12.
+- **Author:** Product Management Agent.
+- **Product:** Simple Mailer.
+
+## Updated interpretation and boundary
+
+- **PM-SM-015 supersedes the inbox and in-app reply-handling portion of PM-SM-003.** PM-SM-003 remains applicable to individual sending, but its references to an in-app inbox and handling replies inside Simple Mailer are no longer current product requirements.
+- Replies are routed to the per-send `Reply-To` address and handled in the user's existing email application. Do not build an in-app inbox, inbound-email integration, Gmail/Yahoo connection, or reply-tracking feature.
+- This explicit owner clarification supersedes earlier notes in this document that described inbox or in-app reply handling as supporting capabilities. Those historical entries are retained rather than deleted.
