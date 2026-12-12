@@ -85,8 +85,8 @@
         "No IMAP/SMTP mailbox source is configured; no mail operations are claimed."
       ],
       "actor": {
-        "type": "automated-browser",
-        "identity": "Playwright Chromium"
+        "state": "observed",
+        "value": "Automated Playwright Chromium browser exercising the pinned Cypht reference."
       },
       "trigger": "Navigate to Cypht root URL and submit synthetic login credentials.",
       "actions": [
@@ -117,10 +117,26 @@
         "mailboxSources": 0
       },
       "expectedOutcomes": [
-        "Login form and invalid-credential response are observed.",
-        "Valid app credentials open the Home view.",
-        "Viewport scroll-width metrics are recorded.",
-        "Logout confirmation state is captured."
+        {
+          "outcomeId": "CYPHT-SCENARIO-AUTH-UI-OUTCOME-1",
+          "statement": "Login form and invalid-credential response are observed.",
+          "origin": "test-oracle"
+        },
+        {
+          "outcomeId": "CYPHT-SCENARIO-AUTH-UI-OUTCOME-2",
+          "statement": "Valid app credentials open the Home view.",
+          "origin": "test-oracle"
+        },
+        {
+          "outcomeId": "CYPHT-SCENARIO-AUTH-UI-OUTCOME-3",
+          "statement": "Viewport scroll-width metrics are recorded.",
+          "origin": "test-oracle"
+        },
+        {
+          "outcomeId": "CYPHT-SCENARIO-AUTH-UI-OUTCOME-4",
+          "statement": "Logout confirmation state is captured.",
+          "origin": "test-oracle"
+        }
       ],
       "observableQuestions": [
         "What feedback is shown for invalid app credentials?",
@@ -148,8 +164,8 @@
         "Synthetic app account; no mailbox sources configured."
       ],
       "actor": {
-        "type": "automated-browser",
-        "identity": "Playwright Chromium"
+        "state": "observed",
+        "value": "Automated Playwright Chromium browser exercising the pinned Cypht reference."
       },
       "trigger": "Playwright interaction against Cypht root route.",
       "actions": [
@@ -175,10 +191,26 @@
         "mailboxSources": 0
       },
       "expectedOutcomes": [
-        "Invalid and valid login outcomes recorded.",
-        "Home state and request/response metadata retained.",
-        "Responsive width metrics retained.",
-        "Confirming logout returns to login form."
+        {
+          "outcomeId": "CYPHT-SCENARIO-AUTH-UI-R2-OUTCOME-1",
+          "statement": "Invalid and valid login outcomes recorded.",
+          "origin": "test-oracle"
+        },
+        {
+          "outcomeId": "CYPHT-SCENARIO-AUTH-UI-R2-OUTCOME-2",
+          "statement": "Home state and request/response metadata retained.",
+          "origin": "test-oracle"
+        },
+        {
+          "outcomeId": "CYPHT-SCENARIO-AUTH-UI-R2-OUTCOME-3",
+          "statement": "Responsive width metrics retained.",
+          "origin": "test-oracle"
+        },
+        {
+          "outcomeId": "CYPHT-SCENARIO-AUTH-UI-R2-OUTCOME-4",
+          "statement": "Confirming logout returns to login form.",
+          "origin": "test-oracle"
+        }
       ],
       "observableQuestions": [
         "What are the visible authentication states?",
@@ -333,11 +365,18 @@
       },
       "trigger": "Playwright interaction with the pinned Cypht container.",
       "payload": {
-        "kind": "login-result",
-        "request": "POST /",
-        "responseStatus": 303,
-        "message": "Invalid username or password",
-        "loginFormRemainedVisible": true
+        "facet": "identity-authentication",
+        "kind": "authentication-event",
+        "subject": "Invalid application credentials response",
+        "extensions": {
+          "capturedResult": {
+            "kind": "login-result",
+            "request": "POST /",
+            "responseStatus": 303,
+            "message": "Invalid username or password",
+            "loginFormRemainedVisible": true
+          }
+        }
       },
       "evidenceRefs": [
         "CYPHT-EV-RUN-48990999355"
@@ -365,31 +404,38 @@
       },
       "trigger": "Playwright interaction with the pinned Cypht container.",
       "payload": {
-        "kind": "authenticated-home",
-        "contentTitle": "Home",
-        "navigation": [
-          "Calendar",
-          "Compose",
-          "Contacts",
-          "Drafts",
-          "Flagged",
-          "History",
-          "Junk",
-          "Scheduled",
-          "Sent",
-          "Trash",
-          "Unread",
-          "Settings",
-          "Logout",
-          "Reload"
-        ],
-        "mailSources": {
-          "imap": 0,
-          "jmap": 0,
-          "ews": 0,
-          "smtp": 0
-        },
-        "welcomeText": "Welcome to Cypht"
+        "facet": "behavior",
+        "kind": "triggered-operation",
+        "subject": "Successful application login and home navigation",
+        "extensions": {
+          "capturedResult": {
+            "kind": "authenticated-home",
+            "contentTitle": "Home",
+            "navigation": [
+              "Calendar",
+              "Compose",
+              "Contacts",
+              "Drafts",
+              "Flagged",
+              "History",
+              "Junk",
+              "Scheduled",
+              "Sent",
+              "Trash",
+              "Unread",
+              "Settings",
+              "Logout",
+              "Reload"
+            ],
+            "mailSources": {
+              "imap": 0,
+              "jmap": 0,
+              "ews": 0,
+              "smtp": 0
+            },
+            "welcomeText": "Welcome to Cypht"
+          }
+        }
       },
       "evidenceRefs": [
         "CYPHT-EV-RUN-48990999355"
@@ -417,31 +463,38 @@
       },
       "trigger": "Playwright interaction with the pinned Cypht container.",
       "payload": {
-        "kind": "viewport-metrics",
-        "viewports": [
-          {
-            "width": 390,
-            "height": 844,
-            "viewportWidth": 390,
-            "documentScrollWidth": 700,
-            "bodyScrollWidth": 700
-          },
-          {
-            "width": 768,
-            "height": 1000,
-            "viewportWidth": 768,
-            "documentScrollWidth": 768,
-            "bodyScrollWidth": 768
-          },
-          {
-            "width": 1440,
-            "height": 1000,
-            "viewportWidth": 1440,
-            "documentScrollWidth": 1440,
-            "bodyScrollWidth": 1440
+        "facet": "interface",
+        "kind": "snapshot",
+        "subject": "Responsive layout viewport geometry",
+        "extensions": {
+          "capturedResult": {
+            "kind": "viewport-metrics",
+            "viewports": [
+              {
+                "width": 390,
+                "height": 844,
+                "viewportWidth": 390,
+                "documentScrollWidth": 700,
+                "bodyScrollWidth": 700
+              },
+              {
+                "width": 768,
+                "height": 1000,
+                "viewportWidth": 768,
+                "documentScrollWidth": 768,
+                "bodyScrollWidth": 768
+              },
+              {
+                "width": 1440,
+                "height": 1000,
+                "viewportWidth": 1440,
+                "documentScrollWidth": 1440,
+                "bodyScrollWidth": 1440
+              }
+            ],
+            "result": "Horizontal overflow exists at 390px; no horizontal overflow at 768px or 1440px."
           }
-        ],
-        "result": "Horizontal overflow exists at 390px; no horizontal overflow at 768px or 1440px."
+        }
       },
       "evidenceRefs": [
         "CYPHT-EV-RUN-48990999355"
@@ -471,13 +524,20 @@
       },
       "trigger": "Playwright interaction with the pinned Cypht container.",
       "payload": {
-        "kind": "logout-dialog",
-        "visibleActions": [
-          "Yes, log me out",
-          "No, go back"
-        ],
-        "passwordFieldPresent": true,
-        "confirmationRequired": true
+        "facet": "interface",
+        "kind": "snapshot",
+        "subject": "Logout confirmation dialog",
+        "extensions": {
+          "capturedResult": {
+            "kind": "logout-dialog",
+            "visibleActions": [
+              "Yes, log me out",
+              "No, go back"
+            ],
+            "passwordFieldPresent": true,
+            "confirmationRequired": true
+          }
+        }
       },
       "evidenceRefs": [
         "CYPHT-EV-RUN-48990999355"
@@ -507,11 +567,18 @@
       },
       "trigger": "Playwright browser run #48991613192.",
       "payload": {
-        "kind": "login-result",
-        "request": "POST /",
-        "responseStatus": 303,
-        "message": "Invalid username or password",
-        "loginFormRemainedVisible": true
+        "facet": "identity-authentication",
+        "kind": "authentication-event",
+        "subject": "Invalid application credentials response",
+        "extensions": {
+          "capturedResult": {
+            "kind": "login-result",
+            "request": "POST /",
+            "responseStatus": 303,
+            "message": "Invalid username or password",
+            "loginFormRemainedVisible": true
+          }
+        }
       },
       "evidenceRefs": [
         "CYPHT-EV-RUN-48991613192"
@@ -539,33 +606,40 @@
       },
       "trigger": "Playwright browser run #48991613192.",
       "payload": {
-        "kind": "authenticated-home",
-        "contentTitle": "Home",
-        "visibleNavigation": [
-          "Calendar",
-          "Compose",
-          "Contacts",
-          "Drafts",
-          "Flagged",
-          "History",
-          "Junk",
-          "Scheduled",
-          "Sent",
-          "Trash",
-          "Unread",
-          "Feeds",
-          "Tags",
-          "Settings",
-          "Logout",
-          "Reload"
-        ],
-        "mailSources": {
-          "imap": 0,
-          "jmap": 0,
-          "ews": 0,
-          "smtp": 0
-        },
-        "welcomeText": "Welcome to Cypht"
+        "facet": "behavior",
+        "kind": "triggered-operation",
+        "subject": "Successful application login and Home view",
+        "extensions": {
+          "capturedResult": {
+            "kind": "authenticated-home",
+            "contentTitle": "Home",
+            "visibleNavigation": [
+              "Calendar",
+              "Compose",
+              "Contacts",
+              "Drafts",
+              "Flagged",
+              "History",
+              "Junk",
+              "Scheduled",
+              "Sent",
+              "Trash",
+              "Unread",
+              "Feeds",
+              "Tags",
+              "Settings",
+              "Logout",
+              "Reload"
+            ],
+            "mailSources": {
+              "imap": 0,
+              "jmap": 0,
+              "ews": 0,
+              "smtp": 0
+            },
+            "welcomeText": "Welcome to Cypht"
+          }
+        }
       },
       "evidenceRefs": [
         "CYPHT-EV-RUN-48991613192"
@@ -593,12 +667,19 @@
       },
       "trigger": "Playwright browser run #48991613192.",
       "payload": {
-        "kind": "http-exchange",
-        "path": "/",
-        "method": "POST",
-        "responseStatus": 303,
-        "followedBy": "GET / (200)",
-        "result": "Form-based login uses POST / followed by a redirect to GET /."
+        "facet": "api",
+        "kind": "request-response",
+        "subject": "Login HTTP request and response",
+        "extensions": {
+          "capturedResult": {
+            "kind": "http-exchange",
+            "path": "/",
+            "method": "POST",
+            "responseStatus": 303,
+            "followedBy": "GET / (200)",
+            "result": "Form-based login uses POST / followed by a redirect to GET /."
+          }
+        }
       },
       "evidenceRefs": [
         "CYPHT-EV-RUN-48991613192"
@@ -626,28 +707,35 @@
       },
       "trigger": "Playwright browser run #48991613192.",
       "payload": {
-        "kind": "viewport-metrics",
-        "viewports": [
-          {
-            "width": 390,
-            "height": 844,
-            "documentScrollWidth": 700,
-            "bodyScrollWidth": 700
-          },
-          {
-            "width": 768,
-            "height": 1000,
-            "documentScrollWidth": 768,
-            "bodyScrollWidth": 768
-          },
-          {
-            "width": 1440,
-            "height": 1000,
-            "documentScrollWidth": 1440,
-            "bodyScrollWidth": 1440
+        "facet": "interface",
+        "kind": "snapshot",
+        "subject": "Responsive viewport geometry",
+        "extensions": {
+          "capturedResult": {
+            "kind": "viewport-metrics",
+            "viewports": [
+              {
+                "width": 390,
+                "height": 844,
+                "documentScrollWidth": 700,
+                "bodyScrollWidth": 700
+              },
+              {
+                "width": 768,
+                "height": 1000,
+                "documentScrollWidth": 768,
+                "bodyScrollWidth": 768
+              },
+              {
+                "width": 1440,
+                "height": 1000,
+                "documentScrollWidth": 1440,
+                "bodyScrollWidth": 1440
+              }
+            ],
+            "result": "390px viewport overflows horizontally to 700px; larger tested widths do not overflow."
           }
-        ],
-        "result": "390px viewport overflows horizontally to 700px; larger tested widths do not overflow."
+        }
       },
       "evidenceRefs": [
         "CYPHT-EV-RUN-48991613192"
@@ -675,14 +763,21 @@
       },
       "trigger": "Playwright browser run #48991613192.",
       "payload": {
-        "kind": "logout-result",
-        "confirmationActions": [
-          "No, go back",
-          "Yes, log me out"
-        ],
-        "passwordFieldPresent": true,
-        "confirmed": true,
-        "afterConfirmation": "Login form rendered again."
+        "facet": "identity-authentication",
+        "kind": "authentication-event",
+        "subject": "Logout confirmation and session termination",
+        "extensions": {
+          "capturedResult": {
+            "kind": "logout-result",
+            "confirmationActions": [
+              "No, go back",
+              "Yes, log me out"
+            ],
+            "passwordFieldPresent": true,
+            "confirmed": true,
+            "afterConfirmation": "Login form rendered again."
+          }
+        }
       },
       "evidenceRefs": [
         "CYPHT-EV-RUN-48991613192"
@@ -1151,7 +1246,7 @@
     },
     {
       "evidenceId": "CYPHT-EV-RUN-48990999355",
-      "evidenceClass": "runtime-artifact",
+      "evidenceClass": "runtime",
       "evidenceType": "github-actions-playwright-artifact",
       "mediaType": "application/zip",
       "origin": {
@@ -1177,7 +1272,7 @@
     },
     {
       "evidenceId": "CYPHT-EV-RUN-48991613192",
-      "evidenceClass": "runtime-artifact",
+      "evidenceClass": "runtime",
       "evidenceType": "github-actions-playwright-artifact",
       "mediaType": "application/zip",
       "origin": {
