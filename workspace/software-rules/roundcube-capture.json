@@ -6725,7 +6725,7 @@
       },
       {
         "propertyId": "RC-PROP-SENT-OPEN-CONTENT",
-        "facet": "behavior",
+        "facet": "persistence",
         "subject": "Open sent copy and inspect subject, recipient and complete body",
         "dimension": "message-view content consistency with independent IMAP RFC822 state",
         "requirement": "required",
