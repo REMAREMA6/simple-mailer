@@ -66,5 +66,10 @@ jobs:
             AND entity_id = :'probe_id';
           SQL
       - name: Confirm acceptance probe cleanup
+        shell: bash
         run: |
-          psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --command "SELECT 1 FROM audit_events WHERE event_type = 'o002_acceptance_probe' LIMIT 1;" --tuples-only --no-align | grep -q '^1$' && { echo "::error::Acceptance probe cleanup failed."; exit 1; } || true
+          remaining="$(psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --tuples-only --no-align --command "SELECT count(*) FROM audit_events WHERE event_type = 'o002_acceptance_probe';")"
+          if [[ "$remaining" != "0" ]]; then
+            echo "::error::Acceptance probe cleanup failed."
+            exit 1
+          fi
