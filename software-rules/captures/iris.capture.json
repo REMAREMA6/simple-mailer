@@ -91,8 +91,8 @@
         "No external mail host or real recipient configured."
       ],
       "actor": {
-        "type": "automated-test-runner",
-        "identity": "GitHub Actions runner"
+        "state": "observed",
+        "value": "automated-test-runner: GitHub Actions runner"
       },
       "trigger": "xvfb-run -a python -m pytest tests -v",
       "actions": [
@@ -115,9 +115,21 @@
         "recipients": "synthetic test fixtures"
       },
       "expectedOutcomes": [
-        "All tests pass.",
-        "SMTP send, Bcc, attachment, reconnect and unreachable-server cases are recorded.",
-        "No external delivery occurs."
+        {
+          "outcomeId": "IRIS-SCENARIO-TESTS-OUTCOME-1",
+          "statement": "All tests pass.",
+          "origin": "test-oracle"
+        },
+        {
+          "outcomeId": "IRIS-SCENARIO-TESTS-OUTCOME-2",
+          "statement": "SMTP send, Bcc, attachment, reconnect and unreachable-server cases are recorded.",
+          "origin": "test-oracle"
+        },
+        {
+          "outcomeId": "IRIS-SCENARIO-TESTS-OUTCOME-3",
+          "statement": "No external delivery occurs.",
+          "origin": "test-oracle"
+        }
       ],
       "observableQuestions": [
         "What import and normalization cases are exercised?",
@@ -142,8 +154,8 @@
         "Screenshot generator uses in-memory data and makes no network calls or config writes."
       ],
       "actor": {
-        "type": "automated-ui-runner",
-        "identity": "GitHub Actions runner under Xvfb"
+        "state": "observed",
+        "value": "automated-ui-runner: GitHub Actions runner under Xvfb"
       },
       "trigger": "xvfb-run -a python docs/generate_screenshots.py",
       "actions": [
@@ -165,8 +177,16 @@
         "sampleData": "synthetic in-memory reserved example recipients"
       },
       "expectedOutcomes": [
-        "Three screenshots are generated.",
-        "No network call or config write occurs."
+        {
+          "outcomeId": "IRIS-SCENARIO-GUI-OUTCOME-1",
+          "statement": "Three screenshots are generated.",
+          "origin": "test-oracle"
+        },
+        {
+          "outcomeId": "IRIS-SCENARIO-GUI-OUTCOME-2",
+          "statement": "No network call or config write occurs.",
+          "origin": "test-oracle"
+        }
       ],
       "observableQuestions": [
         "Which controls and content are visible on each tab?"
@@ -223,9 +243,21 @@
         "delaySeconds": 0
       },
       "expectedOutcomes": [
-        "All messages accepted by local test server.",
-        "One SMTP session per batch.",
-        "Measurements retained for every batch size."
+        {
+          "outcomeId": "IRIS-SCENARIO-PERFORMANCE-OUTCOME-1",
+          "statement": "All messages accepted by local test server.",
+          "origin": "test-oracle"
+        },
+        {
+          "outcomeId": "IRIS-SCENARIO-PERFORMANCE-OUTCOME-2",
+          "statement": "One SMTP session per batch.",
+          "origin": "test-oracle"
+        },
+        {
+          "outcomeId": "IRIS-SCENARIO-PERFORMANCE-OUTCOME-3",
+          "statement": "Measurements retained for every batch size.",
+          "origin": "test-oracle"
+        }
       ],
       "observableQuestions": [
         "How does elapsed time scale with batch size?",
@@ -274,9 +306,21 @@
         "fixture": "temporary synthetic DOCX"
       },
       "expectedOutcomes": [
-        "Two unique valid recipients extracted.",
-        "Invalid address excluded.",
-        "First occurrence retained."
+        {
+          "outcomeId": "IRIS-SCENARIO-DOCX-OUTCOME-1",
+          "statement": "Two unique valid recipients extracted.",
+          "origin": "test-oracle"
+        },
+        {
+          "outcomeId": "IRIS-SCENARIO-DOCX-OUTCOME-2",
+          "statement": "Invalid address excluded.",
+          "origin": "test-oracle"
+        },
+        {
+          "outcomeId": "IRIS-SCENARIO-DOCX-OUTCOME-3",
+          "statement": "First occurrence retained.",
+          "origin": "test-oracle"
+        }
       ],
       "observableQuestions": [
         "Does the DOCX parser inspect table cells?",
@@ -520,16 +564,23 @@
       },
       "trigger": "Pinned Iris test suite run #48991344243",
       "payload": {
-        "kind": "test-results",
-        "cases": [
-          "address validation and normalization",
-          "first-occurrence duplicate removal",
-          "header and swapped-column rows",
-          "empty/no-address rows",
-          "TXT/CSV/XLSX/XLS/PDF parsing",
-          "unsupported/missing file handling"
-        ],
-        "result": "All parser tests passed."
+        "facet": "behavior",
+        "kind": "triggered-operation",
+        "subject": "Recipient extraction and normalization",
+        "extensions": {
+          "capturedResult": {
+            "kind": "test-results",
+            "cases": [
+              "address validation and normalization",
+              "first-occurrence duplicate removal",
+              "header and swapped-column rows",
+              "empty/no-address rows",
+              "TXT/CSV/XLSX/XLS/PDF parsing",
+              "unsupported/missing file handling"
+            ],
+            "result": "All parser tests passed."
+          }
+        }
       },
       "evidenceRefs": [
         "IRIS-EV-RUN-48991344243"
@@ -559,16 +610,23 @@
       },
       "trigger": "Pinned Iris test suite run #48991344243",
       "payload": {
-        "kind": "test-results",
-        "cases": [
-          "save/load and encoding fallback",
-          "base64 obfuscation round trip",
-          "POSIX mode 0600",
-          "profile/template round trips",
-          "password not stored in clear",
-          "legacy config compatibility"
-        ],
-        "result": "All covered configuration tests passed."
+        "facet": "configuration",
+        "kind": "effective-configuration",
+        "subject": "Config, profiles and templates persistence",
+        "extensions": {
+          "capturedResult": {
+            "kind": "test-results",
+            "cases": [
+              "save/load and encoding fallback",
+              "base64 obfuscation round trip",
+              "POSIX mode 0600",
+              "profile/template round trips",
+              "password not stored in clear",
+              "legacy config compatibility"
+            ],
+            "result": "All covered configuration tests passed."
+          }
+        }
       },
       "evidenceRefs": [
         "IRIS-EV-RUN-48991344243"
@@ -598,15 +656,22 @@
       },
       "trigger": "Pinned Iris test suite run #48991344243",
       "payload": {
-        "kind": "smtp-integration",
-        "cases": [
-          "end-to-end send",
-          "Bcc reaches envelope but not wire",
-          "attachment send",
-          "reconnect after dropped connection",
-          "unreachable server"
-        ],
-        "result": "All five local SMTP integration tests passed."
+        "facet": "messaging",
+        "kind": "message-lifecycle",
+        "subject": "Socket-level SMTP integration outcomes",
+        "extensions": {
+          "capturedResult": {
+            "kind": "smtp-integration",
+            "cases": [
+              "end-to-end send",
+              "Bcc reaches envelope but not wire",
+              "attachment send",
+              "reconnect after dropped connection",
+              "unreachable server"
+            ],
+            "result": "All five local SMTP integration tests passed."
+          }
+        }
       },
       "evidenceRefs": [
         "IRIS-EV-RUN-48991344243"
@@ -636,16 +701,23 @@
       },
       "trigger": "Pinned Iris test suite run #48991344243",
       "payload": {
-        "kind": "test-results",
-        "cases": [
-          "single connection reuse",
-          "per-recipient failures",
-          "blocking error abort",
-          "progress callback",
-          "stop requested",
-          "delay and stop responsiveness"
-        ],
-        "result": "All named tests passed."
+        "facet": "errors-recovery",
+        "kind": "failure-recovery-event",
+        "subject": "Batch send reuse, failure, abort, progress and stop",
+        "extensions": {
+          "capturedResult": {
+            "kind": "test-results",
+            "cases": [
+              "single connection reuse",
+              "per-recipient failures",
+              "blocking error abort",
+              "progress callback",
+              "stop requested",
+              "delay and stop responsiveness"
+            ],
+            "result": "All named tests passed."
+          }
+        }
       },
       "evidenceRefs": [
         "IRIS-EV-RUN-48991344243"
@@ -675,20 +747,27 @@
       },
       "trigger": "Pinned Iris test suite run #48991344243",
       "payload": {
-        "kind": "gui-test-results",
-        "cases": [
-          "application start",
-          "analysis fills list",
-          "validation",
-          "config save/reload",
-          "GUI send",
-          "connection test",
-          "profiles/templates",
-          "cancelled prompt",
-          "attachments",
-          "language switching"
-        ],
-        "result": "All GUI smoke tests passed."
+        "facet": "interface",
+        "kind": "snapshot",
+        "subject": "Desktop GUI smoke interactions",
+        "extensions": {
+          "capturedResult": {
+            "kind": "gui-test-results",
+            "cases": [
+              "application start",
+              "analysis fills list",
+              "validation",
+              "config save/reload",
+              "GUI send",
+              "connection test",
+              "profiles/templates",
+              "cancelled prompt",
+              "attachments",
+              "language switching"
+            ],
+            "result": "All GUI smoke tests passed."
+          }
+        }
       },
       "evidenceRefs": [
         "IRIS-EV-RUN-48991344243"
@@ -722,13 +801,20 @@
       },
       "trigger": "GitHub Actions screenshot step",
       "payload": {
-        "kind": "ui-screenshots",
-        "files": [
-          "01_processing_en.png",
-          "02_configuration_en.png",
-          "03_log_en.png"
-        ],
-        "result": "Three screenshots written successfully."
+        "facet": "interface",
+        "kind": "snapshot",
+        "subject": "Processing, Configuration and Log tab screenshots",
+        "extensions": {
+          "capturedResult": {
+            "kind": "ui-screenshots",
+            "files": [
+              "01_processing_en.png",
+              "02_configuration_en.png",
+              "03_log_en.png"
+            ],
+            "result": "Three screenshots written successfully."
+          }
+        }
       },
       "evidenceRefs": [
         "IRIS-EV-RUN-48991344243"
@@ -1458,7 +1544,7 @@
     },
     {
       "evidenceId": "IRIS-EV-RUN-48991344243",
-      "evidenceClass": "runtime-artifact",
+      "evidenceClass": "runtime",
       "evidenceType": "github-actions-test-and-gui-artifact",
       "mediaType": "application/zip",
       "origin": {
