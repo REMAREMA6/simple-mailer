@@ -158,3 +158,29 @@ The capture completeness status therefore remains `incomplete` with an explicit 
 
 
 - **Firefox/Orca follow-up:** [run 48978695866](https://github.com/REMAREMA6/simple-mailer/actions/runs/48978695866), [artifact 16618229221](https://github.com/REMAREMA6/simple-mailer/actions/runs/48978695866/artifacts/16618229221). Firefox Nightly exposed the Roundcube document to Orca 46.1/AT-SPI2; 18 physical Tab events traversed application DOM focus targets. Orca spoke only startup and browser frame, with no Roundcube control utterances. Screen-reader property remains partial.
+
+
+## Mandatory acceptance criterion — all 15 facets through the three evidence stages
+
+**Owner requirement:** all 15 Software Rules facets must be assessed through the complete three-stage evidence process. A facet is not complete merely because it appears in this matrix, has a general status, or has at least one rule.
+
+For **each of the 15 facets**, the matrix and final handoff must explicitly account for:
+
+1. **Runtime capture first:** attempt controlled observation of the reference application while it is running. Record the scenarios, executions, observations, evidence artifacts and limitations. A property that cannot be meaningfully observed at runtime must say why.
+2. **Source-code capture second:** inspect the pinned source/revision for relevant properties runtime cannot establish or where source is needed to trace/explain behaviour. Record exact repository, immutable revision, file/symbol/line and reachability/deployment limitations. Do not treat source as proof of runtime behaviour.
+3. **Inferred rules third:** assess only the remaining required properties that runtime and source cannot establish. Any inferred rule must cite a named authoritative standard/specification/guidance source, version/date and exact clause/section, and explain applicability and assumptions. If no adequate authority exists, record the property as unresolved/unsupported rather than inventing a rule.
+
+### Required per-facet accounting
+
+For every facet, record a distinct outcome for each stage:
+- **Evidence captured:** link the relevant structured records and evidence.
+- **Not applicable / not needed:** explain why that stage adds no valid evidence for that property; do not manufacture redundant rules or evidence.
+- **Unresolved / partial / not observed:** state exactly what is missing, why it could not be established, and any owner/provider decision required.
+
+The three stages are sequential evidence routes, not three labels to attach indiscriminately to the same claim. Runtime evidence must remain runtime; source-derived findings must remain source-derived; standards-backed inference must remain inferred. A standard is not evidence that a reference application implements the standard.
+
+### Completion gate
+
+The 15-facet investigation is complete only when **all 15 facets have an auditable runtime-stage, source-stage and inference-stage disposition**, with supporting references or explicit reasons why a stage is not applicable/not needed. Any facet with a required property still partial, untested, unsupported or awaiting an owner/provider decision remains open. Overall reverse-engineering work must not be called complete until this per-facet gate is met and the structured captures/integrity validation pass.
+
+**Status correction:** the earlier statement that all 15 facets were “dispositioned” means their known property states were inventoried; it does not, by itself, establish that every facet has passed this three-stage coverage gate. This section adds the owner's explicit acceptance criterion.
