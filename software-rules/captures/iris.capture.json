@@ -191,8 +191,8 @@
         "No TLS, delay or external network/provider."
       ],
       "actor": {
-        "type": "automated-performance-runner",
-        "identity": "GitHub Actions Ubuntu 24.04 runner"
+        "state": "observed",
+        "value": "Automated GitHub Actions performance runner executing the pinned Iris sender."
       },
       "trigger": "Run the controlled Iris performance probe at batch sizes 1, 10, 100, 1,000 and 5,000.",
       "actions": [
@@ -251,8 +251,8 @@
         "Synthetic DOCX fixture created in a temporary directory."
       ],
       "actor": {
-        "type": "automated-parser-test",
-        "identity": "GitHub Actions runner"
+        "state": "observed",
+        "value": "Automated parser probe generating and parsing a synthetic DOCX document."
       },
       "trigger": "Create a two-column DOCX table and call extract_from_file.",
       "actions": [
@@ -761,55 +761,83 @@
       },
       "trigger": "Performance workflow #48993229443.",
       "payload": {
-        "kind": "performance-profile",
-        "measurements": [
-          {
-            "recipients": 1,
-            "elapsedSeconds": 0.123187,
-            "cpuSeconds": 0.121575,
-            "messagesPerSecond": 8.12,
-            "smtpSessions": 1,
-            "tracemallocPeakBytes": 7546624,
-            "processPeakRssKiB": 44304
-          },
-          {
-            "recipients": 10,
-            "elapsedSeconds": 0.046158,
-            "cpuSeconds": 0.046934,
-            "messagesPerSecond": 216.65,
-            "smtpSessions": 1,
-            "tracemallocPeakBytes": 1389758,
-            "processPeakRssKiB": 44304
-          },
-          {
-            "recipients": 100,
-            "elapsedSeconds": 0.462742,
-            "cpuSeconds": 0.474118,
-            "messagesPerSecond": 216.1,
-            "smtpSessions": 1,
-            "tracemallocPeakBytes": 1755840,
-            "processPeakRssKiB": 44304
-          },
-          {
-            "recipients": 1000,
-            "elapsedSeconds": 4.611262,
-            "cpuSeconds": 4.701661,
-            "messagesPerSecond": 216.86,
-            "smtpSessions": 1,
-            "tracemallocPeakBytes": 6507743,
-            "processPeakRssKiB": 47620
-          },
-          {
-            "recipients": 5000,
-            "elapsedSeconds": 22.983811,
-            "cpuSeconds": 23.374933,
-            "messagesPerSecond": 217.54,
-            "smtpSessions": 1,
-            "tracemallocPeakBytes": 110453296,
-            "processPeakRssKiB": 150020
+        "facet": "performance-resource-behaviour",
+        "kind": "measurement",
+        "subject": "Throughput and resource profile for a 5,000-recipient batch",
+        "metric": "messages per second",
+        "value": 217.54,
+        "unit": "messages/s",
+        "statistic": "rate",
+        "measurementBoundary": "Pinned Iris send_bulk plus in-process TinySMTPServer; excludes provider/network latency and external mailbox delivery.",
+        "startedAt": "2026-12-12T15:44:12Z",
+        "endedAt": "2026-12-12T15:44:36Z",
+        "workload": {
+          "recipientCount": 5000,
+          "message": "small synthetic plain-text message",
+          "sendDelaySeconds": 0
+        },
+        "concurrency": 1,
+        "sampleCount": 1,
+        "warmState": "unknown",
+        "runtime": {
+          "runner": "Ubuntu 24.04",
+          "python": "3.12.16"
+        },
+        "resourceScope": "Python process including in-process SMTP test server and its in-memory message store.",
+        "collectionMethod": "time.perf_counter, time.process_time, tracemalloc and resource.getrusage",
+        "extensions": {
+          "profile": {
+            "kind": "performance-profile",
+            "measurements": [
+              {
+                "recipients": 1,
+                "elapsedSeconds": 0.123187,
+                "cpuSeconds": 0.121575,
+                "messagesPerSecond": 8.12,
+                "smtpSessions": 1,
+                "tracemallocPeakBytes": 7546624,
+                "processPeakRssKiB": 44304
+              },
+              {
+                "recipients": 10,
+                "elapsedSeconds": 0.046158,
+                "cpuSeconds": 0.046934,
+                "messagesPerSecond": 216.65,
+                "smtpSessions": 1,
+                "tracemallocPeakBytes": 1389758,
+                "processPeakRssKiB": 44304
+              },
+              {
+                "recipients": 100,
+                "elapsedSeconds": 0.462742,
+                "cpuSeconds": 0.474118,
+                "messagesPerSecond": 216.1,
+                "smtpSessions": 1,
+                "tracemallocPeakBytes": 1755840,
+                "processPeakRssKiB": 44304
+              },
+              {
+                "recipients": 1000,
+                "elapsedSeconds": 4.611262,
+                "cpuSeconds": 4.701661,
+                "messagesPerSecond": 216.86,
+                "smtpSessions": 1,
+                "tracemallocPeakBytes": 6507743,
+                "processPeakRssKiB": 47620
+              },
+              {
+                "recipients": 5000,
+                "elapsedSeconds": 22.983811,
+                "cpuSeconds": 23.374933,
+                "messagesPerSecond": 217.54,
+                "smtpSessions": 1,
+                "tracemallocPeakBytes": 110453296,
+                "processPeakRssKiB": 150020
+              }
+            ],
+            "result": "All five batches completed with sentCount equal to batch size, errorCount 0 and one SMTP session per batch."
           }
-        ],
-        "result": "All five batches completed with sentCount equal to batch size, errorCount 0 and one SMTP session per batch."
+        }
       },
       "evidenceRefs": [
         "IRIS-EV-PERF-48993229443"
@@ -840,23 +868,52 @@
       },
       "trigger": "Run DOCX parser probe.",
       "payload": {
-        "kind": "docx-parser-result",
-        "fixture": "header, valid address, invalid address, duplicate, second valid address",
-        "result": [
+        "facet": "behavior",
+        "kind": "triggered-operation",
+        "subject": "DOCX table parser extracts valid recipients and removes duplicates",
+        "trigger": "Run extract_from_file on a synthetic DOCX table with valid, invalid and duplicate email addresses.",
+        "preconditions": [
+          "Pinned Iris source and python-docx dependency installed.",
+          "Synthetic DOCX fixture created in a temporary directory."
+        ],
+        "actions": [
           {
-            "company": "Acme Labs",
-            "email": "user@example.test"
+            "sequence": 1,
+            "action": "Create DOCX table with header, valid, invalid, duplicate and second valid row."
           },
           {
-            "company": "Northwind",
-            "email": "other@example.test"
+            "sequence": 2,
+            "action": "Parse the generated DOCX using extract_from_file."
+          },
+          {
+            "sequence": 3,
+            "action": "Verify valid addresses, invalid exclusion and duplicate removal."
           }
         ],
-        "assertions": {
-          "validAddressesExtracted": 2,
-          "invalidAddressExcluded": true,
-          "duplicateAddressRemoved": true,
-          "firstOccurrenceRetained": true
+        "sideEffects": [
+          "No external service or mailbox was contacted."
+        ],
+        "extensions": {
+          "result": {
+            "kind": "docx-parser-result",
+            "fixture": "header, valid address, invalid address, duplicate, second valid address",
+            "result": [
+              {
+                "company": "Acme Labs",
+                "email": "user@example.test"
+              },
+              {
+                "company": "Northwind",
+                "email": "other@example.test"
+              }
+            ],
+            "assertions": {
+              "validAddressesExtracted": 2,
+              "invalidAddressExcluded": true,
+              "duplicateAddressRemoved": true,
+              "firstOccurrenceRetained": true
+            }
+          }
         }
       },
       "evidenceRefs": [
@@ -1427,7 +1484,7 @@
     },
     {
       "evidenceId": "IRIS-EV-PERF-48993229443",
-      "evidenceClass": "runtime-artifact",
+      "evidenceClass": "runtime",
       "evidenceType": "github-actions-performance-artifact",
       "mediaType": "application/zip",
       "origin": {
@@ -1453,7 +1510,7 @@
     },
     {
       "evidenceId": "IRIS-EV-DOCX-48993889002",
-      "evidenceClass": "runtime-artifact",
+      "evidenceClass": "runtime",
       "evidenceType": "github-actions-docx-parser-artifact",
       "mediaType": "application/zip",
       "origin": {
