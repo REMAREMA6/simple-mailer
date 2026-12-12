@@ -132,7 +132,7 @@ Both capture JSON Schemas and cross-record integrity passed after adding the Rou
 - **Integrations:** two-account IMAP interaction and local GreenMail/SQLite configuration observed; earlier dedicated runs cover SMTP send/rejection/timeout/ambiguous acceptance. No external provider.
 - **Performance:** one 22-message Inbox sample: DOMContentLoaded 178.2ms, load event end 197.9ms, 21 resource entries, 17.1MB JS heap; Roundcube 0.01% CPU/61.38MiB and GreenMail 1.06% CPU/114.6MiB in one Docker stats snapshot. This is not a capacity benchmark.
 - **Responsive:** no horizontal overflow at 390, 768, 1440 or 1920 CSS-pixel widths.
-- **Keyboard/accessibility:** 30 Tab focus steps, Chromium accessibility tree and axe-core WCAG 2.1 A/AA results captured. Six violation categories were found: `aria-command-name`, `aria-required-parent`, `color-contrast`, `link-name`, `list`, `meta-viewport`. An actual screen-reader session and auditory output were not tested; the screen-reader property remains `not-observed`.
+- **Keyboard/accessibility:** 30 Tab focus steps, Chromium accessibility tree and axe-core WCAG 2.1 A/AA results captured. Six violation categories were found: `aria-command-name`, `aria-required-parent`, `color-contrast`, `link-name`, `list`, `meta-viewport`. Orca 46.1/AT-SPI2 session and 18 physical Tab events were captured, but no Roundcube control utterances were spoken in the recorded session; human screen-reader verification remains required and the property is `partial`.
 
 Readable report: `../captures/roundcube/items-12-14-crosscutting-report.md`.
 
@@ -149,3 +149,6 @@ The Roundcube property inventory has explicit statuses, observation/evidence ref
 - Accessibility: partial; keyboard/tree/axe evidence includes six violation categories that need remediation review.
 
 The capture completeness status therefore remains `incomplete` with an explicit rationale. This is an evidence-backed disposition of remaining coverage, not a claim that every property passed.
+
+
+- **Orca follow-up:** [run 48971301718](https://github.com/REMAREMA6/simple-mailer/actions/runs/48971301718) · [artifact 16615920703](https://github.com/REMAREMA6/simple-mailer/actions/runs/48971301718/artifacts/16615920703). Orca 46.1 launched with AT-SPI2 and Speech Dispatcher; 18 OS-level Tab events and the browser accessibility tree were retained. The speech log announced the reader startup and Chrome frame, but no Roundcube control utterances. This is a negative/inconclusive automated screen-reader observation; manual assistive-technology verification remains open.
