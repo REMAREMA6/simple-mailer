@@ -41,7 +41,7 @@ These six applications are the complete and frozen reference set for Issue #10. 
 - [Reference inventory](../Reverse%20Engineering%20Workspace/research/software-inventory.md) — immutable revisions, licences, tools and runtime boundaries.
 - [Evidence register](EVIDENCE-REGISTER.md) — workflow runs, retained artifacts, observations and limitations.
 - [Consolidated reference rules by facet](REFERENCE-RULES-BY-FACET.md) — readable index of all captured runtime and source-derived rules.
-- [Machine-readable reference rules index](reference-rules-index.json) — cross-reference lookup for agent/tooling use.
+- [Machine-readable reference rules index](reference-rules-index.json) — cross-reference lookup for agent/tooling use.\n- [Simple Mailer capability coverage](PRODUCT-CAPABILITY-COVERAGE.md) and [aggregate evidence-gap audit](PRODUCT-EVIDENCE-GAP-AUDIT.md) — map all 14 capabilities against the combined frozen evidence pool, including genuine gaps and justified inferences.
 - [Declared protocol/platform contracts](DECLARED-CONTRACTS.md) — official external specifications kept separate from application behaviour.
 - [Cypht source inspection](../Reverse%20Engineering%20Workspace/research/cypht-source-inspection.md), [Iris source inspection](../Reverse%20Engineering%20Workspace/research/iris-source-inspection.md), and [SnappyMail source inspection](../Reverse%20Engineering%20Workspace/research/snappymail-source-inspection.md).
 - [Research handoff](../Reverse%20Engineering%20Workspace/handoff.md) — reference findings and evidence boundary.
