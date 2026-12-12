@@ -76,7 +76,7 @@ try{
  const seed=page.getByText("Cypht reference seed message",{exact:true}).first();
  await seed.click();
  await page.locator(".msg_plain_part").waitFor({timeout:15000});
- const detail = (await page.locator(".msg_plain_part").innerText()).replace(/\\s+/g, " ").trim();
+ const detail = (await page.locator(".msg_plain_part").textContent()).normalize("NFKC").replace(/[\\s\\u200b\\u00a0]+/g, " ").trim();
  if(!detail.includes("Seed body for Cypht runtime reference testing.")) throw new Error("Seed message body did not match expected normalized content.");
  await snap("05-message-open");
  evidence.scenarios.push({id:"CYPHT-MAIL-INBOX-OPEN",result:"Seed message listed in Inbox and opened; body text matched.",subject:"Cypht reference seed message"});
