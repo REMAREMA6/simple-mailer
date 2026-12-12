@@ -76,7 +76,7 @@ This reference closes the **source-level design gap** for complete templates: th
 
 ## Browser-level placeholder and persistence verification — ordered queue item 7
 
-The source-derived findings above are now supplemented by Chromium browser runtime evidence from [Actions run 48964530344](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964530344), [artifact 16612427142](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964530344/artifacts/16612427142), with the readable report at `workspace/captures/jmap-webmail-template-browser-report.md`.
+The source-derived findings above are now supplemented by Chromium browser runtime evidence from [Actions run 48964530344](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964530344), [artifact 16612427142](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964530344/artifacts/16612427142), with the readable report at `Reverse Engineering Workspace/captures/jmap-webmail-template-browser-report.md`.
 
 The actual pinned `TemplatePicker` and `PlaceholderFillModal` components were mounted in an isolated browser harness. Skip preserved unresolved tokens; confirming blank fields substituted empty strings; partial values substituted supplied values while empty fields became blank; a full page reload preserved the template in localStorage under `template-storage` and kept it selectable.
 
