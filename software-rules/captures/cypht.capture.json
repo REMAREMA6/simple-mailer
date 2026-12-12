@@ -875,6 +875,25 @@
       "limitations": [
         "Only the synthetic application account session was tested."
       ]
+    },
+    {
+      "ruleId": "CYPHT-RT-API-LOGIN-001",
+      "facet": "api",
+      "subject": "Form-based application login uses POST and redirect response",
+      "proposition": "The pinned Cypht application submits the login form with POST / and responds with HTTP 303 followed by GET / (200). Invalid credentials also return HTTP 303, but the login form remains visible with an invalid-credentials message; the redirect status alone does not establish authentication success.",
+      "trigger": "Submit valid and invalid application credentials through the login form.",
+      "applicability": {
+        "referenceRevision": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "environment": "Isolated Cypht Docker application with database-backed test user."
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "CYPHT-OBS-HTTP-LOGIN-R2",
+        "CYPHT-OBS-LOGIN-ERROR-R2"
+      ],
+      "limitations": [
+        "Only the application login endpoint was exercised; mailbox API routes and mutations are covered separately by mailbox runtime capture."
+      ]
     }
   ],
   "sourceRules": [
