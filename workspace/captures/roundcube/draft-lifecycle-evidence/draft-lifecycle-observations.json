@@ -11,7 +11,7 @@
     {
       "id": "DL-01",
       "title": "Autosave timing with the unmodified default configuration",
-      "startedAt": "2026-12-12T07:19:14.974Z",
+      "startedAt": "2026-12-12T09:49:39.388Z",
       "status": "observed",
       "checks": [
         {
@@ -20,7 +20,7 @@
         },
         {
           "name": "send-action POST recorded",
-          "ok": false
+          "ok": true
         },
         {
           "name": "draft present over IMAP",
@@ -60,69 +60,79 @@
             }
           ]
         },
-        "armedAtIso": "2026-12-12T07:19:15.509Z",
-        "detectedBy": "env.draft_id",
-        "secondsFromTimerArmedToSave": 300.379,
-        "secondsFromLastEditToSave": 297.931,
-        "post": null,
+        "armedAtIso": "2026-12-12T09:49:39.897Z",
+        "detectedBy": "request",
+        "secondsFromTimerArmedToSave": 300.006,
+        "secondsFromLastEditToSave": 297.592,
+        "post": {
+          "iso": "2026-12-12T09:54:39.903Z",
+          "method": "POST",
+          "draft": null,
+          "draftSaveId": null,
+          "subject": null,
+          "saveonly": null,
+          "status": 200,
+          "setDraftId": "1",
+          "responseSnippet": "<!DOCTYPE html> <html lang=\"en\"> <head> <meta http-equiv=\"content-type\" content=\"text/html; charset=UTF-8\"><title>Roundcube Webmail :: Mail</title> <meta name='generator' content='Roundcube'><script> if (window.parent && parent.rcmail) { parent.rcmail.iframe_loaded(\"loading1797069279898\"); parent.rcmail.display_message(\"Message saved to Drafts.\",\"confirmation\",0); parent.rcmail.set_draft_id(\"1\"); "
+        },
         "longTimersAtInit": [
           {
             "delay": 300000,
-            "armedAt": 1797059955509
+            "armedAt": 1797068979897
           }
         ],
         "longTimersAfterSave": [
           {
             "delay": 300000,
-            "armedAt": 1797059955509
+            "armedAt": 1797068979897
           },
           {
             "delay": 180000,
-            "armedAt": 1797060015512
+            "armedAt": 1797069039902
           },
           {
             "delay": 180000,
-            "armedAt": 1797060015513
+            "armedAt": 1797069039902
           },
           {
             "delay": 180000,
-            "armedAt": 1797060075512
+            "armedAt": 1797069099901
           },
           {
             "delay": 180000,
-            "armedAt": 1797060075513
+            "armedAt": 1797069099902
           },
           {
             "delay": 180000,
-            "armedAt": 1797060135512
+            "armedAt": 1797069159901
           },
           {
             "delay": 180000,
-            "armedAt": 1797060135512
+            "armedAt": 1797069159902
           },
           {
             "delay": 180000,
-            "armedAt": 1797060195512
+            "armedAt": 1797069219901
           },
           {
             "delay": 180000,
-            "armedAt": 1797060195512
+            "armedAt": 1797069219901
           },
           {
             "delay": 180000,
-            "armedAt": 1797060255509
+            "armedAt": 1797069279898
           },
           {
             "delay": 180000,
-            "armedAt": 1797060255511
+            "armedAt": 1797069279900
           },
           {
             "delay": 10000,
-            "armedAt": 1797060255513
+            "armedAt": 1797069279902
           },
           {
             "delay": 300000,
-            "armedAt": 1797060255703
+            "armedAt": 1797069280093
           }
         ],
         "draftIdAfterSave": "1",
@@ -149,12 +159,12 @@
         },
         "dialogs": []
       },
-      "durationMs": 303393
+      "durationMs": 302995
     },
     {
       "id": "DL-02",
       "title": "Autosave timing with a 20-second configured interval and a fixed-timer check",
-      "startedAt": "2026-12-12T07:19:15.113Z",
+      "startedAt": "2026-12-12T09:49:39.663Z",
       "status": "observed",
       "checks": [
         {
@@ -163,7 +173,7 @@
         },
         {
           "name": "send-action POST recorded",
-          "ok": false
+          "ok": true
         },
         {
           "name": "draft present over IMAP",
@@ -175,7 +185,7 @@
           "extra": {
             "uid": 1,
             "envDraftId": "1",
-            "setDraftIdFromResponse": null
+            "setDraftIdFromResponse": "1"
           }
         }
       ],
@@ -212,32 +222,42 @@
             }
           ]
         },
-        "detectedBy": "env.draft_id",
-        "secondsFromTimerArmedToSave": 20.27,
-        "secondsFromLastEditToSave": 17.845,
-        "post": null,
+        "detectedBy": "request",
+        "secondsFromTimerArmedToSave": 20.006,
+        "secondsFromLastEditToSave": 17.6,
+        "post": {
+          "iso": "2026-12-12T09:50:00.140Z",
+          "method": "POST",
+          "draft": null,
+          "draftSaveId": null,
+          "subject": null,
+          "saveonly": null,
+          "status": 200,
+          "setDraftId": "1",
+          "responseSnippet": "<!DOCTYPE html> <html lang=\"en\"> <head> <meta http-equiv=\"content-type\" content=\"text/html; charset=UTF-8\"><title>Roundcube Webmail :: Mail</title> <meta name='generator' content='Roundcube'><script> if (window.parent && parent.rcmail) { parent.rcmail.iframe_loaded(\"loading1797069000134\"); parent.rcmail.display_message(\"Message saved to Drafts.\",\"confirmation\",0); parent.rcmail.set_draft_id(\"1\"); "
+        },
         "longTimersAtInit": [
           {
             "delay": 20000,
-            "armedAt": 1797059955600
+            "armedAt": 1797068980134
           }
         ],
         "longTimersAfterSave": [
           {
             "delay": 20000,
-            "armedAt": 1797059955600
+            "armedAt": 1797068980134
           },
           {
             "delay": 180000,
-            "armedAt": 1797059975601
+            "armedAt": 1797069000135
           },
           {
             "delay": 180000,
-            "armedAt": 1797059975602
+            "armedAt": 1797069000137
           },
           {
             "delay": 20000,
-            "armedAt": 1797059975813
+            "armedAt": 1797069000364
           }
         ],
         "draftIdAfterSave": "1",
@@ -263,12 +283,12 @@
           ]
         }
       },
-      "durationMs": 25701
+      "durationMs": 24234
     },
     {
       "id": "DL-03",
       "title": "Unchanged form after a save: manual Save and subsequent autosave ticks",
-      "startedAt": "2026-12-12T07:19:40.814Z",
+      "startedAt": "2026-12-12T09:50:03.897Z",
       "status": "observed",
       "checks": [
         {
@@ -322,12 +342,12 @@
           ]
         }
       },
-      "durationMs": 45537
+      "durationMs": 45526
     },
     {
       "id": "DL-04",
       "title": "Body edit then autosave re-save replaces the Drafts item",
-      "startedAt": "2026-12-12T07:20:26.351Z",
+      "startedAt": "2026-12-12T09:50:49.423Z",
       "status": "observed",
       "checks": [
         {
@@ -336,7 +356,7 @@
         },
         {
           "name": "send-action POST recorded",
-          "ok": false
+          "ok": true
         },
         {
           "name": "exactly one draft remains with a new UID",
@@ -357,9 +377,19 @@
         }
       ],
       "details": {
-        "detectedBy": "env.draft_id",
-        "secondsFromEditToSave": 14.851,
-        "post": null,
+        "detectedBy": "request",
+        "secondsFromEditToSave": 14.48,
+        "post": {
+          "iso": "2026-12-12T09:51:03.944Z",
+          "method": "POST",
+          "draft": null,
+          "draftSaveId": null,
+          "subject": null,
+          "saveonly": null,
+          "status": 200,
+          "setDraftId": "2",
+          "responseSnippet": "<!DOCTYPE html> <html lang=\"en\"> <head> <meta http-equiv=\"content-type\" content=\"text/html; charset=UTF-8\"><title>Roundcube Webmail :: Mail</title> <meta name='generator' content='Roundcube'><script> if (window.parent && parent.rcmail) { parent.rcmail.iframe_loaded(\"loading1797069063939\"); parent.rcmail.display_message(\"Message saved to Drafts.\",\"confirmation\",0); parent.rcmail.set_draft_id(\"2\"); "
+        },
         "previousUid": 1,
         "newUid": 2,
         "mailbox": {
@@ -383,12 +413,12 @@
           ]
         }
       },
-      "durationMs": 15390
+      "durationMs": 15118
     },
     {
       "id": "DL-05",
       "title": "Subject edit then manual Save Draft re-saves immediately",
-      "startedAt": "2026-12-12T07:20:41.741Z",
+      "startedAt": "2026-12-12T09:51:04.541Z",
       "status": "observed",
       "checks": [
         {
@@ -397,7 +427,7 @@
         },
         {
           "name": "send-action POST recorded",
-          "ok": false
+          "ok": true
         },
         {
           "name": "exactly one draft with the edited subject",
@@ -409,9 +439,19 @@
         }
       ],
       "details": {
-        "detectedBy": "env.draft_id",
-        "secondsFromClickToSave": 0.536,
-        "post": null,
+        "detectedBy": "request",
+        "secondsFromClickToSave": 0.05,
+        "post": {
+          "iso": "2026-12-12T09:51:04.598Z",
+          "method": "POST",
+          "draft": null,
+          "draftSaveId": null,
+          "subject": null,
+          "saveonly": null,
+          "status": 200,
+          "setDraftId": "3",
+          "responseSnippet": "<!DOCTYPE html> <html lang=\"en\"> <head> <meta http-equiv=\"content-type\" content=\"text/html; charset=UTF-8\"><title>Roundcube Webmail :: Mail</title> <meta name='generator' content='Roundcube'><script> if (window.parent && parent.rcmail) { parent.rcmail.iframe_loaded(\"loading1797069064583\"); parent.rcmail.display_message(\"Message saved to Drafts.\",\"confirmation\",0); parent.rcmail.set_draft_id(\"3\"); "
+        },
         "previousUid": 2,
         "newUid": 3,
         "mailbox": {
@@ -435,12 +475,12 @@
           ]
         }
       },
-      "durationMs": 1021
+      "durationMs": 772
     },
     {
       "id": "DL-06",
       "title": "Browser reload of the compose page when the last edit is saved",
-      "startedAt": "2026-12-12T07:20:42.762Z",
+      "startedAt": "2026-12-12T09:51:05.313Z",
       "status": "observed",
       "checks": [
         {
@@ -459,7 +499,7 @@
         }
       ],
       "details": {
-        "url": "http://127.0.0.1:8084/?_task=mail&_action=compose&_id=13071681896b1cf57336041",
+        "url": "http://127.0.0.1:8084/?_task=mail&_action=compose&_id=4172749346b1d18b3ba49d",
         "dialogsDuringReload": [],
         "restored": {
           "to": "recipient@example.test,",
@@ -471,15 +511,15 @@
           "save_localstorage": true,
           "drafts_mailbox": "Drafts",
           "draft_id": "3",
-          "compose_id": "13071681896b1cf57336041"
+          "compose_id": "4172749346b1d18b3ba49d"
         }
       },
-      "durationMs": 1452
+      "durationMs": 1448
     },
     {
       "id": "DL-07",
       "title": "Browser reload of the compose page with an unsaved edit",
-      "startedAt": "2026-12-12T07:20:44.214Z",
+      "startedAt": "2026-12-12T09:51:06.761Z",
       "status": "observed",
       "checks": [
         {
@@ -490,7 +530,7 @@
       "details": {
         "dialogsDuringReload": [
           {
-            "iso": "2026-12-12T07:20:45.748Z",
+            "iso": "2026-12-12T09:51:08.307Z",
             "type": "beforeunload",
             "message": ""
           }
@@ -506,7 +546,7 @@
           "save_localstorage": true,
           "drafts_mailbox": "Drafts",
           "draft_id": "3",
-          "compose_id": "13071681896b1cf57336041"
+          "compose_id": "4172749346b1d18b3ba49d"
         },
         "mailbox": {
           "Drafts": [
@@ -529,19 +569,19 @@
           ]
         }
       },
-      "durationMs": 3885
+      "durationMs": 3901
     },
     {
       "id": "DL-08",
       "title": "Reload of the Drafts list and reopening the saved draft",
-      "startedAt": "2026-12-12T07:20:48.099Z",
+      "startedAt": "2026-12-12T09:51:10.662Z",
       "status": "observed",
       "checks": [
         {
           "name": "draft listed after list reload",
           "ok": true,
           "extra": [
-            "recipient@example.test\nToday 07:20\nRC-DL-LIFECYCLE-001-EDITED"
+            "recipient@example.test\nToday 09:51\nRC-DL-LIFECYCLE-001-EDITED"
           ]
         },
         {
@@ -557,10 +597,10 @@
       ],
       "details": {
         "listBefore": [
-          "recipient@example.test\nToday 07:20\nRC-DL-LIFECYCLE-001-EDITED"
+          "recipient@example.test\nToday 09:51\nRC-DL-LIFECYCLE-001-EDITED"
         ],
         "listAfter": [
-          "recipient@example.test\nToday 07:20\nRC-DL-LIFECYCLE-001-EDITED"
+          "recipient@example.test\nToday 09:51\nRC-DL-LIFECYCLE-001-EDITED"
         ],
         "href": "/?_task=mail&_mbox=Drafts&_draft_uid=3&_action=compose",
         "reopened": {
@@ -570,12 +610,12 @@
           "draftId": "3"
         }
       },
-      "durationMs": 3695
+      "durationMs": 3682
     },
     {
       "id": "DL-09",
       "title": "Leaving an opened draft with an unsaved edit: Discard leaves the saved draft unchanged",
-      "startedAt": "2026-12-12T07:20:51.794Z",
+      "startedAt": "2026-12-12T09:51:14.344Z",
       "status": "observed",
       "checks": [
         {
@@ -615,12 +655,12 @@
           ]
         }
       },
-      "durationMs": 1853
+      "durationMs": 1848
     },
     {
       "id": "DL-10",
       "title": "Deleting a saved draft from the Drafts list",
-      "startedAt": "2026-12-12T07:20:53.647Z",
+      "startedAt": "2026-12-12T09:51:16.193Z",
       "status": "observed",
       "checks": [
         {
@@ -636,7 +676,7 @@
       "details": {
         "method": "toolbar-button",
         "listBefore": [
-          "recipient@example.test\nToday 07:20\nRC-DL-LIFECYCLE-001-EDITED"
+          "recipient@example.test\nToday 09:51\nRC-DL-LIFECYCLE-001-EDITED"
         ],
         "listAfterReload": [],
         "confirmationDialogs": [],
@@ -663,12 +703,12 @@
           ]
         }
       },
-      "durationMs": 5977
+      "durationMs": 5988
     },
     {
       "id": "DL-11",
       "title": "Autosave of a brand-new compose form that was never edited",
-      "startedAt": "2026-12-12T07:21:00.285Z",
+      "startedAt": "2026-12-12T09:51:22.809Z",
       "status": "observed",
       "checks": [
         {
@@ -683,40 +723,52 @@
           "subject": "",
           "body": ""
         },
-        "draftPosts": [],
+        "draftPosts": [
+          {
+            "iso": "2026-12-12T09:51:43.146Z",
+            "method": "POST",
+            "draft": null,
+            "draftSaveId": null,
+            "subject": null,
+            "saveonly": null,
+            "status": 200,
+            "setDraftId": "1",
+            "responseSnippet": "<!DOCTYPE html> <html lang=\"en\"> <head> <meta http-equiv=\"content-type\" content=\"text/html; charset=UTF-8\"><title>Roundcube Webmail :: Mail</title> <meta name='generator' content='Roundcube'><script> if (window.parent && parent.rcmail) { parent.rcmail.iframe_loaded(\"loading1797069103140\"); parent.rcmail.display_message(\"Message saved to Drafts.\",\"confirmation\",0); parent.rcmail.set_draft_id(\"1\"); "
+          }
+        ],
         "draftIdAfterWait": "1",
         "longTimersAfterWait": [
           {
             "delay": 20000,
-            "armedAt": 1797060060641
+            "armedAt": 1797069083140
           },
           {
             "delay": 180000,
-            "armedAt": 1797060080643
+            "armedAt": 1797069103141
           },
           {
             "delay": 180000,
-            "armedAt": 1797060080644
+            "armedAt": 1797069103143
           },
           {
             "delay": 20000,
-            "armedAt": 1797060080825
+            "armedAt": 1797069103325
           },
           {
             "delay": 20000,
-            "armedAt": 1797060100826
+            "armedAt": 1797069123327
           },
           {
             "delay": 180000,
-            "armedAt": 1797060120645
+            "armedAt": 1797069143144
           },
           {
             "delay": 180000,
-            "armedAt": 1797060120645
+            "armedAt": 1797069143144
           },
           {
             "delay": 20000,
-            "armedAt": 1797060120827
+            "armedAt": 1797069143327
           }
         ],
         "mailbox": {
@@ -743,218 +795,252 @@
         "dialogs": [],
         "draftCount": 1
       },
-      "durationMs": 66165
+      "durationMs": 66144
     }
   ],
   "requestLogs": {
     "short": {
-      "sendRows": [],
+      "sendRows": [
+        {
+          "iso": "2026-12-12T09:50:00.140Z",
+          "method": "POST",
+          "draft": null,
+          "draftSaveId": null,
+          "subject": null,
+          "saveonly": null,
+          "status": 200,
+          "setDraftId": "1",
+          "responseSnippet": "<!DOCTYPE html> <html lang=\"en\"> <head> <meta http-equiv=\"content-type\" content=\"text/html; charset=UTF-8\"><title>Roundcube Webmail :: Mail</title> <meta name='generator' content='Roundcube'><script> if (window.parent && parent.rcmail) { parent.rcmail.iframe_loaded(\"loading1797069000134\"); parent.rcmail.display_message(\"Message saved to Drafts.\",\"confirmation\",0); parent.rcmail.set_draft_id(\"1\"); "
+        },
+        {
+          "iso": "2026-12-12T09:51:03.944Z",
+          "method": "POST",
+          "draft": null,
+          "draftSaveId": null,
+          "subject": null,
+          "saveonly": null,
+          "status": 200,
+          "setDraftId": "2",
+          "responseSnippet": "<!DOCTYPE html> <html lang=\"en\"> <head> <meta http-equiv=\"content-type\" content=\"text/html; charset=UTF-8\"><title>Roundcube Webmail :: Mail</title> <meta name='generator' content='Roundcube'><script> if (window.parent && parent.rcmail) { parent.rcmail.iframe_loaded(\"loading1797069063939\"); parent.rcmail.display_message(\"Message saved to Drafts.\",\"confirmation\",0); parent.rcmail.set_draft_id(\"2\"); "
+        },
+        {
+          "iso": "2026-12-12T09:51:04.598Z",
+          "method": "POST",
+          "draft": null,
+          "draftSaveId": null,
+          "subject": null,
+          "saveonly": null,
+          "status": 200,
+          "setDraftId": "3",
+          "responseSnippet": "<!DOCTYPE html> <html lang=\"en\"> <head> <meta http-equiv=\"content-type\" content=\"text/html; charset=UTF-8\"><title>Roundcube Webmail :: Mail</title> <meta name='generator' content='Roundcube'><script> if (window.parent && parent.rcmail) { parent.rcmail.iframe_loaded(\"loading1797069064583\"); parent.rcmail.display_message(\"Message saved to Drafts.\",\"confirmation\",0); parent.rcmail.set_draft_id(\"3\"); "
+        }
+      ],
       "mailRequests": [
         {
-          "iso": "2026-12-12T07:19:14.837Z",
+          "iso": "2026-12-12T09:49:39.398Z",
           "method": "GET",
           "action": null,
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:19:15.107Z",
+          "iso": "2026-12-12T09:49:39.650Z",
           "method": "GET",
           "action": "list",
           "framed": null,
-          "unlock": "loading1797059955088"
+          "unlock": "loading1797068979638"
         },
         {
-          "iso": "2026-12-12T07:19:15.107Z",
+          "iso": "2026-12-12T09:49:39.650Z",
           "method": "GET",
           "action": "getunread",
           "framed": null,
           "unlock": "0"
         },
         {
-          "iso": "2026-12-12T07:19:15.214Z",
+          "iso": "2026-12-12T09:49:39.755Z",
           "method": "GET",
           "action": "compose",
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:19:15.313Z",
+          "iso": "2026-12-12T09:49:39.859Z",
           "method": "GET",
           "action": "compose",
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:19:35.606Z",
+          "iso": "2026-12-12T09:50:00.140Z",
           "method": "POST",
           "action": null,
           "framed": "1",
-          "unlock": "loading1797059975600"
+          "unlock": "loading1797069000134"
         },
         {
-          "iso": "2026-12-12T07:20:15.605Z",
+          "iso": "2026-12-12T09:50:40.140Z",
           "method": "POST",
           "action": "refresh",
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:20:40.858Z",
+          "iso": "2026-12-12T09:51:03.943Z",
           "method": "POST",
           "action": null,
           "framed": "1",
-          "unlock": "loading1797060040853"
+          "unlock": "loading1797069063939"
         },
         {
-          "iso": "2026-12-12T07:20:41.788Z",
+          "iso": "2026-12-12T09:51:04.598Z",
           "method": "POST",
           "action": null,
           "framed": "1",
-          "unlock": "loading1797060041775"
+          "unlock": "loading1797069064583"
         },
         {
-          "iso": "2026-12-12T07:20:42.765Z",
+          "iso": "2026-12-12T09:51:05.315Z",
           "method": "GET",
           "action": "compose",
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:20:45.749Z",
+          "iso": "2026-12-12T09:51:08.308Z",
           "method": "GET",
           "action": "compose",
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:20:48.104Z",
+          "iso": "2026-12-12T09:51:10.665Z",
           "method": "GET",
           "action": null,
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:20:48.360Z",
+          "iso": "2026-12-12T09:51:10.924Z",
           "method": "GET",
           "action": "list",
           "framed": null,
-          "unlock": "loading1797060048354"
+          "unlock": "loading1797069070918"
         },
         {
-          "iso": "2026-12-12T07:20:48.361Z",
+          "iso": "2026-12-12T09:51:10.925Z",
           "method": "GET",
           "action": "getunread",
           "framed": null,
           "unlock": "0"
         },
         {
-          "iso": "2026-12-12T07:20:49.180Z",
+          "iso": "2026-12-12T09:51:11.737Z",
           "method": "GET",
           "action": null,
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:20:49.438Z",
+          "iso": "2026-12-12T09:51:11.995Z",
           "method": "GET",
           "action": "list",
           "framed": null,
-          "unlock": "loading1797060049430"
+          "unlock": "loading1797069071987"
         },
         {
-          "iso": "2026-12-12T07:20:49.438Z",
+          "iso": "2026-12-12T09:51:11.996Z",
           "method": "GET",
           "action": "getunread",
           "framed": null,
           "unlock": "0"
         },
         {
-          "iso": "2026-12-12T07:20:50.259Z",
+          "iso": "2026-12-12T09:51:12.805Z",
           "method": "GET",
           "action": "compose",
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:20:50.390Z",
+          "iso": "2026-12-12T09:51:12.935Z",
           "method": "GET",
           "action": "compose",
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:20:52.945Z",
+          "iso": "2026-12-12T09:51:15.503Z",
           "method": "GET",
           "action": null,
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:20:53.219Z",
+          "iso": "2026-12-12T09:51:15.765Z",
           "method": "GET",
           "action": "list",
           "framed": null,
-          "unlock": "loading1797060053212"
+          "unlock": "loading1797069075760"
         },
         {
-          "iso": "2026-12-12T07:20:53.222Z",
+          "iso": "2026-12-12T09:51:15.765Z",
           "method": "GET",
           "action": "getunread",
           "framed": null,
           "unlock": "0"
         },
         {
-          "iso": "2026-12-12T07:20:53.650Z",
+          "iso": "2026-12-12T09:51:16.196Z",
           "method": "GET",
           "action": null,
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:20:53.907Z",
+          "iso": "2026-12-12T09:51:16.450Z",
           "method": "GET",
           "action": "list",
           "framed": null,
-          "unlock": "loading1797060053901"
+          "unlock": "loading1797069076448"
         },
         {
-          "iso": "2026-12-12T07:20:53.908Z",
+          "iso": "2026-12-12T09:51:16.454Z",
           "method": "GET",
           "action": "getunread",
           "framed": null,
           "unlock": "0"
         },
         {
-          "iso": "2026-12-12T07:20:54.804Z",
+          "iso": "2026-12-12T09:51:17.347Z",
           "method": "GET",
           "action": "preview",
           "framed": "1",
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:20:55.759Z",
+          "iso": "2026-12-12T09:51:18.301Z",
           "method": "POST",
           "action": "move",
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:20:59.270Z",
+          "iso": "2026-12-12T09:51:21.820Z",
           "method": "GET",
           "action": null,
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:20:59.534Z",
+          "iso": "2026-12-12T09:51:22.077Z",
           "method": "GET",
           "action": "list",
           "framed": null,
-          "unlock": "loading1797060059527"
+          "unlock": "loading1797069082067"
         },
         {
-          "iso": "2026-12-12T07:20:59.535Z",
+          "iso": "2026-12-12T09:51:22.077Z",
           "method": "GET",
           "action": "getunread",
           "framed": null,
@@ -963,52 +1049,64 @@
       ]
     },
     "empty": {
-      "sendRows": [],
+      "sendRows": [
+        {
+          "iso": "2026-12-12T09:51:43.146Z",
+          "method": "POST",
+          "draft": null,
+          "draftSaveId": null,
+          "subject": null,
+          "saveonly": null,
+          "status": 200,
+          "setDraftId": "1",
+          "responseSnippet": "<!DOCTYPE html> <html lang=\"en\"> <head> <meta http-equiv=\"content-type\" content=\"text/html; charset=UTF-8\"><title>Roundcube Webmail :: Mail</title> <meta name='generator' content='Roundcube'><script> if (window.parent && parent.rcmail) { parent.rcmail.iframe_loaded(\"loading1797069103140\"); parent.rcmail.display_message(\"Message saved to Drafts.\",\"confirmation\",0); parent.rcmail.set_draft_id(\"1\"); "
+        }
+      ],
       "mailRequests": [
         {
-          "iso": "2026-12-12T07:21:00.070Z",
+          "iso": "2026-12-12T09:51:22.597Z",
           "method": "GET",
           "action": null,
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:21:00.277Z",
+          "iso": "2026-12-12T09:51:22.802Z",
           "method": "GET",
           "action": "list",
           "framed": null,
-          "unlock": "loading1797060060263"
+          "unlock": "loading1797069082789"
         },
         {
-          "iso": "2026-12-12T07:21:00.277Z",
+          "iso": "2026-12-12T09:51:22.802Z",
           "method": "GET",
           "action": "getunread",
           "framed": null,
           "unlock": "0"
         },
         {
-          "iso": "2026-12-12T07:21:00.287Z",
+          "iso": "2026-12-12T09:51:22.811Z",
           "method": "GET",
           "action": "compose",
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:21:00.377Z",
+          "iso": "2026-12-12T09:51:22.899Z",
           "method": "GET",
           "action": "compose",
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:21:20.647Z",
+          "iso": "2026-12-12T09:51:43.146Z",
           "method": "POST",
           "action": null,
           "framed": "1",
-          "unlock": "loading1797060080642"
+          "unlock": "loading1797069103140"
         },
         {
-          "iso": "2026-12-12T07:22:00.647Z",
+          "iso": "2026-12-12T09:52:23.146Z",
           "method": "POST",
           "action": "refresh",
           "framed": null,
@@ -1017,80 +1115,92 @@
       ]
     },
     "default": {
-      "sendRows": [],
+      "sendRows": [
+        {
+          "iso": "2026-12-12T09:54:39.903Z",
+          "method": "POST",
+          "draft": null,
+          "draftSaveId": null,
+          "subject": null,
+          "saveonly": null,
+          "status": 200,
+          "setDraftId": "1",
+          "responseSnippet": "<!DOCTYPE html> <html lang=\"en\"> <head> <meta http-equiv=\"content-type\" content=\"text/html; charset=UTF-8\"><title>Roundcube Webmail :: Mail</title> <meta name='generator' content='Roundcube'><script> if (window.parent && parent.rcmail) { parent.rcmail.iframe_loaded(\"loading1797069279898\"); parent.rcmail.display_message(\"Message saved to Drafts.\",\"confirmation\",0); parent.rcmail.set_draft_id(\"1\"); "
+        }
+      ],
       "mailRequests": [
         {
-          "iso": "2026-12-12T07:19:14.732Z",
+          "iso": "2026-12-12T09:49:39.131Z",
           "method": "GET",
           "action": null,
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:19:14.972Z",
+          "iso": "2026-12-12T09:49:39.372Z",
           "method": "GET",
           "action": "list",
           "framed": null,
-          "unlock": "loading1797059954961"
+          "unlock": "loading1797068979354"
         },
         {
-          "iso": "2026-12-12T07:19:14.972Z",
+          "iso": "2026-12-12T09:49:39.372Z",
           "method": "GET",
           "action": "getunread",
           "framed": null,
           "unlock": "0"
         },
         {
-          "iso": "2026-12-12T07:19:15.130Z",
+          "iso": "2026-12-12T09:49:39.492Z",
           "method": "GET",
           "action": "compose",
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:19:15.239Z",
+          "iso": "2026-12-12T09:49:39.594Z",
           "method": "GET",
           "action": "compose",
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:20:15.514Z",
+          "iso": "2026-12-12T09:50:39.904Z",
           "method": "POST",
           "action": "refresh",
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:21:15.514Z",
+          "iso": "2026-12-12T09:51:39.903Z",
           "method": "POST",
           "action": "refresh",
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:22:15.514Z",
+          "iso": "2026-12-12T09:52:39.903Z",
           "method": "POST",
           "action": "refresh",
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:23:15.514Z",
+          "iso": "2026-12-12T09:53:39.903Z",
           "method": "POST",
           "action": "refresh",
           "framed": null,
           "unlock": null
         },
         {
-          "iso": "2026-12-12T07:24:15.514Z",
+          "iso": "2026-12-12T09:54:39.903Z",
           "method": "POST",
           "action": null,
           "framed": "1",
-          "unlock": "loading1797060255509"
+          "unlock": "loading1797069279898"
         }
       ]
     }
   },
-  "finishedAt": "2026-12-12T07:24:18.431Z"
+  "finishedAt": "2026-12-12T09:54:42.449Z"
 }
