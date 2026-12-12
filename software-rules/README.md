@@ -1,10 +1,10 @@
 # Reference Software Rules Library
 
-**Purpose:** Capture and compare tool-agnostic, evidence-backed rules describing how the approved reference applications behave and how their implementations are structured.
+**Purpose:** Every reverse-engineering activity must help fill a capability gap in the product we intend to build, by capturing runtime rules, source-derived rules and justified inferred rules from the approved reference applications.
 
 **Assignment:** [Issue #10](https://github.com/REMAREMA6/simple-mailer/issues/10)
 
-**Scope is mandatory:** [Reverse-engineering research scope](REVERSE-ENGINEERING-SCOPE.md) and [capability-gap research rules](CAPABILITY-GAP-RESEARCH-RULES.md). This is tool-agnostic reverse engineering: capability gaps mean gaps in the combined reference evidence, never missing Simple Mailer product capabilities.
+**Scope is mandatory:** [Reverse-engineering research scope](REVERSE-ENGINEERING-SCOPE.md) and [capability-gap research rules](CAPABILITY-GAP-RESEARCH-RULES.md). The intended product's capability gaps define the research objective. The agent fills gaps in our understanding through tool-agnostic evidence and rules; it does not perform product or system design.
 
 ## Governing research boundary and method
 
@@ -22,7 +22,7 @@ Keep runtime, source-derived and inferred claims distinct. Preserve differences 
 
 Do not convert research findings or evidence gaps into Simple Mailer requirements, product capabilities, product-specific rules, architecture, system design, implementation plans or owner-decision questions. The Simple Mailer context explains the research motivation only; it does not make this library a Simple Mailer specification.
 
-A **capability gap** means only that the combined frozen research evidence does not establish a software behaviour sufficiently. The 15 facets are lenses for examining evidence relevant to those capabilities, not a separate product/system design exercise. Do not ask the user product/system design questions while acting as the reverse-engineering agent.
+The product capability gap is the reason for the research. Research coverage means the rules and evidence sufficiently explain the relevant behaviour; it does not mean the product capability has been implemented. The 15 facets are lenses for examining evidence relevant to those capabilities, not a separate product/system design exercise. Do not ask the user product/system design questions while acting as the reverse-engineering agent.
 
 Earlier Simple Mailer-specific capability mapping, inference and gap-audit documents in this repository are outside the governing scope of this assignment. They must not be extended or treated as software-rules research deliverables unless the user explicitly changes the scope.
 
