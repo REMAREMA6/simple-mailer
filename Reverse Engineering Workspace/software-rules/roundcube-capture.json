@@ -2084,6 +2084,76 @@
         "Performance is one cold/warm-unknown browser navigation sample and one Docker stats snapshot; no repeated distribution, concurrent load, saturation, CPU profile or long-duration resource trend was measured.",
         "Keyboard traversal and browser accessibility tree were inspected, but no actual Orca/NVDA/VoiceOver session or speech output was captured."
       ]
+    },
+    {
+      "executionId": "RC-EXEC-CROSSCUTTING-RUN3",
+      "scenarioId": "RC-SCENARIO-CROSSCUTTING-ITEM12-14",
+      "targetId": "roundcube-1.7.7",
+      "startedAt": "2026-12-12T13:06:00Z",
+      "endedAt": "2026-12-12T13:09:20Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48977693527",
+        "runnerOs": "Ubuntu 24.04",
+        "browser": "Playwright Chromium",
+        "playwright": "1.57.0",
+        "screenReader": "Orca 46.1",
+        "atSpi": "2.52.0",
+        "speechDispatcher": "0.12.0-rc2",
+        "roundcubeRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "greenmail": "2.1.15",
+        "dockerNetwork": "roundcube-crosscutting",
+        "roundcubeImage": "roundcube/roundcubemail:1.7.7-apache",
+        "windowManager": "Openbox",
+        "display": "Xvfb :99"
+      },
+      "actualInputs": {
+        "accountA": "test1",
+        "accountB": "test2",
+        "accountAMessageCount": 22,
+        "accountBMessageCount": 1,
+        "syntheticOnly": true,
+        "externalRelay": false,
+        "physicalTabEvents": 18,
+        "screenReaderEnabled": true
+      },
+      "trigger": "GitHub Actions cross-cutting workflow executed API, authorization, configuration, integration, performance, keyboard, accessibility-tree, axe-core and Orca screen-reader probes against the pinned live reference.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Repeated the unauthenticated route and two-account Inbox isolation checks; both synthetic accounts saw their own marker and not the other account's marker."
+        },
+        {
+          "sequence": 2,
+          "action": "Repeated API request/response metadata, effective IMAP/SMTP/SQLite configuration, background refresh, responsive geometry, performance and axe-core accessibility probes."
+        },
+        {
+          "sequence": 3,
+          "action": "Launched Orca 46.1/AT-SPI2 with Speech Dispatcher, activated the visible Chromium window, physically clicked the Inbox area and sent 18 X11 Tab events."
+        },
+        {
+          "sequence": 4,
+          "action": "Retained Orca debug/speech-focus events, physical browser focus sequence, Chromium accessibility tree and screenshot."
+        },
+        {
+          "sequence": 5,
+          "action": "Orca announced reader startup, the Chrome frame and the browser address bar; no Roundcube control announcements were captured."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "Reverse-Engineering Agent runtime capture",
+        "version": "GitHub Actions run 48977693527; Orca 46.1/AT-SPI2"
+      },
+      "correlationIds": [
+        "48977693527",
+        "16617989143"
+      ],
+      "limitations": [
+        "The automated Orca session did not speak Roundcube controls; this is an inconclusive/negative screen-reader observation and does not establish human usability or conformance.",
+        "Performance remains a bounded single-runner sample; no throughput or capacity claim is made.",
+        "HTTPS Secure-cookie, invalid CSRF rejection, XSS and direct-object authorization matrices remain untested."
+      ]
     }
   ],
   "observations": [
