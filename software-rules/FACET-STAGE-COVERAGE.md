@@ -62,6 +62,10 @@ The corresponding machine-readable record is [facet-stage-coverage.json](facet-s
 5. A facet is complete only when its runtime, source and inference stages each have a recorded evidence-backed outcome or a justified not-needed/not-applicable disposition, all material partial/unknown states are resolved or explicitly retained as owner decisions, and the integrated validation passes.
 6. The current 48 runtime rules, 17 sourceRules and 5 inferred proposals are totals across captures/registers, not proof that all 15 facets have complete three-stage coverage.
 
+## Owner decisions and next work
+
+The 12 unresolved properties are translated into a dependency-ordered owner decision list in [OWNER-DECISIONS.md](OWNER-DECISIONS.md). Those decisions are product/provider inputs, not facts that can be safely inferred from the references.
+
 ## Next work required
 
 - Resolve or obtain owner decisions for the explicitly retained inference gaps listed in `inferred/rules.json`; add a rule only where an exact authority genuinely applies.
