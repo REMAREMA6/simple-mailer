@@ -119,3 +119,33 @@ Both capture JSON Schemas and cross-record integrity passed after adding the Rou
 
 
 **Integrated validation after items 8–9:** all three Software Rules capture files passed schema and cross-record integrity validation in [run 48967168547](https://github.com/REMAREMA6/simple-mailer/actions/runs/48967168547).
+
+
+## Ordered work queue items 12–14 — cross-cutting runtime evidence
+
+- Runtime workflow: [48969511142](https://github.com/REMAREMA6/simple-mailer/actions/runs/48969511142); evidence artifact [16614713315](https://github.com/REMAREMA6/simple-mailer/actions/runs/48969511142/artifacts/16614713315); SHA-256 `87fea6d3d32175de5d6b6c938769076e2302d068bcb89e2e1aa23179d3a3e2f7`.
+- **API:** login POST/302 and authenticated mail/list/getunread request/response metadata captured without bodies, credentials, cookie values or CSRF values.
+- **Authorization:** two independent GreenMail mailbox identities each saw their own Inbox marker and not the other account's marker. Unauthenticated mail route returned the login form. Full authorization policy and direct-object matrix remain untested.
+- **Security:** both session cookies were HttpOnly, SameSite=Lax and session-only; CSRF field present. Secure was false because the test used HTTP on a private network. HTTPS, CSRF rejection, XSS, credential-at-rest and security-header tests remain open.
+- **Configuration:** effective IMAP/SMTP host/port and SQLite environment values were inspected in the live container. Full resolved Roundcube configuration and every user preference remain partial.
+- **Background processing:** one refresh POST observed in a 65-second idle interval. Existing runs cover the 12 keep-alive/3 refresh requests over 180002ms and the 300-second draft autosave timer.
+- **Integrations:** two-account IMAP interaction and local GreenMail/SQLite configuration observed; earlier dedicated runs cover SMTP send/rejection/timeout/ambiguous acceptance. No external provider.
+- **Performance:** one 22-message Inbox sample: DOMContentLoaded 178.2ms, load event end 197.9ms, 21 resource entries, 17.1MB JS heap; Roundcube 0.01% CPU/61.38MiB and GreenMail 1.06% CPU/114.6MiB in one Docker stats snapshot. This is not a capacity benchmark.
+- **Responsive:** no horizontal overflow at 390, 768, 1440 or 1920 CSS-pixel widths.
+- **Keyboard/accessibility:** 30 Tab focus steps, Chromium accessibility tree and axe-core WCAG 2.1 A/AA results captured. Six violation categories were found: `aria-command-name`, `aria-required-parent`, `color-contrast`, `link-name`, `list`, `meta-viewport`. An actual screen-reader session and auditory output were not tested; the screen-reader property remains `not-observed`.
+
+Readable report: `../captures/roundcube/items-12-14-crosscutting-report.md`.
+
+## Item 15 — final coverage-gap disposition
+
+The Roundcube property inventory has explicit statuses, observation/evidence references and rationales. Remaining required gaps are not silently treated as passed:
+- Screen-reader speech/interaction: `not-observed`; requires a real assistive-technology session.
+- Security: partial; HTTPS Secure-cookie behaviour, CSRF rejection, XSS, credential-at-rest and security headers not exercised.
+- Authorization: partial; two-account Inbox isolation observed, full resource/action matrix and direct-object checks not exercised.
+- API: partial; login/list/unread observed, other routes and mutations not exhaustively captured.
+- Configuration: partial; selected effective environment values captured, full resolved config/preferences remain.
+- Performance: partial; one bounded sample only, no repeated distribution or load/capacity test.
+- Integrations: partial; local IMAP/SMTP boundary captured, external provider/TLS/authentication behaviour remains.
+- Accessibility: partial; keyboard/tree/axe evidence includes six violation categories that need remediation review.
+
+The capture completeness status therefore remains `incomplete` with an explicit rationale. This is an evidence-backed disposition of remaining coverage, not a claim that every property passed.
