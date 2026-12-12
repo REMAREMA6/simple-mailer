@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/roundcube-runtime.yml"
-      - "Reverse Engineering Workspace/scripts/roundcube-runtime.mjs"
+      - "Reverse Engineering Workspace/scripts/roundcube-runtime.mjs" # includes dialog dismissal before logout
       - "Reverse Engineering Workspace/scripts/roundcube-session-expiry.mjs"
       - "Reverse Engineering Workspace/scripts/verify-roundcube-mailbox.py"
       - "Reverse Engineering Workspace/reference-scopes/roundcube.md"
