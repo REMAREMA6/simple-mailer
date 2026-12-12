@@ -235,6 +235,56 @@
       "stoppingCriteria": [
         "Every batch completes with zero send errors and metrics are retained."
       ]
+    },
+    {
+      "scenarioId": "IRIS-SCENARIO-DOCX",
+      "title": "DOCX parser runtime probe",
+      "purpose": "Exercise the declared Word-document parser path using a synthetic document containing valid, invalid and duplicate email addresses.",
+      "facetIds": [
+        "behavior",
+        "business-rules",
+        "data"
+      ],
+      "subject": "DOCX recipient extraction",
+      "preconditions": [
+        "Pinned Iris source and python-docx dependency installed.",
+        "Synthetic DOCX fixture created in a temporary directory."
+      ],
+      "actor": {
+        "type": "automated-parser-test",
+        "identity": "GitHub Actions runner"
+      },
+      "trigger": "Create a two-column DOCX table and call extract_from_file.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Create table with header, valid row, invalid address row, duplicate row and second valid row."
+        },
+        {
+          "sequence": 2,
+          "action": "Run extract_from_file against the generated DOCX."
+        },
+        {
+          "sequence": 3,
+          "action": "Assert valid addresses, duplicate removal and first occurrence order."
+        }
+      ],
+      "inputs": {
+        "sourceRevision": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "fixture": "temporary synthetic DOCX"
+      },
+      "expectedOutcomes": [
+        "Two unique valid recipients extracted.",
+        "Invalid address excluded.",
+        "First occurrence retained."
+      ],
+      "observableQuestions": [
+        "Does the DOCX parser inspect table cells?",
+        "How are invalid and duplicate addresses handled?"
+      ],
+      "stoppingCriteria": [
+        "All assertions pass and structured output is retained."
+      ]
     }
   ],
   "executions": [
@@ -395,6 +445,57 @@
         "Small plain-text messages only; no attachment payloads.",
         "The SMTP test server stores all messages in memory, contributing to measured memory use.",
         "Results are environment-specific and are not a performance target."
+      ]
+    },
+    {
+      "executionId": "IRIS-EXEC-DOCX-48993889002",
+      "scenarioId": "IRIS-SCENARIO-DOCX",
+      "targetId": "iris",
+      "startedAt": "2026-12-12T15:51:17Z",
+      "endedAt": "2026-12-12T15:51:20Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48993889002",
+        "sourceCommit": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "runner": "Ubuntu 24.04",
+        "python": "3.12.16",
+        "parser": "iris.parsers.extract_from_file"
+      },
+      "actualInputs": {
+        "document": "synthetic DOCX table",
+        "rows": [
+          "Acme Labs / user@example.test",
+          "Invalid Row / not-an-email",
+          "Duplicate Row / user@example.test",
+          "Northwind / other@example.test"
+        ]
+      },
+      "trigger": "DOCX parser probe step in workflow #48993889002.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Created a DOCX table with header and four test rows."
+        },
+        {
+          "sequence": 2,
+          "action": "Parsed the document."
+        },
+        {
+          "sequence": 3,
+          "action": "Verified exactly two unique valid addresses, with the first duplicate occurrence retained."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "Iris DOCX parser probe",
+        "version": "synthetic format probe"
+      },
+      "correlationIds": [
+        "48993889002",
+        "16625101118"
+      ],
+      "limitations": [
+        "Only the tested DOCX table structure is covered; other document layouts remain separate."
       ]
     }
   ],
@@ -718,6 +819,53 @@
         "The local server retains all messages in memory; this contributes to peak RSS.",
         "No provider latency, external delivery, attachments or concurrent sends."
       ]
+    },
+    {
+      "observationId": "IRIS-OBS-DOCX-PARSER-001",
+      "targetId": "iris",
+      "executionId": "IRIS-EXEC-DOCX-48993889002",
+      "facet": "behavior",
+      "subject": "DOCX table parsing, invalid address exclusion and duplicate removal",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Generate synthetic DOCX with python-docx and run extract_from_file.",
+        "tool": "iris-docx-probe.py",
+        "toolVersion": "research harness",
+        "interface": "Python parser API"
+      },
+      "conditions": {
+        "sourceRevision": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "fixture": "synthetic two-column Word table"
+      },
+      "trigger": "Run DOCX parser probe.",
+      "payload": {
+        "kind": "docx-parser-result",
+        "fixture": "header, valid address, invalid address, duplicate, second valid address",
+        "result": [
+          {
+            "company": "Acme Labs",
+            "email": "user@example.test"
+          },
+          {
+            "company": "Northwind",
+            "email": "other@example.test"
+          }
+        ],
+        "assertions": {
+          "validAddressesExtracted": 2,
+          "invalidAddressExcluded": true,
+          "duplicateAddressRemoved": true,
+          "firstOccurrenceRetained": true
+        }
+      },
+      "evidenceRefs": [
+        "IRIS-EV-DOCX-48993889002"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Only the generated table layout is covered."
+      ]
     }
   ],
   "runtimeRules": [
@@ -862,6 +1010,21 @@
         "One SMTP session is reused; no concurrent send profile.",
         "Test server retains message data in memory and influences memory results.",
         "No network/provider latency, TLS, attachments, throttling or delivery confirmation."
+      ]
+    },
+    {
+      "ruleId": "IRIS-RT-DOCX-001",
+      "facet": "behavior",
+      "subject": "DOCX table rows are scanned for valid recipient addresses",
+      "proposition": "In the tested pinned build, the DOCX parser extracts valid addresses from table cells without relying on a fixed email column, excludes an invalid address, and removes a duplicate while retaining the first occurrence.",
+      "trigger": "Parse a synthetic DOCX table containing a header, valid, invalid, duplicate and second valid row.",
+      "applicability": "Observed for the synthetic DOCX fixture and exact Iris revision.",
+      "status": "supported",
+      "supportingObservationIds": [
+        "IRIS-OBS-DOCX-PARSER-001"
+      ],
+      "limitations": [
+        "Only the generated table structure and address cases are covered."
       ]
     }
   ],
@@ -1287,6 +1450,32 @@
       "limitations": [
         "Only synthetic messages and local SMTP test server were used."
       ]
+    },
+    {
+      "evidenceId": "IRIS-EV-DOCX-48993889002",
+      "evidenceClass": "runtime-artifact",
+      "evidenceType": "github-actions-docx-parser-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "iris",
+        "collector": "GitHub Actions run #48993889002",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48993889002",
+        "sourceRevision": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "location": "iris-reference-runtime.zip; artifact ID 16625101118"
+      },
+      "capturedAt": "2026-12-12T15:51:27Z",
+      "locator": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48993889002#artifacts",
+      "sizeBytes": 211123,
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "external",
+        "access": "GitHub Actions artifact with 30-day retention."
+      },
+      "limitations": [
+        "Synthetic DOCX fixture only."
+      ]
     }
   ],
   "coverage": [
@@ -1308,12 +1497,14 @@
     {
       "facet": "behavior",
       "status": "observed",
-      "reason": "Runtime evidence from the pinned upstream test suite and/or GUI screenshot run #48991344243.",
+      "reason": "Runtime evidence includes upstream parser tests and a synthetic DOCX table probe.",
       "scenarioIds": [
-        "IRIS-SCENARIO-TESTS"
+        "IRIS-SCENARIO-TESTS",
+        "IRIS-SCENARIO-DOCX"
       ],
       "executionIds": [
-        "IRIS-EXEC-48991344243"
+        "IRIS-EXEC-48991344243",
+        "IRIS-EXEC-DOCX-48993889002"
       ],
       "limitations": [
         "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
@@ -1322,12 +1513,14 @@
     {
       "facet": "business-rules",
       "status": "observed",
-      "reason": "Runtime evidence from the pinned upstream test suite and/or GUI screenshot run #48991344243.",
+      "reason": "Runtime evidence includes upstream parser tests and a synthetic DOCX table probe.",
       "scenarioIds": [
-        "IRIS-SCENARIO-TESTS"
+        "IRIS-SCENARIO-TESTS",
+        "IRIS-SCENARIO-DOCX"
       ],
       "executionIds": [
-        "IRIS-EXEC-48991344243"
+        "IRIS-EXEC-48991344243",
+        "IRIS-EXEC-DOCX-48993889002"
       ],
       "limitations": [
         "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
@@ -1336,12 +1529,14 @@
     {
       "facet": "data",
       "status": "observed",
-      "reason": "Runtime evidence from the pinned upstream test suite and/or GUI screenshot run #48991344243.",
+      "reason": "Runtime evidence includes upstream parser tests and a synthetic DOCX table probe.",
       "scenarioIds": [
-        "IRIS-SCENARIO-TESTS"
+        "IRIS-SCENARIO-TESTS",
+        "IRIS-SCENARIO-DOCX"
       ],
       "executionIds": [
-        "IRIS-EXEC-48991344243"
+        "IRIS-EXEC-48991344243",
+        "IRIS-EXEC-DOCX-48993889002"
       ],
       "limitations": [
         "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
@@ -1533,7 +1728,7 @@
         "dimension": "reference source/runtime property",
         "requirement": "required",
         "status": "source-inferred",
-        "rationale": "Source paths are recorded; runtime suite is pending."
+        "rationale": "Source paths are recorded; runtime suite is pending. DOCX runtime probe additionally confirms table extraction, invalid-address exclusion and duplicate removal for the tested fixture."
       },
       {
         "propertyId": "IRIS-PROP-03",
@@ -1655,9 +1850,9 @@
     ],
     "completeness": {
       "status": "incomplete",
-      "assessedAt": "2026-12-12T15:44:36Z",
-      "assessmentMethod": "Pinned source inspection, 384-test suite, GUI screenshots and controlled local SMTP performance profile.",
-      "rationale": "Runtime coverage includes parser/import, config persistence, SMTP send/Bcc/attachments/reconnect, batch control, GUI and repeatable batch-size performance. API, multi-user authorization and platform-specific Outlook COM remain outside this reference's tested scope."
+      "assessedAt": "2026-12-12T15:51:27Z",
+      "assessmentMethod": "Pinned source inspection, 384-test upstream suite, synthetic DOCX parser probe, GUI screenshots and local SMTP performance profile.",
+      "rationale": "Runtime evidence now covers the declared TXT/CSV/XLSX/XLS/PDF and DOCX parser paths, recipient normalization/deduplication, config persistence, SMTP send/Bcc/attachments/reconnect, batch control, GUI and performance. API, multi-user authorization and platform-specific Outlook COM remain outside this reference's tested scope."
     }
   }
 }
