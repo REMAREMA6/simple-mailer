@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
-import AxeBuilder from '@axe-core/playwright';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
 import fs from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 
@@ -63,7 +64,8 @@ try {
     keyboard.push(await pageA.evaluate(()=>{const e=document.activeElement;return {tag:e?.tagName||null,id:e?.id||null,role:e?.getAttribute?.('role')||null,label:e?.getAttribute?.('aria-label')||e?.getAttribute?.('title')||e?.innerText?.trim()?.slice(0,80)||null,href:e?.getAttribute?.('href')||null};}));
   }
   const accessibility=await pageA.locator('body').ariaSnapshot();
-  const axe=await new AxeBuilder({page:pageA}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+  await pageA.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
+  const axe=await pageA.evaluate(async()=>await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));
   const controls=await pageA.locator('a,button,input,textarea,select,[role=button]').evaluateAll(ns=>ns.map(e=>({tag:e.tagName,id:e.id||null,role:e.getAttribute('role'),name:e.getAttribute('aria-label')||e.getAttribute('title')||e.labels?.[0]?.innerText?.trim()||e.innerText?.trim()||null,tabIndex:e.tabIndex,disabled:e.disabled||false})));
   const named=controls.filter(c=>c.name);
   results.accessibility={viewport:{width:1440,height:1000},keyboardTabSequence:keyboard,accessibleTree:accessibility.slice(0,16000),interactiveControlCount:controls.length,namedInteractiveControlCount:named.length,unnamedInteractiveControls:controls.filter(c=>!c.name),axe:{violations:axe.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,help:v.help,nodes:v.nodes.slice(0,8).map(n=>({target:n.target,summary:n.failureSummary?.slice(0,500)}))})),passes:axe.passes.length,incomplete:axe.incomplete.length}};
