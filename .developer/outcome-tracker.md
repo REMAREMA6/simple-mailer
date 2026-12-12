@@ -7,8 +7,8 @@
 
 | Build order | Outcome | Issue | Status | Acceptance evidence |
 |---:|---|---:|---|---|
-| 1 | O-002 Neon persistence foundation | #13 | In progress: provision project and verify schema via Actions | Workflow now uses repository secret `NEON` as an API key; creates/reuses `simple-mailer` in Frankfurt and applies the additive migration. Awaiting Actions result |
-| 2 | O-001 Authentication and single-account protection | #12 | Blocked by O-002 | Not run |
+| 1 | O-002 Neon persistence foundation | #13 | Complete | Migration `0001_initial_persistence` applied. Actions run [49042152681](https://github.com/REMAREMA6/simple-mailer/actions/runs/49042152681) passed schema/constraint checks, unique attempt identity, committed transactional state transition, fresh-connection durability, Neon compute restart persistence and cleanup. |
+| 2 | O-001 Authentication and single-account protection | #12 | In progress | O-002 dependency passed. Reviewing authentication contract; implementation and security acceptance checks now underway. |
 | 3 | O-011 Render paid always-on deployment | #22 | Blocked by O-001/O-002 | Not run |
 | 4 | O-003 Sender identity and authenticated domain | #14 | Blocked by O-001/O-002 | Not run |
 | 4 | O-004 Contact and group management | #15 | Blocked by O-001/O-002 | Not run |
