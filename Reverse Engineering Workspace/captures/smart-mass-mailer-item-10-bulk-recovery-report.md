@@ -1,6 +1,6 @@
 # Ordered work queue item 10 — bulk recovery, restart, resume and duplicate prevention
 
-<badge>Complete</badge>
+**Status: Complete**
 
 **Reference:** Smart-Mass-Mailer, MIT, immutable commit `cd4a6e48eb314732bb20254fd77dd6ecc6c5369f`.
 **Workflow:** [GitHub Actions run 48968269541](https://github.com/REMAREMA6/simple-mailer/actions/runs/48968269541) — both matrix jobs passed.
