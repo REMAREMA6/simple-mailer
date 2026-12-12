@@ -47,7 +47,7 @@ This is the implementation-readiness matrix across the reference software. It se
 | Interface | Partial | RC desktop and phone/tablet viewport metrics captured; JMAP template picker and placeholder dialog rendered in Chromium via isolated component harness; not full JMAP app |
 | Behaviour | Partial | Core RC and SMM happy paths, SMTP 451 partial failure, blank/malformed import aborts and duplicate-recipient behaviour captured; remaining error/recovery paths incomplete |
 | Business Rules | Partial/source-derived | Recipient validation observed in RC screenshot; template-name and bulk semantics documented |
-| Data | Source-derived | RC source + JMAP template schema; compare actual runtime stored records |
+| Data | Partial runtime/source-derived | JMAP browser runtime now captures the actual template-storage record fields; RC source + JMAP template schema remain source-derived. Broader Roundcube metadata/message records remain open |
 | Persistence | Partial | IMAP folder persistence and draft/response relogin persistence captured; JMAP template localStorage (`template-storage`) survives full Chromium page reload and remains selectable; no server/cross-device sync claim |
 | API | Partial/runtime-observed | Roundcube login POST/302 and authenticated Inbox list/getunread request-response metadata captured in run 48969511142; request bodies/credentials redacted; other routes and mutations remain untested |
 | Messaging | Partial | GreenMail SMTP/IMAP happy path, Roundcube SMTP network outage/manual retry and SMM controlled SMTP 451 rejection observed; IMAP outage/recovery and ambiguous-acceptance idempotency remain |
@@ -72,6 +72,12 @@ Five additional formal sourceRules were added to the pinned Roundcube capture, w
 - Integrations: `RC-SRC-INTEGRATIONS-001` — documented HTTP/IMAP/SMTP/PDO dependencies and separate framework adapters.
 
 The Roundcube capture now contains 15 sourceRules. The additional records remain bounded and do not close their facets automatically. Performance/resource metrics remain runtime-only for the current property inventory; source inspection is recorded as not needed for those empirical measurements.
+
+### JMAP template data-model runtime capture — run 48986423952
+
+- [GitHub Actions run 48986423952](https://github.com/REMAREMA6/simple-mailer/actions/runs/48986423952) succeeded; [artifact 16621249330](https://github.com/REMAREMA6/simple-mailer/actions/runs/48986423952/artifacts/16621249330), SHA-256 `ebada068c6bc3586c85884364fb681a44d0c2681997a319e287f3d3f13d25fbc`.
+- The browser harness read the actual persisted template object from Zustand `template-storage` after creating the synthetic template. Runtime fields: `id`, `name`, `subject`, `body`, `category`, `isFavorite`, `createdAt`, `updatedAt`.
+- The data property is now represented by `JMAP-OBS-DATA-MODEL-001` and `JMAP-RULE-DATA-001` in the structured JMAP capture. This establishes a browser-local record shape only; it does not establish server-side/cross-device persistence or Roundcube's full SQL/mailbox data model.
 
 ## Completion rule
 
