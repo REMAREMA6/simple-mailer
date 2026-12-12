@@ -819,7 +819,7 @@
     },
     {
       "ruleId": "CYPHT-SRC-IMAP-SEARCH-001",
-      "facet": "behaviour",
+      "facet": "behavior",
       "subject": "IMAP message search defaults",
       "proposition": "The IMAP search method defaults to searching ALL messages while excluding messages carrying the DELETED flag; it can also accept UID lists and optional search terms.",
       "reasoning": "Hm_IMAP::search has defaults target='ALL', uids=false and exclude_deleted=true, validates search inputs, constructs a UID SEARCH command and appends NOT DELETED when exclusion is enabled.",
