@@ -111,3 +111,16 @@ All findings below are from the pinned Roundcube 1.7.7 source commit. They are s
 - `skins/elastic/ui.js::recipient_input()` transforms the original To/Cc/Bcc field into a tokenized visible input plus recipient chips; the original field is hidden and used for form serialization.
 - The widget parses recipient addresses when separators such as comma, semicolon, or space are entered; Enter commits only when the autocomplete popup is not visible.
 - The initial Playwright script interacted with the wrong control/commit sequence and received a recipient-required alert. The visible-input DOM and separator handling have now been inspected at the pinned source revision. The corrected script uses the visible input and an explicit comma separator, then asserts the serialized hidden field value before sending.
+
+
+## Formal source-rule follow-up — five additional facet records
+
+A follow-up inspection at the same immutable Roundcube revision added five narrowly scoped sourceRules to the structured capture. These are not claims of complete facet coverage:
+
+- `RC-SRC-API-001` — `program/actions/mail/list.php`: the mailbox-list AJAX handler validates selected list inputs, synchronizes the current folder, fetches headers and emits a response. It is not a complete API inventory.
+- `RC-SRC-IDENTITY-001` — `program/lib/Roundcube/rcube_session.php`: the session factory selects the configured storage driver (default `db`); session start derives lifetime from `session_lifetime`. This does not establish credential verification, rate limiting or lockout.
+- `RC-SRC-AUTHZ-001` — `program/lib/Roundcube/rcube.php::storage_init()`: the storage driver receives mailbox host, username, port, SSL mode and decrypted session password from the authenticated session. This explains the tested mailbox binding but does not prove every action/resource authorization check.
+- `RC-SRC-ERRORS-001` — `program/lib/Roundcube/rcube_smtp.php::send_mail()` and `_conn_error()`: SMTP MAIL FROM/RCPT TO failures are recorded with stage-specific error labels and response details, and the send path returns false. The runtime fault matrix corroborates only its tested rejection cases.
+- `RC-SRC-INTEGRATIONS-001` — `docs/INSTALL.md`, `program/lib/Roundcube/rcube.php::storage_init()`, `smtp_init()` and `get_dbh()`: Roundcube documents separate HTTP, IMAP, SMTP and PDO database dependencies and initializes distinct storage, SMTP and SQL metadata connections.
+
+All five records reference the existing pinned source artifact `RC-EV-SOURCE`. Runtime-supported labels apply only to the narrow linked behaviours; none closes the broader facet automatically. The root and research-workspace Roundcube capture copies are kept synchronized.
