@@ -1,5 +1,7 @@
 # Reference Software Rules — Evidence Register
 
+> **Frozen evidence pool:** the six existing captures are final. Do not add reference applications or run additional captures. Use existing runtime evidence first, existing source-derived evidence second, and justified, clearly labelled inference only when neither is sufficient. Keep owner decisions explicit rather than inventing them.
+
 > **Frozen evidence pool:** these six captures are final. Do not add reference applications or run additional reference captures. Complete the capability/facet assessment using existing runtime evidence, then existing source-derived evidence, then justified and clearly labelled inference. Unresolved owner decisions must remain explicit.
 
 **Assignment:** Issue [#10](https://github.com/REMAREMA6/simple-mailer/issues/10). Capture evidence-backed rules from existing email-client and bulk-sending software. This register is not a Simple Mailer product specification.
@@ -22,9 +24,9 @@ Counts are capture records, not a claim that every property of every facet is co
 | [Smart-Mass-Mailer](captures/smart-mass-mailer.capture.json) | `cd4a6e48eb314732bb20254fd77dd6ecc6c5369f` | 11 | 2 | 14 | 14 | Focused bulk-send reference; import, send, partial failure and restart/resume scenarios. |
 | [Roundcube Webmail 1.7.7](captures/roundcube.capture.json) | `3b774bc6272db5eeb680a802d83eb75d86a6fbb6` | 35 | 15 | 72 | 18 | Main webmail runtime reference; inbox, compose, send, drafts, sent, SMTP/IMAP failures, auth/session, security, accessibility and cross-cutting probes. |
 | [JMAP Webmail 1.7.3](captures/jmap-webmail.capture.json) | `fc7b22a74a50877c984b5e3427fe086a434d0ad0` | 2 | 0 | 4 | 2 | Bounded subject/body template component and browser-local persistence reference; no full JMAP server session claimed. |
-| [Cypht](captures/cypht.capture.json) | `3020c01d54dd27d6ed7518d1579dad18ea6294a2` | 6 | 12 | 9 | 10 | Login/logout and responsive Home runtime captured. Separate GreenMail mailbox/SMTP workflow is being exercised. |
+| [Cypht](captures/cypht.capture.json) | `3020c01d54dd27d6ed7518d1579dad18ea6294a2` | 6 | 12 | 9 | 10 | Login/logout and responsive Home runtime captured. GreenMail mailbox/SMTP workflow [#48992736621](https://github.com/REMAREMA6/simple-mailer/actions/runs/48992736621) is historical context only; no further capture is planned. |
 | [Iris](captures/iris.capture.json) | `fd7ddb3f1ba735887be0a403aaea7df7769ddd58` | 11 | 12 | 8 | 9 | Full 384-test suite passed, including five local SMTP integration tests and GUI smoke/screenshot tests. |
-| [SnappyMail](captures/snappymail.capture.json) | `0e1f52677e54c3caed7ca70120a22a8e058808d3` | 0 | 10 | 0 | 4 | Source-derived SMTP/IMAP/account/message-action rules captured; GreenMail runtime workflow is being exercised. |
+| [SnappyMail](captures/snappymail.capture.json) | `0e1f52677e54c3caed7ca70120a22a8e058808d3` | 0 | 10 | 0 | 4 | Source-derived SMTP/IMAP/account/message-action rules captured; GreenMail runtime workflow [#48992742016](https://github.com/REMAREMA6/simple-mailer/actions/runs/48992742016) is historical context only; no further capture is planned. |
 
 ## Runtime evidence
 
@@ -52,7 +54,7 @@ Counts are capture records, not a claim that every property of every facet is co
 ### Cypht
 - Pinned workflow [#48991613192](https://github.com/REMAREMA6/simple-mailer/actions/runs/48991613192) built and ran the reference application in an isolated Docker network.
 - Runtime evidence covers invalid/valid application login, HTTP POST/303 redirect, authenticated Home, logout confirmation/termination and 390/768/1440 viewport geometry.
-- Mailbox/SMTP workflow [#48992736621](https://github.com/REMAREMA6/simple-mailer/actions/runs/48992736621) is being exercised against disposable GreenMail. It uses synthetic accounts and no external delivery.
+- Mailbox/SMTP workflow [#48992736621](https://github.com/REMAREMA6/simple-mailer/actions/runs/48992736621) is retained as historical evidence context. No further Cypht capture is planned.
 
 ### SnappyMail
 - Ten source-derived rules cover SMTP connection/authentication/envelope, IMAP connection/authentication, message-list API, draft APPEND, SMTP send/Sent-copy persistence and account credential handling.
