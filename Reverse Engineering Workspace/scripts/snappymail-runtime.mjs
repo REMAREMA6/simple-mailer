@@ -37,8 +37,9 @@ try{
  await page.getByText("SnappyMail reference seed message",{exact:true}).first().click();
  await page.waitForTimeout(1200);
  await snap("03-message-open");
- const body=await page.locator("body").innerText();
- if(!body.includes("Seed body for SnappyMail runtime reference testing.")) throw new Error("Seed message body was not visible after opening the message.");
+ const frameTexts=await Promise.all(page.frames().map(f=>f.locator("body").innerText().catch(()=>"")));
+ const body=[await page.locator("body").innerText(),...frameTexts].join("\\n");
+ if(!body.includes("Seed body for SnappyMail runtime reference testing.")) throw new Error("Seed message body was not visible in the page or embedded content frame.");
  evidence.scenarios.push({id:"SNAPPY-RT-MESSAGE-OPEN",result:"Seed message opened and expected body text was visible.",subject:"SnappyMail reference seed message"});
 
  await fs.writeFile(path.join(out,"runtime-evidence.json"),JSON.stringify(evidence,null,2));
