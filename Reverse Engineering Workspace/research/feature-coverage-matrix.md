@@ -162,6 +162,8 @@ The capture completeness status therefore remains `incomplete` with an explicit 
 
 ## Mandatory acceptance criterion — all 15 facets through the three evidence stages
 
+The current auditable per-facet baseline is maintained in the product-facing [15-facet stage coverage register](../../software-rules/FACET-STAGE-COVERAGE.md). It separates runtime, source-code and inferred-stage status for every facet and explicitly identifies unrecorded stages; the baseline is not yet complete.
+
 **Owner requirement:** all 15 Software Rules facets must be assessed through the complete three-stage evidence process. A facet is not complete merely because it appears in this matrix, has a general status, or has at least one rule.
 
 For **each of the 15 facets**, the matrix and final handoff must explicitly account for:
