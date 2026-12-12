@@ -131,3 +131,24 @@ The artifact retains the exact affected DOM targets and contrast ratios. The rep
 - [Orca runtime workflow run 48971301718](https://github.com/REMAREMA6/simple-mailer/actions/runs/48971301718) · [artifact 16615920703](https://github.com/REMAREMA6/simple-mailer/actions/runs/48971301718/artifacts/16615920703).
 - Orca 46.1, AT-SPI2 2.52.0 and Speech Dispatcher 0.12.0-rc2 launched. Eighteen OS-level Tab events were recorded; the browser accessibility tree and focus sequence are retained.
 - The speech log contained startup and browser-frame announcements only; no Roundcube control utterances were captured. The screen-reader property is **partial**, not passed. A human assistive-technology session is still needed.
+
+
+## Source-derived checks at the pinned revision
+
+These are source findings, separate from the runtime observations above. Reference: `roundcube/roundcubemail` commit `3b774bc6272db5eeb680a802d83eb75d86a6fbb6`.
+
+| Property | Source location | Source-derived behaviour | Runtime status |
+|---|---|---|---|
+| Session cookie flags | `program/lib/Roundcube/rcube.php:450–488` | Session cookies are cookies-only, HttpOnly, session-lifetime cookies; Secure is derived from HTTPS detection and SameSite is configurable. | HttpOnly, SameSite=Lax and session-only were observed; Secure=false on the intentionally HTTP-only isolated network. |
+| CSRF request rejection | `program/include/rcmail.php:1254–1263` | `request_security_check()` calls `check_request()` and raises HTTP 403 on failure. | Token field presence was observed; an invalid-token rejection was not exercised. |
+| CSRF form token insertion | `program/include/rcmail_output_html.php:1208–1216` | POST forms are given a hidden `_token` field from the request-token generator. | A 32-character token field was observed; its value was not retained. |
+| Frame/referrer headers | `program/lib/Roundcube/rcube_output.php:170–190` | Privacy headers include DNS-prefetch off and same-origin Referrer-Policy; X-Frame-Options defaults to sameorigin unless configured otherwise. | Response headers were not collected in this run. |
+| Message lookup scope | `program/actions/mail/show.php:50–75` | Message UID is obtained from the request, but the mailbox used for message construction is the current storage folder. | Two-account Inbox marker isolation passed; arbitrary cross-account/direct-object request matrix remains untested. |
+| Inbox list scope | `program/actions/mail/list.php:76–86` | The list handler obtains the current folder from storage, synchronizes it, then lists headers for that folder. | Each independent account context saw its own Inbox and not the other account's marker. |
+| HTTPS enforcement | `config/defaults.inc.php:614–619` | `force_https` and `use_https` default to false and must be configured for HTTPS deployments. | Effective test environment was private-network HTTP; no production TLS claim. |
+| Login rate limiting | `config/defaults.inc.php:644–648` | The default failed-login rate limit is three attempts per minute. | No repeated failed-login rate-limit scenario was run. |
+| Session lifetime | `config/defaults.inc.php:654–665` | Default session lifetime is ten minutes. | Runtime session-expiry scenario used a test override and observed expiry/reauthentication; the default ten-minute duration remains source-derived. |
+| Message size and send pacing | `config/defaults.inc.php:747–755` | Source defaults include zero-second send delay and a 100 MB message-size limit. | Effective provider/server-side size and rate limits were not tested. |
+| Draft autosave | `config/defaults.inc.php:1399–1402` | Source default is 300 seconds. | Runtime timer-triggered save was independently observed at 300.006 seconds in the dedicated draft lifecycle run. |
+
+Source-derived rows are not promoted to runtime-captured properties. The Roundcube capture remains incomplete for untested security, authorization and configuration behaviours.
