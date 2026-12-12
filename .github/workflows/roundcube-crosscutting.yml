@@ -117,6 +117,7 @@ jobs:
           '
           cp /tmp/speech-dispatcher.log "Reverse Engineering Workspace/captures/roundcube/crosscutting/speech-dispatcher.log" || true
           cp /tmp/orca.stdout "Reverse Engineering Workspace/captures/roundcube/crosscutting/orca.stdout" || true
+  cat "Reverse Engineering Workspace/captures/roundcube/crosscutting/orca-debug.log" | grep -E 'SPEECH OUTPUT:|Locus of focus changed|object:state-changed:focused' > "Reverse Engineering Workspace/captures/roundcube/crosscutting/orca-spoken-focus-events.txt" || true
       - name: Collect container metadata and logs
         if: always()
         run: |
