@@ -21,3 +21,14 @@ Append dated entries. Keep observations separate from decisions; link evidence a
 - Additive migration `0001_initial_persistence` applied.
 - Actions run [49042152681](https://github.com/REMAREMA6/simple-mailer/actions/runs/49042152681) passed schema constraints, unique recipient-attempt identity, committed transactional state changes, fresh-connection durability, Neon compute restart persistence and cleanup.
 - The test workflow masks the runtime database URI and does not expose the API key or connection string.
+
+
+## 2026-12-13 — O-001 implementation choices
+- Application server: Node.js 22+, TypeScript and Fastify; server-side API and minimal sign-in shell.
+- Passwords: Argon2id with explicit memory/time/parallelism settings. No public registration route exists.
+- Sessions: 32-byte random opaque tokens; only SHA-256 token hashes are stored in Neon. Twelve-hour bounded expiry; Secure, HttpOnly, SameSite=Strict cookies in production; server-side revocation on logout.
+- Throttling: durable Neon counters keyed by normalized email and HMAC-hashed IP, plus an email-wide bucket so IP rotation does not bypass the account-level limit. Progressive delays are applied after repeated failures.
+- Bootstrap: deployment-only CLI command, constant-time comparison of a one-time deployment token, transaction advisory lock, account-count guard and database singleton constraint. Remove the bootstrap token from the deployment environment after successful provisioning.
+- Brevo event webhook: browser-session exemption is restricted to POST and requires a constant-time-checked Bearer token. Brevo's official secured-webhook configuration supports Bearer-token authentication; webhook registration itself remains a later provider setup task.
+- Public unsubscribe exemption is restricted to the confirmation page GET and explicit confirmation POST path; O-008 will implement the actual suppression workflow.
+- O-001 is not complete until the expanded Actions run passes and all deployment/operational acceptance gaps are resolved.
