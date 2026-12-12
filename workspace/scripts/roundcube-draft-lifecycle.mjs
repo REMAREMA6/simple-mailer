@@ -429,7 +429,39 @@ async function groupShort(browser) {
       return { promptText, urlAfter: page.url(), mailbox: mailboxBrief(imap) };
     });
 
-    await scenario('DL-10', 'Deleting a saved draft from the Drafts list', async check => {
+    await scenario('DL-10', 'Cancel the unsaved-compose discard prompt and remain in the composer', async check => {
+      await openCompose(page, SHORT_URL);
+      const cancelSubject = 'RC-DL-CANCEL-001';
+      const cancelBody = 'Synthetic unsaved compose retained by choosing Cancel.';
+      await fillCompose(page, { to: 'cancel@example.test', subject: cancelSubject, body: cancelBody });
+      const leave = page.locator('#taskmenu a.mail, a.mail').first();
+      await leave.click({ timeout: 8000 }).catch(() => page.evaluate(() => rcmail.switch_task('mail')));
+      const dialog = page.locator('.ui-dialog-content').filter({ hasText: 'The message has not been sent and has unsaved changes.' });
+      await dialog.waitFor({ state: 'visible', timeout: 10000 });
+      const promptText = await dialog.innerText();
+      await snap(page, 'dl-10-cancel-prompt');
+      await page.locator('.ui-dialog-buttonpane button').filter({ hasText: /^Cancel$/ }).click();
+      await dialog.waitFor({ state: 'hidden', timeout: 10000 });
+      const afterCancel = await readCompose(page);
+      const imapAfterCancel = imapState(user, password);
+      const draftsAfterCancel = folderBrief(imapAfterCancel, 'Drafts');
+      check('Cancel closes the prompt without leaving Compose', page.url().includes('_action=compose'));
+      check('recipient remains in composer', afterCancel.to.includes('cancel@example.test'), afterCancel.to);
+      check('subject remains in composer', afterCancel.subject === cancelSubject, afterCancel.subject);
+      check('body remains in composer', afterCancel.body === cancelBody, afterCancel.body);
+      check('Cancel does not persist the unsaved compose', !draftsAfterCancel.some(m => m.subject === cancelSubject));
+      check('previous saved draft remains unchanged', draftsAfterCancel.length === 1 && draftsAfterCancel[0].uid === state.uid3 && draftsAfterCancel[0].subject === subject2);
+      await snap(page, 'dl-10-after-cancel');
+      await leave.click({ timeout: 8000 }).catch(() => page.evaluate(() => rcmail.switch_task('mail')));
+      await dialog.waitFor({ state: 'visible', timeout: 10000 });
+      await page.locator('.ui-dialog-buttonpane button').filter({ hasText: 'Discard' }).click();
+      await page.locator('#messagelist').waitFor({ state: 'attached', timeout: 30000 });
+      const imapAfterCleanup = imapState(user, password);
+      check('cleanup Discard leaves only the pre-existing saved draft', folderBrief(imapAfterCleanup, 'Drafts').length === 1 && folderBrief(imapAfterCleanup, 'Drafts')[0].uid === state.uid3);
+      return { promptText, afterCancel: { url: page.url(), to: afterCancel.to, subject: afterCancel.subject, body: afterCancel.body }, mailboxAfterCancel: mailboxBrief(imapAfterCancel), mailboxAfterCleanup: mailboxBrief(imapAfterCleanup) };
+    });
+
+    await scenario('DL-11', 'Deleting a saved draft from the Drafts list', async check => {
       await page.goto(SHORT_URL + '/?_task=mail&_mbox=Drafts', { waitUntil: 'domcontentloaded' });
       await page.locator('#messagelist').waitFor({ timeout: 30000 });
       const before = await listDraftSubjects(page);
@@ -453,7 +485,7 @@ async function groupShort(browser) {
       const after = await listDraftSubjects(page);
       check('draft gone from list after reload', !after.some(s => s.includes(subject2)), after);
       const trash = folderBrief(imap.state, 'Trash');
-      await snap(page, 'dl-10-after-delete');
+      await snap(page, 'dl-11-after-delete');
       return { method, listBefore: before, listAfterReload: after, confirmationDialogs: visibleDialogs, trashContainsSubject: trash.some(m => m.subject === subject2), mailbox: mailboxBrief(imap.state) };
     });
   } finally {
@@ -474,7 +506,7 @@ async function groupEmpty(browser) {
   const password = 'pwdc';
   try {
     await login(page, SHORT_URL, user, password);
-    await scenario('DL-11', 'Autosave of a brand-new compose form that was never edited', async check => {
+    await scenario('DL-12', 'Autosave of a brand-new compose form that was never edited', async check => {
       await openCompose(page, SHORT_URL);
       const initial = await readCompose(page);
       const from = recorder.rows.length;
@@ -483,7 +515,7 @@ async function groupEmpty(browser) {
       const afterWait = await readCompose(page);
       const imap = imapState(user, password);
       const drafts = folderBrief(imap, 'Drafts');
-      await snap(page, 'dl-11-empty-compose');
+      await snap(page, 'dl-12-empty-compose');
       check('observation recorded', true);
       return { waitedSeconds: 3 * SHORT_INTERVAL + 5, formAtOpen: { to: initial.to, subject: initial.subject, body: initial.body }, draftPosts: posts.map(compact), draftIdAfterWait: afterWait.env.draft_id, longTimersAfterWait: afterWait.timers, mailbox: mailboxBrief(imap), dialogs, draftCount: drafts.length };
     });
@@ -505,4 +537,8 @@ try {
   console.log(JSON.stringify(observations));
   console.log('OBSERVATIONS_JSON_END');
 }
-if (observations.scenarios.some(s => s.status === 'error')) process.exitCode = 1;
+const failedChecks = observations.scenarios.flatMap(s => (s.checks || []).filter(c => !c.ok).map(c => s.id + ': ' + c.name));
+if (observations.scenarios.some(s => s.status === 'error') || failedChecks.length) {
+  console.error('FAILED_ASSERTIONS ' + JSON.stringify(failedChecks));
+  process.exitCode = 1;
+}
