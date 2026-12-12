@@ -14,7 +14,9 @@ export class PostgresAuthRepository implements AuthRepository {
 
   async getThrottle(email: string, ipHash: string): Promise<{ blockedUntil: Date | null }> {
     const result = await this.pool.query<{ blocked_until: Date | null }>(
-      "SELECT blocked_until FROM auth_login_attempts WHERE email_normalized = $1 AND ip_hash = $2",
+      `SELECT max(blocked_until) AS blocked_until
+       FROM auth_login_attempts
+       WHERE email_normalized = $1 AND ip_hash IN ($2, repeat('0', 64))`,
       [email, ipHash]
     );
     return { blockedUntil: result.rows[0]?.blocked_until ?? null };
@@ -24,7 +26,8 @@ export class PostgresAuthRepository implements AuthRepository {
     await this.pool.query(
       `INSERT INTO auth_login_attempts
          (email_normalized, ip_hash, failed_attempts, window_started_at, blocked_until, updated_at)
-       VALUES ($1, $2, 1, now(), NULL, now())
+       SELECT $1, attempt_key, 1, now(), NULL, now()
+       FROM unnest(ARRAY[$2::text, repeat('0', 64)]) AS attempt_key
        ON CONFLICT (email_normalized, ip_hash) DO UPDATE SET
          failed_attempts = CASE
            WHEN auth_login_attempts.window_started_at < now() - interval '24 hours' THEN 1
@@ -56,7 +59,7 @@ export class PostgresAuthRepository implements AuthRepository {
 
   async clearFailures(email: string, ipHash: string): Promise<void> {
     await this.pool.query(
-      "DELETE FROM auth_login_attempts WHERE email_normalized = $1 AND ip_hash = $2",
+      "DELETE FROM auth_login_attempts WHERE email_normalized = $1 AND ip_hash IN ($2, repeat('0', 64))",
       [email, ipHash]
     );
   }
