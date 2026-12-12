@@ -24,7 +24,7 @@ Every rule remains attributed to its reference application, immutable revision, 
 | [Roundcube Webmail](captures/roundcube.capture.json) | `3b774bc6272db5eeb680a802d83eb75d86a6fbb6` | GPL-3.0 | Ordinary webmail reference | 35 runtime rules, 15 source rules, 60 observations |
 | [JMAP Webmail](captures/jmap-webmail.capture.json) | `fc7b22a74a50877c984b5e3427fe086a434d0ad0` | MIT | Subject/body template reference | 2 runtime rules, 0 source rules, 4 observations |
 | [Cypht](captures/cypht.capture.json) | `3020c01d54dd27d6ed7518d1579dad18ea6294a2` | LGPL-2.1 | Independent modular webmail reference | 5 runtime rules, 9 source rules, 9 observations |
-| [Iris](captures/iris.capture.json) | `fd7ddb3f1ba735887be0a403aaea7df7769ddd58` | AGPL-3.0-or-later | Focused desktop batch sender | 10 runtime rules, 11 source rules, 7 observations |
+| [Iris](captures/iris.capture.json) | `fd7ddb3f1ba735887be0a403aaea7df7769ddd58` | AGPL-3.0-or-later | Focused desktop batch sender | 11 runtime rules, 11 source rules, 8 observations |
 | [SnappyMail](captures/snappymail.capture.json) | `0e1f52677e54c3caed7ca70120a22a8e058808d3` | AGPL-3.0 | Independent webmail client | 0 runtime rules, 10 source rules, 0 observations |
 
 These are the initial references, not a declaration that the reference landscape has been exhausted. Additional suitable applications must be investigated where they add evidence or cover missing facets.
