@@ -16,7 +16,18 @@ const page=await context.newPage();
 page.on("request",r=>{const u=new URL(r.url());evidence.requests.push({method:r.method(),path:u.pathname+u.search});});
 page.on("response",r=>{const u=new URL(r.url());evidence.responses.push({method:r.request().method(),path:u.pathname+u.search,status:r.status()});});
 page.on("console",m=>evidence.console.push({type:m.type(),text:m.text().slice(0,400)}));
-async function snap(name){await page.screenshot({path:path.join(out,name+".png"),fullPage:true});await fs.writeFile(path.join(out,name+".html"),await page.content());}
+async function snap(name,target=page){await target.screenshot({path:path.join(out,name+".png"),fullPage:true});await fs.writeFile(path.join(out,name+".html"),await target.content());}
+async function completeIdentity(target,displayName){
+ const dialog=target.locator("#V-PopupsIdentity");
+ if(await dialog.count() && await dialog.isVisible()){
+   await snap("identity-setup-required",target);
+   await dialog.locator('input[name="Name"]').fill(displayName);
+   await dialog.locator("button.buttonAddIdentity").click();
+   await dialog.waitFor({state:"hidden",timeout:15000});
+   return true;
+ }
+ return false;
+}
 try{
  await page.goto(base,{waitUntil:"domcontentloaded"});
  await page.locator('input[type="password"]').first().waitFor({timeout:30000});
@@ -30,8 +41,10 @@ try{
  const submit=page.locator('button[type="submit"],input[type="submit"]').filter({visible:true}).first();
  if(await submit.count()) await submit.click(); else await page.locator('input[type="password"]').first().press("Enter");
  await page.getByText("SnappyMail reference seed message",{exact:true}).first().waitFor({timeout:45000});
- await page.waitForTimeout(1500);
+ const identitySetupRequired=await completeIdentity(page,"Reference Test Sender");
+ await page.waitForTimeout(1000);
  await snap("02-inbox");
+ evidence.scenarios.push({id:"SNAPPY-RT-IDENTITY-SETUP",result:identitySetupRequired?"First login presented Edit Identity and required a display name before normal message interaction.":"No first-login identity dialog appeared.",displayName:"Reference Test Sender"});
  const cookies=await context.cookies();
  evidence.cookieAttributes=cookies.map(c=>({name:c.name,httpOnly:c.httpOnly,secure:c.secure,sameSite:c.sameSite,path:c.path}));
  evidence.scenarios.push({id:"SNAPPY-RT-LOGIN",result:"Synthetic mailbox account authenticated and Inbox navigation rendered.",cookieAttributes:evidence.cookieAttributes});
@@ -55,10 +68,11 @@ try{
  const otherSubmit=otherPage.locator('button[type="submit"],input[type="submit"]').filter({visible:true}).first();
  if(await otherSubmit.count()) await otherSubmit.click(); else await otherPage.locator('input[type="password"]').first().press("Enter");
  await otherPage.getByText("SnappyMail second-account marker",{exact:true}).first().waitFor({timeout:45000});
+ const otherIdentitySetup=await completeIdentity(otherPage,"Reference Test Other");
  const otherInbox=await otherPage.locator("body").innerText();
  if(otherInbox.includes("SnappyMail reference seed message")) throw new Error("Second mailbox unexpectedly displayed first mailbox's marker.");
  await otherPage.screenshot({path:path.join(out,"04-second-account-inbox.png"),fullPage:true});
- evidence.scenarios.push({id:"SNAPPY-RT-ACCOUNT-ISOLATION",result:"Second synthetic account displayed its own marker and did not display the first account's marker.",account:otherEmail,firstAccountMarkerAbsent:true,secondAccountMarkerPresent:true});
+ evidence.scenarios.push({id:"SNAPPY-RT-ACCOUNT-ISOLATION",result:"Second synthetic account displayed its own marker and did not display the first account's marker.",account:otherEmail,identitySetupRequired:otherIdentitySetup,firstAccountMarkerAbsent:true,secondAccountMarkerPresent:true});
  await otherContext.close();
 
  await fs.writeFile(path.join(out,"runtime-evidence.json"),JSON.stringify(evidence,null,2));
