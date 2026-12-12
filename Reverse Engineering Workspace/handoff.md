@@ -246,15 +246,26 @@ See `Reverse Engineering Workspace/captures/roundcube/items-12-15-final-disposit
 
 **Overall Roundcube capture remains incomplete and is not implementation-ready.** The remaining partial security, authorization, screen-reader, performance and provider-specific properties are listed in the final disposition and coverage matrix.
 
-## Product-facing Software Rules deliverable — 2026-12-12
+## Canonical Software Rules workspace — 2026-12-12
 
-The owner clarified that the required output is not limited to reference-software captures. The research must produce a complete Simple Mailer Software Rules deliverable using three explicitly separated bases: runtime-derived findings, source-derived findings, and reasoned inferred product rules where neither runtime nor source can establish the required behaviour.
+The root `software-rules/` folder has been rebuilt as a structured capture workspace governed by the separate [REMAREMA6/software-rules specification](https://github.com/REMAREMA6/software-rules). The previous improvised prose specification and its 85 hand-authored rules were removed; they are not treated as authoritative captures.
 
-The canonical product-facing deliverable now lives at the repository root, outside this workspace:
-- `software-rules/README.md`
-- `software-rules/SOFTWARE-RULES.md` — 85 uniquely identified rules across all 15 facets, plus product boundary, state model, workflows, exclusions and completeness assessment.
-- `software-rules/EVIDENCE-REGISTER.md` — immutable reference revisions, runtime workflow links, source locations, declared contracts and unresolved evidence gaps.
+The workspace now contains:
+- `software-rules/README.md` — capture index and required derivation order.
+- `software-rules/captures/smart-mass-mailer.capture.json` — exact copy of the existing structured Smart-Mass-Mailer capture.
+- `software-rules/captures/roundcube.capture.json` — exact copy of the existing structured Roundcube capture.
+- `software-rules/captures/jmap-webmail.capture.json` — exact copy of the existing structured JMAP Webmail capture.
+- `software-rules/EVIDENCE-REGISTER.md` — runtime evidence, source provenance, references, limits and validation boundary.
 
-The workspace captures remain research evidence about Smart-Mass-Mailer, Roundcube and JMAP Webmail. Their partial/unknown statuses have not been rewritten as complete merely because an inferred Simple Mailer rule now fills the design gap. The product-facing rule set is complete as a baseline for the currently declared scope; provider-specific and owner-dependent decisions remain explicit.
+Imported record totals: 46 runtime rules, 12 source-derived rules, 76 observations, 20 scenarios, 25 executions and 32 evidence records. Each imported JSON file was verified byte-identical to its original in `Reverse Engineering Workspace/software-rules/`.
 
-Validation performed on the root deliverable: all 15 facet headings present in order; 85 rule IDs found, all unique; runtime/source/contract/inferred classes present; no placeholder markers. This lightweight content check is not JSON Schema or Software Rules capture validation.
+Validation workflow `.github/workflows/validate-capture.yml` now validates both the original research captures and the root workspace copies against the pinned Software Rules 0.2.0 JSON Schemas and cross-record integrity validator. Latest run [48983178505](https://github.com/REMAREMA6/simple-mailer/actions/runs/48983178505) passed both schema and integrity steps for all six files.
+
+Required rule derivation order remains:
+1. Runtime rules first, supported by actual executions, observations and runtime evidence.
+2. Source-derived rules second, only where runtime evidence is insufficient, with pinned source provenance and verification state.
+3. Inferred rules third, only from recognised standards or authoritative published guidance with exact source/clause provenance; no agent-only judgement.
+
+**Outstanding specification blocker:** the inspected current main branch of `REMAREMA6/software-rules` contains runtime-rule and source-derived-rule specifications and declared-contract records, but no separate inferred-rules specification or inferred-rule schema. The workspace README records this honestly. Do not invent an inferred record class or treat standards as runtime evidence. Obtain the owner's location/revision for the third specification before creating inferred records.
+
+The research captures retain their own completeness statuses: Smart-Mass-Mailer incomplete, Roundcube incomplete, and JMAP complete only for its narrow template-reuse scope. Schema/integrity validity does not convert any of those statuses into complete replication.
