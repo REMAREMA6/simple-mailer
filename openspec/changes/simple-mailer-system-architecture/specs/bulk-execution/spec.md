@@ -6,6 +6,13 @@ Defines controlled recipient-specific bulk execution, per-recipient outcomes and
 
 ## ADDED Requirements
 
+### Requirement: Restrict initial bulk tests to owner-controlled addresses
+During the initial sending phase, the system SHALL permit bulk submissions only when every eligible recipient occurrence belongs to the explicit owner-controlled test-address allowlist. The operation SHALL be blocked before its first provider request if any recipient is outside the allowlist.
+
+#### Scenario: Bulk test includes an unapproved address
+- **WHEN** a bulk operation contains at least one recipient outside the owner test allowlist
+- **THEN** no recipient message SHALL be submitted.
+
 ### Requirement: Submit one message per eligible recipient occurrence
 The system SHALL fan out a bulk operation into one independent provider submission per eligible recipient occurrence, reusing the shared composition while setting only that occurrence's recipient address and unsubscribe URL.
 
