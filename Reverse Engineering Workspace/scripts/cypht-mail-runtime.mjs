@@ -74,9 +74,10 @@ try{
  await snap("04-inbox-seed");
  const seed=page.getByText("Cypht reference seed message",{exact:true}).first();
  await seed.click();
- await waitMessage("Seed body for Cypht runtime reference testing.");
- const detail=await page.locator("body").innerText();
- if(!detail.includes("Seed body for Cypht runtime reference testing.")) throw new Error("Seed message body not visible after opening message.");
+ await page.waitForTimeout(1000);
+ const frameTexts = await Promise.all(page.frames().map(f => f.locator("body").innerText().catch(() => "")));
+ const detail = [await page.locator("body").innerText(), ...frameTexts].join("\\n");
+ if(!detail.includes("Seed body for Cypht runtime reference testing.")) throw new Error("Seed message body not visible after opening message or embedded content frame.");
  await snap("05-message-open");
  evidence.scenarios.push({id:"CYPHT-MAIL-INBOX-OPEN",result:"Seed message listed in Inbox and opened; body text matched.",subject:"Cypht reference seed message"});
 
