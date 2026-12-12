@@ -1,33 +1,22 @@
-schema: spec-driven
+schema: simple-mailer-architecture
 skillsScope: project
 
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
-
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
-
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+context: |
+  Simple Mailer is a single-user, outbound-only email application. Bulk sending is
+  the primary workflow; individual sending is also supported. Do not add an inbox,
+  inbound email processing, reply tracking, CRM, campaign automation, analytics,
+  multi-user accounts, or public registration.
+  Brevo is the selected outbound provider. Neon is the selected database.
+  Authentication is application-owned email/password authentication for one
+  provisioned account. Passwords must be securely hashed; sessions use secure,
+  HttpOnly, SameSite cookies; authentication attempts are rate-limited.
+  All application pages and sending endpoints require authentication.
+  Every send path enforces persistent suppression and records durable per-recipient
+  outcomes. Provider acceptance is not delivery confirmation.
+  Owner decisions dated 2026-12-12 govern login, Neon, duplicate handling and
+  unsubscribe-link inclusion. The unsubscribe link is a per-recipient, signed,
+  single-purpose endpoint and must work without login.
+  Treat Brevo policy compatibility as a pre-live-send gate. Do not claim legal
+  compliance or exactly-once external delivery.
+  Architecture artifacts define contracts, not proof of implementation.
+  Use Implementation Outcomes terminology; do not create task checklists.
