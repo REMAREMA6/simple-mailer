@@ -49,16 +49,16 @@ This is the implementation-readiness matrix across the reference software. It se
 | Business Rules | Partial/source-derived | Recipient validation observed in RC screenshot; template-name and bulk semantics documented |
 | Data | Source-derived | RC source + JMAP template schema; compare actual runtime stored records |
 | Persistence | Partial | IMAP folder persistence and draft/response relogin persistence captured; JMAP template localStorage (`template-storage`) survives full Chromium page reload and remains selectable; no server/cross-device sync claim |
-| API | Source-derived/unknown | Roundcube HTTP actions inspected; JMAP protocol declared; capture actual requests for the remaining workflows |
+| API | Partial/runtime-observed | Roundcube login POST/302 and authenticated Inbox list/getunread request-response metadata captured in run 48969511142; request bodies/credentials redacted; other routes and mutations remain untested |
 | Messaging | Partial | GreenMail SMTP/IMAP happy path, Roundcube SMTP network outage/manual retry and SMM controlled SMTP 451 rejection observed; IMAP outage/recovery and ambiguous-acceptance idempotency remain |
 | Identity and Authentication | Observed for tested properties; facet remains partial | Successful login, one invalid-password rejection, logout/relogin, server-side session expiry and reauthentication observed in runs #38 and #42. The test used a one-minute override with a source-enforced 120-second minimum and blocked 12 keep-alive plus 3 refresh requests during the 180002ms idle interval. | Rate limiting, account lockout, broader credential lifecycle and the production default 10-minute expiry duration remain untested |
-| Authorization and Permissions | Unknown/source-derived | Inspect mailbox/user isolation boundaries and relevant provider contracts |
-| Security Controls | Source-derived/unknown | Review session, credential, transport, HTML sanitization and recipient privacy; runtime-check key boundaries |
+| Authorization and Permissions | Partial/runtime-observed | Two independent GreenMail mailbox users each saw only their own Inbox marker in run 48969511142; full action/resource policy and direct-object checks remain untested |
+| Security Controls | Partial/runtime-observed | Unauthenticated route returns login form; session cookies HttpOnly/SameSite=Lax; CSRF field present. HTTPS Secure, CSRF rejection, XSS, credential-at-rest and security-header checks remain untested |
 | Background Processing | Partial/source-derived | SMM sequential pacing and termination on SMTP rejection observed; Roundcube autosave default remains source-derived/partial; Roundcube browser keep-alive and refresh requests were runtime-observed (12 and 3 over 180002ms) during the session-expiry test; durable schedule behaviour not demonstrated |
 | Errors and Recovery | Partial | SMM second-recipient SMTP 451 rejection, blank/malformed import aborts, duplicate-row sends and Roundcube missing-recipient/discard, SMTP connection-failure/manual-retry (run #27), invalid-login feedback (run #38) and expired-session redirect/reauthentication (run #42) observed; IMAP outage/recovery, SMTP rejection variants, mixed-row continuation, restart/idempotency and ambiguous acceptance remain |
 | Integrations | Partial | GreenMail IMAP/SMTP success, IMAP host-unreachable refresh failure/recovery (run #46), and isolated SMTP sink fault matrix covering MAIL/RCPT 4xx/5xx, DATA 554, timeout and ambiguous acceptance (run #7); Mailpit and JMAP server contract; no full JMAP server session or real provider |
-| Configuration | Partial/source-derived | RC defaults and overrides inspected; effective runtime config and provider config boundaries pending |
-| Performance and Resource Behaviour | Unknown | Capture proportionate mailbox/list and bulk throughput/resource behaviour; avoid enterprise-scale testing |
+| Configuration | Partial/runtime-observed | Effective IMAP/SMTP endpoints and SQLite environment values inspected in live container; full resolved Roundcube config and all effective preferences remain incomplete |
+| Performance and Resource Behaviour | Partial/runtime-observed | One 22-message Inbox navigation/resource/heap sample and Docker CPU/memory snapshot captured in run 48969511142; no repeated distribution, concurrency, saturation or capacity benchmark |
 
 ## Completion rule
 
