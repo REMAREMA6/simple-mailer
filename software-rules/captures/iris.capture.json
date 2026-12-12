@@ -1901,7 +1901,7 @@
     }
   ],
   "limitations": [
-    "No runtime execution is represented in this initial source capture.",
+    "The runtime evidence includes the pinned upstream test suite, local SMTP integration tests, GUI smoke/screenshots, a controlled local SMTP performance profile and a DOCX parser probe; it does not establish external-provider delivery.",
     "Source file paths and method names are recorded; exact line numbers are not persisted.",
     "Iris is a focused desktop batch sender, not a general IMAP webmail client.",
     "The repository declares AGPL-3.0-or-later; no code is copied into this repository."
