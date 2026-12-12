@@ -370,7 +370,6 @@
             "captures/roundcube.capture.json#RC-OBS-SMTP-MAIL-451-RUN7",
             "captures/roundcube.capture.json#RC-OBS-SMTP-TIMEOUT-RUN7",
             "captures/roundcube.capture.json#RC-OBS-IMAP-OUTAGE-RUN46",
-            "captures/smart-mass-mailer.capture.json#SMM-OBS-IMPORT-DUPLICATE-EMAIL-R33",
             "captures/roundcube.capture.json",
             "captures/smart-mass-mailer.capture.json",
             "Actions 48968269541",
