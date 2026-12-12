@@ -6,15 +6,22 @@
 
 **Governing specification:** [REMAREMA6/software-rules](https://github.com/REMAREMA6/software-rules), currently Software Rules 0.3.0 Draft / schema 0.2.0 Draft.
 
-## Research method
+## Governing research boundary and method
 
-1. **Runtime first:** exercise the reference application with controlled scenarios and retain the actual observations and evidence.
-2. **Source second:** inspect pinned source code to establish implementation details or explain properties that runtime cannot expose. Keep source-derived findings explicitly separate from runtime rules.
-3. **Declared contracts separately:** record official protocol, API, framework and dependency contracts as contracts—not as evidence that an application implements them.
+**The reference set is frozen at six applications:** Smart-Mass-Mailer, Roundcube Webmail 1.7.7, JMAP Webmail 1.7.3, Cypht, Iris, and SnappyMail. Do not add another reference application. Do not start further installations, runtime sessions, source inspections, or test workflows to close evidence gaps. Existing captures are the complete reference evidence pool.
 
-Every rule remains attributed to its reference application, immutable revision, scenario or source location, and evidence. Differences between references are preserved. A reference rule is not automatically a Simple Mailer requirement.
+Use the following fallback order for every capability and facet:
 
-**Out of scope:** designing Simple Mailer, selecting its provider, defining its business policies, deciding its architecture/data model/API, setting product targets, or writing inferred Simple Mailer rules. Those activities belong to later product/system design.
+1. **Existing runtime rules and observations.**
+2. **Existing source-derived rules**, only where existing runtime evidence is insufficient.
+3. **Justified inferred rules**, only where neither existing runtime nor source evidence establishes the behaviour.
+
+Inferences must be labelled and include the exact gap, reasoning, evidence references, authoritative contracts where relevant, assumptions, confidence, and limitations. Contracts are not proof that an application implements a behaviour. Do not infer owner-controlled product decisions; list them as unresolved owner decisions.
+
+Keep runtime, source-derived, and inferred claims distinct. Preserve differences between references. A reference rule is not automatically a Simple Mailer requirement.
+
+**Out of scope:** adding reference software or gathering new reference evidence. Product/provider decisions remain owner-controlled and must not be silently invented. The purpose of the remaining work is to reconcile the already captured evidence and justified inferences against the agreed Simple Mailer capabilities.
+ Those activities belong to later product/system design.
 
 ## Starting reference captures
 
@@ -27,7 +34,7 @@ Every rule remains attributed to its reference application, immutable revision, 
 | [Iris](captures/iris.capture.json) | `fd7ddb3f1ba735887be0a403aaea7df7769ddd58` | AGPL-3.0-or-later | Focused desktop batch sender | 11 runtime rules, 12 source rules, 8 observations, 9 evidence records |
 | [SnappyMail](captures/snappymail.capture.json) | `0e1f52677e54c3caed7ca70120a22a8e058808d3` | AGPL-3.0 | Independent webmail client | 0 runtime rules, 10 source rules, 0 observations, 4 evidence records |
 
-These are the initial references, not a declaration that the reference landscape has been exhausted. Additional suitable applications must be investigated where they add evidence or cover missing facets.
+These six applications are the complete and frozen reference set for Issue #10. Their existing captured records are the only application evidence to be used in completing this research.
 
 ## Coverage and research records
 
@@ -50,9 +57,9 @@ Every facet is examined against the reference set. Coverage is based on the actu
 
 ## Important boundary
 
-A feature absent from one reference is recorded as absent or unavailable for that reference. It is not converted into a universal rule. Where references differ, preserve both rules and compare them later. Do not choose which behaviour Simple Mailer should adopt during this research.
+A feature absent from one reference is recorded as absent or unavailable for that reference. It is not converted into a universal rule. Where references differ, preserve both rules and compare them. A gap across the combined existing evidence is handled through justified inference, not another application or another capture. Owner-controlled product decisions remain unresolved until the owner decides them.
 
-The previous three-stage/inferred-product-rule register and owner-decision list are historical artifacts from an earlier, incorrectly scoped interpretation. They are not acceptance gates for this reference-capture assignment. See [the scope correction](REFERENCE-CAPTURE-COVERAGE.md#scope-correction).
+The three-stage fallback is active for this completion work: existing runtime evidence → existing source-derived evidence → justified inference.
 
 ## Validation
 
