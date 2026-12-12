@@ -32,3 +32,10 @@ Append dated entries. Keep observations separate from decisions; link evidence a
 - Brevo event webhook: browser-session exemption is restricted to POST and requires a constant-time-checked Bearer token. Brevo's official secured-webhook configuration supports Bearer-token authentication; webhook registration itself remains a later provider setup task.
 - Public unsubscribe exemption is restricted to the confirmation page GET and explicit confirmation POST path; O-008 will implement the actual suppression workflow.
 - O-001 is not complete until the expanded Actions run passes and all deployment/operational acceptance gaps are resolved.
+
+
+## 2026-12-13 — O-001 automated acceptance verified
+- Actions run [49043045941](https://github.com/REMAREMA6/simple-mailer/actions/runs/49043045941) passed typecheck, production build, compiled bootstrap fail-closed check and all 22 tests (0 failures, 0 skipped).
+- Neon-backed tests verified global email/IP login throttling and session persistence, unique token hashes, lookup/touch/revocation. Session integration mutations were enclosed in a transaction and rolled back.
+- Evidence artifact `o001-authentication-evidence` retained on the workflow run.
+- The real owner account is not seeded until O-011 has a running Render service and the owner supplies the intended credentials. O-001 issue stays open for that operational bootstrap.
