@@ -75,7 +75,7 @@ jobs:
           name: smart-mass-mailer-runtime-capture
           path: |
             reference/Smart-Mass-Mailer/
-            simple-mailer/"Reverse Engineering Workspace/captures/"
+            "simple-mailer/Reverse Engineering Workspace/captures/"
           if-no-files-found: warn
 
   smart-mass-mailer-smtp-failure:
@@ -159,7 +159,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: smart-mass-mailer-controlled-smtp-failure
-          path: simple-mailer/"Reverse Engineering Workspace/captures/smart-mass-mailer-failure/"
+          path: "simple-mailer/Reverse Engineering Workspace/captures/smart-mass-mailer-failure/"
           if-no-files-found: warn
           retention-days: 30
 
@@ -256,13 +256,13 @@ jobs:
         if: always()
         working-directory: reference/Smart-Mass-Mailer
         run: |
-          mkdir -p ../../simple-mailer/"Reverse Engineering Workspace/captures/smart-mass-mailer-import/${{" matrix.import_case }}
-          cp import-case.log process-exit-code.txt mailpit.json import-result.json appsettings.json recipients.xlsx ../../simple-mailer/"Reverse Engineering Workspace/captures/smart-mass-mailer-import/${{" matrix.import_case }}/ 2>/dev/null || true
+          mkdir -p ../../simple-mailer/"Reverse Engineering Workspace/captures/smart-mass-mailer-import/${{ matrix.import_case }}
+          cp import-case.log process-exit-code.txt mailpit.json import-result.json appsettings.json recipients.xlsx ../../simple-mailer/"Reverse Engineering Workspace/captures/smart-mass-mailer-import/${{ matrix.import_case }}/ 2>/dev/null || true
       - name: Upload import edge-case evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: smart-mass-mailer-import-${{ matrix.import_case }}
-          path: simple-mailer/"Reverse Engineering Workspace/captures/smart-mass-mailer-import/${{" matrix.import_case }}/
+          path: "simple-mailer/Reverse Engineering Workspace/captures/smart-mass-mailer-import/${{ matrix.import_case }}/"
           if-no-files-found: warn
           retention-days: 30
