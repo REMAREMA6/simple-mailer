@@ -1111,8 +1111,8 @@
         "No external mailbox or recipient."
       ],
       "actor": {
-        "type": "automated-browser",
-        "identity": "Playwright Chromium 143"
+        "state": "observed",
+        "value": "Automated Playwright browser acting as the synthetic mailbox user test1@localhost."
       },
       "trigger": "Execute the 29-step runtime regression and independent GreenMail IMAP verification.",
       "actions": [
