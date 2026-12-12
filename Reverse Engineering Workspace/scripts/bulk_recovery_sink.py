@@ -36,7 +36,7 @@ class Sink:
             LEDGER.write_text(json.dumps(existing, indent=2))
         return "250 2.0.0 stored in isolated test ledger"
 
-controller = Controller(Sink(), hostname="127.0.0.1", port=2525)
+controller = Controller(Sink(), hostname="127.0.0.1", port=25)
 controller.start()
 Path(os.environ["READY_PATH"]).write_text("ready")
 try:
