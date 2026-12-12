@@ -91,6 +91,28 @@ jobs:
         env:
           ROUNDCUBE_URL: http://127.0.0.1:8080
         run: node "Reverse Engineering Workspace/scripts/roundcube-crosscutting.mjs"
+      - name: Install and run Linux Orca screen-reader probe
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y orca at-spi2-core dbus-x11 speech-dispatcher espeak-ng xvfb
+          mkdir -p "Reverse Engineering Workspace/captures/roundcube/crosscutting"
+          dbus-run-session -- bash -lc '
+            export DISPLAY=:99
+            export NO_AT_BRIDGE=0
+            export GTK_MODULES=gail:atk-bridge
+            Xvfb :99 -screen 0 1440x1000x24 >/tmp/xvfb.log 2>&1 &
+            sleep 2
+            speech-dispatcher -d >/tmp/speech-dispatcher.log 2>&1 &
+            sleep 2
+            orca --replace --debug-file="Reverse Engineering Workspace/captures/roundcube/crosscutting/orca-debug.log" --debug >/tmp/orca.stdout 2>&1 &
+            echo $! >/tmp/orca.pid
+            sleep 5
+            node "Reverse Engineering Workspace/scripts/roundcube-orca-probe.mjs"
+            sleep 3
+            kill $(cat /tmp/orca.pid) || true
+          '
+          cp /tmp/speech-dispatcher.log "Reverse Engineering Workspace/captures/roundcube/crosscutting/speech-dispatcher.log" || true
+          cp /tmp/orca.stdout "Reverse Engineering Workspace/captures/roundcube/crosscutting/orca.stdout" || true
       - name: Collect container metadata and logs
         if: always()
         run: |
