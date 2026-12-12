@@ -22,7 +22,7 @@
           "title": "RFC 5321 — Simple Mail Transfer Protocol",
           "version": "October 2008",
           "url": "https://www.rfc-editor.org/rfc/rfc5321.html",
-          "clause": "§6.1, Reliable Delivery and Replies by Email; see also §4.2.5",
+          "clause": "§6.1, Reliable Delivery and Replies by Email",
           "principle": "A receiving SMTP server that returns a successful completion response after DATA accepts responsibility for delivering or relaying the message; subsequent delivery failure is handled separately."
         }
       ],
