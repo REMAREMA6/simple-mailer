@@ -1,0 +1,232 @@
+{
+  "format": "simple-mailer-inferred-rules/1.0.0",
+  "purpose": "Standards-backed product-level rules proposed only where runtime and source-derived evidence do not establish the property.",
+  "classification": "inferred",
+  "derivationOrder": [
+    "runtime",
+    "source-derived",
+    "inferred"
+  ],
+  "rules": [
+    {
+      "id": "INF-MESSAGING-001",
+      "facet": "messaging",
+      "title": "Distinguish SMTP acceptance from final delivery",
+      "classification": "inferred",
+      "rule": "The product MUST describe a successful SMTP end-of-DATA acceptance response as acceptance by the receiving SMTP server for delivery or relay, and MUST NOT present that response alone as proof that the message has reached the recipient's mailbox.",
+      "gap": "The reference captures include SMTP acceptance and failure observations, but they do not establish a complete product-facing status vocabulary or the semantics Simple Mailer should expose after relay acceptance. Relevant research includes the Roundcube SMTP fault matrix and Smart-Mass-Mailer send outcomes; neither establishes Simple Mailer's chosen status contract.",
+      "derivation": "RFC 5321 §6.1 states that when the receiver-SMTP accepts a message by returning 250 OK after DATA, it accepts responsibility for delivering or relaying it. The protocol distinguishes that SMTP handoff from final delivery to the destination mailbox. Applying this to the UI means the product can report SMTP acceptance/hand-off, while reserving a delivered-to-mailbox claim for a separate trustworthy delivery signal. The UI status vocabulary is a product-level application of the protocol, not a phrase mandated verbatim by the RFC.",
+      "references": [
+        {
+          "authority": "Internet Engineering Task Force (IETF)",
+          "title": "RFC 5321 — Simple Mail Transfer Protocol",
+          "version": "October 2008",
+          "url": "https://www.rfc-editor.org/rfc/rfc5321.html",
+          "clause": "§6.1, Reliable Delivery and Replies by Email",
+          "principle": "A receiving SMTP server that returns a successful completion response after DATA accepts responsibility for delivering or relaying the message; subsequent delivery failure is handled separately."
+        }
+      ],
+      "applicability": "Applies to SMTP submission outcomes shown for individual and bulk sends, including progress summaries, message history and retry decisions. It does not require the product to implement delivery receipts or provider webhooks.",
+      "assumptions": [
+        "Simple Mailer submits messages using SMTP or an SMTP-based provider interface.",
+        "The provider response exposed to the product corresponds to successful completion of the SMTP DATA transaction."
+      ],
+      "verification": {
+        "method": "Use a controlled SMTP server that returns success after DATA but does not perform final mailbox delivery. Verify the UI/history labels the message as SMTP-accepted or handed off, not recipient-delivered. Separately test a provider delivery event if such integration is later selected.",
+        "status": "not-verified"
+      },
+      "ownerDecision": "not-requested"
+    },
+    {
+      "id": "INF-INTERFACE-001",
+      "facet": "interface",
+      "title": "Make all product functionality keyboard operable",
+      "classification": "inferred",
+      "rule": "All functionality of the web application MUST be operable through a keyboard interface, without requiring specific timings for individual keystrokes, except where the underlying function inherently depends on the path of movement.",
+      "gap": "The Roundcube captures include keyboard traversal and accessibility-tree checks, but the human screen-reader verification remains partial and the reference evidence does not define a Simple Mailer product-wide keyboard conformance requirement.",
+      "derivation": "WCAG 2.2 Success Criterion 2.1.1 (Level A) requires all functionality to be operable through a keyboard interface, subject to its stated path-dependent-function exception. Applying this criterion to Simple Mailer's product scope means keyboard operation must cover navigation, compose, recipient entry, template selection, import, bulk-send controls, status/recovery actions and dialogs. The product feature inventory is an application-specific test scope, not additional text imposed by WCAG.",
+      "references": [
+        {
+          "authority": "World Wide Web Consortium (W3C), Web Accessibility Initiative",
+          "title": "Web Content Accessibility Guidelines (WCAG) 2.2",
+          "version": "W3C Recommendation, 5 October 2023",
+          "url": "https://www.w3.org/TR/WCAG22/",
+          "clause": "Success Criterion 2.1.1 — Keyboard (Level A)",
+          "principle": "All functionality is operable through a keyboard interface without requiring specific timings for individual keystrokes, except for functions whose underlying operation depends on path-based movement."
+        }
+      ],
+      "applicability": "Applies to all user-facing web application functionality. This is a proposed WCAG 2.2 Level A baseline for this rule; it does not claim full WCAG conformance or substitute for evaluating other applicable success criteria.",
+      "assumptions": [
+        "Simple Mailer is delivered as a web application.",
+        "The owner intends keyboard accessibility to be part of the product baseline."
+      ],
+      "verification": {
+        "method": "Create a keyboard-only test inventory covering every user task and interactive component. Verify focus order, activation, input, dialogs, menus, errors and recovery without a pointer. Record any exception only where the underlying function itself is path-dependent.",
+        "status": "not-verified"
+      },
+      "ownerDecision": "not-requested"
+    },
+    {
+      "id": "INF-INTERFACE-002",
+      "facet": "interface",
+      "title": "Keep keyboard focus from being entirely obscured",
+      "classification": "inferred",
+      "rule": "When a user-interface component receives keyboard focus, the component MUST NOT be entirely hidden by author-created content.",
+      "gap": "Existing viewport and keyboard observations do not establish a complete Simple Mailer layout/focus behaviour across responsive breakpoints, sticky regions, dialogs and dynamically displayed status banners.",
+      "derivation": "WCAG 2.2 Success Criterion 2.4.11 (Level AA) requires a focused component not to be entirely hidden due to author-created content. Applying this criterion means sticky headers/footers, overlays, banners and responsive panels must not completely cover the focused control. WCAG permits partial obscuring at this AA criterion; requiring the entire component to remain visible would be the stronger AAA criterion 2.4.12 and is not asserted here.",
+      "references": [
+        {
+          "authority": "World Wide Web Consortium (W3C), Web Accessibility Initiative",
+          "title": "Web Content Accessibility Guidelines (WCAG) 2.2",
+          "version": "W3C Recommendation, 5 October 2023",
+          "url": "https://www.w3.org/TR/WCAG22/",
+          "clause": "Success Criterion 2.4.11 — Focus Not Obscured (Minimum) (Level AA)",
+          "principle": "A user-interface component receiving keyboard focus is not entirely hidden due to author-created content."
+        }
+      ],
+      "applicability": "Applies to keyboard-focused controls and components at supported viewport sizes, including content affected by sticky navigation, overlays, dialogs, notifications and responsive layouts. The rule is limited to the AA minimum criterion.",
+      "assumptions": [
+        "The product uses author-created layout, overlays or responsive regions that could obscure focus."
+      ],
+      "verification": {
+        "method": "At representative narrow and wide viewports, keyboard through all interactive regions and trigger overlays, menus, banners and dialogs. Confirm no focused component is entirely obscured by author-created content. Test dynamically opened and dismissed content.",
+        "status": "not-verified"
+      },
+      "ownerDecision": "not-requested"
+    },
+    {
+      "id": "INF-AUTHORIZATION-001",
+      "facet": "authorization-permissions",
+      "title": "Enforce function- and object-level authorization",
+      "classification": "inferred",
+      "rule": "The product MUST restrict each protected function to principals with explicit permission and MUST authorize access to each mailbox, message, draft, template, contact and bulk-job object against the authenticated principal, regardless of any client-supplied object identifier.",
+      "gap": "The Roundcube runtime run observed two-account Inbox isolation, and source inspection shows session-bound mailbox storage identity. The current evidence does not test direct-object access, every protected function, field-level access, or cross-account access to drafts/templates/jobs. These are required authorization properties for a multi-account mail application.",
+      "derivation": "OWASP ASVS 5.0.0 V8.2.1 calls for function-level access to be restricted to consumers with explicit permissions. V8.2.2 calls for data-specific access to be restricted to consumers with explicit permissions to the specific data items, addressing IDOR/BOLA. Applying both verification requirements to Simple Mailer yields per-action and per-object authorization checks. The object categories are the application's product-level application of the ASVS requirements, not additional categories mandated verbatim by OWASP.",
+      "references": [
+        {
+          "authority": "OWASP Foundation",
+          "title": "OWASP Application Security Verification Standard",
+          "version": "5.0.0 (2025)",
+          "url": "https://github.com/OWASP/ASVS/tree/master/5.0",
+          "clause": "V8.2.1 — Function-Level Access Control; V8.2.2 — Data-Specific Access Control",
+          "principle": "Protected functions require explicit permissions, and access to specific data items must be restricted to consumers explicitly permitted to access those items."
+        }
+      ],
+      "applicability": "Applies if Simple Mailer supports authenticated users or multiple mailbox identities. It covers mailbox data and every user-owned object or operation exposed through the UI/API. It does not assume a particular role model or require a public API.",
+      "assumptions": [
+        "The product has authenticated principals and user-owned mailbox or workflow objects.",
+        "The owner intends to prevent cross-account data access."
+      ],
+      "verification": {
+        "method": "Create at least two synthetic principals. For every protected action and object type, test allowed owner access and denied cross-account access using both normal UI navigation and direct identifier substitution. Include list, read, update, delete, send, draft, template, import and bulk-job operations. Verify denial server-side and preserve request/response evidence.",
+        "status": "not-verified"
+      },
+      "ownerDecision": "not-requested"
+    },
+    {
+      "id": "INF-SECURITY-001",
+      "facet": "security-controls",
+      "title": "Generate strong reference session tokens",
+      "classification": "inferred",
+      "rule": "If Simple Mailer uses server-side reference tokens to represent user sessions, each token MUST be unique and generated using a cryptographically secure pseudo-random number generator with at least 128 bits of entropy.",
+      "gap": "Roundcube runtime evidence confirms selected cookie attributes and session expiry in a local HTTP test; source inspection records session handling. The current captures do not establish the entropy, uniqueness properties or generation method of the Simple Mailer session token.",
+      "derivation": "OWASP ASVS 5.0.0 V7.2.3 specifically requires reference tokens used for sessions to be unique, generated with a CSPRNG and contain at least 128 bits of entropy. The proposed rule is conditional on Simple Mailer choosing reference-token sessions; it does not prescribe a token architecture if the product uses another session mechanism.",
+      "references": [
+        {
+          "authority": "OWASP Foundation",
+          "title": "OWASP Application Security Verification Standard",
+          "version": "5.0.0 (2025)",
+          "url": "https://github.com/OWASP/ASVS/tree/master/5.0",
+          "clause": "V7.2.3 — Fundamental Session Management Security",
+          "principle": "Reference tokens representing user sessions are unique, generated using a cryptographically secure pseudo-random number generator, and possess at least 128 bits of entropy."
+        }
+      ],
+      "applicability": "Applies only if the product uses server-side reference tokens (for example, opaque session identifiers in cookies). The rule is not evidence that Roundcube or Simple Mailer currently meets the requirement.",
+      "assumptions": [
+        "Simple Mailer uses a server-side session identifier or another reference-token session design."
+      ],
+      "verification": {
+        "method": "Inspect the implemented session-token generation path and its cryptographic source. Use an approved test approach to establish token length/entropy properties and uniqueness across sessions; verify no static or predictable token is reused. Review cookie transport and invalidation separately against applicable ASVS requirements.",
+        "status": "not-verified"
+      },
+      "ownerDecision": "not-requested"
+    }
+  ],
+  "unresolved": {
+    "description": "Properties for which neither runtime/source evidence nor a sufficiently specific authoritative standard has yet been established are deliberately not converted into inferred rules.",
+    "items": [
+      {
+        "id": "GAP-SECURITY-001",
+        "facet": "security-controls",
+        "property": "Credential storage and secret lifecycle",
+        "reason": "Needs a concrete Simple Mailer authentication/provider model and exact applicable security-control requirements before a product rule can be responsibly stated."
+      },
+      {
+        "id": "GAP-INTEGRATIONS-001",
+        "facet": "integrations",
+        "property": "Provider quotas, rate limits, scheduling horizon and delivery events",
+        "reason": "Provider selection is not owner-confirmed. Provider-specific contract rules cannot be inferred from generic SMTP standards."
+      },
+      {
+        "id": "GAP-DATA-001",
+        "facet": "data",
+        "property": "Bulk import duplicate, malformed-row and large-file policy",
+        "reason": "Existing reference behaviour differs; product policy requires owner decision or a specific standards basis."
+      },
+      {
+        "id": "GAP-PERSISTENCE-001",
+        "facet": "persistence",
+        "property": "Durable send-progress and retry semantics after uncertain SMTP outcomes",
+        "reason": "SMTP acceptance semantics alone do not prescribe the application's local job ledger or retry policy; retrying an ambiguous result can create duplicates."
+      },
+      {
+        "id": "GAP-BEHAVIOUR-001",
+        "facet": "behavior",
+        "property": "Product-specific workflow semantics outside the bounded reference scenarios",
+        "reason": "Reference runtime/source evidence describes the tested applications, but does not decide every Simple Mailer workflow choice. No single external standard defines the product's inbox, compose, draft, template and bulk workflow semantics; any remaining choices must be scoped as product requirements."
+      },
+      {
+        "id": "GAP-BUSINESS-001",
+        "facet": "business-rules",
+        "property": "Recipient import and template business policy",
+        "reason": "The references differ on malformed rows, duplicates and template semantics. These are product policy choices, not matters an unrelated standard can settle; the owner must define the desired import and template behaviour."
+      },
+      {
+        "id": "GAP-API-001",
+        "facet": "api",
+        "property": "Simple Mailer's API boundary and contract",
+        "reason": "The current evidence covers selected internal Roundcube AJAX requests, not a Simple Mailer API requirement. Whether a public/partner API exists, and its resource/mutation contract, must be established before selecting API-specific normative rules."
+      },
+      {
+        "id": "GAP-IDENTITY-001",
+        "facet": "identity-authentication",
+        "property": "Authentication ownership, failed-login throttling and account recovery",
+        "reason": "It is not yet decided whether Simple Mailer verifies credentials itself or delegates mailbox authentication to a provider. Verifier-specific rules cannot be applied blindly to a delegated IMAP/provider login; define the authentication boundary first."
+      },
+      {
+        "id": "GAP-BACKGROUND-001",
+        "facet": "background-processing",
+        "property": "Durable scheduling, queue ownership and restart semantics",
+        "reason": "The reference evidence shows in-process pacing and browser autosave but does not decide whether Simple Mailer needs a durable job queue, scheduled sends or restart recovery. These are product scope and provider decisions."
+      },
+      {
+        "id": "GAP-ERRORS-001",
+        "facet": "errors-recovery",
+        "property": "Safe retry and reconciliation policy after ambiguous SMTP outcomes",
+        "reason": "The runtime evidence demonstrates that retry after lost final acknowledgement can duplicate an accepted message. SMTP protocol guidance does not define the product's durable local job ledger or safe user-facing retry workflow; a product policy is required."
+      },
+      {
+        "id": "GAP-CONFIGURATION-001",
+        "facet": "configuration",
+        "property": "Production deployment and secret configuration policy",
+        "reason": "The references use different deployment models and test-only overrides. Simple Mailer's hosting, secret injection, environment separation and operational configuration are not yet selected; avoid inferring deployment details from reference defaults."
+      },
+      {
+        "id": "GAP-PERFORMANCE-001",
+        "facet": "performance-resource-behaviour",
+        "property": "Product performance envelope and service objectives",
+        "reason": "One bounded reference sample cannot define Simple Mailer's expected message volume, concurrency, latency or resource budget. The owner must set workload assumptions and service objectives before quantitative inferred rules can be justified."
+      }
+    ]
+  }
+}
