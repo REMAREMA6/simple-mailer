@@ -4,6 +4,23 @@
 
 The Software Rules model distinguishes runtime rules and source-derived rules. Official protocol/specification/API documentation is recorded separately as declared contracts. A source-derived finding is not a runtime observation. A behaviour absent from one reference is not assumed absent from every reference.
 
+## Research boundary: freeze the six captured reference applications
+
+**Owner decision:** do not add, substitute, or begin capturing any additional reference software. The reference set is frozen at these six applications: Smart-Mass-Mailer, Roundcube 1.7.7, JMAP Webmail 1.7.3, Cypht, Iris, and SnappyMail.
+
+From this decision onward, do not start new runtime sessions, source-code investigations, installations, or test workflows for these or other applications merely to close a gap. Use only evidence already captured in the repository from the six-reference set.
+
+For any behaviour not established by the existing captured runtime or source evidence, use a clearly labelled **inferred rule** as the final fallback. Each inference must:
+- identify the capability/facet and the exact gap it addresses;
+- state that it is inferred, not observed or source-confirmed;
+- explain the reasoning from the existing captured evidence and cite authoritative protocol, standards, or platform documentation where relevant;
+- state assumptions, confidence, and limitations;
+- avoid claiming that any reference application implements the inferred behaviour.
+
+Do not invent provider selection, product policy, or other owner decisions. If a matter cannot responsibly be inferred, record it as an unresolved owner decision rather than adding software or pretending it is known.
+
+This freeze supersedes every earlier work-queue item or “remaining investigation” note that proposes additional reference runtime/source capture. The six existing references and their already captured evidence remain the complete evidence pool.
+
 ## Decision: aggregate research coverage must account for all 14 Simple Mailer capabilities
 
 The combined rules from the selected reference applications are expected to cover the agreed Simple Mailer scope in aggregate. The 14 capabilities are: Inbox; individual compose/send; bulk recipient management/import; bulk composition; named subject/body templates; template reuse in individual and bulk composition; drafts; Sent items; provider submission; invalid/duplicate recipient handling; bulk progress and partial-failure reporting; duplicate-send prevention and retry/recovery; suppression/unsubscribe compliance; and minimal send history/status.
