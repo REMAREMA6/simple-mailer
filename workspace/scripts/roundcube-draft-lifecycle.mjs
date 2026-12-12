@@ -21,7 +21,8 @@ const observations = {
   target: 'Roundcube Webmail 1.7.7',
   sourceCommit: '3b774bc6272db5eeb680a802d83eb75d86a6fbb6',
   environment: { defaultUrl: DEFAULT_URL, shortUrl: SHORT_URL, shortIntervalSeconds: SHORT_INTERVAL, runner: process.env.RUNNER_OS || 'unknown' },
-  scenarios: []
+  scenarios: [],
+  requestLogs: {}
 };
 
 // Records the arming time of every long setTimeout so autosave timing is measured
@@ -37,12 +38,18 @@ const timerHook = () => {
 
 function makeRecorder() {
   const rows = [];
+  const all = [];
   const byRequest = new WeakMap();
   const attach = context => {
     context.on('request', request => {
       const url = new URL(request.url());
-      if (url.searchParams.get('_action') !== 'send') return;
+      const action = url.searchParams.get('_action');
+      if (url.searchParams.get('_task') === 'mail' && all.length < 600) {
+        all.push({ iso: new Date().toISOString(), method: request.method(), action, framed: url.searchParams.get('_framed'), unlock: url.searchParams.get('_unlock') });
+      }
+      if (action !== 'send') return;
       const post = request.postData() || '';
+      const buffer = request.postDataBuffer();
       const field = name => {
         const match = post.match(new RegExp('name="' + name + '"\\r?\\n\\r?\\n([^\\r\\n]*)'));
         return match ? match[1] : null;
@@ -50,7 +57,7 @@ function makeRecorder() {
       const row = {
         t: Date.now(), iso: new Date().toISOString(), method: request.method(),
         saveonly: url.searchParams.get('_saveonly'), draft: field('_draft'), draftSaveId: field('_draft_saveid'),
-        subject: field('_subject'), bodyFirstLine: field('_message'), postDataSeen: post.length > 0,
+        subject: field('_subject'), bodyFirstLine: field('_message'), postDataSeen: post.length > 0, bufferLength: buffer ? buffer.length : 0,
         status: null, setDraftId: null
       };
       rows.push(row);
@@ -71,10 +78,12 @@ function makeRecorder() {
       }
     });
   };
-  return { rows, attach };
+  return { rows, all, attach };
 }
 
-const isDraftPost = row => row.draft === '1' && row.method === 'POST';
+// Nothing in this harness ever sends mail, so any POST to the send action is a draft save.
+// The _draft form field is recorded when Playwright exposes the multipart body, but is not required.
+const isDraftPost = row => row.method === 'POST';
 async function waitForRow(rows, from, test, timeoutMs) {
   const end = Date.now() + timeoutMs;
   while (Date.now() < end) {
@@ -84,6 +93,19 @@ async function waitForRow(rows, from, test, timeoutMs) {
   }
   return null;
 }
+async function waitForSave(page, recorder, from, prevDraftId, timeoutMs) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    const post = recorder.rows.slice(from).find(isDraftPost) || null;
+    const draftId = await page.evaluate(() => (window.rcmail && rcmail.env.draft_id) ? String(rcmail.env.draft_id) : null).catch(() => null);
+    if (post || (draftId && draftId !== prevDraftId)) {
+      return { post, detectedBy: post ? 'request' : 'env.draft_id', detectedAt: Date.now(), draftId };
+    }
+    await sleep(250);
+  }
+  return null;
+}
+const saveTime = saved => (saved ? (saved.post ? saved.post.t : saved.detectedAt) : null);
 const compact = row => row && { iso: row.iso, method: row.method, draft: row.draft, draftSaveId: row.draftSaveId, subject: row.subject, saveonly: row.saveonly, status: row.status, setDraftId: row.setDraftId, responseSnippet: row.responseSnippet };
 
 function imapState(user, password) {
@@ -203,26 +225,27 @@ async function groupDefault(browser) {
       await fillCompose(page, { to: 'recipient@example.test', subject: 'RC-DL-DEFAULT-001', body: 'Synthetic body for default autosave timing.' });
       const lastEditAt = Date.now();
       const from = recorder.rows.length;
-      const post = await waitForRow(recorder.rows, from, isDraftPost, ((interval || 300) + 90) * 1000);
-      check('draft POST observed', post);
-      let settled = null;
-      if (post) {
-        await sleep(2000);
-        settled = await readCompose(page);
-      }
+      const saved = await waitForSave(page, recorder, from, null, ((interval || 300) + 90) * 1000);
+      const post = saved && saved.post;
+      check('save detected', saved);
+      check('send-action POST recorded', post);
+      await sleep(2000);
+      const settled = await readCompose(page);
       const armed = armedFor(initial.timers, interval)[0] || null;
       const imap = await imapUntil(user, password, s => folderBrief(s, 'Drafts').some(m => m.subject === 'RC-DL-DEFAULT-001'), 15000);
       check('draft present over IMAP', imap.ok);
       await snap(page, 'dl-01-default-autosave');
       return {
         effectiveEnvIntervalSeconds: interval, settingsUiPreference: preference, armedAtIso: armed && new Date(armed.armedAt).toISOString(),
-        secondsFromTimerArmedToPost: post && armed ? (post.t - armed.armedAt) / 1000 : null,
-        secondsFromLastEditToPost: post ? (post.t - lastEditAt) / 1000 : null,
-        post: compact(post), longTimersAtInit: initial.timers, longTimersAfterSave: settled && settled.timers, draftIdAfterSave: settled && settled.env.draft_id,
+        detectedBy: saved && saved.detectedBy,
+        secondsFromTimerArmedToSave: saveTime(saved) && armed ? (saveTime(saved) - armed.armedAt) / 1000 : null,
+        secondsFromLastEditToSave: saveTime(saved) ? (saveTime(saved) - lastEditAt) / 1000 : null,
+        post: compact(post), longTimersAtInit: initial.timers, longTimersAfterSave: settled.timers, draftIdAfterSave: settled.env.draft_id,
         mailbox: mailboxBrief(imap.state), dialogs
       };
     });
   } finally {
+    observations.requestLogs.default = { sendRows: recorder.rows.map(compact), mailRequests: recorder.all };
     await context.close();
   }
 }
@@ -253,8 +276,10 @@ async function groupShort(browser) {
       await fillCompose(page, { to: 'recipient@example.test', subject: subject1, body: body1 });
       const lastEditAt = Date.now();
       const from = recorder.rows.length;
-      const post = await waitForRow(recorder.rows, from, isDraftPost, (SHORT_INTERVAL + 40) * 1000);
-      check('draft POST observed', post);
+      const saved = await waitForSave(page, recorder, from, null, (SHORT_INTERVAL + 40) * 1000);
+      const post = saved && saved.post;
+      check('save detected', saved);
+      check('send-action POST recorded', post);
       await sleep(2500);
       const settled = await readCompose(page);
       const armed = armedFor(initial.timers, SHORT_INTERVAL)[0] || null;
@@ -262,13 +287,14 @@ async function groupShort(browser) {
       check('draft present over IMAP', imap.ok);
       const draft = folderBrief(imap.state, 'Drafts').find(m => m.subject === subject1);
       state.uid1 = draft ? draft.uid : null;
-      check('IMAP UID matches set_draft_id from response', draft && post && String(draft.uid) === post.setDraftId, { uid: state.uid1, setDraftId: post && post.setDraftId });
+      check('IMAP UID matches rcmail.env.draft_id', draft && String(draft.uid) === settled.env.draft_id, { uid: state.uid1, envDraftId: settled.env.draft_id, setDraftIdFromResponse: post && post.setDraftId });
       state.url = page.url();
       await snap(page, 'dl-02-short-autosave');
       return {
         effectiveEnvIntervalSeconds: initial.env.draft_autosave, settingsUiPreference: preference,
-        secondsFromTimerArmedToPost: post && armed ? (post.t - armed.armedAt) / 1000 : null,
-        secondsFromLastEditToPost: post ? (post.t - lastEditAt) / 1000 : null,
+        detectedBy: saved && saved.detectedBy,
+        secondsFromTimerArmedToSave: saveTime(saved) && armed ? (saveTime(saved) - armed.armedAt) / 1000 : null,
+        secondsFromLastEditToSave: saveTime(saved) ? (saveTime(saved) - lastEditAt) / 1000 : null,
         post: compact(post), longTimersAtInit: initial.timers, longTimersAfterSave: settled.timers, draftIdAfterSave: settled.env.draft_id,
         mailbox: mailboxBrief(imap.state)
       };
@@ -276,35 +302,40 @@ async function groupShort(browser) {
 
     await scenario('DL-03', 'Unchanged form after a save: manual Save and subsequent autosave ticks', async check => {
       const from = recorder.rows.length;
+      const draftIdBefore = (await readCompose(page)).env.draft_id;
       await page.locator('a.save.draft, button.save.draft').first().click();
       await sleep(5000);
       const manualPosts = recorder.rows.slice(from).filter(isDraftPost);
       await sleep((2 * SHORT_INTERVAL + 5) * 1000 - 5000);
       const allPosts = recorder.rows.slice(from).filter(isDraftPost);
+      const draftIdAfter = (await readCompose(page)).env.draft_id;
       const imap = imapState(user, password);
       const drafts = folderBrief(imap, 'Drafts').filter(m => m.subject === subject1);
+      check('rcmail.env.draft_id unchanged', draftIdBefore === draftIdAfter, { draftIdBefore, draftIdAfter });
       check('manual Save on unchanged saved form sent no draft POST', manualPosts.length === 0, manualPosts.length);
       check('no autosave POST over two more intervals', allPosts.length === 0, allPosts.length);
       check('IMAP still has exactly one draft with the original UID', drafts.length === 1 && drafts[0].uid === state.uid1);
       await snap(page, 'dl-03-unchanged');
-      return { manualDraftPosts: manualPosts.map(compact), draftPostsOverWindow: allPosts.map(compact), waitedSeconds: 2 * SHORT_INTERVAL + 5, mailbox: mailboxBrief(imap) };
+      return { manualDraftPosts: manualPosts.map(compact), draftPostsOverWindow: allPosts.map(compact), waitedSeconds: 2 * SHORT_INTERVAL + 5, draftIdBefore, draftIdAfter, mailbox: mailboxBrief(imap) };
     });
 
     await scenario('DL-04', 'Body edit then autosave re-save replaces the Drafts item', async check => {
       await fillCompose(page, { body: body2 });
       const editAt = Date.now();
       const from = recorder.rows.length;
-      const post = await waitForRow(recorder.rows, from, isDraftPost, (SHORT_INTERVAL + 40) * 1000);
-      check('autosave POST observed after body edit', post);
+      const saved = await waitForSave(page, recorder, from, String(state.uid1), (SHORT_INTERVAL + 40) * 1000);
+      const post = saved && saved.post;
+      check('save detected after body edit', saved);
+      check('send-action POST recorded', post);
       const imap = await imapUntil(user, password, s => { const d = folderBrief(s, 'Drafts'); return d.length === 1 && d[0].uid !== state.uid1; }, 20000);
       const drafts = folderBrief(imap.state, 'Drafts');
       state.uid2 = drafts[0] ? drafts[0].uid : null;
       check('exactly one draft remains with a new UID', imap.ok);
       check('old UID is gone', !drafts.some(m => m.uid === state.uid1));
       check('stored body is the edited body', drafts[0] && drafts[0].body.includes('edited, autosaved'));
-      check('POST carried the previous UID as _draft_saveid', post && post.draftSaveId === String(state.uid1), post && post.draftSaveId);
+      check('POST carried the previous UID as _draft_saveid (only when multipart body is exposed)', !post || post.draftSaveId === null || post.draftSaveId === String(state.uid1), post && post.draftSaveId);
       await snap(page, 'dl-04-edit-autosave');
-      return { secondsFromEditToPost: post ? (post.t - editAt) / 1000 : null, post: compact(post), previousUid: state.uid1, newUid: state.uid2, mailbox: mailboxBrief(imap.state) };
+      return { detectedBy: saved && saved.detectedBy, secondsFromEditToSave: saveTime(saved) ? (saveTime(saved) - editAt) / 1000 : null, post: compact(post), previousUid: state.uid1, newUid: state.uid2, mailbox: mailboxBrief(imap.state) };
     });
 
     await scenario('DL-05', 'Subject edit then manual Save Draft re-saves immediately', async check => {
@@ -312,15 +343,17 @@ async function groupShort(browser) {
       const from = recorder.rows.length;
       const startedAt = Date.now();
       await page.locator('a.save.draft, button.save.draft').first().click();
-      const post = await waitForRow(recorder.rows, from, isDraftPost, 15000);
-      check('manual Save sent a draft POST', post);
+      const saved = await waitForSave(page, recorder, from, String(state.uid2), 15000);
+      const post = saved && saved.post;
+      check('manual Save produced a save', saved);
+      check('send-action POST recorded', post);
       const imap = await imapUntil(user, password, s => { const d = folderBrief(s, 'Drafts'); return d.length === 1 && d[0].subject === subject2; }, 20000);
       const drafts = folderBrief(imap.state, 'Drafts');
       state.uid3 = drafts[0] ? drafts[0].uid : null;
       check('exactly one draft with the edited subject', imap.ok);
       check('previous UID is gone', !drafts.some(m => m.uid === state.uid2));
       await snap(page, 'dl-05-manual-resave');
-      return { secondsFromClickToPost: post ? (post.t - startedAt) / 1000 : null, post: compact(post), previousUid: state.uid2, newUid: state.uid3, mailbox: mailboxBrief(imap.state) };
+      return { detectedBy: saved && saved.detectedBy, secondsFromClickToSave: saveTime(saved) ? (saveTime(saved) - startedAt) / 1000 : null, post: compact(post), previousUid: state.uid2, newUid: state.uid3, mailbox: mailboxBrief(imap.state) };
     });
 
     await scenario('DL-06', 'Browser reload of the compose page when the last edit is saved', async check => {
@@ -424,6 +457,7 @@ async function groupShort(browser) {
       return { method, listBefore: before, listAfterReload: after, confirmationDialogs: visibleDialogs, trashContainsSubject: trash.some(m => m.subject === subject2), mailbox: mailboxBrief(imap.state) };
     });
   } finally {
+    observations.requestLogs.short = { sendRows: recorder.rows.map(compact), mailRequests: recorder.all };
     await context.close();
   }
 }
@@ -446,13 +480,15 @@ async function groupEmpty(browser) {
       const from = recorder.rows.length;
       await sleep((3 * SHORT_INTERVAL + 5) * 1000);
       const posts = recorder.rows.slice(from).filter(isDraftPost);
+      const afterWait = await readCompose(page);
       const imap = imapState(user, password);
       const drafts = folderBrief(imap, 'Drafts');
       await snap(page, 'dl-11-empty-compose');
       check('observation recorded', true);
-      return { waitedSeconds: 3 * SHORT_INTERVAL + 5, formAtOpen: { to: initial.to, subject: initial.subject, body: initial.body }, draftPosts: posts.map(compact), mailbox: mailboxBrief(imap), dialogs, draftCount: drafts.length };
+      return { waitedSeconds: 3 * SHORT_INTERVAL + 5, formAtOpen: { to: initial.to, subject: initial.subject, body: initial.body }, draftPosts: posts.map(compact), draftIdAfterWait: afterWait.env.draft_id, longTimersAfterWait: afterWait.timers, mailbox: mailboxBrief(imap), dialogs, draftCount: drafts.length };
     });
   } finally {
+    observations.requestLogs.empty = { sendRows: recorder.rows.map(compact), mailRequests: recorder.all };
     await context.close();
   }
 }

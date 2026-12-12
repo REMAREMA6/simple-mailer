@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   draft-lifecycle:
@@ -98,18 +98,18 @@ jobs:
           docker logs greenmail > workspace/captures/roundcube/draft-lifecycle/greenmail.log 2>&1 || true
           docker inspect roundcube-default roundcube-short greenmail > workspace/captures/roundcube/draft-lifecycle/containers-inspect.json 2>&1 || true
 
-      - name: Publish observations as job annotations
+      - name: Commit observations back to the research workspace
         if: always()
         run: |
-          python3 - <<'PY'
-          import json, pathlib
-          p = pathlib.Path("workspace/captures/roundcube/draft-lifecycle/draft-lifecycle-observations.json")
-          text = json.dumps(json.loads(p.read_text())) if p.exists() else "observations file missing"
-          size = 30000
-          for i in range(0, len(text), size):
-              chunk = text[i:i + size].replace("%", "%25")
-              print("::notice title=observations-part-%d::%s" % (i // size, chunk))
-          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p workspace/captures/roundcube/draft-lifecycle-evidence
+          cp workspace/captures/roundcube/draft-lifecycle/draft-lifecycle-observations.json workspace/captures/roundcube/draft-lifecycle-evidence/ || true
+          cp workspace/captures/roundcube/draft-lifecycle/final-mailbox-*.json workspace/captures/roundcube/draft-lifecycle-evidence/ || true
+          git add workspace/captures/roundcube/draft-lifecycle-evidence
+          git commit -m "Record draft lifecycle run ${GITHUB_RUN_NUMBER} observations" || exit 0
+          git pull --rebase origin main
+          git push origin HEAD:main
 
       - name: Upload draft lifecycle evidence
         if: always()
