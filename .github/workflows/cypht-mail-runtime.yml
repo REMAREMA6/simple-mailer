@@ -146,6 +146,32 @@ jobs:
           CYPHT_SOURCE_REVISION: 3020c01d54dd27d6ed7518d1579dad18ea6294a2
         run: node "Reverse Engineering Workspace/scripts/cypht-mail-runtime.mjs"
 
+      - name: Independently inspect GreenMail Inbox, Drafts and Sent
+        if: always()
+        run: |
+          python - <<'PY'
+          import imaplib, json
+          result={"mailbox":"user@example.test","folders":{}}
+          imap=imaplib.IMAP4("127.0.0.1",3143)
+          imap.login("user@example.test","secret")
+          status, folders=imap.list()
+          result["folderList"]=[x.decode(errors="replace") for x in (folders or [])]
+          for folder, subject in [("INBOX","Cypht reference seed message"),("Drafts","Cypht reference draft"),("Sent","Cypht reference SMTP send")]:
+              try:
+                  status, data=imap.select(folder)
+                  if status=="OK":
+                      status, ids=imap.search(None,'SUBJECT', '"'+subject+'"')
+                      result["folders"][folder]={"select":status,"subject":subject,"uids":(ids[0].decode() if ids and ids[0] else "")}
+                  else:
+                      result["folders"][folder]={"select":status,"subject":subject,"uids":""}
+              except Exception as exc:
+                  result["folders"][folder]={"error":str(exc),"subject":subject}
+          imap.logout()
+          with open("simple-mailer/Reverse Engineering Workspace/captures/cypht-mail/imap-verification.json","w") as f:
+              json.dump(result,f,indent=2)
+          print(json.dumps(result))
+          PY
+
       - name: Preserve server logs and independent mailbox verification
         if: always()
         run: |
