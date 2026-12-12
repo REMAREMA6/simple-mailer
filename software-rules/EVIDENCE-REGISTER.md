@@ -2,7 +2,7 @@
 
 > **Frozen evidence pool:** the six existing captures are final. Do not add reference applications or run additional captures. Use existing runtime evidence first, existing source-derived evidence second, and justified, clearly labelled inference only when neither is sufficient. Keep owner decisions explicit rather than inventing them.
 
-> **Frozen evidence pool:** these six captures are final. Do not add reference applications or run additional reference captures. Complete the capability/facet assessment using existing runtime evidence, then existing source-derived evidence, then justified and clearly labelled inference. Unresolved owner decisions must remain explicit.
+See the [frozen evidence inventory](FROZEN-EVIDENCE-INVENTORY.md) for exact per-capture counts and record IDs.
 
 **Assignment:** Issue [#10](https://github.com/REMAREMA6/simple-mailer/issues/10). Capture evidence-backed rules from existing email-client and bulk-sending software. This register is not a Simple Mailer product specification.
 
@@ -14,6 +14,7 @@ Across the six pinned reference captures currently registered:
 - **51 source-derived rules**
 - **107 observations**
 - **57 evidence records**
+- **28 scenarios and 33 executions** (31 completed, 2 partial)
 
 Counts are capture records, not a claim that every property of every facet is complete. See the [15-facet coverage matrix](REFERENCE-CAPTURE-COVERAGE.md) for the current evidence boundaries.
 
