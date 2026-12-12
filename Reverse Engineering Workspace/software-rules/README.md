@@ -85,3 +85,6 @@ The Roundcube replication inventory and feature coverage matrix now assign expli
 
 
 - **Orca screen-reader follow-up:** [run 48971301718](https://github.com/REMAREMA6/simple-mailer/actions/runs/48971301718), [artifact 16615920703](https://github.com/REMAREMA6/simple-mailer/actions/runs/48971301718/artifacts/16615920703). Orca 46.1/AT-SPI2 launched and received 18 OS-level Tab events; no Roundcube control utterances were captured. The screen-reader property is partial and requires manual verification.
+
+
+- **Items 12–15 cross-cutting evidence:** `../captures/roundcube/items-12-14-crosscutting-report.md`. Runtime run [48969511142](https://github.com/REMAREMA6/simple-mailer/actions/runs/48969511142) covers API, authorization, mailbox isolation, security metadata, configuration, background processing, integrations, performance, keyboard and accessibility. Second Orca capture: [run 48977693527](https://github.com/REMAREMA6/simple-mailer/actions/runs/48977693527), [artifact 16617989143](https://github.com/REMAREMA6/simple-mailer/actions/runs/48977693527/artifacts/16617989143). The screen-reader property remains partial because no Roundcube control utterances were captured.
