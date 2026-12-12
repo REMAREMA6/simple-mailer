@@ -46,12 +46,12 @@ jobs:
 
       - name: Configure a short autosave interval for the second instance only
         run: |
-          mkdir -p Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/short-config
-          cat > Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/short-config/draft-autosave.php <<'PHP'
+          mkdir -p "Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/short-config"
+          cat > "Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/short-config/draft-autosave.php" <<'PHP'
           <?php
           $config['draft_autosave'] = 20;
           PHP
-          cat Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/short-config/draft-autosave.php
+          cat "Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/short-config/draft-autosave.php"
 
       - name: Start two isolated Roundcube 1.7.7 instances
         run: |
@@ -76,27 +76,27 @@ jobs:
           done
           docker exec roundcube-short sh -lc 'grep -F "draft-autosave.php" /var/www/html/config/config.docker.inc.php'
           docker exec roundcube-default sh -lc 'ls /var/roundcube/config 2>/dev/null; grep -c "draft_autosave" /var/www/html/config/*.php || true'
-          docker image inspect roundcube/roundcubemail:1.7.7-apache --format '{{json .RepoDigests}}' | tee Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/roundcube-image-digest.json
-          docker image inspect greenmail/standalone:2.1.15 --format '{{json .RepoDigests}}' | tee Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/greenmail-image-digest.json
+          docker image inspect roundcube/roundcubemail:1.7.7-apache --format '{{json .RepoDigests}}' | tee "Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/roundcube-image-digest.json"
+          docker image inspect greenmail/standalone:2.1.15 --format '{{json .RepoDigests}}' | tee "Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/greenmail-image-digest.json"
 
       - name: Exercise draft autosave, re-save, reload, discard and delete
         env:
           RC_DEFAULT_URL: http://127.0.0.1:8083
           RC_SHORT_URL: http://127.0.0.1:8084
           RC_SHORT_INTERVAL: "20"
-        run: node Reverse Engineering Workspace/scripts/roundcube-draft-lifecycle.mjs
+        run: node "Reverse Engineering Workspace/scripts/roundcube-draft-lifecycle.mjs"
 
       - name: Collect final mailbox state, logs and container metadata
         if: always()
         run: |
           for user in "drafta pwda" "draftb pwdb" "draftc pwdc"; do
             set -- $user
-            python3 Reverse Engineering Workspace/scripts/draft-imap-state.py "$1" "$2" > "Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/final-mailbox-$1.json" || true
+            python3 "Reverse Engineering Workspace/scripts/draft-imap-state.py" "$1" "$2" > "Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/final-mailbox-$1.json" || true
           done
-          docker logs roundcube-default > Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/roundcube-default.log 2>&1 || true
-          docker logs roundcube-short > Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/roundcube-short.log 2>&1 || true
-          docker logs greenmail > Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/greenmail.log 2>&1 || true
-          docker inspect roundcube-default roundcube-short greenmail > Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/containers-inspect.json 2>&1 || true
+          docker logs roundcube-default > "Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/roundcube-default.log" 2>&1 || true
+          docker logs roundcube-short > "Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/roundcube-short.log" 2>&1 || true
+          docker logs greenmail > "Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/greenmail.log" 2>&1 || true
+          docker inspect roundcube-default roundcube-short greenmail > "Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/containers-inspect.json" 2>&1 || true
 
       - name: Commit observations back to the research workspace
         if: always()
@@ -105,8 +105,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           RUN_EVIDENCE="Reverse Engineering Workspace/captures/roundcube/draft-lifecycle-evidence/run-${GITHUB_RUN_NUMBER}"
           mkdir -p "$RUN_EVIDENCE"
-          cp Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/draft-lifecycle-observations.json "$RUN_EVIDENCE/" || true
-          cp Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/final-mailbox-*.json "$RUN_EVIDENCE/" || true
+          cp "Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/draft-lifecycle-observations.json" "$RUN_EVIDENCE/" || true
+          cp "Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/final-mailbox-*.json" "$RUN_EVIDENCE/" || true
           git add "$RUN_EVIDENCE"
           git commit -m "Record draft lifecycle run ${GITHUB_RUN_NUMBER} observations" || exit 0
           git pull --rebase origin main
@@ -117,6 +117,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: roundcube-draft-lifecycle
-          path: Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/
+          path: "Reverse Engineering Workspace/captures/roundcube/draft-lifecycle/"
           if-no-files-found: warn
           retention-days: 30

@@ -57,7 +57,7 @@ jobs:
       - name: Open sent message in the live browser UI
         env:
           ROUNDCUBE_URL: http://127.0.0.1:8080
-        run: node Reverse Engineering Workspace/scripts/roundcube-sent-open.mjs
+        run: node "Reverse Engineering Workspace/scripts/roundcube-sent-open.mjs"
       - name: Independently verify sent message over IMAP
         run: |
           python - <<'PY'
@@ -87,15 +87,15 @@ jobs:
       - name: Collect service logs
         if: always()
         run: |
-          mkdir -p Reverse Engineering Workspace/captures/roundcube/item-6-sent-open
-          docker logs roundcube > Reverse Engineering Workspace/captures/roundcube/item-6-sent-open/roundcube.log 2>&1 || true
-          docker logs greenmail > Reverse Engineering Workspace/captures/roundcube/item-6-sent-open/greenmail.log 2>&1 || true
-          cp *-image-digest.json Reverse Engineering Workspace/captures/roundcube/item-6-sent-open/ 2>/dev/null || true
+          mkdir -p "Reverse Engineering Workspace/captures/roundcube/item-6-sent-open"
+          docker logs roundcube > "Reverse Engineering Workspace/captures/roundcube/item-6-sent-open/roundcube.log" 2>&1 || true
+          docker logs greenmail > "Reverse Engineering Workspace/captures/roundcube/item-6-sent-open/greenmail.log" 2>&1 || true
+          cp *-image-digest.json "Reverse Engineering Workspace/captures/roundcube/item-6-sent-open/" 2>/dev/null || true
       - name: Upload browser and IMAP evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: roundcube-item-6-sent-open
-          path: Reverse Engineering Workspace/captures/roundcube/item-6-sent-open/
+          path: "Reverse Engineering Workspace/captures/roundcube/item-6-sent-open/"
           if-no-files-found: warn
           retention-days: 30

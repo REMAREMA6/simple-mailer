@@ -39,8 +39,8 @@ jobs:
 
       - name: Start deterministic SMTP fault sink
         run: |
-          mkdir -p Reverse Engineering Workspace/captures/roundcube/smtp-faults
-          printf '{"mode":"normal"}\n' > Reverse Engineering Workspace/captures/roundcube/smtp-faults/control.json
+          mkdir -p "Reverse Engineering Workspace/captures/roundcube/smtp-faults"
+          printf '{"mode":"normal"}\n' > "Reverse Engineering Workspace/captures/roundcube/smtp-faults/control.json"
           docker run -d --name smtp-fault --network roundcube-smtp-faults \
             -v "$GITHUB_WORKSPACE/Reverse Engineering Workspace/scripts/smtp-fault-server.py:/server.py:ro" \
             -v "$GITHUB_WORKSPACE/Reverse Engineering Workspace/captures/roundcube/smtp-faults:/evidence" \
@@ -53,12 +53,12 @@ jobs:
 
       - name: Configure a five-second SMTP client timeout
         run: |
-          mkdir -p Reverse Engineering Workspace/captures/roundcube/smtp-fault-config
-          cat > Reverse Engineering Workspace/captures/roundcube/smtp-fault-config/smtp-timeout.php <<'PHP'
+          mkdir -p "Reverse Engineering Workspace/captures/roundcube/smtp-fault-config"
+          cat > "Reverse Engineering Workspace/captures/roundcube/smtp-fault-config/smtp-timeout.php" <<'PHP'
           <?php
           $config['smtp_timeout'] = 5;
           PHP
-          cat Reverse Engineering Workspace/captures/roundcube/smtp-fault-config/smtp-timeout.php
+          cat "Reverse Engineering Workspace/captures/roundcube/smtp-fault-config/smtp-timeout.php"
 
       - name: Start isolated Roundcube with fault-injection SMTP and GreenMail IMAP
         run: |
@@ -83,7 +83,7 @@ jobs:
       - name: Exercise SMTP 4xx/5xx, DATA rejection, timeout, and ambiguous acceptance
         env:
           ROUNDCUBE_SMTP_FAULT_URL: http://127.0.0.1:8082
-        run: node Reverse Engineering Workspace/scripts/roundcube-smtp-faults.mjs
+        run: node "Reverse Engineering Workspace/scripts/roundcube-smtp-faults.mjs"
 
       - name: Independently verify SMTP rejection, timeout, and ambiguous-acceptance ledger
         if: always()
@@ -115,18 +115,18 @@ jobs:
       - name: Collect runtime logs and container metadata
         if: always()
         run: |
-          docker logs roundcube-smtp-fault > Reverse Engineering Workspace/captures/roundcube/smtp-faults/roundcube.log 2>&1 || true
-          docker logs smtp-fault > Reverse Engineering Workspace/captures/roundcube/smtp-faults/smtp-fault-server.log 2>&1 || true
-          docker logs greenmail > Reverse Engineering Workspace/captures/roundcube/smtp-faults/greenmail.log 2>&1 || true
-          docker inspect roundcube-smtp-fault > Reverse Engineering Workspace/captures/roundcube/smtp-faults/roundcube-inspect.json 2>&1 || true
-          docker inspect smtp-fault > Reverse Engineering Workspace/captures/roundcube/smtp-faults/smtp-fault-inspect.json 2>&1 || true
-          docker inspect greenmail > Reverse Engineering Workspace/captures/roundcube/smtp-faults/greenmail-inspect.json 2>&1 || true
+          docker logs roundcube-smtp-fault > "Reverse Engineering Workspace/captures/roundcube/smtp-faults/roundcube.log" 2>&1 || true
+          docker logs smtp-fault > "Reverse Engineering Workspace/captures/roundcube/smtp-faults/smtp-fault-server.log" 2>&1 || true
+          docker logs greenmail > "Reverse Engineering Workspace/captures/roundcube/smtp-faults/greenmail.log" 2>&1 || true
+          docker inspect roundcube-smtp-fault > "Reverse Engineering Workspace/captures/roundcube/smtp-faults/roundcube-inspect.json" 2>&1 || true
+          docker inspect smtp-fault > "Reverse Engineering Workspace/captures/roundcube/smtp-faults/smtp-fault-inspect.json" 2>&1 || true
+          docker inspect greenmail > "Reverse Engineering Workspace/captures/roundcube/smtp-faults/greenmail-inspect.json" 2>&1 || true
 
       - name: Upload SMTP fault matrix evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: roundcube-smtp-fault-matrix
-          path: Reverse Engineering Workspace/captures/roundcube/smtp-faults/
+          path: "Reverse Engineering Workspace/captures/roundcube/smtp-faults/"
           if-no-files-found: warn
           retention-days: 30
