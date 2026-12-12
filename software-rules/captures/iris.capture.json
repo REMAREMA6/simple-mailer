@@ -66,10 +66,588 @@
     "version": "source inspection 2026-12-12",
     "methodDescription": "Pinned source files and tests inspected at immutable commit; runtime workflow separately executes the upstream test suite and GUI snapshot generator."
   },
-  "scenarios": [],
-  "executions": [],
-  "observations": [],
-  "runtimeRules": [],
+  "scenarios": [
+    {
+      "scenarioId": "IRIS-SCENARIO-TESTS",
+      "title": "Pinned upstream automated test suite",
+      "purpose": "Execute the exact Iris test suite with synthetic fixtures, fake SMTP objects and an in-process TinySMTPServer.",
+      "facetIds": [
+        "behavior",
+        "business-rules",
+        "data",
+        "persistence",
+        "messaging",
+        "identity-authentication",
+        "security-controls",
+        "background-processing",
+        "errors-recovery",
+        "integrations",
+        "configuration"
+      ],
+      "subject": "Reference test execution",
+      "preconditions": [
+        "Pinned source commit verified.",
+        "Python 3.12 dependencies installed.",
+        "No external mail host or real recipient configured."
+      ],
+      "actor": {
+        "type": "automated-test-runner",
+        "identity": "GitHub Actions runner"
+      },
+      "trigger": "xvfb-run -a python -m pytest tests -v",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Run all upstream tests under Xvfb."
+        },
+        {
+          "sequence": 2,
+          "action": "Exercise parsers, config persistence, GUI smoke, fake SMTP and local SMTP socket integration."
+        },
+        {
+          "sequence": 3,
+          "action": "Upload JUnit XML, logs, dependency metadata and source revision."
+        }
+      ],
+      "inputs": {
+        "sourceRevision": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "smtp": "in-process TinySMTPServer and fake SMTP objects",
+        "recipients": "synthetic test fixtures"
+      },
+      "expectedOutcomes": [
+        "All tests pass.",
+        "SMTP send, Bcc, attachment, reconnect and unreachable-server cases are recorded.",
+        "No external delivery occurs."
+      ],
+      "observableQuestions": [
+        "What import and normalization cases are exercised?",
+        "What SMTP and batch failure behaviours are exercised?",
+        "Which configuration and UI states are verified?"
+      ],
+      "stoppingCriteria": [
+        "Test suite completes and artifacts are retained."
+      ]
+    },
+    {
+      "scenarioId": "IRIS-SCENARIO-GUI",
+      "title": "Real desktop GUI snapshot",
+      "purpose": "Launch the actual Tk application with in-memory sample data and capture its primary tabs.",
+      "facetIds": [
+        "interface"
+      ],
+      "subject": "Desktop GUI rendered states",
+      "preconditions": [
+        "Pinned source and dependencies installed.",
+        "Xvfb available.",
+        "Screenshot generator uses in-memory data and makes no network calls or config writes."
+      ],
+      "actor": {
+        "type": "automated-ui-runner",
+        "identity": "GitHub Actions runner under Xvfb"
+      },
+      "trigger": "xvfb-run -a python docs/generate_screenshots.py",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Launch Tk application."
+        },
+        {
+          "sequence": 2,
+          "action": "Render Processing, Configuration and Log tabs."
+        },
+        {
+          "sequence": 3,
+          "action": "Capture at 1280x1024."
+        }
+      ],
+      "inputs": {
+        "sourceRevision": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "sampleData": "synthetic in-memory reserved example recipients"
+      },
+      "expectedOutcomes": [
+        "Three screenshots are generated.",
+        "No network call or config write occurs."
+      ],
+      "observableQuestions": [
+        "Which controls and content are visible on each tab?"
+      ],
+      "stoppingCriteria": [
+        "All three screenshot files are written."
+      ]
+    }
+  ],
+  "executions": [
+    {
+      "executionId": "IRIS-EXEC-48991344243",
+      "scenarioId": "IRIS-SCENARIO-TESTS",
+      "targetId": "iris",
+      "startedAt": "2026-12-12T15:26:35Z",
+      "endedAt": "2026-12-12T15:26:44Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48991344243",
+        "sourceCommit": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "runner": "Ubuntu 24.04",
+        "python": "3.12",
+        "display": "Xvfb",
+        "result": "384 passed, 0 failed, 3 warnings"
+      },
+      "actualInputs": {
+        "recipients": "synthetic fixtures only",
+        "smtp": "in-process TinySMTPServer and fake SMTP objects",
+        "externalDelivery": false
+      },
+      "trigger": "GitHub Actions run #48991344243",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Executed all 384 tests; all passed."
+        },
+        {
+          "sequence": 2,
+          "action": "Ran parser tests for TXT, CSV, XLSX, XLS and PDF; address validation and deduplication."
+        },
+        {
+          "sequence": 3,
+          "action": "Ran config/profile/template persistence and secret-storage tests."
+        },
+        {
+          "sequence": 4,
+          "action": "Ran GUI smoke tests including GUI send, validation, attachments and cancellation."
+        },
+        {
+          "sequence": 5,
+          "action": "Ran five socket-level SMTP integration tests: send, Bcc, attachment, reconnect and unreachable server."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "GitHub Actions reference runtime workflow",
+        "version": "Iris runtime workflow"
+      },
+      "correlationIds": [
+        "48991344243",
+        "16624042671"
+      ],
+      "limitations": [
+        "Local SMTP server only; no external provider or mailbox delivery.",
+        "Three warnings; no test failures."
+      ]
+    },
+    {
+      "executionId": "IRIS-EXEC-GUI-48991344243",
+      "scenarioId": "IRIS-SCENARIO-GUI",
+      "targetId": "iris",
+      "startedAt": "2026-12-12T15:26:44Z",
+      "endedAt": "2026-12-12T15:26:46Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48991344243",
+        "sourceCommit": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "runner": "Ubuntu 24.04",
+        "python": "3.12",
+        "display": "Xvfb",
+        "viewport": {
+          "width": 1280,
+          "height": 1024
+        }
+      },
+      "actualInputs": {
+        "sampleData": "synthetic in-memory reserved example recipients"
+      },
+      "trigger": "GitHub Actions screenshot generator",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Launched actual Tk GUI."
+        },
+        {
+          "sequence": 2,
+          "action": "Captured Processing, Configuration and Log tabs."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "GitHub Actions reference runtime workflow",
+        "version": "Iris runtime workflow"
+      },
+      "correlationIds": [
+        "48991344243",
+        "16624042671"
+      ],
+      "limitations": [
+        "Static screenshots do not establish keyboard or assistive-technology accessibility."
+      ]
+    }
+  ],
+  "observations": [
+    {
+      "observationId": "IRIS-OBS-PARSER-TESTS",
+      "targetId": "iris",
+      "executionId": "IRIS-EXEC-48991344243",
+      "facet": "behavior",
+      "subject": "Recipient extraction and normalization",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Run parser tests with synthetic TXT, CSV, XLSX, XLS and PDF fixtures.",
+        "tool": "pytest",
+        "toolVersion": "pinned requirements-dev.txt",
+        "interface": "Automated test harness"
+      },
+      "conditions": {
+        "sourceCommit": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "testResult": "passed"
+      },
+      "trigger": "Pinned Iris test suite run #48991344243",
+      "payload": {
+        "kind": "test-results",
+        "cases": [
+          "address validation and normalization",
+          "first-occurrence duplicate removal",
+          "header and swapped-column rows",
+          "empty/no-address rows",
+          "TXT/CSV/XLSX/XLS/PDF parsing",
+          "unsupported/missing file handling"
+        ],
+        "result": "All parser tests passed."
+      },
+      "evidenceRefs": [
+        "IRIS-EV-RUN-48991344243"
+      ],
+      "status": "observed",
+      "limitations": [
+        "DOCX is declared as supported in source; a DOCX parser fixture was not identified in this run."
+      ]
+    },
+    {
+      "observationId": "IRIS-OBS-CONFIG-TESTS",
+      "targetId": "iris",
+      "executionId": "IRIS-EXEC-48991344243",
+      "facet": "configuration",
+      "subject": "Config, profiles and templates persistence",
+      "sequence": 2,
+      "method": {
+        "class": "external",
+        "procedure": "Run config-store and GUI persistence tests.",
+        "tool": "pytest",
+        "toolVersion": "pinned requirements-dev.txt",
+        "interface": "Automated test harness"
+      },
+      "conditions": {
+        "sourceCommit": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "testResult": "passed"
+      },
+      "trigger": "Pinned Iris test suite run #48991344243",
+      "payload": {
+        "kind": "test-results",
+        "cases": [
+          "save/load and encoding fallback",
+          "base64 obfuscation round trip",
+          "POSIX mode 0600",
+          "profile/template round trips",
+          "password not stored in clear",
+          "legacy config compatibility"
+        ],
+        "result": "All covered configuration tests passed."
+      },
+      "evidenceRefs": [
+        "IRIS-EV-RUN-48991344243"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Base64 is reversible obfuscation, not encryption."
+      ]
+    },
+    {
+      "observationId": "IRIS-OBS-SMTP-INTEGRATION",
+      "targetId": "iris",
+      "executionId": "IRIS-EXEC-48991344243",
+      "facet": "messaging",
+      "subject": "Socket-level SMTP integration outcomes",
+      "sequence": 3,
+      "method": {
+        "class": "external",
+        "procedure": "Run five tests against the in-process TinySMTPServer.",
+        "tool": "pytest",
+        "toolVersion": "pinned requirements-dev.txt",
+        "interface": "Automated test harness"
+      },
+      "conditions": {
+        "sourceCommit": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "testResult": "passed"
+      },
+      "trigger": "Pinned Iris test suite run #48991344243",
+      "payload": {
+        "kind": "smtp-integration",
+        "cases": [
+          "end-to-end send",
+          "Bcc reaches envelope but not wire",
+          "attachment send",
+          "reconnect after dropped connection",
+          "unreachable server"
+        ],
+        "result": "All five local SMTP integration tests passed."
+      },
+      "evidenceRefs": [
+        "IRIS-EV-RUN-48991344243"
+      ],
+      "status": "observed",
+      "limitations": [
+        "No external provider or recipient mailbox was used."
+      ]
+    },
+    {
+      "observationId": "IRIS-OBS-BULK-TESTS",
+      "targetId": "iris",
+      "executionId": "IRIS-EXEC-48991344243",
+      "facet": "errors-recovery",
+      "subject": "Batch send reuse, failure, abort, progress and stop",
+      "sequence": 4,
+      "method": {
+        "class": "external",
+        "procedure": "Run mailer tests with fake SMTP clients and controlled exceptions.",
+        "tool": "pytest",
+        "toolVersion": "pinned requirements-dev.txt",
+        "interface": "Automated test harness"
+      },
+      "conditions": {
+        "sourceCommit": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "testResult": "passed"
+      },
+      "trigger": "Pinned Iris test suite run #48991344243",
+      "payload": {
+        "kind": "test-results",
+        "cases": [
+          "single connection reuse",
+          "per-recipient failures",
+          "blocking error abort",
+          "progress callback",
+          "stop requested",
+          "delay and stop responsiveness"
+        ],
+        "result": "All named tests passed."
+      },
+      "evidenceRefs": [
+        "IRIS-EV-RUN-48991344243"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Fake SMTP objects; local socket integration is separately recorded."
+      ]
+    },
+    {
+      "observationId": "IRIS-OBS-GUI-TESTS",
+      "targetId": "iris",
+      "executionId": "IRIS-EXEC-48991344243",
+      "facet": "interface",
+      "subject": "Desktop GUI smoke interactions",
+      "sequence": 5,
+      "method": {
+        "class": "external",
+        "procedure": "Run Tk GUI smoke tests under Xvfb.",
+        "tool": "pytest",
+        "toolVersion": "pinned requirements-dev.txt",
+        "interface": "Automated test harness"
+      },
+      "conditions": {
+        "sourceCommit": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "testResult": "passed"
+      },
+      "trigger": "Pinned Iris test suite run #48991344243",
+      "payload": {
+        "kind": "gui-test-results",
+        "cases": [
+          "application start",
+          "analysis fills list",
+          "validation",
+          "config save/reload",
+          "GUI send",
+          "connection test",
+          "profiles/templates",
+          "cancelled prompt",
+          "attachments",
+          "language switching"
+        ],
+        "result": "All GUI smoke tests passed."
+      },
+      "evidenceRefs": [
+        "IRIS-EV-RUN-48991344243"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Automated GUI smoke tests are not a human accessibility evaluation."
+      ]
+    },
+    {
+      "observationId": "IRIS-OBS-GUI-SCREENSHOTS",
+      "targetId": "iris",
+      "executionId": "IRIS-EXEC-GUI-48991344243",
+      "facet": "interface",
+      "subject": "Processing, Configuration and Log tab screenshots",
+      "sequence": 1,
+      "method": {
+        "class": "platform-inspection",
+        "procedure": "Run upstream screenshot generator with in-memory sample data and inspect generated 1280x1024 images.",
+        "tool": "docs/generate_screenshots.py",
+        "toolVersion": "pinned source revision",
+        "interface": "Tk GUI under Xvfb"
+      },
+      "conditions": {
+        "networkCalls": false,
+        "configurationWrites": false,
+        "viewport": {
+          "width": 1280,
+          "height": 1024
+        }
+      },
+      "trigger": "GitHub Actions screenshot step",
+      "payload": {
+        "kind": "ui-screenshots",
+        "files": [
+          "01_processing_en.png",
+          "02_configuration_en.png",
+          "03_log_en.png"
+        ],
+        "result": "Three screenshots written successfully."
+      },
+      "evidenceRefs": [
+        "IRIS-EV-RUN-48991344243"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Static representative tab screenshots only."
+      ]
+    }
+  ],
+  "runtimeRules": [
+    {
+      "ruleId": "IRIS-RT-IMPORT-001",
+      "facet": "behavior",
+      "subject": "Recipient parser behavior",
+      "proposition": "In the tested build, recipient extraction accepts TXT, CSV, XLSX, legacy XLS and PDF fixtures; it handles swapped table columns, ignores empty/no-address rows, normalizes addresses and removes duplicates while keeping the first occurrence.",
+      "trigger": "Run parser tests against synthetic fixture files.",
+      "applicability": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule.",
+      "status": "supported",
+      "supportingObservationIds": [
+        "IRIS-OBS-PARSER-TESTS"
+      ],
+      "limitations": [
+        "DOCX parser path is source-visible but not runtime-covered by a fixture in this run."
+      ]
+    },
+    {
+      "ruleId": "IRIS-RT-CONFIG-001",
+      "facet": "configuration",
+      "subject": "Configuration and profile/template round trips",
+      "proposition": "The tested build saves and reloads configuration, sender profiles and templates; profile passwords are not stored as cleartext, legacy formats remain readable, and POSIX restricted file permissions are tested.",
+      "trigger": "Run configuration-store and GUI persistence tests.",
+      "applicability": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule.",
+      "status": "supported",
+      "supportingObservationIds": [
+        "IRIS-OBS-CONFIG-TESTS"
+      ],
+      "limitations": [
+        "Password storage is reversible base64 obfuscation, not encryption."
+      ]
+    },
+    {
+      "ruleId": "IRIS-RT-SMTP-SESSION-001",
+      "facet": "messaging",
+      "subject": "SMTP session reuse",
+      "proposition": "The tested batch sender reuses one SMTP session for multiple recipients when the connection remains healthy.",
+      "trigger": "Run multi-recipient batch tests.",
+      "applicability": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule.",
+      "status": "supported",
+      "supportingObservationIds": [
+        "IRIS-OBS-BULK-TESTS"
+      ],
+      "limitations": []
+    },
+    {
+      "ruleId": "IRIS-RT-SMTP-BCC-001",
+      "facet": "messaging",
+      "subject": "Bcc envelope handling",
+      "proposition": "The local SMTP integration test observes the Bcc recipient in the SMTP envelope and confirms the transmitted message data does not expose a Bcc header.",
+      "trigger": "Send a message with To and Bcc recipients to TinySMTPServer.",
+      "applicability": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule.",
+      "status": "supported",
+      "supportingObservationIds": [
+        "IRIS-OBS-SMTP-INTEGRATION"
+      ],
+      "limitations": []
+    },
+    {
+      "ruleId": "IRIS-RT-SMTP-ATTACHMENT-001",
+      "facet": "messaging",
+      "subject": "SMTP attachment transmission",
+      "proposition": "The local SMTP integration test receives a message containing the configured attachment.",
+      "trigger": "Send a synthetic message with an attachment to TinySMTPServer.",
+      "applicability": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule.",
+      "status": "supported",
+      "supportingObservationIds": [
+        "IRIS-OBS-SMTP-INTEGRATION"
+      ],
+      "limitations": []
+    },
+    {
+      "ruleId": "IRIS-RT-SMTP-RECONNECT-001",
+      "facet": "errors-recovery",
+      "subject": "Reconnect after dropped SMTP connection",
+      "proposition": "The local SMTP integration test drops a connection during a multi-message send and observes the sender reconnect and complete the tested send sequence.",
+      "trigger": "Run the controlled dropped-connection integration test.",
+      "applicability": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule.",
+      "status": "supported",
+      "supportingObservationIds": [
+        "IRIS-OBS-SMTP-INTEGRATION"
+      ],
+      "limitations": [
+        "Only the tested disconnect timing is covered."
+      ]
+    },
+    {
+      "ruleId": "IRIS-RT-SMTP-UNREACHABLE-001",
+      "facet": "errors-recovery",
+      "subject": "Unreachable SMTP server result",
+      "proposition": "The local integration test points the sender at an unreachable local SMTP endpoint and observes a failed send result rather than a successful send.",
+      "trigger": "Run the unreachable-server integration test.",
+      "applicability": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule.",
+      "status": "supported",
+      "supportingObservationIds": [
+        "IRIS-OBS-SMTP-INTEGRATION"
+      ],
+      "limitations": []
+    },
+    {
+      "ruleId": "IRIS-RT-BULK-CONTROL-001",
+      "facet": "background-processing",
+      "subject": "Batch progress, abort and cancellation",
+      "proposition": "The tested sender emits per-recipient progress, records failures, aborts after a blocking error, stops when the stop callback requests cancellation, and tests interruptible pacing.",
+      "trigger": "Run batch tests with fake SMTP outcomes and controlled stop callbacks.",
+      "applicability": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule.",
+      "status": "supported",
+      "supportingObservationIds": [
+        "IRIS-OBS-BULK-TESTS"
+      ],
+      "limitations": []
+    },
+    {
+      "ruleId": "IRIS-RT-GUI-STATE-001",
+      "facet": "interface",
+      "subject": "Main desktop GUI states",
+      "proposition": "The pinned screenshot generator launches the actual Tk application and renders Processing, Configuration and Log tabs at 1280x1024.",
+      "trigger": "Run the screenshot generator under Xvfb.",
+      "applicability": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule.",
+      "status": "supported",
+      "supportingObservationIds": [
+        "IRIS-OBS-GUI-TESTS",
+        "IRIS-OBS-GUI-SCREENSHOTS"
+      ],
+      "limitations": [
+        "Static screenshots and automated smoke tests do not establish full accessibility."
+      ]
+    }
+  ],
   "sourceRules": [
     {
       "ruleId": "IRIS-SRC-IMPORT-001",
@@ -440,55 +1018,102 @@
       "limitations": [
         "Source inspection only; runtime confirmation is recorded separately."
       ]
+    },
+    {
+      "evidenceId": "IRIS-EV-RUN-48991344243",
+      "evidenceClass": "runtime-artifact",
+      "evidenceType": "github-actions-test-and-gui-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "iris",
+        "collector": "GitHub Actions run #48991344243",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48991344243",
+        "sourceRevision": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "location": "iris-reference-runtime.zip; artifact ID 16624042671"
+      },
+      "capturedAt": "2026-12-12T15:26:46Z",
+      "locator": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48991344243#artifacts",
+      "sizeBytes": 210706,
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "external",
+        "access": "GitHub Actions artifact with 30-day retention."
+      },
+      "limitations": [
+        "All recipients are synthetic; no external email delivery."
+      ]
     }
   ],
   "coverage": [
     {
       "facet": "interface",
-      "status": "not-observed",
-      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
-      "scenarioIds": [],
-      "executionIds": [],
+      "status": "observed",
+      "reason": "Runtime evidence from the pinned upstream test suite and/or GUI screenshot run #48991344243.",
+      "scenarioIds": [
+        "IRIS-SCENARIO-GUI"
+      ],
+      "executionIds": [
+        "IRIS-EXEC-GUI-48991344243",
+        "IRIS-EXEC-48991344243"
+      ],
       "limitations": [
         "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
       ]
     },
     {
       "facet": "behavior",
-      "status": "not-observed",
-      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
-      "scenarioIds": [],
-      "executionIds": [],
+      "status": "observed",
+      "reason": "Runtime evidence from the pinned upstream test suite and/or GUI screenshot run #48991344243.",
+      "scenarioIds": [
+        "IRIS-SCENARIO-TESTS"
+      ],
+      "executionIds": [
+        "IRIS-EXEC-48991344243"
+      ],
       "limitations": [
         "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
       ]
     },
     {
       "facet": "business-rules",
-      "status": "not-observed",
-      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
-      "scenarioIds": [],
-      "executionIds": [],
+      "status": "observed",
+      "reason": "Runtime evidence from the pinned upstream test suite and/or GUI screenshot run #48991344243.",
+      "scenarioIds": [
+        "IRIS-SCENARIO-TESTS"
+      ],
+      "executionIds": [
+        "IRIS-EXEC-48991344243"
+      ],
       "limitations": [
         "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
       ]
     },
     {
       "facet": "data",
-      "status": "not-observed",
-      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
-      "scenarioIds": [],
-      "executionIds": [],
+      "status": "observed",
+      "reason": "Runtime evidence from the pinned upstream test suite and/or GUI screenshot run #48991344243.",
+      "scenarioIds": [
+        "IRIS-SCENARIO-TESTS"
+      ],
+      "executionIds": [
+        "IRIS-EXEC-48991344243"
+      ],
       "limitations": [
         "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
       ]
     },
     {
       "facet": "persistence",
-      "status": "not-observed",
-      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
-      "scenarioIds": [],
-      "executionIds": [],
+      "status": "observed",
+      "reason": "Runtime evidence from the pinned upstream test suite and/or GUI screenshot run #48991344243.",
+      "scenarioIds": [
+        "IRIS-SCENARIO-TESTS"
+      ],
+      "executionIds": [
+        "IRIS-EXEC-48991344243"
+      ],
       "limitations": [
         "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
       ]
@@ -496,7 +1121,7 @@
     {
       "facet": "api",
       "status": "not-observed",
-      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
+      "reason": "No qualifying runtime property for this facet was captured in this run.",
       "scenarioIds": [],
       "executionIds": [],
       "limitations": [
@@ -505,18 +1130,22 @@
     },
     {
       "facet": "messaging",
-      "status": "not-observed",
-      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
-      "scenarioIds": [],
-      "executionIds": [],
+      "status": "observed",
+      "reason": "Runtime evidence from the pinned upstream test suite and/or GUI screenshot run #48991344243.",
+      "scenarioIds": [
+        "IRIS-SCENARIO-TESTS"
+      ],
+      "executionIds": [
+        "IRIS-EXEC-48991344243"
+      ],
       "limitations": [
         "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
       ]
     },
     {
       "facet": "identity-authentication",
-      "status": "not-observed",
-      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
+      "status": "partial",
+      "reason": "SMTP authentication branches are exercised; this desktop reference has no separate application-user authentication subsystem.",
       "scenarioIds": [],
       "executionIds": [],
       "limitations": [
@@ -526,7 +1155,7 @@
     {
       "facet": "authorization-permissions",
       "status": "not-observed",
-      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
+      "reason": "No qualifying runtime property for this facet was captured in this run.",
       "scenarioIds": [],
       "executionIds": [],
       "limitations": [
@@ -535,50 +1164,70 @@
     },
     {
       "facet": "security-controls",
-      "status": "not-observed",
-      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
-      "scenarioIds": [],
-      "executionIds": [],
+      "status": "observed",
+      "reason": "Runtime evidence from the pinned upstream test suite and/or GUI screenshot run #48991344243.",
+      "scenarioIds": [
+        "IRIS-SCENARIO-TESTS"
+      ],
+      "executionIds": [
+        "IRIS-EXEC-48991344243"
+      ],
       "limitations": [
         "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
       ]
     },
     {
       "facet": "background-processing",
-      "status": "not-observed",
-      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
-      "scenarioIds": [],
-      "executionIds": [],
+      "status": "observed",
+      "reason": "Runtime evidence from the pinned upstream test suite and/or GUI screenshot run #48991344243.",
+      "scenarioIds": [
+        "IRIS-SCENARIO-TESTS"
+      ],
+      "executionIds": [
+        "IRIS-EXEC-48991344243"
+      ],
       "limitations": [
         "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
       ]
     },
     {
       "facet": "errors-recovery",
-      "status": "not-observed",
-      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
-      "scenarioIds": [],
-      "executionIds": [],
+      "status": "observed",
+      "reason": "Runtime evidence from the pinned upstream test suite and/or GUI screenshot run #48991344243.",
+      "scenarioIds": [
+        "IRIS-SCENARIO-TESTS"
+      ],
+      "executionIds": [
+        "IRIS-EXEC-48991344243"
+      ],
       "limitations": [
         "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
       ]
     },
     {
       "facet": "integrations",
-      "status": "not-observed",
-      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
-      "scenarioIds": [],
-      "executionIds": [],
+      "status": "observed",
+      "reason": "Runtime evidence from the pinned upstream test suite and/or GUI screenshot run #48991344243.",
+      "scenarioIds": [
+        "IRIS-SCENARIO-TESTS"
+      ],
+      "executionIds": [
+        "IRIS-EXEC-48991344243"
+      ],
       "limitations": [
         "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
       ]
     },
     {
       "facet": "configuration",
-      "status": "not-observed",
-      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
-      "scenarioIds": [],
-      "executionIds": [],
+      "status": "observed",
+      "reason": "Runtime evidence from the pinned upstream test suite and/or GUI screenshot run #48991344243.",
+      "scenarioIds": [
+        "IRIS-SCENARIO-TESTS"
+      ],
+      "executionIds": [
+        "IRIS-EXEC-48991344243"
+      ],
       "limitations": [
         "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
       ]
@@ -586,7 +1235,7 @@
     {
       "facet": "performance-resource-behaviour",
       "status": "not-observed",
-      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
+      "reason": "No qualifying runtime property for this facet was captured in this run.",
       "scenarioIds": [],
       "executionIds": [],
       "limitations": [
@@ -759,9 +1408,9 @@
     ],
     "completeness": {
       "status": "incomplete",
-      "assessedAt": "2026-12-12T16:00:00Z",
-      "assessmentMethod": "Pinned source inspection plus upstream test inventory.",
-      "rationale": "Eleven source-derived rules are registered across applicable facets. Runtime tests and GUI execution remain pending; several facets require additional investigation."
+      "assessedAt": "2026-12-12T15:26:46Z",
+      "assessmentMethod": "Pinned source inspection plus complete upstream pytest suite and GUI screenshot generator under Xvfb.",
+      "rationale": "Runtime evidence now covers import parsing, configuration/profile/template persistence, MIME and SMTP send paths, Bcc, attachments, connection reuse/reconnect, unreachable server, batch progress/cancellation and GUI smoke/screenshot states. API, authorization and repeatable performance measurements remain unobserved."
     }
   }
 }
