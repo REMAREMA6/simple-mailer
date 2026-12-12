@@ -39,9 +39,12 @@ test("Neon persists opaque sessions, rejects duplicate token hashes and revokes 
     assert.ok(active);
     assert.equal(active.account_id, accountId);
 
+    await client.query("SAVEPOINT duplicate_session_attempt");
     await assert.rejects(
       repository.createSession(accountId, tokenHash, expiresAt, "duplicate-token-test")
     );
+    await client.query("ROLLBACK TO SAVEPOINT duplicate_session_attempt");
+    await client.query("RELEASE SAVEPOINT duplicate_session_attempt");
 
     await repository.touchSession(active.id);
     const touched = await client.query(
