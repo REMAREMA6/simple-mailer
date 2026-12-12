@@ -7,7 +7,7 @@
 - Protocol and platform contracts are catalogued separately in [DECLARED-CONTRACTS.md](DECLARED-CONTRACTS.md).
 - Conflicting or different behaviours are deliberately preserved under their respective references. They are not resolved into a product decision here.
 
-**Current index:** 64 runtime rules + 46 source-derived rules = 110 reference rules across 6 pinned applications.
+**Current index:** 65 runtime rules + 51 source-derived rules = 116 reference rules across 6 pinned applications.
 
 ## 1. Interface
 
@@ -331,6 +331,18 @@ Email addresses are normalized by trimming whitespace and angle brackets and rem
 - Runtime verification state: unverified
 - Capture: [iris.capture.json](software-rules/captures/iris.capture.json)
 - Limits: Source-derived only; not evidence of a Simple Mailer requirement.
+
+
+#### `CYPHT-SRC-FOLDERS-MUTATION-001` — Cypht
+
+Folder create, rename and delete handlers require an existing authenticated mailbox. Successful mutations invalidate the relevant folder-list cache; failures produce a user-visible failure message.
+
+- Source finding: The pinned folder handlers check mailbox existence and authentication before mutation, clear folder-list cache keys after success, and emit failure messages otherwise.
+- Source evidence: `CYPHT-EV-SRC-FOLDERS`
+- Runtime verification state: unverified
+- Capture: [cypht.capture.json](software-rules/captures/cypht.capture.json)
+- Limits: Source-derived only; runtime mutation outcomes have not yet been exercised.
+
 
 ## 4. Data
 
@@ -1048,6 +1060,18 @@ The IMAP client reads the server's initial capability response after connecting.
 - Capture: [snappymail.capture.json](software-rules/captures/snappymail.capture.json)
 - Limits: Source-derived only; runtime verification is pending.
 
+
+#### `CYPHT-SRC-FOLDERS-SUBSCRIPTION-001` — Cypht
+
+For IMAP mailboxes, folder subscription is delegated to the IMAP connection. For non-IMAP mailbox implementations, Cypht emulates subscription state in a per-server `unsubscribed_folders` user setting and filters folder listings using that state.
+
+- Source finding: Hm_Mailbox::folder_subscription delegates to the IMAP connection for IMAP, while the non-IMAP path updates user configuration and records an unsaved session change.
+- Source evidence: `CYPHT-EV-SRC-FOLDERS`
+- Runtime verification state: unverified
+- Capture: [cypht.capture.json](software-rules/captures/cypht.capture.json)
+- Limits: The fallback is specific to Cypht's non-IMAP adapter and does not establish universal provider semantics.
+
+
 ## 14. Configuration
 
 ### Runtime-observed rules
@@ -1101,6 +1125,18 @@ Configuration loading searches the application directory, current working direct
 - Runtime verification state: unverified
 - Capture: [iris.capture.json](software-rules/captures/iris.capture.json)
 - Limits: Source-derived only; not evidence of a Simple Mailer requirement.
+
+
+#### `CYPHT-SRC-FOLDERS-SPECIAL-USE-001` — Cypht
+
+Cypht maintains special-folder roles such as Sent, Drafts, Trash, Archive and Junk in per-account configuration. For IMAP, it can discover server-designated folders through the IMAP LIST (SPECIAL-USE) extension and expose the resulting mappings to compose and folder-management interfaces.
+
+- Source finding: The pinned source reads and writes `special_imap_folders` keyed by IMAP server ID and calls the IMAP SPECIAL-USE discovery method.
+- Source evidence: `CYPHT-EV-SRC-FOLDERS`
+- Runtime verification state: unverified
+- Capture: [cypht.capture.json](software-rules/captures/cypht.capture.json)
+- Limits: This establishes Cypht's mapping and discovery mechanism, not a default-folder choice for another product.
+
 
 ## 15. Performance and Resource Behaviour
 
