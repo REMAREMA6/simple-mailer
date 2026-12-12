@@ -297,6 +297,17 @@ The parser dispatches by file extension to PDF, XLSX/XLSM, XLS, DOCX, CSV or TXT
 - Capture: [iris.capture.json](software-rules/captures/iris.capture.json)
 - Limits: Source-derived only; not evidence of a Simple Mailer requirement.
 
+#### `CYPHT-SRC-FOLDERS-MUTATION-001` — Cypht
+
+Folder create, rename and delete handlers require an existing authenticated mailbox. Successful mutations invalidate the relevant folder-list cache; failures produce a user-visible failure message.
+
+- Source finding: The pinned folder handlers check mailbox existence and authentication before mutation, clear folder-list cache keys after success, and emit failure messages otherwise.
+- Source evidence: `CYPHT-EV-SRC-FOLDERS`
+- Runtime verification state: unverified
+- Capture: [cypht.capture.json](software-rules/captures/cypht.capture.json)
+- Limits: Source-derived only; runtime mutation outcomes have not yet been exercised.
+
+
 ## 3. Business Rules
 
 ### Runtime-observed rules
@@ -332,16 +343,6 @@ Email addresses are normalized by trimming whitespace and angle brackets and rem
 - Capture: [iris.capture.json](software-rules/captures/iris.capture.json)
 - Limits: Source-derived only; not evidence of a Simple Mailer requirement.
 
-
-#### `CYPHT-SRC-FOLDERS-MUTATION-001` — Cypht
-
-Folder create, rename and delete handlers require an existing authenticated mailbox. Successful mutations invalidate the relevant folder-list cache; failures produce a user-visible failure message.
-
-- Source finding: The pinned folder handlers check mailbox existence and authentication before mutation, clear folder-list cache keys after success, and emit failure messages otherwise.
-- Source evidence: `CYPHT-EV-SRC-FOLDERS`
-- Runtime verification state: unverified
-- Capture: [cypht.capture.json](software-rules/captures/cypht.capture.json)
-- Limits: Source-derived only; runtime mutation outcomes have not yet been exercised.
 
 
 ## 4. Data
