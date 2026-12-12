@@ -87,6 +87,14 @@ jobs:
         run: npm run typecheck
       - name: Build
         run: npm run build
+      - name: Verify compiled bootstrap fails closed without its deployment token
+        shell: bash
+        run: |
+          if ACCOUNT_BOOTSTRAP_TOKEN= BOOTSTRAP_TOKEN= node dist/scripts/bootstrap-account.js > /tmp/bootstrap-check.txt 2>&1; then
+            echo "::error::The bootstrap command ran without its deployment token."
+            exit 1
+          fi
+          grep -q "strong ACCOUNT_BOOTSTRAP_TOKEN" /tmp/bootstrap-check.txt
       - name: Run authentication and route-security tests
         shell: bash
         run: |
