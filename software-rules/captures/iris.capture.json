@@ -1,0 +1,767 @@
+{
+  "schemaVersion": "0.2.0",
+  "captureId": "IRIS-SOURCE-2026-12",
+  "createdAt": "2026-12-12T16:00:00Z",
+  "purpose": "Source-derived Reference Software Rules capture for Iris, a desktop batch email sender; runtime verification is separate.",
+  "target": {
+    "targetId": "iris",
+    "systemName": "Iris — Email Sender",
+    "systemVersion": "main branch snapshot at pinned commit",
+    "build": {
+      "revision": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58"
+    },
+    "boundary": {
+      "description": "Desktop batch email sender that extracts recipients from documents and sends individual personalized messages over SMTP or writes message files for review.",
+      "included": [
+        "Recipient extraction and normalization",
+        "Template/message construction",
+        "SMTP session and batch sending",
+        "Configuration persistence and sender profiles",
+        "GUI progress and cancellation",
+        "Offline message file generation"
+      ],
+      "excluded": [
+        "External provider APIs beyond SMTP",
+        "Any Simple Mailer implementation",
+        "Real mailbox or recipient data"
+      ]
+    }
+  },
+  "scope": {
+    "description": "Source review of the pinned Iris implementation across the 15 Software Rules facets, focusing on recipient import, composition, batch sending, configuration and persistence.",
+    "facetIds": [
+      "interface",
+      "behavior",
+      "business-rules",
+      "data",
+      "persistence",
+      "api",
+      "messaging",
+      "identity-authentication",
+      "authorization-permissions",
+      "security-controls",
+      "background-processing",
+      "errors-recovery",
+      "integrations",
+      "configuration",
+      "performance-resource-behaviour"
+    ],
+    "subjects": [
+      "Recipient extraction from multiple document formats",
+      "Address normalization, validation and duplicate removal",
+      "Configuration lookup, decoding and backward compatibility",
+      "Configuration password obfuscation and file permissions",
+      "Per-recipient MIME message construction",
+      "SMTP connection and authentication sequence",
+      "Single SMTP session, health check and reconnect",
+      "Per-recipient results and unrecoverable batch abort",
+      "Background send worker and UI progress updates",
+      "Sender profiles and message templates stored in configuration",
+      "Generate local message files without SMTP submission"
+    ],
+    "scenarioIds": []
+  },
+  "collector": {
+    "name": "Reverse-Engineering Agent",
+    "version": "source inspection 2026-12-12",
+    "methodDescription": "Pinned source files and tests inspected at immutable commit; runtime workflow separately executes the upstream test suite and GUI snapshot generator."
+  },
+  "scenarios": [],
+  "executions": [],
+  "observations": [],
+  "runtimeRules": [],
+  "sourceRules": [
+    {
+      "ruleId": "IRIS-SRC-IMPORT-001",
+      "facet": "behavior",
+      "subject": "Recipient extraction from multiple document formats",
+      "proposition": "The parser dispatches by file extension to PDF, XLSX/XLSM, XLS, DOCX, CSV or TXT handlers. Tabular extraction searches each row for a valid address rather than assuming a fixed email column, derives the company from another non-empty cell, and scans every worksheet in workbook handlers.",
+      "reasoning": "The parser defines SUPPORTED_EXTENSIONS and dispatches in extract_from_file. extract_from_rows searches cells for an email and then selects a non-empty non-email cell as company. XLSX/XLS handlers iterate every sheet and deduplicate the combined results.",
+      "sourceEvidenceRefs": [
+        "IRIS-EV-SRC-PARSERS"
+      ],
+      "assumptions": [
+        "The pinned Iris source revision is the implementation under inspection."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only; not evidence of a Simple Mailer requirement."
+      ]
+    },
+    {
+      "ruleId": "IRIS-SRC-IMPORT-VALIDATION-001",
+      "facet": "business-rules",
+      "subject": "Address normalization, validation and duplicate removal",
+      "proposition": "Email addresses are normalized by trimming whitespace and angle brackets and removing a leading mailto: prefix; validity uses a full-string regular-expression match. Recipient construction rejects invalid addresses, cleans company text, falls back to a company label derived from the address domain when no company is found, truncates company names to 120 characters, and removes duplicates case-insensitively while preserving the first occurrence.",
+      "reasoning": "normalize_email, is_valid_email, _make_recipient and dedupe implement the described transformation sequence. The exact expression and first-occurrence behavior are visible in the pinned source.",
+      "sourceEvidenceRefs": [
+        "IRIS-EV-SRC-PARSERS"
+      ],
+      "assumptions": [
+        "The pinned Iris source revision is the implementation under inspection."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only; not evidence of a Simple Mailer requirement."
+      ]
+    },
+    {
+      "ruleId": "IRIS-SRC-CONFIG-LOAD-001",
+      "facet": "configuration",
+      "subject": "Configuration lookup, decoding and backward compatibility",
+      "proposition": "Configuration loading searches the application directory, current working directory and user-data directory in that order, skipping duplicate candidate paths. It tries a fixed sequence of text encodings, returns a structured result with the path and encoding, and retains compatibility with older plain-text passwords and legacy attachment_path fields.",
+      "reasoning": "candidate_paths, load, deobfuscate and _read_attachments show the lookup order, encoding fallback and legacy compatibility paths.",
+      "sourceEvidenceRefs": [
+        "IRIS-EV-SRC-CONFIG"
+      ],
+      "assumptions": [
+        "The pinned Iris source revision is the implementation under inspection."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only; not evidence of a Simple Mailer requirement."
+      ]
+    },
+    {
+      "ruleId": "IRIS-SRC-CONFIG-SECRET-001",
+      "facet": "security-controls",
+      "subject": "Configuration password obfuscation and file permissions",
+      "proposition": "Saved SMTP passwords are base64-encoded with a b64: prefix, but this is explicitly obfuscation rather than encryption. On POSIX systems, the configuration file write path attempts to set file permissions to 0600. The application documentation warns that the config file remains sensitive.",
+      "reasoning": "obfuscate is reversible base64 encoding. save writes the file and attempts chmod 0600 on POSIX. The source comments explicitly state this is not encryption.",
+      "sourceEvidenceRefs": [
+        "IRIS-EV-SRC-CONFIG"
+      ],
+      "assumptions": [
+        "The pinned Iris source revision is the implementation under inspection."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only; not evidence of a Simple Mailer requirement."
+      ]
+    },
+    {
+      "ruleId": "IRIS-SRC-MESSAGE-BUILD-001",
+      "facet": "messaging",
+      "subject": "Per-recipient MIME message construction",
+      "proposition": "The message builder creates one EmailMessage per recipient, sets From, To, Subject, Date and Message-ID, renders company placeholders in subject and plain-text body, adds Cc and Bcc when configured, and attaches existing files using guessed MIME types. Bcc is supplied to smtplib's send_message envelope handling rather than manually retained as a visible transmitted header.",
+      "reasoning": "build_message creates EmailMessage and populates headers/content. It stores Bcc for smtplib.SMTP.send_message to calculate envelope recipients and strip the Bcc header from the transmitted copy. attach_file guesses content type and adds a MIME attachment.",
+      "sourceEvidenceRefs": [
+        "IRIS-EV-SRC-MAILER"
+      ],
+      "assumptions": [
+        "The pinned Iris source revision is the implementation under inspection."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only; not evidence of a Simple Mailer requirement."
+      ]
+    },
+    {
+      "ruleId": "IRIS-SRC-SMTP-CONNECTION-001",
+      "facet": "integrations",
+      "subject": "SMTP connection and authentication sequence",
+      "proposition": "The SMTP session supports implicit SSL, STARTTLS and no-TLS modes. For non-SSL connections it connects and issues EHLO; it starts TLS when STARTTLS is selected or the server advertises STARTTLS, then issues EHLO again. Authentication is attempted only when both username and password are non-empty and the server advertises AUTH.",
+      "reasoning": "SmtpSession.connect implements connection-mode selection, EHLO, STARTTLS negotiation, second EHLO and optional AUTH capability checks.",
+      "sourceEvidenceRefs": [
+        "IRIS-EV-SRC-MAILER"
+      ],
+      "assumptions": [
+        "The pinned Iris source revision is the implementation under inspection."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only; not evidence of a Simple Mailer requirement."
+      ]
+    },
+    {
+      "ruleId": "IRIS-SRC-BULK-SESSION-001",
+      "facet": "background-processing",
+      "subject": "Single SMTP session, health check and reconnect",
+      "proposition": "A bulk batch reuses one SMTP session for successive recipients. Before reuse, the session sends NOOP and accepts the connection as live only for status 250; otherwise it closes and reconnects. A single send retries once after SMTPServerDisconnected, ConnectionResetError or BrokenPipeError.",
+      "reasoning": "SmtpSession.ensure_connected performs NOOP and reconnects if it fails or returns a non-250 status. SmtpSession.send retries once for the three specified disconnect exceptions.",
+      "sourceEvidenceRefs": [
+        "IRIS-EV-SRC-MAILER"
+      ],
+      "assumptions": [
+        "The pinned Iris source revision is the implementation under inspection."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only; not evidence of a Simple Mailer requirement."
+      ]
+    },
+    {
+      "ruleId": "IRIS-SRC-BULK-OUTCOME-001",
+      "facet": "errors-recovery",
+      "subject": "Per-recipient results and unrecoverable batch abort",
+      "proposition": "send_bulk records each recipient in either sent or failed results and invokes the optional result callback. SMTP authentication errors, DNS resolution errors and connection refusal are treated as unrecoverable: the current recipient is recorded as failed, all remaining recipients are recorded as not attempted, and the batch stops. Other per-recipient exceptions are recorded and processing continues. Configured delay is applied between recipients in short steps that check the stop callback.",
+      "reasoning": "send_bulk catches exceptions per recipient, calls describe_smtp_error and on_result, aborts for the explicit unrecoverable exception tuple, and uses _pause for cancellable waits.",
+      "sourceEvidenceRefs": [
+        "IRIS-EV-SRC-MAILER"
+      ],
+      "assumptions": [
+        "The pinned Iris source revision is the implementation under inspection."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only; not evidence of a Simple Mailer requirement."
+      ]
+    },
+    {
+      "ruleId": "IRIS-SRC-GUI-WORKER-001",
+      "facet": "interface",
+      "subject": "Background send worker and UI progress updates",
+      "proposition": "The GUI starts batch sending in a daemon thread, passes a per-recipient result callback and cancellation predicate to the mailer, removes successfully sent recipients from the displayed list, and schedules progress/completion updates back onto the UI thread.",
+      "reasoning": "IrisApp._start_send snapshots settings/template/recipients, starts a named daemon thread, and uses run_on_ui for row removal, progress and final result updates.",
+      "sourceEvidenceRefs": [
+        "IRIS-EV-SRC-GUI"
+      ],
+      "assumptions": [
+        "The pinned Iris source revision is the implementation under inspection."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only; not evidence of a Simple Mailer requirement."
+      ]
+    },
+    {
+      "ruleId": "IRIS-SRC-TEMPLATE-PROFILE-001",
+      "facet": "persistence",
+      "subject": "Sender profiles and message templates stored in configuration",
+      "proposition": "Named sender profiles and message templates are stored in separate config.ini sections. Profile and template names are cleaned before becoming section names; saved collections are written in case-insensitive sorted order and loaded back as structured objects. Saving an individual profile or template is implemented through dedicated update/delete functions.",
+      "reasoning": "config_store defines PROFILE:/TEMPLATE: section prefixes, clean_name, _read_profiles, _read_templates, save and dedicated profile/template mutation functions.",
+      "sourceEvidenceRefs": [
+        "IRIS-EV-SRC-CONFIG"
+      ],
+      "assumptions": [
+        "The pinned Iris source revision is the implementation under inspection."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only; not evidence of a Simple Mailer requirement."
+      ]
+    },
+    {
+      "ruleId": "IRIS-SRC-OFFLINE-EXPORT-001",
+      "facet": "persistence",
+      "subject": "Generate local message files without SMTP submission",
+      "proposition": "The message writer can generate per-recipient .eml files and a Windows-specific .msg representation without using the SMTP sending path; the GUI's create-only operation delegates to this writer.",
+      "reasoning": "The writer module constructs RFC-style message files on disk and the GUI invokes it as a separate operation from send_bulk. Exact OS-specific availability is documented in the reference.",
+      "sourceEvidenceRefs": [
+        "IRIS-EV-SRC-WRITER"
+      ],
+      "assumptions": [
+        "The pinned Iris source revision is the implementation under inspection."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only; not evidence of a Simple Mailer requirement."
+      ]
+    }
+  ],
+  "declaredContracts": [],
+  "evidence": [
+    {
+      "evidenceId": "IRIS-EV-SRC-PARSERS",
+      "evidenceClass": "source-artifact",
+      "evidenceType": "pinned-git-source-file",
+      "mediaType": "text/plain",
+      "origin": {
+        "targetId": "iris",
+        "collector": "Reverse-Engineering Agent source inspection",
+        "sourceUri": "https://github.com/MarcoLombardoDev/Iris/blob/fd7ddb3f1ba735887be0a403aaea7df7769ddd58/iris/parsers.py",
+        "sourceRevision": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "location": "is_valid_email; normalize_email; dedupe; extract_from_rows; extract_from_file"
+      },
+      "capturedAt": "2026-12-12T16:00:00Z",
+      "locator": "https://github.com/MarcoLombardoDev/Iris/blob/fd7ddb3f1ba735887be0a403aaea7df7769ddd58/iris/parsers.py",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "external",
+        "access": "Public immutable GitHub source revision."
+      },
+      "limitations": [
+        "Source inspection only; runtime confirmation is recorded separately."
+      ]
+    },
+    {
+      "evidenceId": "IRIS-EV-SRC-MAILER",
+      "evidenceClass": "source-artifact",
+      "evidenceType": "pinned-git-source-file",
+      "mediaType": "text/plain",
+      "origin": {
+        "targetId": "iris",
+        "collector": "Reverse-Engineering Agent source inspection",
+        "sourceUri": "https://github.com/MarcoLombardoDev/Iris/blob/fd7ddb3f1ba735887be0a403aaea7df7769ddd58/iris/mailer.py",
+        "sourceRevision": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "location": "validate_settings; build_message; SmtpSession; send_bulk"
+      },
+      "capturedAt": "2026-12-12T16:00:00Z",
+      "locator": "https://github.com/MarcoLombardoDev/Iris/blob/fd7ddb3f1ba735887be0a403aaea7df7769ddd58/iris/mailer.py",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "external",
+        "access": "Public immutable GitHub source revision."
+      },
+      "limitations": [
+        "Source inspection only; runtime confirmation is recorded separately."
+      ]
+    },
+    {
+      "evidenceId": "IRIS-EV-SRC-CONFIG",
+      "evidenceClass": "source-artifact",
+      "evidenceType": "pinned-git-source-file",
+      "mediaType": "text/plain",
+      "origin": {
+        "targetId": "iris",
+        "collector": "Reverse-Engineering Agent source inspection",
+        "sourceUri": "https://github.com/MarcoLombardoDev/Iris/blob/fd7ddb3f1ba735887be0a403aaea7df7769ddd58/iris/config_store.py",
+        "sourceRevision": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "location": "obfuscate; deobfuscate; candidate_paths; save; load; save_profile; save_template"
+      },
+      "capturedAt": "2026-12-12T16:00:00Z",
+      "locator": "https://github.com/MarcoLombardoDev/Iris/blob/fd7ddb3f1ba735887be0a403aaea7df7769ddd58/iris/config_store.py",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "external",
+        "access": "Public immutable GitHub source revision."
+      },
+      "limitations": [
+        "Source inspection only; runtime confirmation is recorded separately."
+      ]
+    },
+    {
+      "evidenceId": "IRIS-EV-SRC-GUI",
+      "evidenceClass": "source-artifact",
+      "evidenceType": "pinned-git-source-file",
+      "mediaType": "text/plain",
+      "origin": {
+        "targetId": "iris",
+        "collector": "Reverse-Engineering Agent source inspection",
+        "sourceUri": "https://github.com/MarcoLombardoDev/Iris/blob/fd7ddb3f1ba735887be0a403aaea7df7769ddd58/iris/gui.py",
+        "sourceRevision": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "location": "send_all_emails; send_selected_email; _start_send; _send_completed; cancel_send"
+      },
+      "capturedAt": "2026-12-12T16:00:00Z",
+      "locator": "https://github.com/MarcoLombardoDev/Iris/blob/fd7ddb3f1ba735887be0a403aaea7df7769ddd58/iris/gui.py",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "external",
+        "access": "Public immutable GitHub source revision."
+      },
+      "limitations": [
+        "Source inspection only; runtime confirmation is recorded separately."
+      ]
+    },
+    {
+      "evidenceId": "IRIS-EV-SRC-WRITER",
+      "evidenceClass": "source-artifact",
+      "evidenceType": "pinned-git-source-file",
+      "mediaType": "text/plain",
+      "origin": {
+        "targetId": "iris",
+        "collector": "Reverse-Engineering Agent source inspection",
+        "sourceUri": "https://github.com/MarcoLombardoDev/Iris/blob/fd7ddb3f1ba735887be0a403aaea7df7769ddd58/iris/msgwriter.py",
+        "sourceRevision": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "location": "write_eml; write_msg; create_emails_only"
+      },
+      "capturedAt": "2026-12-12T16:00:00Z",
+      "locator": "https://github.com/MarcoLombardoDev/Iris/blob/fd7ddb3f1ba735887be0a403aaea7df7769ddd58/iris/msgwriter.py",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "external",
+        "access": "Public immutable GitHub source revision."
+      },
+      "limitations": [
+        "Source inspection only; runtime confirmation is recorded separately."
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "facet": "interface",
+      "status": "not-observed",
+      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
+      ]
+    },
+    {
+      "facet": "behavior",
+      "status": "not-observed",
+      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
+      ]
+    },
+    {
+      "facet": "business-rules",
+      "status": "not-observed",
+      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
+      ]
+    },
+    {
+      "facet": "data",
+      "status": "not-observed",
+      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
+      ]
+    },
+    {
+      "facet": "persistence",
+      "status": "not-observed",
+      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
+      ]
+    },
+    {
+      "facet": "api",
+      "status": "not-observed",
+      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
+      ]
+    },
+    {
+      "facet": "messaging",
+      "status": "not-observed",
+      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
+      ]
+    },
+    {
+      "facet": "identity-authentication",
+      "status": "not-observed",
+      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
+      ]
+    },
+    {
+      "facet": "authorization-permissions",
+      "status": "not-observed",
+      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
+      ]
+    },
+    {
+      "facet": "security-controls",
+      "status": "not-observed",
+      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
+      ]
+    },
+    {
+      "facet": "background-processing",
+      "status": "not-observed",
+      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
+      ]
+    },
+    {
+      "facet": "errors-recovery",
+      "status": "not-observed",
+      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
+      ]
+    },
+    {
+      "facet": "integrations",
+      "status": "not-observed",
+      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
+      ]
+    },
+    {
+      "facet": "configuration",
+      "status": "not-observed",
+      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
+      ]
+    },
+    {
+      "facet": "performance-resource-behaviour",
+      "status": "not-observed",
+      "reason": "Initial Iris capture is source inspection; the reference runtime workflow has not yet completed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
+      ]
+    }
+  ],
+  "limitations": [
+    "No runtime execution is represented in this initial source capture.",
+    "Source file paths and method names are recorded; exact line numbers are not persisted.",
+    "Iris is a focused desktop batch sender, not a general IMAP webmail client.",
+    "The repository declares AGPL-3.0-or-later; no code is copied into this repository."
+  ],
+  "replicationScope": {
+    "scopeId": "IRIS-REFERENCE-SOURCE-SCOPE",
+    "description": "Source-level properties identified in Iris. Runtime capture is performed by the pinned test workflow.",
+    "facets": [
+      "interface",
+      "behavior",
+      "business-rules",
+      "data",
+      "persistence",
+      "api",
+      "messaging",
+      "identity-authentication",
+      "authorization-permissions",
+      "security-controls",
+      "background-processing",
+      "errors-recovery",
+      "integrations",
+      "configuration",
+      "performance-resource-behaviour"
+    ],
+    "propertyInventory": [
+      {
+        "propertyId": "IRIS-PROP-01",
+        "facet": "interface",
+        "subject": "Tk desktop tabs, recipient table, configuration controls and progress/log presentation",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "GUI structure and worker/UI handoff are inspected; live screenshots and interactions will be captured by the runtime workflow."
+      },
+      {
+        "propertyId": "IRIS-PROP-02",
+        "facet": "behavior",
+        "subject": "Document import, template merge, individual/batch send and offline generation",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "Source paths are recorded; runtime suite is pending."
+      },
+      {
+        "propertyId": "IRIS-PROP-03",
+        "facet": "business-rules",
+        "subject": "Recipient normalization, validation and duplicate handling",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "Parser rules and tests cover normalization, validation and first-occurrence deduplication."
+      },
+      {
+        "propertyId": "IRIS-PROP-04",
+        "facet": "data",
+        "subject": "Recipient records and MIME message structures",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "Recipient named tuple and EmailMessage construction are inspected; runtime message payloads will be retained by tests."
+      },
+      {
+        "propertyId": "IRIS-PROP-05",
+        "facet": "persistence",
+        "subject": "Configuration, sender profiles, templates and generated message files",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "Config read/write and writer paths inspected; runtime tests cover round-trip and file generation."
+      },
+      {
+        "propertyId": "IRIS-PROP-06",
+        "facet": "api",
+        "subject": "No public HTTP API; GUI uses in-process Python/Tk calls",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "unknown",
+        "rationale": "The desktop reference has no HTTP API in the inspected source; IPC/API applicability requires checking the GUI/backend boundary and any CLI interfaces."
+      },
+      {
+        "propertyId": "IRIS-PROP-07",
+        "facet": "messaging",
+        "subject": "SMTP protocol session and MIME composition",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "SMTP connection, TLS, auth, Bcc handling and per-recipient send logic inspected."
+      },
+      {
+        "propertyId": "IRIS-PROP-08",
+        "facet": "identity-authentication",
+        "subject": "SMTP credential pair and server authentication",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "unknown",
+        "rationale": "No application-user authentication subsystem is present in the inspected code; SMTP authentication is covered under Messaging/Integrations."
+      },
+      {
+        "propertyId": "IRIS-PROP-09",
+        "facet": "authorization-permissions",
+        "subject": "Local desktop file access and UI actions",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "unknown",
+        "rationale": "No multi-user authorization model is present in the inspected source; OS-level file access is not yet runtime-tested."
+      },
+      {
+        "propertyId": "IRIS-PROP-10",
+        "facet": "security-controls",
+        "subject": "SMTP password storage, file permissions, TLS",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "Source explicitly states base64 is obfuscation rather than encryption and attempts POSIX 0600; runtime file mode and transport checks remain."
+      },
+      {
+        "propertyId": "IRIS-PROP-11",
+        "facet": "background-processing",
+        "subject": "Worker thread, batch progress, cancellation and delay",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "GUI worker and mailer loop are source-inspected; tests cover cancellation and callbacks."
+      },
+      {
+        "propertyId": "IRIS-PROP-12",
+        "facet": "errors-recovery",
+        "subject": "Per-recipient failures, unrecoverable abort and reconnect",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "SMTP exceptions and batch abort logic are source-inspected; test suite contains controlled failure cases."
+      },
+      {
+        "propertyId": "IRIS-PROP-13",
+        "facet": "integrations",
+        "subject": "SMTP server and optional Outlook .msg integration",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "SMTP session and optional pywin32/Outlook writer paths inspected."
+      },
+      {
+        "propertyId": "IRIS-PROP-14",
+        "facet": "configuration",
+        "subject": "config.ini lookup, parsing, migration and profile storage",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "Dedicated config_store source and tests exist."
+      },
+      {
+        "propertyId": "IRIS-PROP-15",
+        "facet": "performance-resource-behaviour",
+        "subject": "Single SMTP connection, pacing and local parsing",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "Connection reuse and delay are source-visible; comparative runtime profiling is not yet captured."
+      }
+    ],
+    "completeness": {
+      "status": "incomplete",
+      "assessedAt": "2026-12-12T16:00:00Z",
+      "assessmentMethod": "Pinned source inspection plus upstream test inventory.",
+      "rationale": "Eleven source-derived rules are registered across applicable facets. Runtime tests and GUI execution remain pending; several facets require additional investigation."
+    }
+  }
+}
