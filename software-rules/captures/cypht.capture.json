@@ -62,10 +62,376 @@
     "version": "source inspection 2026-12-12",
     "methodDescription": "Pinned source files fetched at the immutable revision; source claims remain unverified until runtime correlation."
   },
-  "scenarios": [],
-  "executions": [],
-  "observations": [],
-  "runtimeRules": [],
+  "scenarios": [
+    {
+      "scenarioId": "CYPHT-SCENARIO-AUTH-UI",
+      "title": "Application login, home and responsive UI",
+      "purpose": "Run the pinned Cypht application with a synthetic app account and inspect authentication, visible home state, logout prompt and viewport geometry.",
+      "facetIds": [
+        "interface",
+        "identity-authentication",
+        "security-controls",
+        "behavior"
+      ],
+      "subject": "Cypht application session and interface",
+      "preconditions": [
+        "Pinned source commit built into a container.",
+        "Disposable MariaDB and synthetic Cypht app account.",
+        "No IMAP/SMTP mailbox source is configured; no mail operations are claimed."
+      ],
+      "actor": {
+        "type": "automated-browser",
+        "identity": "Playwright Chromium"
+      },
+      "trigger": "Navigate to Cypht root URL and submit synthetic login credentials.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Capture unauthenticated login form."
+        },
+        {
+          "sequence": 2,
+          "action": "Submit invalid credentials and capture system message."
+        },
+        {
+          "sequence": 3,
+          "action": "Submit valid synthetic app credentials and capture Home view."
+        },
+        {
+          "sequence": 4,
+          "action": "Capture authenticated view at 390, 768 and 1440 pixel widths."
+        },
+        {
+          "sequence": 5,
+          "action": "Select Logout and capture the confirmation dialog; stop before confirming."
+        }
+      ],
+      "inputs": {
+        "sourceRevision": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "syntheticUsername": "researcher",
+        "mailboxSources": 0
+      },
+      "expectedOutcomes": [
+        "Login form and invalid-credential response are observed.",
+        "Valid app credentials open the Home view.",
+        "Viewport scroll-width metrics are recorded.",
+        "Logout confirmation state is captured."
+      ],
+      "observableQuestions": [
+        "What feedback is shown for invalid app credentials?",
+        "What is displayed when no mail sources have been configured?",
+        "Does the layout fit the 390, 768 and 1440 pixel viewports?",
+        "Does logout require confirmation?"
+      ],
+      "stoppingCriteria": [
+        "Login, error, home, viewport and logout-prompt evidence are retained."
+      ]
+    }
+  ],
+  "executions": [
+    {
+      "executionId": "CYPHT-EXEC-48990999355",
+      "scenarioId": "CYPHT-SCENARIO-AUTH-UI",
+      "targetId": "cypht-current",
+      "startedAt": "2026-12-12T15:25:43Z",
+      "endedAt": "2026-12-12T15:26:11Z",
+      "status": "partial",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48990999355",
+        "sourceCommit": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "runner": "Ubuntu 24.04",
+        "browser": "Chromium via Playwright 1.57.0",
+        "container": "Cypht built from pinned source",
+        "viewports": [
+          390,
+          768,
+          1440
+        ]
+      },
+      "actualInputs": {
+        "applicationUser": "researcher",
+        "applicationPassword": "synthetic test value",
+        "mailboxSources": 0
+      },
+      "trigger": "Playwright browser run against isolated Cypht container.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Unauthenticated route rendered login form."
+        },
+        {
+          "sequence": 2,
+          "action": "Invalid credentials returned HTTP 303 and displayed 'Invalid username or password' while retaining login form."
+        },
+        {
+          "sequence": 3,
+          "action": "Valid credentials authenticated and rendered Home with Calendar, Compose, Contacts, Drafts, Flagged, History, Junk, Scheduled, Sent, Trash, Unread and Settings navigation."
+        },
+        {
+          "sequence": 4,
+          "action": "Captured viewport geometry at 390x844, 768x1000 and 1440x1000."
+        },
+        {
+          "sequence": 5,
+          "action": "Logout opened a confirmation dialog; script stopped because it expected the login form immediately rather than handling the confirmation action."
+        }
+      ],
+      "deviations": [
+        "The run ended with a collector timeout at the logout-confirmation step. The already captured login, invalid-login, authenticated-home, viewport and logout-prompt artifacts remain valid."
+      ],
+      "collector": {
+        "name": "Cypht Playwright runtime collector",
+        "version": "workflow run #48990999355"
+      },
+      "correlationIds": [
+        "48990999355",
+        "16624162381"
+      ],
+      "limitations": [
+        "No IMAP or SMTP source was configured; no mailbox, compose or send behaviour was exercised.",
+        "Logout confirmation was observed but not confirmed in this run.",
+        "390px viewport has horizontal overflow; exact UI impact is visible in retained screenshot."
+      ]
+    }
+  ],
+  "observations": [
+    {
+      "observationId": "CYPHT-OBS-LOGIN-ERROR",
+      "targetId": "cypht-current",
+      "executionId": "CYPHT-EXEC-48990999355",
+      "facet": "identity-authentication",
+      "subject": "Invalid application credentials response",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Submit invalid username and password in the rendered login form.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Chromium browser UI and network listeners"
+      },
+      "conditions": {
+        "sourceCommit": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "syntheticAccount": true
+      },
+      "trigger": "Playwright interaction with the pinned Cypht container.",
+      "payload": {
+        "kind": "login-result",
+        "request": "POST /",
+        "responseStatus": 303,
+        "message": "Invalid username or password",
+        "loginFormRemainedVisible": true
+      },
+      "evidenceRefs": [
+        "CYPHT-EV-RUN-48990999355"
+      ],
+      "status": "observed",
+      "limitations": []
+    },
+    {
+      "observationId": "CYPHT-OBS-HOME-LOGIN",
+      "targetId": "cypht-current",
+      "executionId": "CYPHT-EXEC-48990999355",
+      "facet": "behavior",
+      "subject": "Successful application login and home navigation",
+      "sequence": 2,
+      "method": {
+        "class": "external",
+        "procedure": "Submit the synthetic application credentials and inspect the authenticated Home page.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Chromium browser UI and network listeners"
+      },
+      "conditions": {
+        "sourceCommit": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "syntheticAccount": true
+      },
+      "trigger": "Playwright interaction with the pinned Cypht container.",
+      "payload": {
+        "kind": "authenticated-home",
+        "contentTitle": "Home",
+        "navigation": [
+          "Calendar",
+          "Compose",
+          "Contacts",
+          "Drafts",
+          "Flagged",
+          "History",
+          "Junk",
+          "Scheduled",
+          "Sent",
+          "Trash",
+          "Unread",
+          "Settings",
+          "Logout",
+          "Reload"
+        ],
+        "mailSources": {
+          "imap": 0,
+          "jmap": 0,
+          "ews": 0,
+          "smtp": 0
+        },
+        "welcomeText": "Welcome to Cypht"
+      },
+      "evidenceRefs": [
+        "CYPHT-EV-RUN-48990999355"
+      ],
+      "status": "observed",
+      "limitations": []
+    },
+    {
+      "observationId": "CYPHT-OBS-RESPONSIVE-390",
+      "targetId": "cypht-current",
+      "executionId": "CYPHT-EXEC-48990999355",
+      "facet": "interface",
+      "subject": "Responsive layout viewport geometry",
+      "sequence": 3,
+      "method": {
+        "class": "external",
+        "procedure": "Measure document and viewport widths at 390, 768 and 1440 CSS pixels.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Chromium browser UI and network listeners"
+      },
+      "conditions": {
+        "sourceCommit": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "syntheticAccount": true
+      },
+      "trigger": "Playwright interaction with the pinned Cypht container.",
+      "payload": {
+        "kind": "viewport-metrics",
+        "viewports": [
+          {
+            "width": 390,
+            "height": 844,
+            "viewportWidth": 390,
+            "documentScrollWidth": 700,
+            "bodyScrollWidth": 700
+          },
+          {
+            "width": 768,
+            "height": 1000,
+            "viewportWidth": 768,
+            "documentScrollWidth": 768,
+            "bodyScrollWidth": 768
+          },
+          {
+            "width": 1440,
+            "height": 1000,
+            "viewportWidth": 1440,
+            "documentScrollWidth": 1440,
+            "bodyScrollWidth": 1440
+          }
+        ],
+        "result": "Horizontal overflow exists at 390px; no horizontal overflow at 768px or 1440px."
+      },
+      "evidenceRefs": [
+        "CYPHT-EV-RUN-48990999355"
+      ],
+      "status": "observed",
+      "limitations": [
+        "This is the initial Home view with no mail source configured."
+      ]
+    },
+    {
+      "observationId": "CYPHT-OBS-LOGOUT-PROMPT",
+      "targetId": "cypht-current",
+      "executionId": "CYPHT-EXEC-48990999355",
+      "facet": "interface",
+      "subject": "Logout confirmation dialog",
+      "sequence": 4,
+      "method": {
+        "class": "external",
+        "procedure": "Select the Logout control and inspect the resulting dialog.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Chromium browser UI and network listeners"
+      },
+      "conditions": {
+        "sourceCommit": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "syntheticAccount": true
+      },
+      "trigger": "Playwright interaction with the pinned Cypht container.",
+      "payload": {
+        "kind": "logout-dialog",
+        "visibleActions": [
+          "Yes, log me out",
+          "No, go back"
+        ],
+        "passwordFieldPresent": true,
+        "confirmationRequired": true
+      },
+      "evidenceRefs": [
+        "CYPHT-EV-RUN-48990999355"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Logout was not confirmed in this partial run."
+      ]
+    }
+  ],
+  "runtimeRules": [
+    {
+      "ruleId": "CYPHT-RT-LOGIN-ERROR-001",
+      "facet": "identity-authentication",
+      "subject": "Invalid login feedback",
+      "proposition": "When invalid application credentials are submitted, Cypht returns to the login route and displays the message 'Invalid username or password'; the login form remains available for another attempt.",
+      "trigger": "Submit invalid credentials in the login form.",
+      "applicability": "Observed in Cypht at pinned commit 3020c01d54dd27d6ed7518d1579dad18ea6294a2.",
+      "status": "supported",
+      "supportingObservationIds": [
+        "CYPHT-OBS-LOGIN-ERROR"
+      ],
+      "limitations": [
+        "Only the application DB authentication path and tested credentials are covered."
+      ]
+    },
+    {
+      "ruleId": "CYPHT-RT-HOME-001",
+      "facet": "behavior",
+      "subject": "Authenticated home state with no configured mail sources",
+      "proposition": "After successful application login with no mail sources configured, Cypht renders a Home view with protocol-source setup prompts and navigation for mail folders and functions including Compose, Drafts, Sent and Scheduled.",
+      "trigger": "Submit valid synthetic application credentials with zero IMAP/JMAP/EWS/SMTP sources configured.",
+      "applicability": "Observed in the isolated Cypht deployment.",
+      "status": "supported",
+      "supportingObservationIds": [
+        "CYPHT-OBS-HOME-LOGIN"
+      ],
+      "limitations": [
+        "This captures the no-source setup state, not mailbox behaviour."
+      ]
+    },
+    {
+      "ruleId": "CYPHT-RT-RESPONSIVE-001",
+      "facet": "interface",
+      "subject": "Mobile-width horizontal overflow on Home view",
+      "proposition": "In the tested Cypht Home state, a 390px viewport renders a 700px document/body scroll width, while 768px and 1440px viewports match their viewport widths without horizontal overflow.",
+      "trigger": "Measure document and body scroll widths at the three captured viewport sizes.",
+      "applicability": "Observed on the initial authenticated Home view with no mail source configured.",
+      "status": "supported",
+      "supportingObservationIds": [
+        "CYPHT-OBS-RESPONSIVE-390"
+      ],
+      "limitations": [
+        "Only the Home view and exact tested widths are covered."
+      ]
+    },
+    {
+      "ruleId": "CYPHT-RT-LOGOUT-PROMPT-001",
+      "facet": "interface",
+      "subject": "Logout requires confirmation",
+      "proposition": "Selecting the Logout control opens a confirmation dialog with explicit 'Yes, log me out' and 'No, go back' actions; the tested dialog also contains a password field.",
+      "trigger": "Select Logout from the authenticated Home view.",
+      "applicability": "Observed in the pinned Cypht runtime.",
+      "status": "supported",
+      "supportingObservationIds": [
+        "CYPHT-OBS-LOGOUT-PROMPT"
+      ],
+      "limitations": [
+        "The confirm action was not selected in this partial run."
+      ]
+    }
+  ],
   "sourceRules": [
     {
       "ruleId": "CYPHT-SRC-SMTP-TRANSACTION-001",
@@ -442,25 +808,59 @@
       "limitations": [
         "Source inspection only; no runtime execution is claimed by this record."
       ]
+    },
+    {
+      "evidenceId": "CYPHT-EV-RUN-48990999355",
+      "evidenceClass": "runtime-artifact",
+      "evidenceType": "github-actions-playwright-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "cypht-current",
+        "collector": "GitHub Actions run #48990999355",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48990999355",
+        "sourceRevision": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "location": "cypht-reference-runtime.zip; artifact ID 16624162381"
+      },
+      "capturedAt": "2026-12-12T15:26:12Z",
+      "locator": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48990999355#artifacts",
+      "sizeBytes": 1781284,
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "external",
+        "access": "GitHub Actions artifact with 30-day retention."
+      },
+      "limitations": [
+        "Synthetic application account only; no mailbox credentials or real email data."
+      ]
     }
   ],
   "coverage": [
     {
       "facet": "interface",
-      "status": "not-observed",
-      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
-      "scenarioIds": [],
-      "executionIds": [],
+      "status": "partial",
+      "reason": "Initial application login, UI and responsive states captured; mailbox source is not configured yet.",
+      "scenarioIds": [
+        "CYPHT-SCENARIO-AUTH-UI"
+      ],
+      "executionIds": [
+        "CYPHT-EXEC-48990999355"
+      ],
       "limitations": [
         "Source-derived findings, where present, are listed separately and do not count as runtime observations."
       ]
     },
     {
       "facet": "behavior",
-      "status": "not-observed",
-      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
-      "scenarioIds": [],
-      "executionIds": [],
+      "status": "partial",
+      "reason": "Initial application login, UI and responsive states captured; mailbox source is not configured yet.",
+      "scenarioIds": [
+        "CYPHT-SCENARIO-AUTH-UI"
+      ],
+      "executionIds": [
+        "CYPHT-EXEC-48990999355"
+      ],
       "limitations": [
         "Source-derived findings, where present, are listed separately and do not count as runtime observations."
       ]
@@ -468,7 +868,7 @@
     {
       "facet": "business-rules",
       "status": "not-observed",
-      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "reason": "No qualifying runtime property for this facet was captured in this partial run.",
       "scenarioIds": [],
       "executionIds": [],
       "limitations": [
@@ -478,7 +878,7 @@
     {
       "facet": "data",
       "status": "not-observed",
-      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "reason": "No qualifying runtime property for this facet was captured in this partial run.",
       "scenarioIds": [],
       "executionIds": [],
       "limitations": [
@@ -488,7 +888,7 @@
     {
       "facet": "persistence",
       "status": "not-observed",
-      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "reason": "No qualifying runtime property for this facet was captured in this partial run.",
       "scenarioIds": [],
       "executionIds": [],
       "limitations": [
@@ -497,8 +897,8 @@
     },
     {
       "facet": "api",
-      "status": "not-observed",
-      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "status": "partial",
+      "reason": "Initial application login, UI and responsive states captured; mailbox source is not configured yet.",
       "scenarioIds": [],
       "executionIds": [],
       "limitations": [
@@ -508,7 +908,7 @@
     {
       "facet": "messaging",
       "status": "not-observed",
-      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "reason": "No qualifying runtime property for this facet was captured in this partial run.",
       "scenarioIds": [],
       "executionIds": [],
       "limitations": [
@@ -517,10 +917,14 @@
     },
     {
       "facet": "identity-authentication",
-      "status": "not-observed",
-      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
-      "scenarioIds": [],
-      "executionIds": [],
+      "status": "partial",
+      "reason": "Initial application login, UI and responsive states captured; mailbox source is not configured yet.",
+      "scenarioIds": [
+        "CYPHT-SCENARIO-AUTH-UI"
+      ],
+      "executionIds": [
+        "CYPHT-EXEC-48990999355"
+      ],
       "limitations": [
         "Source-derived findings, where present, are listed separately and do not count as runtime observations."
       ]
@@ -528,7 +932,7 @@
     {
       "facet": "authorization-permissions",
       "status": "not-observed",
-      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "reason": "No qualifying runtime property for this facet was captured in this partial run.",
       "scenarioIds": [],
       "executionIds": [],
       "limitations": [
@@ -537,8 +941,8 @@
     },
     {
       "facet": "security-controls",
-      "status": "not-observed",
-      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "status": "partial",
+      "reason": "Initial application login, UI and responsive states captured; mailbox source is not configured yet.",
       "scenarioIds": [],
       "executionIds": [],
       "limitations": [
@@ -548,7 +952,7 @@
     {
       "facet": "background-processing",
       "status": "not-observed",
-      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "reason": "No qualifying runtime property for this facet was captured in this partial run.",
       "scenarioIds": [],
       "executionIds": [],
       "limitations": [
@@ -558,7 +962,7 @@
     {
       "facet": "errors-recovery",
       "status": "not-observed",
-      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "reason": "No qualifying runtime property for this facet was captured in this partial run.",
       "scenarioIds": [],
       "executionIds": [],
       "limitations": [
@@ -568,7 +972,7 @@
     {
       "facet": "integrations",
       "status": "not-observed",
-      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "reason": "No qualifying runtime property for this facet was captured in this partial run.",
       "scenarioIds": [],
       "executionIds": [],
       "limitations": [
@@ -577,8 +981,8 @@
     },
     {
       "facet": "configuration",
-      "status": "not-observed",
-      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "status": "partial",
+      "reason": "Initial application login, UI and responsive states captured; mailbox source is not configured yet.",
       "scenarioIds": [],
       "executionIds": [],
       "limitations": [
@@ -588,7 +992,7 @@
     {
       "facet": "performance-resource-behaviour",
       "status": "not-observed",
-      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "reason": "No qualifying runtime property for this facet was captured in this partial run.",
       "scenarioIds": [],
       "executionIds": [],
       "limitations": [
@@ -761,9 +1165,9 @@
     ],
     "completeness": {
       "status": "incomplete",
-      "assessedAt": "2026-12-12T15:30:00Z",
-      "assessmentMethod": "Pinned source inspection with exact revision and file/method provenance.",
-      "rationale": "Eight source-derived rules are recorded across relevant facets. No runtime scenarios have yet been executed, and several facets have no source rule in this initial pass."
+      "assessedAt": "2026-12-12T15:26:12Z",
+      "assessmentMethod": "Pinned source inspection plus isolated Docker deployment and Playwright browser run.",
+      "rationale": "The application was built from the pinned source and the login, invalid-credential, authenticated-home, responsive and logout-prompt states were captured. The collector timed out after opening the logout confirmation. No IMAP/SMTP source was configured, so mailbox and send behaviour remain untested."
     }
   }
 }
