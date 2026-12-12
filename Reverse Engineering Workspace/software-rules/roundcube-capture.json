@@ -6923,6 +6923,47 @@
       "limitations": [
         "Provider/server limits are not represented by max_recipients; default zero means no application-level recipient cap."
       ]
+    },
+    {
+      "ruleId": "RC-SRC-BUSINESS-001",
+      "facet": "business-rules",
+      "subject": "Recipient parsing, validation and configured recipient cap",
+      "proposition": "Roundcube parses To/Cc/Bcc using its email input parser, rejects invalid parsed addresses for non-draft submissions, and enforces max_recipients only when the configured value is greater than zero; when To is empty it promotes Cc to To, otherwise uses an undisclosed-recipients group.",
+      "reasoning": "Source inspection of program/include/rcmail_sendmail.php at the pinned revision shows recipient parsing, invalid-address handling, conditional max_recipients enforcement and To/Cc fallback. Runtime missing-recipient validation and SMTP sending are separately captured; the configurable recipient-cap boundary and malformed-address UI response have not been exhaustively exercised.",
+      "sourceEvidenceRefs": [
+        "RC-EV-SOURCE"
+      ],
+      "assumptions": [],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "The max_recipients default is zero; provider SMTP/API limits remain separate and are not inferred from this setting.",
+        "Source-derived branch behaviour is not runtime confirmation."
+      ]
+    },
+    {
+      "ruleId": "RC-SRC-DATA-002",
+      "facet": "data",
+      "subject": "Saved response record structure and HTML sanitization",
+      "proposition": "A saved response record contains id, name, data and is_html; the save handler requires non-empty name and text, washes HTML content before persistence, and updates or inserts the per-user response record.",
+      "reasoning": "Source inspection of program/actions/settings/response_save.php and program/actions/settings/response_edit.php at the pinned revision shows the fields, required checks, HTML wash call and insert/update branches. The runtime response editor showed name and body fields; no subject field is provided by the built-in feature.",
+      "sourceEvidenceRefs": [
+        "RC-EV-SOURCE"
+      ],
+      "assumptions": [],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived structure is not a full subject-and-body email template; do not infer a subject field or plugin behaviour."
+      ]
     }
   ],
   "declaredContracts": [],
@@ -7394,7 +7435,8 @@
         "RC-EXEC-RUN21",
         "RC-EXEC-RUN26",
         "RC-EXEC-INBOX-IMAP-RUN46",
-        "RC-EXEC-CROSSCUTTING-RUN1"
+        "RC-EXEC-CROSSCUTTING-RUN1",
+        "RC-EXEC-CROSSCUTTING-RUN3"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -7426,13 +7468,15 @@
     },
     {
       "facet": "business-rules",
-      "status": "planned",
-      "reason": "Facet inventory established; runtime scenarios not yet executed.",
+      "status": "partial",
+      "reason": "Runtime recipient validation and send outcomes are captured. Source inspection at the pinned Roundcube revision adds recipient parsing, invalid-address handling, conditional max_recipients enforcement and To/Cc fallback rules; configurable recipient-cap boundary tests remain open.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI"
       ],
       "executionIds": [
-        "RC-EXEC-RUN2"
+        "RC-EXEC-RUN2",
+        "RC-EXEC-CROSSCUTTING-RUN1",
+        "RC-EXEC-CROSSCUTTING-RUN3"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -7440,13 +7484,15 @@
     },
     {
       "facet": "data",
-      "status": "planned",
-      "reason": "Facet inventory established; runtime scenarios not yet executed.",
+      "status": "partial",
+      "reason": "Source-derived saved-response structure and HTML sanitization are recorded, including id/name/data/is_html and required name/body fields. Runtime UI evidence shows the name/body editor, and JMAP provides separate complete subject/body template evidence; deeper Roundcube DB schema and runtime record inspection remain open.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI"
       ],
       "executionIds": [
-        "RC-EXEC-RUN2"
+        "RC-EXEC-RUN2",
+        "RC-EXEC-CROSSCUTTING-RUN1",
+        "RC-EXEC-CROSSCUTTING-RUN3"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -7488,7 +7534,8 @@
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
-        "RC-EXEC-CROSSCUTTING-RUN1"
+        "RC-EXEC-CROSSCUTTING-RUN1",
+        "RC-EXEC-CROSSCUTTING-RUN3"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -7548,7 +7595,8 @@
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
-        "RC-EXEC-CROSSCUTTING-RUN1"
+        "RC-EXEC-CROSSCUTTING-RUN1",
+        "RC-EXEC-CROSSCUTTING-RUN3"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -7564,7 +7612,8 @@
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
-        "RC-EXEC-CROSSCUTTING-RUN1"
+        "RC-EXEC-CROSSCUTTING-RUN1",
+        "RC-EXEC-CROSSCUTTING-RUN3"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -7584,7 +7633,8 @@
         "RC-EXEC-RUN2",
         "RC-EXEC-SESSION-EXPIRY-RUN42",
         "RC-EXEC-DRAFT-LIFECYCLE-RUN6",
-        "RC-EXEC-CROSSCUTTING-RUN1"
+        "RC-EXEC-CROSSCUTTING-RUN1",
+        "RC-EXEC-CROSSCUTTING-RUN3"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -7630,7 +7680,8 @@
         "RC-EXEC-INBOX-IMAP-RUN46",
         "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
         "RC-EXEC-SENT-OPEN-RUN1",
-        "RC-EXEC-CROSSCUTTING-RUN1"
+        "RC-EXEC-CROSSCUTTING-RUN1",
+        "RC-EXEC-CROSSCUTTING-RUN3"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -7646,7 +7697,8 @@
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
-        "RC-EXEC-CROSSCUTTING-RUN1"
+        "RC-EXEC-CROSSCUTTING-RUN1",
+        "RC-EXEC-CROSSCUTTING-RUN3"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -7662,7 +7714,8 @@
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
-        "RC-EXEC-CROSSCUTTING-RUN1"
+        "RC-EXEC-CROSSCUTTING-RUN1",
+        "RC-EXEC-CROSSCUTTING-RUN3"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -8396,9 +8449,9 @@
     ],
     "completeness": {
       "status": "incomplete",
-      "assessedAt": "2026-12-12T11:40:00Z",
+      "assessedAt": "2026-12-12T13:10:00Z",
       "assessmentMethod": "Review every required property in the Roundcube replication inventory against runtime scenarios, source-derived findings, declared contracts, retained evidence and the 15-facet catalogue.",
-      "rationale": "Items 12–14 now have cross-cutting runtime evidence: two-account mailbox isolation, unauthenticated route handling, HTTP/API request-response metadata, HttpOnly/SameSite cookies and CSRF field presence, effective container configuration, background refresh, IMAP/SMTP integration boundaries, a bounded 22-message performance/resource sample, keyboard focus, browser accessibility tree, axe-core WCAG 2.1 A/AA results and four viewport overflow checks. The capture remains incomplete because actual screen-reader output, HTTPS Secure-cookie behaviour, CSRF rejection, XSS/credential-at-rest/security-header tests, full resolved configuration, broad API/authorization matrices, repeated performance distributions and provider-specific delivery contracts remain unobserved or partial. Automated schema validity does not convert these gaps into captured properties. A Linux Orca 46.1 session was added: it launched under AT-SPI2 and received 18 physical Tab events, but its captured speech output contained only startup and browser-frame announcements and no Roundcube control announcements. The screen-reader property is therefore partial, not passed. A second Orca 46.1/AT-SPI2 run (48977693527) physically clicked the Inbox area and sent 18 Tab events. Orca spoke the reader startup, Chrome frame and browser address bar but no Roundcube controls; the screen-reader property remains partial."
+      "rationale": "Items 12–14 now have cross-cutting runtime evidence: two-account mailbox isolation, unauthenticated route handling, HTTP/API request-response metadata, HttpOnly/SameSite cookies and CSRF field presence, effective container configuration, background refresh, IMAP/SMTP integration boundaries, a bounded 22-message performance/resource sample, keyboard focus, browser accessibility tree, axe-core WCAG 2.1 A/AA results and four viewport overflow checks. The capture remains incomplete because actual screen-reader output, HTTPS Secure-cookie behaviour, CSRF rejection, XSS/credential-at-rest/security-header tests, full resolved configuration, broad API/authorization matrices, repeated performance distributions and provider-specific delivery contracts remain unobserved or partial. Automated schema validity does not convert these gaps into captured properties. A Linux Orca 46.1 session was added: it launched under AT-SPI2 and received 18 physical Tab events, but its captured speech output contained only startup and browser-frame announcements and no Roundcube control announcements. The screen-reader property is therefore partial, not passed. A second Orca 46.1/AT-SPI2 run (48977693527) physically clicked the Inbox area and sent 18 Tab events. Orca spoke the reader startup, Chrome frame and browser address bar but no Roundcube controls; the screen-reader property remains partial. Item 15 now has source-derived Business Rules and Data facet records at the pinned Roundcube revision, and the item 12–14 execution records are cross-linked in the facet coverage. Overall capture remains incomplete because explicit partial/unobserved security, authorization, screen-reader and performance properties are still open."
     }
   }
 }
