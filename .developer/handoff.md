@@ -8,10 +8,10 @@
 1. Read `.developer/README.md`, `.developer/outcome-tracker.md` and `.developer/verification.md`.
 2. Read the O-002 architecture and issue #13.
 3. The additive O-002 schema migration, structural checks and Actions workflow are committed.
-4. The first Actions run failed at the secret-presence guard because `NEON_DATABASE_URL` was empty. It stopped before installing the DB client or connecting to Neon; no database operation ran and no database data was changed.
-5. Ask the owner for the exact name of the already-configured Neon connection-string secret (never its value), update the workflow reference, then let the push-triggered Actions workflow apply and verify the migration.
-6. Update issue #13 and the tracker with the resulting workflow run, acceptance results and evidence.
-7. Do not begin O-001 until O-002 acceptance evidence passes.
+4. The previous workflow incorrectly expected a database URL. The owner confirmed the existing repository secret is `NEON`, containing a Neon API key, and authorized creating the project because none exists yet.
+5. The updated workflow reads `secrets.NEON`, creates or reuses a project named `simple-mailer` in `aws-eu-central-1`, obtains the database URI without printing it, applies the additive migration and runs structural plus persistence checks.
+6. Inspect the Actions run. If provisioning fails, diagnose from sanitized logs and update the workflow; never request or print the key value.
+7. Update issue #13 and the tracker with the workflow run, acceptance results and evidence. Do not begin O-001 until O-002 acceptance evidence passes.
 
 ## Safety boundaries
 - No real-recipient email sending.
