@@ -14,6 +14,8 @@ try{
  await page.locator('#messagelist').waitFor({state:'attached',timeout:30000});
  const focus=[];
  execFileSync('xdotool',['search','--name','Roundcube Webmail','windowactivate','--sync']);
+ await page.locator('body').click({position:{x:700,y:850}});
+ execFileSync('xdotool',['key','Escape']);
  for(let i=0;i<18;i++){
   execFileSync('xdotool',['key','Tab']);
   focus.push(await page.evaluate(()=>{const e=document.activeElement;return {tag:e?.tagName,id:e?.id||null,role:e?.getAttribute?.('role')||null,name:e?.getAttribute?.('aria-label')||e?.getAttribute?.('title')||e?.innerText?.trim()?.slice(0,80)||null};}));
