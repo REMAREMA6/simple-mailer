@@ -43,7 +43,7 @@
     }
   },
   "scope": {
-    "description": "One successful run importing two synthetic spreadsheet rows and sending one separate email per row through a local SMTP sink. Capture only import-to-send behaviour, per-recipient delivery, configured pacing, and completion output.",
+    "description": "One successful run importing two synthetic spreadsheet rows and sending one separate email per row through a local SMTP sink. Capture only import-to-send behaviour, per-recipient delivery, configured pacing, and completion output. A later mixed-row and address-parsing matrix additionally tested valid/invalid/valid ordering, surrounding whitespace, mixed-case spelling and display-name syntax.",
     "facetIds": [
       "behavior"
     ],
@@ -51,7 +51,9 @@
       "contact spreadsheet import",
       "per-recipient SMTP send",
       "inter-message pacing",
-      "console progress and completion"
+      "console progress and completion",
+      "mixed valid/invalid row ordering",
+      "recipient address parsing and normalization"
     ]
   },
   "collector": {
@@ -242,6 +244,65 @@
       ],
       "stoppingCriteria": [
         "Each case has an independently asserted process outcome and corresponding Mailpit message count."
+      ]
+    },
+    {
+      "scenarioId": "SMM-SCENARIO-IMPORT-MIXED-NORMALIZATION-RUN1",
+      "title": "Mixed valid/invalid rows and recipient address parsing",
+      "purpose": "Observe fail-fast row ordering and the .NET MailAddress parsing of whitespace, case and display-name variants.",
+      "facetIds": [
+        "behavior",
+        "errors-recovery"
+      ],
+      "subject": "Smart-Mass-Mailer mixed import and address parsing",
+      "preconditions": [
+        "Pinned Smart-Mass-Mailer source is checked out at the immutable revision.",
+        "A local Mailpit SMTP sink is available.",
+        "Each matrix case uses an isolated workbook and synthetic .test recipient addresses."
+      ],
+      "actor": {
+        "state": "observed",
+        "value": "GitHub Actions Ubuntu 24.04 runner executing the pinned console application."
+      },
+      "trigger": "Run the pinned application against one case-specific workbook.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Run the mixed valid/malformed/valid row workbook and inspect process exit, console output and Mailpit accepted messages."
+        },
+        {
+          "sequence": 2,
+          "action": "Run an address with leading/trailing whitespace and inspect the parsed recipient header."
+        },
+        {
+          "sequence": 3,
+          "action": "Run a mixed-case address and inspect exact emitted casing."
+        },
+        {
+          "sequence": 4,
+          "action": "Run a display-name address and inspect parsed name/address fields."
+        }
+      ],
+      "inputs": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48966278351",
+        "cases": [
+          "mixed-invalid-middle",
+          "leading-trailing-whitespace",
+          "mixed-case",
+          "display-name"
+        ],
+        "recipientDomain": ".test",
+        "smtpSink": "Mailpit local service"
+      },
+      "expectedOutcomes": [],
+      "observableQuestions": [
+        "Does processing continue after a malformed middle row?",
+        "Does the parser trim surrounding whitespace?",
+        "Is mixed-case spelling preserved?",
+        "Is display-name syntax parsed into a name and address?"
+      ],
+      "stoppingCriteria": [
+        "All four isolated matrix cases have process outcomes and independent Mailpit recipient observations."
       ]
     }
   ],
@@ -571,6 +632,64 @@
       "limitations": [
         "The run uses a net8.0 compatibility override, not the declared .NET Core 2.0 runtime.",
         "Only the specified single malformed/blank row or two-row duplicate case was tested; mixed valid-invalid ordering and recovery/resume were not tested."
+      ]
+    },
+    {
+      "executionId": "SMM-EXEC-IMPORT-MIXED-NORMALIZATION-RUN1",
+      "scenarioId": "SMM-SCENARIO-IMPORT-MIXED-NORMALIZATION-RUN1",
+      "targetId": "smart-mass-mailer",
+      "startedAt": "2026-12-12T11:01:00Z",
+      "endedAt": "2026-12-12T11:02:10Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48966278351",
+        "runnerOs": "Ubuntu 24.04",
+        "sdk": "8.0.x",
+        "targetFrameworkOverride": "net8.0",
+        "mailpitImageDigest": "sha256:e8e223dffcee725fc0e54371980e4c640a8994bcc38426a381f71988ef0749ec",
+        "referenceRevision": "cd4a6e48eb314732bb20254fd77dd6ecc6c5369f",
+        "compatibilityNote": "Reference declares netcoreapp2.0; test used net8.0 override without changing source. EPPlus 4.1.0 emitted a compatibility warning."
+      },
+      "actualInputs": {
+        "matrixCases": [
+          "mixed-invalid-middle",
+          "leading-trailing-whitespace",
+          "mixed-case",
+          "display-name"
+        ],
+        "syntheticRecipientsOnly": true,
+        "smtpHost": "127.0.0.1",
+        "smtpPort": 25
+      },
+      "trigger": "GitHub Actions matrix workflow executed four isolated import/address cases.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "mixed-invalid-middle: First valid row accepted; malformed second row raised System.FormatException; later valid row was not attempted."
+        },
+        {
+          "sequence": 2,
+          "action": "leading-trailing-whitespace: Surrounding whitespace in the imported cell was accepted and absent from the parsed SMTP recipient address."
+        },
+        {
+          "sequence": 3,
+          "action": "mixed-case: Mixed-case local part/domain were accepted and exact casing was preserved in the parsed recipient header."
+        },
+        {
+          "sequence": 4,
+          "action": "display-name: Display-name syntax was parsed into name Display Person and address display@example.test."
+        }
+      ],
+      "deviations": [
+        "Runtime uses .NET 8 compatibility override rather than the declared .NET Core 2.0 runtime."
+      ],
+      "collector": {
+        "name": "Reverse-Engineering Agent capture",
+        "version": "GitHub Actions run 48966278351"
+      },
+      "limitations": [
+        "Address parsing results are from .NET MailAddress and Mailpit; they do not prove a separate application-level normalization pass.",
+        "No CSV import behaviour or internationalized address behaviour was tested."
       ]
     }
   ],
@@ -1003,6 +1122,228 @@
       "limitations": [
         "The run uses the net8.0 compatibility override; other malformed spreadsheet structures were not exercised."
       ]
+    },
+    {
+      "observationId": "SMM-OBS-IMPORT-MIXED-NORM-MIXED-INVALID-R1",
+      "targetId": "smart-mass-mailer",
+      "executionId": "SMM-EXEC-IMPORT-MIXED-NORMALIZATION-RUN1",
+      "facet": "errors-recovery",
+      "subject": "Malformed middle row aborts remaining recipient processing",
+      "observedAt": "2026-12-12T11:02:00Z",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Run pinned application with isolated workbook; inspect process log/exit code and Mailpit API recipient headers.",
+        "tool": "GitHub Actions + Mailpit HTTP API",
+        "interface": "Console stdout/stderr and GET /api/v1/messages"
+      },
+      "conditions": {
+        "case": "mixed-invalid-middle",
+        "syntheticRecipientsOnly": true,
+        "smtpSink": "local Mailpit"
+      },
+      "trigger": "Process the recipient row(s) in the isolated workbook.",
+      "payload": {
+        "facet": "errors-recovery",
+        "kind": "triggered-operation",
+        "subject": "First valid row accepted; malformed second row raised System.FormatException; later valid row was not attempted.",
+        "trigger": "Application processes workbook recipient rows.",
+        "actions": [
+          {
+            "sequence": 1,
+            "action": "First valid row accepted; malformed second row raised System.FormatException; later valid row was not attempted."
+          }
+        ],
+        "outputs": [
+          {
+            "processExitCode": 134,
+            "mailpitAcceptedMessages": 1,
+            "recipientAddress": "first@example.test"
+          }
+        ],
+        "sideEffects": [
+          "Mailpit stored only the accepted synthetic message(s)."
+        ]
+      },
+      "rawValue": {
+        "processExitCode": 134,
+        "mailpitAcceptedMessages": 1,
+        "recipientAddress": "first@example.test"
+      },
+      "evidenceRefs": [
+        "SMM-EV-IMPORT-MIXED-NORM-MIXED-INVALID-R1"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Reference runtime used .NET 8 compatibility override; address parsing may vary by framework version."
+      ]
+    },
+    {
+      "observationId": "SMM-OBS-IMPORT-MIXED-NORM-WHITESPACE-R1",
+      "targetId": "smart-mass-mailer",
+      "executionId": "SMM-EXEC-IMPORT-MIXED-NORMALIZATION-RUN1",
+      "facet": "behavior",
+      "subject": "Recipient parsing: leading-trailing-whitespace",
+      "observedAt": "2026-12-12T11:02:00Z",
+      "sequence": 2,
+      "method": {
+        "class": "external",
+        "procedure": "Run pinned application with isolated workbook; inspect process log/exit code and Mailpit API recipient headers.",
+        "tool": "GitHub Actions + Mailpit HTTP API",
+        "interface": "Console stdout/stderr and GET /api/v1/messages"
+      },
+      "conditions": {
+        "case": "leading-trailing-whitespace",
+        "syntheticRecipientsOnly": true,
+        "smtpSink": "local Mailpit"
+      },
+      "trigger": "Process the recipient row(s) in the isolated workbook.",
+      "payload": {
+        "facet": "behavior",
+        "kind": "triggered-operation",
+        "subject": "Surrounding whitespace in the imported cell was accepted and absent from the parsed SMTP recipient address.",
+        "trigger": "Application processes workbook recipient rows.",
+        "actions": [
+          {
+            "sequence": 1,
+            "action": "Surrounding whitespace in the imported cell was accepted and absent from the parsed SMTP recipient address."
+          }
+        ],
+        "outputs": [
+          {
+            "processExitCode": 0,
+            "mailpitAcceptedMessages": 1,
+            "recipientAddress": "spaced@example.test"
+          }
+        ],
+        "sideEffects": [
+          "Mailpit stored only the accepted synthetic message(s)."
+        ]
+      },
+      "rawValue": {
+        "processExitCode": 0,
+        "mailpitAcceptedMessages": 1,
+        "recipientAddress": "spaced@example.test"
+      },
+      "evidenceRefs": [
+        "SMM-EV-IMPORT-MIXED-NORM-WHITESPACE-R1"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Reference runtime used .NET 8 compatibility override; address parsing may vary by framework version."
+      ]
+    },
+    {
+      "observationId": "SMM-OBS-IMPORT-MIXED-NORM-MIXED-CASE-R1",
+      "targetId": "smart-mass-mailer",
+      "executionId": "SMM-EXEC-IMPORT-MIXED-NORMALIZATION-RUN1",
+      "facet": "behavior",
+      "subject": "Recipient parsing: mixed-case",
+      "observedAt": "2026-12-12T11:02:00Z",
+      "sequence": 3,
+      "method": {
+        "class": "external",
+        "procedure": "Run pinned application with isolated workbook; inspect process log/exit code and Mailpit API recipient headers.",
+        "tool": "GitHub Actions + Mailpit HTTP API",
+        "interface": "Console stdout/stderr and GET /api/v1/messages"
+      },
+      "conditions": {
+        "case": "mixed-case",
+        "syntheticRecipientsOnly": true,
+        "smtpSink": "local Mailpit"
+      },
+      "trigger": "Process the recipient row(s) in the isolated workbook.",
+      "payload": {
+        "facet": "behavior",
+        "kind": "triggered-operation",
+        "subject": "Mixed-case local part/domain were accepted and exact casing was preserved in the parsed recipient header.",
+        "trigger": "Application processes workbook recipient rows.",
+        "actions": [
+          {
+            "sequence": 1,
+            "action": "Mixed-case local part/domain were accepted and exact casing was preserved in the parsed recipient header."
+          }
+        ],
+        "outputs": [
+          {
+            "processExitCode": 0,
+            "mailpitAcceptedMessages": 1,
+            "recipientAddress": "Mixed.Case@Example.Test"
+          }
+        ],
+        "sideEffects": [
+          "Mailpit stored only the accepted synthetic message(s)."
+        ]
+      },
+      "rawValue": {
+        "processExitCode": 0,
+        "mailpitAcceptedMessages": 1,
+        "recipientAddress": "Mixed.Case@Example.Test",
+        "exactCase": "Mixed.Case@Example.Test"
+      },
+      "evidenceRefs": [
+        "SMM-EV-IMPORT-MIXED-NORM-MIXED-CASE-R1"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Reference runtime used .NET 8 compatibility override; address parsing may vary by framework version."
+      ]
+    },
+    {
+      "observationId": "SMM-OBS-IMPORT-MIXED-NORM-DISPLAY-NAME-R1",
+      "targetId": "smart-mass-mailer",
+      "executionId": "SMM-EXEC-IMPORT-MIXED-NORMALIZATION-RUN1",
+      "facet": "behavior",
+      "subject": "Recipient parsing: display-name",
+      "observedAt": "2026-12-12T11:02:00Z",
+      "sequence": 4,
+      "method": {
+        "class": "external",
+        "procedure": "Run pinned application with isolated workbook; inspect process log/exit code and Mailpit API recipient headers.",
+        "tool": "GitHub Actions + Mailpit HTTP API",
+        "interface": "Console stdout/stderr and GET /api/v1/messages"
+      },
+      "conditions": {
+        "case": "display-name",
+        "syntheticRecipientsOnly": true,
+        "smtpSink": "local Mailpit"
+      },
+      "trigger": "Process the recipient row(s) in the isolated workbook.",
+      "payload": {
+        "facet": "behavior",
+        "kind": "triggered-operation",
+        "subject": "Display-name syntax was parsed into name Display Person and address display@example.test.",
+        "trigger": "Application processes workbook recipient rows.",
+        "actions": [
+          {
+            "sequence": 1,
+            "action": "Display-name syntax was parsed into name Display Person and address display@example.test."
+          }
+        ],
+        "outputs": [
+          {
+            "processExitCode": 0,
+            "mailpitAcceptedMessages": 1,
+            "recipientAddress": "display@example.test"
+          }
+        ],
+        "sideEffects": [
+          "Mailpit stored only the accepted synthetic message(s)."
+        ]
+      },
+      "rawValue": {
+        "processExitCode": 0,
+        "mailpitAcceptedMessages": 1,
+        "recipientAddress": "display@example.test",
+        "displayName": "Display Person"
+      },
+      "evidenceRefs": [
+        "SMM-EV-IMPORT-MIXED-NORM-DISPLAY-NAME-R1"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Reference runtime used .NET 8 compatibility override; address parsing may vary by framework version."
+      ]
     }
   ],
   "runtimeRules": [
@@ -1121,6 +1462,44 @@
       ],
       "limitations": [
         "Only two identical addresses were tested; normalization/case/whitespace equivalence was not tested."
+      ]
+    },
+    {
+      "ruleId": "SMM-RULE-IMPORT-FAILFAST-MIXED",
+      "facet": "errors-recovery",
+      "subject": "Malformed middle row stops subsequent recipient processing",
+      "proposition": "In the tested mixed valid/malformed/valid workbook, the first valid recipient is accepted, the malformed second row throws System.FormatException, and the third row is not attempted.",
+      "trigger": "The application reaches a malformed recipient row after processing an earlier valid row.",
+      "applicability": {
+        "referenceRevision": "cd4a6e48eb314732bb20254fd77dd6ecc6c5369f",
+        "scenario": "mixed-invalid-middle"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "SMM-OBS-IMPORT-MIXED-NORM-MIXED-INVALID-R1"
+      ],
+      "limitations": [
+        "One middle-row failure position tested; the reference runs with a net8.0 compatibility override."
+      ]
+    },
+    {
+      "ruleId": "SMM-RULE-ADDRESS-PARSER",
+      "facet": "behavior",
+      "subject": "Recipient string is parsed by .NET MailAddress",
+      "proposition": "In the tested runtime, surrounding whitespace is removed from the emitted recipient address, mixed-case spelling is preserved, and display-name syntax is parsed into a display name and address.",
+      "trigger": "The imported recipient string is passed to MailMessage.To.Add.",
+      "applicability": {
+        "referenceRevision": "cd4a6e48eb314732bb20254fd77dd6ecc6c5369f",
+        "runtime": "net8.0 compatibility override"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "SMM-OBS-IMPORT-MIXED-NORM-WHITESPACE-R1",
+        "SMM-OBS-IMPORT-MIXED-NORM-MIXED-CASE-R1",
+        "SMM-OBS-IMPORT-MIXED-NORM-DISPLAY-NAME-R1"
+      ],
+      "limitations": [
+        "Observed parser behaviour, not an application-level normalization routine; exact framework behaviour may differ on original .NET Core 2.0."
       ]
     }
   ],
@@ -1380,6 +1759,110 @@
       "limitations": [
         "GitHub Actions artifact retention is 30 days."
       ]
+    },
+    {
+      "evidenceId": "SMM-EV-IMPORT-MIXED-NORM-MIXED-INVALID-R1",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "smart-mass-mailer",
+        "executionId": "SMM-EXEC-IMPORT-MIXED-NORMALIZATION-RUN1",
+        "collector": "GitHub Actions isolated import/address parsing matrix",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48966278351/artifacts/16613481872"
+      },
+      "capturedAt": "2026-12-12T11:02:00Z",
+      "locator": "GitHub Actions artifact 16613481872; workbook, appsettings, console log, process exit, Mailpit JSON and assertion result.",
+      "digest": "fd9eadd5deba501e4401ace07b2dfa3259d71344171492fdf09b698a237264e6",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "retained",
+        "access": "GitHub Actions artifact; synthetic .test addresses only",
+        "expiresAt": "2027-01-11T11:02:00Z"
+      },
+      "limitations": [
+        "The artifact captures one isolated matrix case and does not establish behaviour of other mail servers."
+      ]
+    },
+    {
+      "evidenceId": "SMM-EV-IMPORT-MIXED-NORM-WHITESPACE-R1",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "smart-mass-mailer",
+        "executionId": "SMM-EXEC-IMPORT-MIXED-NORMALIZATION-RUN1",
+        "collector": "GitHub Actions isolated import/address parsing matrix",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48966278351/artifacts/16613312131"
+      },
+      "capturedAt": "2026-12-12T11:02:00Z",
+      "locator": "GitHub Actions artifact 16613312131; workbook, appsettings, console log, process exit, Mailpit JSON and assertion result.",
+      "digest": "94c8a562deaeadaf6f87a9493ff099aa07ee44e0f6b4456930f8326d13599060",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "retained",
+        "access": "GitHub Actions artifact; synthetic .test addresses only",
+        "expiresAt": "2027-01-11T11:02:00Z"
+      },
+      "limitations": [
+        "The artifact captures one isolated matrix case and does not establish behaviour of other mail servers."
+      ]
+    },
+    {
+      "evidenceId": "SMM-EV-IMPORT-MIXED-NORM-MIXED-CASE-R1",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "smart-mass-mailer",
+        "executionId": "SMM-EXEC-IMPORT-MIXED-NORMALIZATION-RUN1",
+        "collector": "GitHub Actions isolated import/address parsing matrix",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48966278351/artifacts/16613640803"
+      },
+      "capturedAt": "2026-12-12T11:02:00Z",
+      "locator": "GitHub Actions artifact 16613640803; workbook, appsettings, console log, process exit, Mailpit JSON and assertion result.",
+      "digest": "798cc54c1ea2612c0e6d494f5d57f6a1d391ad395c3675b62c469ec31fdb0c63",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "retained",
+        "access": "GitHub Actions artifact; synthetic .test addresses only",
+        "expiresAt": "2027-01-11T11:02:00Z"
+      },
+      "limitations": [
+        "The artifact captures one isolated matrix case and does not establish behaviour of other mail servers."
+      ]
+    },
+    {
+      "evidenceId": "SMM-EV-IMPORT-MIXED-NORM-DISPLAY-NAME-R1",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "smart-mass-mailer",
+        "executionId": "SMM-EXEC-IMPORT-MIXED-NORMALIZATION-RUN1",
+        "collector": "GitHub Actions isolated import/address parsing matrix",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48966278351/artifacts/16612943331"
+      },
+      "capturedAt": "2026-12-12T11:02:00Z",
+      "locator": "GitHub Actions artifact 16612943331; workbook, appsettings, console log, process exit, Mailpit JSON and assertion result.",
+      "digest": "43a9a083cdbf0db71ef3af0981cd40947958c110546711ebda0622748256d412",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "retained",
+        "access": "GitHub Actions artifact; synthetic .test addresses only",
+        "expiresAt": "2027-01-11T11:02:00Z"
+      },
+      "limitations": [
+        "The artifact captures one isolated matrix case and does not establish behaviour of other mail servers."
+      ]
     }
   ],
   "coverage": [
@@ -1441,10 +1924,11 @@
       "executionIds": [
         "SMM-EXEC-IMPORT-BLANK-R33",
         "SMM-EXEC-IMPORT-INVALID-R33",
-        "SMM-EXEC-IMPORT-DUPLICATE-R33"
+        "SMM-EXEC-IMPORT-DUPLICATE-R33",
+        "SMM-EXEC-IMPORT-MIXED-NORMALIZATION-RUN1"
       ],
       "limitations": [
-        "Blank and malformed single-row cases terminate with unhandled exceptions; exact duplicate addresses are sent twice. Mixed ordering, normalization and resume remain untested."
+        "Blank and malformed isolated rows terminate with unhandled exceptions; exact duplicate addresses are sent twice. Mixed-row capture confirms a malformed middle row aborts and later rows are not attempted."
       ]
     },
     {
@@ -1494,6 +1978,20 @@
       ],
       "limitations": [
         "No row-level validation/skip/recovery; only isolated single-row cases were tested."
+      ]
+    },
+    {
+      "facet": "behavior",
+      "subject": "Recipient address parsing and normalization",
+      "status": "observed",
+      "scenarioIds": [
+        "SMM-SCENARIO-IMPORT-MIXED-NORMALIZATION-RUN1"
+      ],
+      "executionIds": [
+        "SMM-EXEC-IMPORT-MIXED-NORMALIZATION-RUN1"
+      ],
+      "limitations": [
+        ".NET parser trims surrounding whitespace, preserves mixed-case address spelling, and parses display-name syntax; no separate app-level normalization pass is established."
       ]
     }
   ],
