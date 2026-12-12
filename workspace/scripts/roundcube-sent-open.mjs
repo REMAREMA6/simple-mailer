@@ -39,11 +39,12 @@ try {
   await page.locator('#rcmloginsubmit').click();
   await page.locator('#messagelist').waitFor({ state: 'attached', timeout: 30000 });
 
-  const compose = page.locator('a.compose:not(.hidden)').first();
-  if (await compose.count() && await compose.isVisible()) await compose.click();
-  else await page.getByText('Compose', { exact: true }).first().click();
-  await page.locator('#_to').waitFor({ timeout: 20000 });
-  await page.locator('#compose-subject').waitFor({ timeout: 20000 });
+  // Open Roundcube's compose route directly; the actual fields and Send control
+  // are still exercised in the live browser UI. The sidebar's icon-only control
+  // varies between responsive layouts and is not a stable automation target.
+  await page.goto(base + '/?_task=mail&_action=compose', { waitUntil: 'domcontentloaded' });
+  await page.locator('#compose-subject').waitFor({ state: 'visible', timeout: 20000 });
+  await page.locator('#composebody').waitFor({ state: 'visible', timeout: 20000 });
 
   const recipient = page.locator('#compose_to .recipient-input li.input input');
   await recipient.fill('recipient@example.test');
