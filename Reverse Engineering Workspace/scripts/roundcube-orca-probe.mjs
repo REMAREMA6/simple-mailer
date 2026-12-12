@@ -13,8 +13,11 @@ try{
  await page.locator('#rcmloginsubmit').click();
  await page.locator('#messagelist').waitFor({state:'attached',timeout:30000});
  const focus=[];
- execFileSync('xdotool',['search','--name','Roundcube Webmail','windowactivate','--sync']);
- await page.locator('body').click({position:{x:700,y:850}});
+ const windowId=execFileSync('xdotool',['search','--name','Roundcube Webmail']).toString().trim().split('\\n').at(-1);
+ execFileSync('xdotool',['windowactivate','--sync',windowId]);
+ execFileSync('xdotool',['windowfocus','--sync',windowId]);
+ execFileSync('xdotool',['mousemove','--window',windowId,'700','500','click','1']);
+ await page.waitForTimeout(1000);
  execFileSync('xdotool',['key','Escape']);
  for(let i=0;i<18;i++){
   execFileSync('xdotool',['key','Tab']);
@@ -27,5 +30,6 @@ try{
  const tree=await page.locator('body').ariaSnapshot();
  await fs.writeFile(out+'/orca-browser-accessibility-tree.txt',tree);
  await fs.writeFile(out+'/orca-focus-sequence.json',JSON.stringify(focus,null,2));
+ console.log('ORCA_FOCUS_SEQUENCE '+JSON.stringify(focus));
  await context.close();
 }finally{await browser.close();}
