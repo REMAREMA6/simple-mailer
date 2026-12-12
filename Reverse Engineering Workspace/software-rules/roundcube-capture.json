@@ -164,7 +164,8 @@
       "facetIds": [
         "behavior",
         "interface",
-        "errors-recovery"
+        "errors-recovery",
+        "business-rules"
       ],
       "subject": "Draft reopen and saved response reuse",
       "preconditions": [
@@ -6284,6 +6285,64 @@
       "limitations": [
         "Firefox exposed the Roundcube web document to Orca and the DOM focus sequence traversed application controls, but the Orca speech log contained only screen-reader startup and the browser frame; no Roundcube control utterances were captured. This is an inconclusive/negative automated screen-reader result, not a human conformance certification."
       ]
+    },
+    {
+      "observationId": "RC-OBS-BUSINESS-RECIPIENT-REQUIRED-RUN10",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN10",
+      "facet": "business-rules",
+      "subject": "At least one serialized recipient is required before sending",
+      "observedAt": "2026-12-11T13:51:48Z",
+      "sequence": 7,
+      "method": {
+        "class": "external",
+        "procedure": "Attempt to send from the live compose form with an empty serialized recipient field; record the validation decision and whether SMTP submission occurs.",
+        "tool": "Playwright Chromium",
+        "interface": "Roundcube compose form and client-side recipient validation"
+      },
+      "conditions": {
+        "operation": "individual message send",
+        "serializedRecipientCount": 0
+      },
+      "trigger": "Activate Send with no recipient in the compose form.",
+      "payload": {
+        "facet": "business-rules",
+        "kind": "domain-decision",
+        "subject": "Reject message submission when no recipient is serialized",
+        "decisionSubject": "At least one recipient must be present before SMTP submission",
+        "inputs": {
+          "serializedRecipientCount": 0
+        },
+        "conditions": {
+          "operation": "individual send",
+          "composeFormOpen": true
+        },
+        "ruleIdentifier": "RC-BUSINESS-RECIPIENT-REQUIRED",
+        "evaluatedCriteria": [
+          {
+            "criterion": "serialized recipient count is at least one",
+            "observedResult": false
+          }
+        ],
+        "decision": {
+          "outcome": "reject",
+          "message": "Please enter at least one recipient.",
+          "smtpSubmissionAttempted": false
+        },
+        "actor": "Authenticated synthetic mailbox user"
+      },
+      "rawValue": {
+        "result": "rejected-before-smtp",
+        "message": "Please enter at least one recipient."
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN10"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The run used automation that populated the hidden serialized recipient field rather than committing a visible recipient chip; the empty-field validation itself is directly observed.",
+        "Other recipient parsing, duplicate, maximum-count and To/Cc fallback rules are not covered by this observation."
+      ]
     }
   ],
   "runtimeRules": [
@@ -6948,6 +7007,24 @@
       ],
       "limitations": [
         "No actual screen-reader session or auditory output was captured; automated violations need individual review."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-BUSINESS-RECIPIENT-REQUIRED-001",
+      "facet": "business-rules",
+      "subject": "Require at least one serialized recipient before sending",
+      "proposition": "The compose send action is rejected before SMTP submission when no recipient is serialized; Roundcube displays 'Please enter at least one recipient' and leaves the compose form open.",
+      "trigger": "User activates Send while the serialized recipient field is empty.",
+      "applicability": {
+        "referenceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "operation": "individual message send"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-BUSINESS-RECIPIENT-REQUIRED-RUN10"
+      ],
+      "limitations": [
+        "This is one required-recipient rule only; it does not establish the complete recipient-validation policy or the configurable recipient cap."
       ]
     }
   ],
@@ -7799,14 +7876,16 @@
     {
       "facet": "business-rules",
       "status": "partial",
-      "reason": "Runtime recipient validation and send outcomes are captured. Source inspection at the pinned Roundcube revision adds recipient parsing, invalid-address handling, conditional max_recipients enforcement and To/Cc fallback rules; configurable recipient-cap boundary tests remain open.",
+      "reason": "Runtime recipient-required validation is now explicitly attributed to Business Rules through RC-OBS-BUSINESS-RECIPIENT-REQUIRED-RUN10; source inspection adds recipient parsing, invalid-address handling, conditional max_recipients enforcement and To/Cc fallback rules. Configurable recipient-cap boundary tests and other import/duplicate policies remain open.",
       "scenarioIds": [
-        "RC-SCENARIO-CORE-UI"
+        "RC-SCENARIO-CORE-UI",
+        "RC-SCENARIO-DRAFT-RESPONSE"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-CROSSCUTTING-RUN1",
-        "RC-EXEC-CROSSCUTTING-RUN3"
+        "RC-EXEC-CROSSCUTTING-RUN3",
+        "RC-EXEC-RUN10"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -8778,6 +8857,21 @@
           "RC-EV-ORCA-SCREENREADER-RUN3",
           "RC-EV-ORCA-FIREFOX-SCREENREADER-RUN4"
         ]
+      },
+      {
+        "propertyId": "RC-PROP-BUSINESS-RECIPIENT-REQUIRED",
+        "facet": "business-rules",
+        "subject": "At least one serialized recipient required before SMTP submission",
+        "dimension": "required-recipient business decision",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-BUSINESS-RECIPIENT-REQUIRED-RUN10"
+        ],
+        "evidenceRefs": [
+          "RC-EV-RUN10"
+        ],
+        "rationale": "The runtime test observed the required-recipient rejection before SMTP submission. This captures only the empty-recipient rule, not the full recipient-validation policy."
       }
     ],
     "completeness": {
