@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "workspace/software-rules/**"
+      - "Reverse Engineering Workspace/software-rules/**"
       - ".github/workflows/validate-capture.yml"
   workflow_dispatch:
 
@@ -29,8 +29,8 @@ jobs:
       - name: Validate both capture JSON Schemas
         run: |
           mkdir -p reference/software-rules/schemas/v1/fixtures/valid
-          cp workspace/software-rules/capture.json reference/software-rules/schemas/v1/fixtures/valid/simple-mailer-capture.json
-          cp workspace/software-rules/roundcube-capture.json reference/software-rules/schemas/v1/fixtures/valid/roundcube-capture.json
+          cp Reverse Engineering Workspace/software-rules/capture.json reference/software-rules/schemas/v1/fixtures/valid/simple-mailer-capture.json
+          cp Reverse Engineering Workspace/software-rules/roundcube-capture.json reference/software-rules/schemas/v1/fixtures/valid/roundcube-capture.json
           npm run validate --prefix reference/software-rules/conformance/validation
       - name: Validate cross-record integrity for both captures
         run: |
@@ -38,7 +38,7 @@ jobs:
           import fs from "node:fs";
           import { validateCapture } from "./reference/software-rules/conformance/integrity/validate-integrity.mjs";
           let failed = false;
-          for (const file of ["workspace/software-rules/capture.json", "workspace/software-rules/roundcube-capture.json"]) {
+          for (const file of ["Reverse Engineering Workspace/software-rules/capture.json", "Reverse Engineering Workspace/software-rules/roundcube-capture.json"]) {
             const capture = JSON.parse(fs.readFileSync(file, "utf8"));
             const errors = validateCapture(capture);
             if (errors.length) {

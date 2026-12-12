@@ -5,9 +5,9 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/jmap-template-reference.yml"
-      - "workspace/research/jmap-webmail-templates-source-inspection.md"
-      - "workspace/reference-scopes/jmap-webmail-templates.md"
-      - "workspace/scripts/jmap-template-ui.test.tsx"
+      - "Reverse Engineering Workspace/research/jmap-webmail-templates-source-inspection.md"
+      - "Reverse Engineering Workspace/reference-scopes/jmap-webmail-templates.md"
+      - "Reverse Engineering Workspace/scripts/jmap-template-ui.test.tsx"
   workflow_dispatch:
 
 permissions:
@@ -38,10 +38,10 @@ jobs:
       - name: Record exact reference identity and runtime
         working-directory: reference/jmap-webmail
         run: |
-          git rev-parse HEAD | tee ../../workspace/captures/jmap-webmail-source-commit.txt
-          node --version | tee ../../workspace/captures/jmap-webmail-node-version.txt
-          npm --version | tee ../../workspace/captures/jmap-webmail-npm-version.txt
-          sha256sum package-lock.json | tee ../../workspace/captures/jmap-webmail-lockfile-sha256.txt
+          git rev-parse HEAD | tee ../../Reverse Engineering Workspace/captures/jmap-webmail-source-commit.txt
+          node --version | tee ../../Reverse Engineering Workspace/captures/jmap-webmail-node-version.txt
+          npm --version | tee ../../Reverse Engineering Workspace/captures/jmap-webmail-npm-version.txt
+          sha256sum package-lock.json | tee ../../Reverse Engineering Workspace/captures/jmap-webmail-lockfile-sha256.txt
           test "$(git rev-parse HEAD)" = "fc7b22a74a50877c984b5e3427fe086a434d0ad0"
 
       - name: Install pinned dependency graph
@@ -49,7 +49,7 @@ jobs:
         run: npm ci
 
       - name: Add isolated research UI test
-        run: cp workspace/scripts/jmap-template-ui.test.tsx reference/jmap-webmail/workspace-template-ui.test.tsx
+        run: cp Reverse Engineering Workspace/scripts/jmap-template-ui.test.tsx reference/jmap-webmail/workspace-template-ui.test.tsx
 
       - name: Run template utility and UI component tests
         working-directory: reference/jmap-webmail
@@ -58,7 +58,7 @@ jobs:
       - name: Preserve test report and source inventory
         if: always()
         run: |
-          mkdir -p workspace/captures
+          mkdir -p Reverse Engineering Workspace/captures
           {
             echo "# JMAP Webmail template reference test run"
             echo
@@ -68,7 +68,7 @@ jobs:
             echo "- Test command: npx vitest run lib/__tests__/template-utils.test.ts workspace-template-ui.test.tsx"
             echo "- Purpose: verify placeholder parsing/substitution, name validation, template filtering, import/export and sanitization utilities."
             echo "- The additional research test mounts the real React template picker in jsdom and checks placeholder selection and localStorage rehydration; it is component-level UI execution, not a full browser/JMAP-server session."
-          } > workspace/captures/jmap-webmail-template-tests.md
+          } > Reverse Engineering Workspace/captures/jmap-webmail-template-tests.md
 
       - name: Upload reference test evidence
         if: always()
@@ -76,6 +76,6 @@ jobs:
         with:
           name: jmap-webmail-template-reference-evidence
           path: |
-            workspace/captures/jmap-webmail-*
+            Reverse Engineering Workspace/captures/jmap-webmail-*
           if-no-files-found: error
           retention-days: 30

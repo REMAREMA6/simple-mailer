@@ -5,9 +5,9 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/jmap-template-browser.yml"
-      - "workspace/scripts/jmap-template-browser.mjs"
-      - "workspace/scripts/jmap-template-browser.tsx"
-      - "workspace/scripts/jmap-template-vite.config.ts"
+      - "Reverse Engineering Workspace/scripts/jmap-template-browser.mjs"
+      - "Reverse Engineering Workspace/scripts/jmap-template-browser.tsx"
+      - "Reverse Engineering Workspace/scripts/jmap-template-vite.config.ts"
   workflow_dispatch:
 
 permissions:
@@ -37,8 +37,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Install isolated browser harness
         run: |
-          cp workspace/scripts/jmap-template-browser.tsx reference/jmap-webmail/workspace-template-browser.tsx
-          cp workspace/scripts/jmap-template-vite.config.ts reference/jmap-webmail/workspace-template-vite.config.ts
+          cp Reverse Engineering Workspace/scripts/jmap-template-browser.tsx reference/jmap-webmail/workspace-template-browser.tsx
+          cp Reverse Engineering Workspace/scripts/jmap-template-vite.config.ts reference/jmap-webmail/workspace-template-vite.config.ts
           cat > reference/jmap-webmail/workspace-template-browser.html <<'HTML'
           <!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JMAP template browser capture</title></head><body><div id="root"></div><script type="module" src="/workspace-template-browser.tsx"></script></body></html>
           HTML
@@ -58,21 +58,21 @@ jobs:
       - name: Exercise actual template picker in Chromium
         env:
           TEMPLATE_URL: http://127.0.0.1:4173/workspace-template-browser.html
-        run: node workspace/scripts/jmap-template-browser.mjs
+        run: node Reverse Engineering Workspace/scripts/jmap-template-browser.mjs
       - name: Record exact source and environment
         if: always()
         run: |
-          mkdir -p workspace/captures/jmap-webmail-templates
-          git -C reference/jmap-webmail rev-parse HEAD > workspace/captures/jmap-webmail-templates/source-commit.txt
-          node --version > workspace/captures/jmap-webmail-templates/node-version.txt
-          npm --version > workspace/captures/jmap-webmail-templates/npm-version.txt
-          sha256sum reference/jmap-webmail/package-lock.json > workspace/captures/jmap-webmail-templates/lockfile-sha256.txt
-          cat /tmp/jmap-vite.log > workspace/captures/jmap-webmail-templates/vite.log 2>&1 || true
+          mkdir -p Reverse Engineering Workspace/captures/jmap-webmail-templates
+          git -C reference/jmap-webmail rev-parse HEAD > Reverse Engineering Workspace/captures/jmap-webmail-templates/source-commit.txt
+          node --version > Reverse Engineering Workspace/captures/jmap-webmail-templates/node-version.txt
+          npm --version > Reverse Engineering Workspace/captures/jmap-webmail-templates/npm-version.txt
+          sha256sum reference/jmap-webmail/package-lock.json > Reverse Engineering Workspace/captures/jmap-webmail-templates/lockfile-sha256.txt
+          cat /tmp/jmap-vite.log > Reverse Engineering Workspace/captures/jmap-webmail-templates/vite.log 2>&1 || true
       - name: Upload browser evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: jmap-template-browser-evidence
-          path: workspace/captures/jmap-webmail-templates/
+          path: Reverse Engineering Workspace/captures/jmap-webmail-templates/
           if-no-files-found: warn
           retention-days: 30
