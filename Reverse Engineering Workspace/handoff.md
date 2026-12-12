@@ -185,3 +185,32 @@ Do not claim that a source review or a passing utility test is equivalent to a c
 - No numeric provider limits were invented. The provider remains unselected; SendGrid is an illustrative contract example only. Final provider-specific values and response semantics remain a dependency for the later provider-selection decision.
 
 **Next ordered item:** 12 — complete API, authorization, mailbox-isolation and security evidence. Items 12–15 remain open.
+
+
+## Ordered work queue items 12–15 — cross-cutting evidence and final disposition
+
+**Item 12 — API, authorization, mailbox isolation and security evidence: captured with bounded limitations.**
+- [Runtime run 48969511142](https://github.com/REMAREMA6/simple-mailer/actions/runs/48969511142), [artifact 16614713315](https://github.com/REMAREMA6/simple-mailer/actions/runs/48969511142/artifacts/16614713315).
+- Login POST/302 and authenticated Inbox list/getunread request/response metadata recorded without credentials or token values.
+- Two independent synthetic GreenMail accounts each saw their own Inbox marker and not the other account's marker. Unauthenticated mail route returned the login form.
+- Session cookies were HttpOnly, SameSite=Lax and session-only; CSRF field present. Secure was false because the private test used HTTP. HTTPS, CSRF rejection, XSS, credential-at-rest and security-header checks remain open.
+
+**Item 13 — configuration, background processing and integration evidence: captured with bounded limitations.**
+- Effective IMAP/SMTP endpoints and SQLite environment values captured from the live container; GreenMail and Roundcube were running on a private Docker network.
+- One refresh POST observed in 65 seconds idle. Prior captures continue to support the 12 keep-alive/3 refresh requests over 180002ms and 300-second draft autosave timer.
+- Two-account IMAP integration tested. Earlier runtime runs cover SMTP send, rejection, timeout and ambiguous acceptance. External provider and TLS/authentication behaviour remain untested.
+
+**Item 14 — performance/resource, keyboard and accessibility evidence: captured; screen-reader property remains open.**
+- One 22-message sample: DOMContentLoaded 178.2ms; load event end 197.9ms; 21 resource entries; JS heap 17.1MB; Roundcube 0.01% CPU/61.38MiB and GreenMail 1.06% CPU/114.6MiB in one Docker stats snapshot. This is not a capacity benchmark.
+- No horizontal overflow at 390/768/1440/1920 CSS-pixel widths.
+- 30 keyboard Tab steps and Chromium accessibility tree captured. axe-core WCAG 2.1 A/AA found six violation categories: aria-command-name, aria-required-parent, color-contrast, link-name, list and meta-viewport.
+- No actual Orca/NVDA/VoiceOver auditory session was performed; screen-reader output is explicitly `not-observed`.
+
+**Item 15 — coverage-matrix gaps and final Reference Software Rules integration: disposition recorded.**
+- Updated `Reverse Engineering Workspace/software-rules/roundcube-capture.json` with the item 12–14 scenario, execution, eight observations, runtime rules, artifact evidence and property-level inventory.
+- Updated `Reverse Engineering Workspace/research/feature-coverage-matrix.md`, Software Rules README and this handoff.
+- Remaining required properties have explicit captured/partial/not-observed status and rationale. Overall Roundcube completeness remains `incomplete`; the final handoff does not claim that untested security, screen-reader, configuration, API or performance properties passed.
+- Readable report: `Reverse Engineering Workspace/captures/roundcube/items-12-14-crosscutting-report.md`.
+- Runtime artifact: [16614713315](https://github.com/REMAREMA6/simple-mailer/actions/runs/48969511142/artifacts/16614713315).
+
+**Final validation:** awaiting integrated JSON Schema and cross-record integrity validation after the cross-cutting capture update. The last validation failure was a formatting-only evidence digest prefix; the digest has been corrected to the schema's hexadecimal form and the corrected validation run is pending.
