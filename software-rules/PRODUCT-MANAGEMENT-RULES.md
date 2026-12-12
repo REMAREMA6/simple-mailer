@@ -117,6 +117,28 @@ These rules describe Simple Mailer's intended product behaviour and scope. They 
 - **Author:** Product Management Agent.
 - **Product:** Simple Mailer.
 
+
+## PM-SM-013 — Collect a reply address for each bulk-email send
+
+- **Status:** Approved
+- **Rule:** During bulk-email preparation, ask the user to provide or confirm the email address where replies to that bulk email should be received. Use the supplied address as the message's `Reply-To` destination. This is a per-send workflow input; do not assume that the address used for one bulk send must be reused for every later send.
+- **Rationale:** The owner explicitly said that when a user is preparing a bulk email, Simple Mailer should ask which email address can receive replies.
+- **Source:** Direct owner decision and clarification, 2026-12-12.
+- **Author:** Product Management Agent.
+- **Product:** Simple Mailer.
+
+## PM-SM-014 — Let the user choose BCC or individual-recipient delivery
+
+- **Status:** Approved
+- **Rule:** During bulk-email preparation, provide a delivery choice between:
+  1. **BCC delivery:** Send the bulk message with recipients placed in the blind-copy recipient field so recipients cannot see the other recipients' email addresses.
+  2. **Individual delivery:** Send a separate recipient-specific email to each recipient, without exposing the other recipients in the message's recipient fields.
+- The user must be able to choose the delivery mode for the bulk send. Do not silently choose one mode on the user's behalf.
+- **Rationale:** The owner explicitly requested a BCC option so recipients' addresses are not exposed to one another, and wants the option to choose individual delivery instead.
+- **Source:** Direct owner decision and clarification, 2026-12-12.
+- **Author:** Product Management Agent.
+- **Product:** Simple Mailer.
+
 ## Interpretation and boundary
 
 - “Single user” is an explicit product-scope decision, not a temporary assumption.
