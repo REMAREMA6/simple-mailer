@@ -1,5 +1,8 @@
 # Simple Mailer — cross-reference feature coverage matrix
 
+> **Owner decision — frozen evidence pool:** The only reference applications are Smart-Mass-Mailer, Roundcube 1.7.7, JMAP Webmail 1.7.3, Cypht, Iris, and SnappyMail. Do not add software or run further reference captures/source investigations. Complete gaps using the evidence already captured: existing runtime rules first, existing source-derived rules second, and clearly labelled, justified inference only when neither is sufficient. Provider/product-policy choices remain owner decisions. Any older “remaining evidence needed” entry below is a recorded limitation, not an instruction to conduct more capture.
+
+
 This is the implementation-readiness matrix across the reference software. It separates runtime observations from source-derived findings and provider/protocol contracts. A passing test or a source declaration does not count as a runtime observation.
 
 ## Reference key
@@ -12,7 +15,7 @@ This is the implementation-readiness matrix across the reference software. It se
 
 ## Feature behaviour coverage
 
-| Required behaviour | Reference evidence | Current status | Remaining evidence needed |
+| Required behaviour | Reference evidence | Current status | Evidence limitation / inference assessment (no further capture) |
 |---|---|---|---|
 | Authenticate to mailbox and establish session | RC successful login, invalid-password rejection, logout/relogin, server-side expiry and reauthentication; source inspection | Runtime captured for valid login, one invalid credential attempt, session expiry after 180002ms without successful background refresh, and reauthentication | Rate-limit/lockout thresholds and default 10-minute expiry duration remain untested |
 | Receive and list incoming messages | RC + GreenMail; seeded Inbox, explicit empty state, new arrival after manual refresh, independent IMAP check; run #46 | Runtime captured for happy path, empty Inbox, new arrival after manual refresh, and unread IMAP state | Automatic arrival polling/push latency and other IMAP failure classes remain untested |
