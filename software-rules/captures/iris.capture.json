@@ -1685,7 +1685,7 @@
         "status": "none"
       },
       "retention": {
-        "status": "source-revision-pinned",
+        "status": "external",
         "access": "Public source repository at immutable commit."
       },
       "limitations": [
