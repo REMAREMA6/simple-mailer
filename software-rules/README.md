@@ -19,10 +19,10 @@ The following files are copies of the structured captures already completed in t
 | Capture | Target | Runtime rules | Source-derived rules | Observations | Scope status |
 |---|---|---:|---:|---:|---|
 | [Smart-Mass-Mailer](captures/smart-mass-mailer.capture.json) | Smart-Mass-Mailer pinned commit cd4a6e48eb314732bb20254fd77dd6ecc6c5369f | 11 | 2 | 14 | Incomplete |
-| [Roundcube](captures/roundcube.capture.json) | Roundcube 1.7.7 pinned commit 3b774bc6272db5eeb680a802d83eb75d86a6fbb6 | 34 | 15 | 59 | Incomplete |
+| [Roundcube](captures/roundcube.capture.json) | Roundcube 1.7.7 pinned commit 3b774bc6272db5eeb680a802d83eb75d86a6fbb6 | 35 | 15 | 60 | Incomplete |
 | [JMAP Webmail](captures/jmap-webmail.capture.json) | JMAP Webmail 1.7.3 pinned commit fc7b22a74a50877c984b5e3427fe086a434d0ad0 | 2 | 0 | 4 | Complete only for its narrow template-reuse and browser-local data-model scope |
 
-**Current imported totals:** 47 runtime rules, 17 source-derived rules, 5 inferred proposals, 77 observations, 21 scenarios, 26 executions and 33 evidence records. Counts are records in these three bounded captures, not claims of complete product coverage.
+**Current imported totals:** 48 runtime rules, 17 source-derived rules, 5 inferred proposals, 78 observations, 21 scenarios, 26 executions and 33 evidence records. Counts are records in these three bounded captures, not claims of complete product coverage.
 
 ## Folder contents
 
