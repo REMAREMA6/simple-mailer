@@ -1,46 +1,48 @@
 # Simple Mailer — Developer Workspace
 
-This directory is the persistent working record for implementing the approved Simple Mailer outcomes. It contains plans, decisions, software rules, implementation status, verification evidence and handoffs. It does not contain the application deliverables themselves.
+This directory is the persistent engineering record for implementing the approved outcomes. It contains plans, software rules, implementation status, verification evidence and handoffs. The application deliverables themselves remain outside this workspace.
 
 ## Authorities
 - Product/system requirements: `openspec/changes/simple-mailer-system-architecture/`
-- Ordered outcome register: `openspec/outcomes-registry.md`
-- Outcome execution issues: GitHub issues #12–#24 (O-001–O-013)
-- Reference Software Rules research: issue #10 and `software-rules/` when captured
+- Ordered outcomes: `openspec/outcomes-registry.md`
+- Outcome issues: GitHub #12–#24 (O-001–O-013)
+- Reference Software Rules research: issue #10 and `software-rules/`
 
-The approved outcome register is the contract. Do not silently change product behaviour, architecture, dependencies or acceptance criteria while implementing. Record a discovered conflict and resolve it through the appropriate architecture/owner path before proceeding.
+The approved outcome register is the contract. Do not silently change product behaviour, architecture, dependencies or acceptance criteria.
 
 ## Build order
-1. O-002 — Neon persistence foundation
-2. O-001 — Authentication and single-account protection
-3. O-011 — Render paid always-on deployment
-4. O-003 — Sender identity and authenticated domain
-5. O-004 — Contact and group management
-6. O-005 — Plain-text composition, drafts and templates
-7. O-006 — Brevo sending (owner-controlled test addresses only)
-8. O-007 — Durable bulk execution and recovery
-9. O-008 — Unsubscribe and suppression
-10. O-009 — Brevo delivery and bounce events
-11. O-010 — Operational send history
-12. O-012 — Provider policy and production-send gate
-13. O-013 — Evidence provenance and operational verification
+1. O-002 Neon persistence
+2. O-001 authentication
+3. O-011 Render paid always-on deployment
+4. O-003 sender identity
+5. O-004 contacts and groups
+6. O-005 composition, drafts and templates
+7. O-006 Brevo test-address sending
+8. O-007 durable bulk execution and recovery
+9. O-008 unsubscribe and suppression
+10. O-009 Brevo events
+11. O-010 send history
+12. O-012 provider policy and production-send gate
+13. O-013 evidence provenance and operational verification
 
 Dependencies in the outcome register remain binding.
 
 ## Working rules
-- Implement one outcome at a time, respecting dependencies.
-- Update its GitHub issue as work progresses: queued, in progress, implementation complete, verification results, remaining gaps and evidence links.
-- Keep this workspace current in the same changes as implementation.
-- An outcome is complete only when its stated acceptance evidence has passed and is retained. A commit, merged code or a passing build alone is not acceptance.
+- Implement one outcome at a time and respect dependencies.
+- Update its GitHub issue throughout implementation with progress, changes, Actions runs, acceptance results, evidence and remaining gaps.
+- Keep this workspace current alongside implementation.
+- An outcome is complete only when all acceptance evidence passes and is retained.
 - Never report architecture as implementation evidence or claim an unrun test passed.
-- Add automated checks with the functionality they verify; CI must enforce Simple Mailer software rules as they become implementable.
+- Add automated checks with the functionality they protect; CI enforces Simple Mailer's own rules.
+- **All Neon database operations (connection checks, migrations, schema changes, seeding and database acceptance tests) MUST run through GitHub Actions using the repository's existing Neon secret. Never run Neon CLI/SQL/database operations from a local or agent terminal. Never print or expose the secret.**
+- Use GitHub Actions for CLI-related operations. Record workflow run links and outcomes in the relevant issue.
 - Keep secrets out of source control. Use synthetic data and owner-controlled test recipients only.
-- Real-recipient sending remains blocked until O-012's prerequisites and provider/policy gates are verified.
-- Do not implement or claim unsupported exactly-once delivery or legal compliance.
-- Do not overwrite or merge the Architect's branch. This developer workspace is based on the approved architecture branch.
+- Real-recipient sending remains blocked until O-012 prerequisites and provider/policy gates are verified.
+- Do not claim exactly-once delivery or legal compliance without evidence.
+- Do not overwrite or merge the Architect's branch.
 
 ## Workspace files
-- `outcome-tracker.md`: live status and evidence index for all outcomes.
-- `verification.md`: verification policy and evidence requirements.
-- `decisions.md`: implementation discoveries, unresolved questions and approved decisions.
-- `handoff.md`: current continuation point for the next developer session.
+- `outcome-tracker.md`: status and evidence index.
+- `verification.md`: verification policy.
+- `decisions.md`: discoveries and approved decisions.
+- `handoff.md`: continuation point.
