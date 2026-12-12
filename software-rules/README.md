@@ -30,6 +30,7 @@ The following files are copies of the structured captures already completed in t
 - [EVIDENCE-REGISTER.md](EVIDENCE-REGISTER.md) — provenance index, source locations, workflow evidence, limitations and validation boundary.
 - [FACET-STAGE-COVERAGE.md](FACET-STAGE-COVERAGE.md) — human-readable 15-facet register with separate runtime, source-code and inferred-stage dispositions.
 - [facet-stage-coverage.json](facet-stage-coverage.json) — machine-readable status register; [validator](validate-facet-stage-coverage.mjs) requires all 15 facets and all three stage rationales/references. Open statuses remain open and are not treated as completion.
+- [OWNER-DECISIONS.md](OWNER-DECISIONS.md) — the 12 unresolved product/provider decisions that block full facet closure, ordered by dependency.
 - [inferred/FORMAT.md](inferred/FORMAT.md) — documented interim inferred-rule format for later upstream incorporation.
 - [inferred/rules.json](inferred/rules.json) — standards-backed inferred rules and explicitly unresolved gaps.
 - [inferred/rule-format.schema.json](inferred/rule-format.schema.json) — validation schema for this local inferred-rule format.
