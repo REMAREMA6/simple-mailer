@@ -97,6 +97,7 @@ jobs:
           sudo apt-get install -y orca at-spi2-core dbus-x11 speech-dispatcher espeak-ng xvfb xdotool
           mkdir -p "Reverse Engineering Workspace/captures/roundcube/crosscutting"
           dbus-run-session -- bash -lc '
+            set -e
             export DISPLAY=:99
             export NO_AT_BRIDGE=0
             export GTK_MODULES=gail:atk-bridge
