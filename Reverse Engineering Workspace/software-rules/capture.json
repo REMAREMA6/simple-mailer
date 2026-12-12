@@ -1145,25 +1145,21 @@
       "trigger": "Process the recipient row(s) in the isolated workbook.",
       "payload": {
         "facet": "errors-recovery",
-        "kind": "triggered-operation",
-        "subject": "First valid row accepted; malformed second row raised System.FormatException; later valid row was not attempted.",
-        "trigger": "Application processes workbook recipient rows.",
-        "actions": [
-          {
-            "sequence": 1,
-            "action": "First valid row accepted; malformed second row raised System.FormatException; later valid row was not attempted."
-          }
-        ],
-        "outputs": [
-          {
-            "processExitCode": 134,
-            "mailpitAcceptedMessages": 1,
-            "recipientAddress": "first@example.test"
-          }
-        ],
-        "sideEffects": [
-          "Mailpit stored only the accepted synthetic message(s)."
-        ]
+        "kind": "failure-recovery-event",
+        "subject": "Malformed middle row aborts remaining recipient processing",
+        "trigger": "The application attempts to parse the malformed second recipient row.",
+        "operationRef": "SmartMassMailer.SendEmail recipient row 2",
+        "error": {
+          "category": "input-parsing",
+          "code": "System.FormatException",
+          "message": "The specified string is not in the form required for an e-mail address."
+        },
+        "origin": "System.Net.Mail.MailAddressCollection.ParseValue",
+        "propagationBoundary": "The unhandled exception escapes the sequential Main row-processing loop.",
+        "recoveryActions": [],
+        "recoveryState": "No recovery; process terminated.",
+        "terminalOutcome": "The first valid recipient remained accepted; the third row was not attempted.",
+        "expectedRejection": false
       },
       "rawValue": {
         "processExitCode": 134,

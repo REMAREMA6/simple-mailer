@@ -320,28 +320,26 @@
       "trigger": "Reload the browser page after using the template in both consumers.",
       "payload": {
         "facet": "persistence",
-        "kind": "state-transition",
-        "subject": "Template survives browser reload",
-        "trigger": "Full page reload.",
-        "actions": [
-          {
-            "sequence": 1,
-            "action": "Reload the page."
-          },
-          {
-            "sequence": 2,
-            "action": "Read the persisted template store."
-          }
-        ],
-        "outputs": [
-          {
-            "templatePresent": true,
-            "templateCount": 1
-          }
-        ],
-        "sideEffects": [
-          "Zustand rehydrated the saved template from localStorage."
-        ]
+        "kind": "state-operation",
+        "subject": "Saved template survives browser reload",
+        "store": "Browser localStorage via Zustand persist",
+        "operation": "read",
+        "selector": "template-storage",
+        "beforeState": {
+          "templateName": "Shared reuse template",
+          "templateCount": 1
+        },
+        "afterState": {
+          "templateName": "Shared reuse template",
+          "templateCount": 1,
+          "templatePresent": true
+        },
+        "commitResult": "Template was present after full page reload and store rehydration.",
+        "retention": {
+          "scope": "browser-local",
+          "crossDevice": false,
+          "serverSide": false
+        }
       },
       "rawValue": {
         "result": "pass",
