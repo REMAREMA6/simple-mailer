@@ -22,3 +22,7 @@ The system SHALL mark ambiguous submissions as unknown and SHALL require reconci
 
 ### Requirement: Do not promise exactly-once external delivery
 The system SHALL describe its guarantee as durable local attempt tracking and safe retry boundaries, not exactly-once delivery across an external provider boundary.
+
+#### Scenario: External provider boundary
+- **WHEN** the system describes its retry and delivery guarantees
+- **THEN** it SHALL state that local attempt tracking cannot guarantee exactly-once external delivery
