@@ -43,7 +43,7 @@ jobs:
         run: |
           node --input-type=module <<'EOF'
           import fs from "node:fs";
-          import Ajv from "./reference/software-rules/conformance/validation/node_modules/ajv/dist/ajv.js";
+          import Ajv from "./reference/software-rules/conformance/validation/node_modules/ajv/dist/2020.js";
           import addFormats from "./reference/software-rules/conformance/validation/node_modules/ajv-formats/dist/index.js";
           const schema = JSON.parse(fs.readFileSync("software-rules/inferred/rule-format.schema.json", "utf8"));
           const records = JSON.parse(fs.readFileSync("software-rules/inferred/rules.json", "utf8"));
