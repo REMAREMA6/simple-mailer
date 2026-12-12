@@ -60,6 +60,19 @@ This is the implementation-readiness matrix across the reference software. It se
 | Configuration | Partial/runtime-observed | Effective IMAP/SMTP endpoints and SQLite environment values inspected in live container; full resolved Roundcube config and all effective preferences remain incomplete |
 | Performance and Resource Behaviour | Partial/runtime-observed | One 22-message Inbox navigation/resource/heap sample and Docker CPU/memory snapshot captured in run 48969511142; no repeated distribution, concurrency, saturation or capacity benchmark |
 
+
+
+### Roundcube source-stage follow-up — facet records
+
+Five additional formal sourceRules were added to the pinned Roundcube capture, with corresponding research-workspace copy and source inspection notes:
+- API: `RC-SRC-API-001` — AJAX mailbox-list handler and response boundary.
+- Identity and Authentication: `RC-SRC-IDENTITY-001` — session storage driver and configured lifetime.
+- Authorization and Permissions: `RC-SRC-AUTHZ-001` — session-bound mailbox storage identity; not a complete authorization matrix.
+- Errors and Recovery: `RC-SRC-ERRORS-001` — SMTP command-stage error recording and failure return.
+- Integrations: `RC-SRC-INTEGRATIONS-001` — documented HTTP/IMAP/SMTP/PDO dependencies and separate framework adapters.
+
+The Roundcube capture now contains 15 sourceRules. The additional records remain bounded and do not close their facets automatically. Performance/resource metrics remain runtime-only for the current property inventory; source inspection is recorded as not needed for those empirical measurements.
+
 ## Completion rule
 
 The matrix is complete only when each required row has evidence-backed status and all unknown/partial gaps are either closed or explicitly resolved as not applicable/excluded for the owner's product scope. Any source-derived or declared-contract result stays labelled as such. Final readiness requires integrated Software Rules schema and cross-record integrity validation.
