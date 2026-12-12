@@ -1,0 +1,769 @@
+{
+  "schemaVersion": "0.2.0",
+  "captureId": "CYPHT-SOURCE-2026-12",
+  "createdAt": "2026-12-12T15:30:00Z",
+  "purpose": "Initial source-derived Reference Software Rules capture for Cypht; runtime capture is a separate next step.",
+  "target": {
+    "targetId": "cypht-current",
+    "systemName": "Cypht",
+    "systemVersion": "current source snapshot at pinned commit",
+    "build": {
+      "revision": "3020c01d54dd27d6ed7518d1579dad18ea6294a2"
+    },
+    "boundary": {
+      "description": "Source inspection of the Cypht webmail application. No runtime execution or product adoption is claimed.",
+      "included": [
+        "Cypht IMAP client modules",
+        "Cypht SMTP transport and message workflow modules",
+        "Cypht PHP session and user configuration implementation"
+      ],
+      "excluded": [
+        "Simple Mailer implementation",
+        "External mailbox accounts",
+        "Real recipient delivery",
+        "Unrelated news-feed and groupware modules"
+      ]
+    }
+  },
+  "scope": {
+    "description": "Initial source inspection of Cypht mail transport, IMAP retrieval, authentication/session, drafts, scheduled send and configuration paths.",
+    "facetIds": [
+      "interface",
+      "behavior",
+      "business-rules",
+      "data",
+      "persistence",
+      "api",
+      "messaging",
+      "identity-authentication",
+      "authorization-permissions",
+      "security-controls",
+      "background-processing",
+      "errors-recovery",
+      "integrations",
+      "configuration",
+      "performance-resource-behaviour"
+    ],
+    "subjects": [
+      "SMTP send transaction and response gates",
+      "SMTP connection setup and transport verification",
+      "IMAP message search defaults",
+      "Message header retrieval includes flags and internal date",
+      "Authentication uses a configured mechanism and records failed login source",
+      "Session cookie transport and HttpOnly flag",
+      "Scheduled messages are represented in mailbox storage",
+      "Reopening a draft restores attachment state",
+      "User configuration persistence and optional encryption"
+    ],
+    "scenarioIds": []
+  },
+  "collector": {
+    "name": "Reverse-Engineering Agent",
+    "version": "source inspection 2026-12-12",
+    "methodDescription": "Pinned source files fetched at the immutable revision; source claims remain unverified until runtime correlation."
+  },
+  "scenarios": [],
+  "executions": [],
+  "observations": [],
+  "runtimeRules": [],
+  "sourceRules": [
+    {
+      "ruleId": "CYPHT-SRC-SMTP-TRANSACTION-001",
+      "facet": "messaging",
+      "subject": "SMTP send transaction and response gates",
+      "proposition": "The SMTP sender issues MAIL FROM, then RCPT TO for each recipient, and proceeds to DATA only if recipient commands have not failed. It expects 354 before transmitting message content and treats a final 250 response as successful completion; otherwise it returns an error result.",
+      "reasoning": "Direct source inspection of Hm_SMTP::send_message shows the command sequence, response comparisons, early stop on a non-250 RCPT response, DATA 354 gate and final 250 check. This is a source-derived description, not a runtime observation.",
+      "sourceEvidenceRefs": [
+        "CYPHT-EV-SRC-SMTP"
+      ],
+      "assumptions": [
+        "The inspected code at the pinned commit is the source revision represented by this capture."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only. Runtime behaviour has not yet been verified."
+      ]
+    },
+    {
+      "ruleId": "CYPHT-SRC-SMTP-CONNECT-001",
+      "facet": "integrations",
+      "subject": "SMTP connection setup and transport verification",
+      "proposition": "SMTP connection setup resolves the configured host, port, TLS mode and TLS-verification setting, opens a socket connection, performs EHLO and negotiates STARTTLS when configured and advertised.",
+      "reasoning": "Hm_SMTP::connect constructs the connection target and stream context, opens the socket, reads the greeting, issues EHLO, inspects capabilities and performs STARTTLS when the configured mode and server capability permit it.",
+      "sourceEvidenceRefs": [
+        "CYPHT-EV-SRC-SMTP"
+      ],
+      "assumptions": [
+        "The inspected code at the pinned commit is the source revision represented by this capture."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only. Runtime behaviour has not yet been verified."
+      ]
+    },
+    {
+      "ruleId": "CYPHT-SRC-IMAP-SEARCH-001",
+      "facet": "behaviour",
+      "subject": "IMAP message search defaults",
+      "proposition": "The IMAP search method defaults to searching ALL messages while excluding messages carrying the DELETED flag; it can also accept UID lists and optional search terms.",
+      "reasoning": "Hm_IMAP::search has defaults target='ALL', uids=false and exclude_deleted=true, validates search inputs, constructs a UID SEARCH command and appends NOT DELETED when exclusion is enabled.",
+      "sourceEvidenceRefs": [
+        "CYPHT-EV-SRC-IMAP"
+      ],
+      "assumptions": [
+        "The inspected code at the pinned commit is the source revision represented by this capture."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only. Runtime behaviour has not yet been verified."
+      ]
+    },
+    {
+      "ruleId": "CYPHT-SRC-IMAP-HEADERS-001",
+      "facet": "data",
+      "subject": "Message header retrieval includes flags and internal date",
+      "proposition": "The IMAP header retrieval method requests FLAGS, INTERNALDATE and BODY[HEADER] using UID FETCH, then parses returned headers and flags into structured values.",
+      "reasoning": "Hm_IMAP::get_message_headers validates the UID, builds a UID FETCH request, checks the response and parses header lines, flags and internal date. This is a source-level data and protocol rule.",
+      "sourceEvidenceRefs": [
+        "CYPHT-EV-SRC-IMAP"
+      ],
+      "assumptions": [
+        "The inspected code at the pinned commit is the source revision represented by this capture."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only. Runtime behaviour has not yet been verified."
+      ]
+    },
+    {
+      "ruleId": "CYPHT-SRC-SESSION-001",
+      "facet": "identity-authentication",
+      "subject": "Authentication uses a configured mechanism and records failed login source",
+      "proposition": "Session authentication delegates credential verification to the configured authentication mechanism. On a failed login, the session code logs the remote IP when it is a valid IP address; existing sessions are restored from the session cookie and checked for activity.",
+      "reasoning": "Hm_PHP_Session::auth loads the configured auth mechanism and delegates check_credentials. Hm_PHP_Session::check logs failed authentication with the request remote address and restores an existing cookie-backed session.",
+      "sourceEvidenceRefs": [
+        "CYPHT-EV-SRC-SESSION"
+      ],
+      "assumptions": [
+        "The inspected code at the pinned commit is the source revision represented by this capture."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only. Runtime behaviour has not yet been verified."
+      ]
+    },
+    {
+      "ruleId": "CYPHT-SRC-SESSION-COOKIE-001",
+      "facet": "security-controls",
+      "subject": "Session cookie transport and HttpOnly flag",
+      "proposition": "Session cookie Secure is set according to whether the request is TLS, and the explicit session-cookie refresh path sets HttpOnly.",
+      "reasoning": "Hm_PHP_Session::set_session_params derives Secure from request TLS. Hm_PHP_Session::refresh_session_cookie calls the cookie helper with the HttpOnly argument enabled. The ordinary session_start path uses PHP session cookie parameters and must be runtime-checked for the effective flags.",
+      "sourceEvidenceRefs": [
+        "CYPHT-EV-SRC-SESSION"
+      ],
+      "assumptions": [
+        "The inspected code at the pinned commit is the source revision represented by this capture."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only. Runtime behaviour has not yet been verified."
+      ]
+    },
+    {
+      "ruleId": "CYPHT-SRC-SCHEDULE-001",
+      "facet": "background-processing",
+      "subject": "Scheduled messages are represented in mailbox storage",
+      "proposition": "The scheduled-send helper reads an X-Schedule message header, waits until the scheduled date unless an explicit send-now operation is requested, and on successful SMTP submission removes the scheduled source message and saves a Sent copy. Rescheduling stores the updated message in a Scheduled folder before deleting the prior copy.",
+      "reasoning": "send_scheduled_message checks the X-Schedule header and date, resolves an SMTP profile, submits the message, then deletes the source and saves a Sent copy only when send_message returns no error. reschedule_message_sending writes the new schedule header, stores the message in the Scheduled folder, then deletes the old message.",
+      "sourceEvidenceRefs": [
+        "CYPHT-EV-SRC-SCHEDULE"
+      ],
+      "assumptions": [
+        "The inspected code at the pinned commit is the source revision represented by this capture."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only. Runtime behaviour has not yet been verified."
+      ]
+    },
+    {
+      "ruleId": "CYPHT-SRC-DRAFT-RESTORE-001",
+      "facet": "persistence",
+      "subject": "Reopening a draft restores attachment state",
+      "proposition": "When an IMAP draft is reopened, the draft loader reads its structured message and headers, reconstructs the compose fields, and rehydrates draft attachments into the session upload cache so they are not lost during editing.",
+      "reasoning": "Hm_Handler_load_smtp_is_imap_draft::process reads the message structure, headers and body, resets the session upload list, downloads attachment parts to the configured attachment directory and stores their metadata in the session before returning the draft fields.",
+      "sourceEvidenceRefs": [
+        "CYPHT-EV-SRC-DRAFT"
+      ],
+      "assumptions": [
+        "The inspected code at the pinned commit is the source revision represented by this capture."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only. Runtime behaviour has not yet been verified."
+      ]
+    },
+    {
+      "ruleId": "CYPHT-SRC-USER-CONFIG-001",
+      "facet": "configuration",
+      "subject": "User configuration persistence and optional encryption",
+      "proposition": "User configuration is serialized and saved in the hm_user_settings database table; when configuration encryption is enabled, the serialized configuration is encrypted before storage. Existing rows are updated and new rows are inserted.",
+      "reasoning": "Hm_User_Config::save serializes the configuration, conditionally applies Hm_Crypt::ciphertext, connects to the configured database, then updates or inserts the user's settings row.",
+      "sourceEvidenceRefs": [
+        "CYPHT-EV-SRC-CONFIG"
+      ],
+      "assumptions": [
+        "The inspected code at the pinned commit is the source revision represented by this capture."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only. Runtime behaviour has not yet been verified."
+      ]
+    }
+  ],
+  "declaredContracts": [],
+  "evidence": [
+    {
+      "evidenceId": "CYPHT-EV-SRC-SMTP",
+      "evidenceClass": "source-artifact",
+      "evidenceType": "pinned-git-source-file",
+      "mediaType": "text/plain",
+      "origin": {
+        "targetId": "cypht-current",
+        "collector": "Reverse-Engineering Agent source inspection",
+        "sourceUri": "https://github.com/cypht-org/cypht/blob/3020c01d54dd27d6ed7518d1579dad18ea6294a2/modules/smtp/hm-smtp.php",
+        "sourceRevision": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "location": "Hm_SMTP::connect; Hm_SMTP::send_message"
+      },
+      "capturedAt": "2026-12-12T15:30:00Z",
+      "locator": "https://github.com/cypht-org/cypht/blob/3020c01d54dd27d6ed7518d1579dad18ea6294a2/modules/smtp/hm-smtp.php",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "external",
+        "access": "Public immutable GitHub source revision."
+      },
+      "limitations": [
+        "Source inspection only; no runtime execution is claimed by this record."
+      ]
+    },
+    {
+      "evidenceId": "CYPHT-EV-SRC-IMAP",
+      "evidenceClass": "source-artifact",
+      "evidenceType": "pinned-git-source-file",
+      "mediaType": "text/plain",
+      "origin": {
+        "targetId": "cypht-current",
+        "collector": "Reverse-Engineering Agent source inspection",
+        "sourceUri": "https://github.com/cypht-org/cypht/blob/3020c01d54dd27d6ed7518d1579dad18ea6294a2/modules/imap/hm-imap.php",
+        "sourceRevision": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "location": "Hm_IMAP::search; Hm_IMAP::get_message_headers"
+      },
+      "capturedAt": "2026-12-12T15:30:00Z",
+      "locator": "https://github.com/cypht-org/cypht/blob/3020c01d54dd27d6ed7518d1579dad18ea6294a2/modules/imap/hm-imap.php",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "external",
+        "access": "Public immutable GitHub source revision."
+      },
+      "limitations": [
+        "Source inspection only; no runtime execution is claimed by this record."
+      ]
+    },
+    {
+      "evidenceId": "CYPHT-EV-SRC-SESSION",
+      "evidenceClass": "source-artifact",
+      "evidenceType": "pinned-git-source-file",
+      "mediaType": "text/plain",
+      "origin": {
+        "targetId": "cypht-current",
+        "collector": "Reverse-Engineering Agent source inspection",
+        "sourceUri": "https://github.com/cypht-org/cypht/blob/3020c01d54dd27d6ed7518d1579dad18ea6294a2/lib/session_php.php",
+        "sourceRevision": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "location": "Hm_PHP_Session::check; start; set_session_params; refresh_session_cookie"
+      },
+      "capturedAt": "2026-12-12T15:30:00Z",
+      "locator": "https://github.com/cypht-org/cypht/blob/3020c01d54dd27d6ed7518d1579dad18ea6294a2/lib/session_php.php",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "external",
+        "access": "Public immutable GitHub source revision."
+      },
+      "limitations": [
+        "Source inspection only; no runtime execution is claimed by this record."
+      ]
+    },
+    {
+      "evidenceId": "CYPHT-EV-SRC-SCHEDULE",
+      "evidenceClass": "source-artifact",
+      "evidenceType": "pinned-git-source-file",
+      "mediaType": "text/plain",
+      "origin": {
+        "targetId": "cypht-current",
+        "collector": "Reverse-Engineering Agent source inspection",
+        "sourceUri": "https://github.com/cypht-org/cypht/blob/3020c01d54dd27d6ed7518d1579dad18ea6294a2/modules/smtp/functions.php",
+        "sourceRevision": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "location": "send_scheduled_message; reschedule_message_sending"
+      },
+      "capturedAt": "2026-12-12T15:30:00Z",
+      "locator": "https://github.com/cypht-org/cypht/blob/3020c01d54dd27d6ed7518d1579dad18ea6294a2/modules/smtp/functions.php",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "external",
+        "access": "Public immutable GitHub source revision."
+      },
+      "limitations": [
+        "Source inspection only; no runtime execution is claimed by this record."
+      ]
+    },
+    {
+      "evidenceId": "CYPHT-EV-SRC-CONFIG",
+      "evidenceClass": "source-artifact",
+      "evidenceType": "pinned-git-source-file",
+      "mediaType": "text/plain",
+      "origin": {
+        "targetId": "cypht-current",
+        "collector": "Reverse-Engineering Agent source inspection",
+        "sourceUri": "https://github.com/cypht-org/cypht/blob/3020c01d54dd27d6ed7518d1579dad18ea6294a2/lib/config.php",
+        "sourceRevision": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "location": "Hm_User_Config::save; set; reset_factory"
+      },
+      "capturedAt": "2026-12-12T15:30:00Z",
+      "locator": "https://github.com/cypht-org/cypht/blob/3020c01d54dd27d6ed7518d1579dad18ea6294a2/lib/config.php",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "external",
+        "access": "Public immutable GitHub source revision."
+      },
+      "limitations": [
+        "Source inspection only; no runtime execution is claimed by this record."
+      ]
+    },
+    {
+      "evidenceId": "CYPHT-EV-SRC-DRAFT",
+      "evidenceClass": "source-artifact",
+      "evidenceType": "pinned-git-source-file",
+      "mediaType": "text/plain",
+      "origin": {
+        "targetId": "cypht-current",
+        "collector": "Reverse-Engineering Agent source inspection",
+        "sourceUri": "https://github.com/cypht-org/cypht/blob/3020c01d54dd27d6ed7518d1579dad18ea6294a2/modules/smtp/modules.php",
+        "sourceRevision": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "location": "Hm_Handler_load_smtp_is_imap_draft::process"
+      },
+      "capturedAt": "2026-12-12T15:30:00Z",
+      "locator": "https://github.com/cypht-org/cypht/blob/3020c01d54dd27d6ed7518d1579dad18ea6294a2/modules/smtp/modules.php",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "external",
+        "access": "Public immutable GitHub source revision."
+      },
+      "limitations": [
+        "Source inspection only; no runtime execution is claimed by this record."
+      ]
+    },
+    {
+      "evidenceId": "CYPHT-EV-SRC-IMAP-SETUP",
+      "evidenceClass": "source-artifact",
+      "evidenceType": "pinned-git-source-file",
+      "mediaType": "text/plain",
+      "origin": {
+        "targetId": "cypht-current",
+        "collector": "Reverse-Engineering Agent source inspection",
+        "sourceUri": "https://github.com/cypht-org/cypht/blob/3020c01d54dd27d6ed7518d1579dad18ea6294a2/modules/imap/setup.php",
+        "sourceRevision": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "location": "module handler registration and page setup"
+      },
+      "capturedAt": "2026-12-12T15:30:00Z",
+      "locator": "https://github.com/cypht-org/cypht/blob/3020c01d54dd27d6ed7518d1579dad18ea6294a2/modules/imap/setup.php",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "external",
+        "access": "Public immutable GitHub source revision."
+      },
+      "limitations": [
+        "Source inspection only; no runtime execution is claimed by this record."
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "facet": "interface",
+      "status": "not-observed",
+      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings, where present, are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "behavior",
+      "status": "not-observed",
+      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings, where present, are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "business-rules",
+      "status": "not-observed",
+      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings, where present, are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "data",
+      "status": "not-observed",
+      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings, where present, are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "persistence",
+      "status": "not-observed",
+      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings, where present, are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "api",
+      "status": "not-observed",
+      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings, where present, are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "messaging",
+      "status": "not-observed",
+      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings, where present, are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "identity-authentication",
+      "status": "not-observed",
+      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings, where present, are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "authorization-permissions",
+      "status": "not-observed",
+      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings, where present, are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "security-controls",
+      "status": "not-observed",
+      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings, where present, are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "background-processing",
+      "status": "not-observed",
+      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings, where present, are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "errors-recovery",
+      "status": "not-observed",
+      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings, where present, are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "integrations",
+      "status": "not-observed",
+      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings, where present, are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "configuration",
+      "status": "not-observed",
+      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings, where present, are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "performance-resource-behaviour",
+      "status": "not-observed",
+      "reason": "This initial Cypht record is a source-inspection capture. Runtime scenarios have not yet been executed for this facet.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings, where present, are listed separately and do not count as runtime observations."
+      ]
+    }
+  ],
+  "limitations": [
+    "No runtime execution is represented in this capture.",
+    "Source line numbers were not persisted; exact source file and method locations are recorded in evidence locators.",
+    "Cypht is modular and its effective behaviour depends on configured modules, authentication, storage and server settings.",
+    "Only the inspected paths are represented; this is not an exhaustive review of every source file."
+  ],
+  "replicationScope": {
+    "scopeId": "CYPHT-REFERENCE-SOURCE-SCOPE",
+    "description": "Source-level properties identified in the inspected Cypht modules; runtime and broader property coverage are pending.",
+    "facets": [
+      "interface",
+      "behavior",
+      "business-rules",
+      "data",
+      "persistence",
+      "api",
+      "messaging",
+      "identity-authentication",
+      "authorization-permissions",
+      "security-controls",
+      "background-processing",
+      "errors-recovery",
+      "integrations",
+      "configuration",
+      "performance-resource-behaviour"
+    ],
+    "propertyInventory": [
+      {
+        "propertyId": "CYPHT-PROP-01",
+        "facet": "interface",
+        "subject": "Rendered UI and keyboard/accessibility behaviour",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "unknown",
+        "rationale": "No runtime UI inspection has yet been executed for this reference."
+      },
+      {
+        "propertyId": "CYPHT-PROP-02",
+        "facet": "behavior",
+        "subject": "Mailbox, compose, draft, sent and scheduled-message workflows",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "Source records cover IMAP search, header retrieval, draft restore and scheduled-send paths; runtime confirmation is pending."
+      },
+      {
+        "propertyId": "CYPHT-PROP-03",
+        "facet": "business-rules",
+        "subject": "Recipient and compose validation behaviour",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "unknown",
+        "rationale": "No runtime or source rule has yet been registered for these validation properties."
+      },
+      {
+        "propertyId": "CYPHT-PROP-04",
+        "facet": "data",
+        "subject": "IMAP header and flag representation",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "UID FETCH and header/flag parsing are established in the inspected source; runtime payload shape is not yet captured."
+      },
+      {
+        "propertyId": "CYPHT-PROP-05",
+        "facet": "persistence",
+        "subject": "Draft attachment restoration and user data storage",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "Draft attachment rehydration and user configuration persistence are established from source; runtime persistence is pending."
+      },
+      {
+        "propertyId": "CYPHT-PROP-06",
+        "facet": "api",
+        "subject": "HTTP/AJAX request and response contracts",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "unknown",
+        "rationale": "Handler registration has been located, but request/response behaviour has not been exercised or fully inventoried."
+      },
+      {
+        "propertyId": "CYPHT-PROP-07",
+        "facet": "messaging",
+        "subject": "SMTP transaction sequence",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "The SMTP command/response sequence is described by a formal source rule; runtime SMTP fault scenarios remain to be run."
+      },
+      {
+        "propertyId": "CYPHT-PROP-08",
+        "facet": "identity-authentication",
+        "subject": "Configured authentication and session restoration",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "Authentication delegation, failed-login logging and session restoration are visible in source; runtime login tests remain."
+      },
+      {
+        "propertyId": "CYPHT-PROP-09",
+        "facet": "authorization-permissions",
+        "subject": "Mailbox and resource access controls",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "unknown",
+        "rationale": "No runtime access-control matrix or complete source rule has yet been captured."
+      },
+      {
+        "propertyId": "CYPHT-PROP-10",
+        "facet": "security-controls",
+        "subject": "Session cookie transport attributes",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "Secure and HttpOnly handling are partially established in source; effective browser cookie flags and request protections need runtime checks."
+      },
+      {
+        "propertyId": "CYPHT-PROP-11",
+        "facet": "background-processing",
+        "subject": "Scheduled message processing",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "The scheduled-message helper and mailbox-backed schedule representation are visible in source; trigger cadence/worker execution is not yet established."
+      },
+      {
+        "propertyId": "CYPHT-PROP-12",
+        "facet": "errors-recovery",
+        "subject": "SMTP refusal and recovery paths",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "Source shows recipient/DATA/final-response error branches; user-visible handling and recovery need runtime tests."
+      },
+      {
+        "propertyId": "CYPHT-PROP-13",
+        "facet": "integrations",
+        "subject": "SMTP/IMAP service connections and TLS",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "Source shows connection setup, TLS verification and protocol adapters; runtime integration tests are pending."
+      },
+      {
+        "propertyId": "CYPHT-PROP-14",
+        "facet": "configuration",
+        "subject": "Database-backed user configuration",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "Source shows update/insert and optional encryption; effective runtime configuration is pending."
+      },
+      {
+        "propertyId": "CYPHT-PROP-15",
+        "facet": "performance-resource-behaviour",
+        "subject": "Resource use and runtime performance",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "unknown",
+        "rationale": "No repeatable runtime profiling or load test has been run."
+      }
+    ],
+    "completeness": {
+      "status": "incomplete",
+      "assessedAt": "2026-12-12T15:30:00Z",
+      "assessmentMethod": "Pinned source inspection with exact revision and file/method provenance.",
+      "rationale": "Eight source-derived rules are recorded across relevant facets. No runtime scenarios have yet been executed, and several facets have no source rule in this initial pass."
+    }
+  }
+}
