@@ -14,9 +14,9 @@ Non-goals: inbox/inbound processing, reply tracking, multiple accounts, public r
 
 ## Architecture decisions
 
-### 1. Application boundary and runtime
+### 1. Application boundary, hosting and runtime
 
-Use a server-backed application. The browser is a client only; it does not hold Brevo credentials or directly submit messages. All pages, data APIs and send routes require an authenticated session, except the narrowly scoped public unsubscribe endpoint. Sending and recovery execute server-side so closing the browser does not terminate a started operation. Hosting, background execution mechanism and operational limits remain deployment decisions.
+Use a server-backed application deployed as a paid, always-on Render web service. The owner estimates the intended plan at approximately US$7/month; the exact current plan, price, resource limits and always-on behaviour must be verified at deployment and must not be hard-coded as a guaranteed price. Do not use a free sleeping service for the sending runtime. The browser is a client only; it does not hold Brevo credentials or directly submit messages. All pages, data APIs and send routes require an authenticated session, except narrowly scoped public unsubscribe and authenticated provider-event endpoints. Sending and recovery execute server-side and are backed by durable Neon state so a browser closing or service restart does not erase operation state. A persistent worker or equivalent durable execution mechanism must be selected within Render's supported paid deployment model; process memory is never the job queue.
 
 ### 2. Authentication and one-account provisioning
 
@@ -32,7 +32,7 @@ CSV imports require email and optionally name. Preview invalid and duplicate row
 
 ### 5. Composition and sender identity
 
-Support individual composition and shared bulk composition. For a bulk send, the user writes the subject and body once, selects one or more groups, reviews recipients and exclusions, confirms the send, and the system creates a separate recipient-specific message for every eligible occurrence. There is no delivery-mode selector and no BCC option in the interface, API contract or provider adapter. Per-send Reply-To, subject/body preview before submission, drafts and saved templates are supported. Sender display name and authenticated sender address are explicit configuration values. Sending is blocked until the sender domain is authenticated in Brevo and the selected sender address is verified/authorized. Support for plain text versus HTML body and attachments remains an owner decision; do not infer attachment support. The preview shows final sender, Reply-To, subject, body, recipient count and exclusions, and the per-recipient unsubscribe footer/link before confirmation. It makes clear that each eligible recipient occurrence is a separate send and counts toward the applicable provider sending limit.
+Support individual composition and shared bulk composition using plain text only. Attachments and HTML composition are out of scope for this baseline. For a bulk send, the user writes the subject and plain-text body once, selects one or more groups, reviews recipients and exclusions, confirms the send, and the system creates a separate recipient-specific message for every eligible occurrence. There is no delivery-mode selector and no BCC option in the interface, API contract or provider adapter. Per-send Reply-To, subject/body preview before submission, drafts and saved templates are supported. Sender display name and authenticated sender address are explicit configuration values. Sending is blocked until the sender domain is authenticated in Brevo and the selected sender address is verified/authorized. The preview shows final sender, Reply-To, subject, body, recipient count and exclusions, and the per-recipient unsubscribe footer/link before confirmation. It makes clear that each eligible recipient occurrence is a separate send and counts toward the applicable provider sending limit.
 
 ### 6. Unsubscribe and suppression
 
@@ -40,9 +40,11 @@ Every bulk recipient occurrence receives a distinct, opaque, cryptographically r
 
 The central suppression gate applies to individual, bulk, resumed and retried sends. A suppressed address is excluded even if re-imported or pasted. The user can manually add an address to suppression from the suppression management view; removal requires an explicit, auditable action. Bulk import never clears suppression. Since every bulk occurrence is sent as its own message, each message can contain the unsubscribe URL for that exact recipient. There is no shared BCC payload and no dependency on provider-side per-recipient template substitution.
 
-### 7. Provider integration and delivery states
+### 7. Provider integration, staged sending and delivery events
 
-Brevo is the provider. Keep credentials server-side. Validate sender/domain authentication and provider account capability before enabling real sends. The provider adapter submits exactly one recipient per message request; it must reject or prevent multi-recipient BCC/CC delivery. Normalize provider responses into queued, submitting, accepted, delivered, failed, not-attempted and unknown. Accepted means provider accepted the submission; delivered requires authoritative delivery evidence. A recipient left submitting after a process crash is reconciled to unknown, never assumed failed or accepted.
+Brevo is the provider. Keep credentials server-side. The first sending implementation is a restricted test-send capability: it may submit only to an explicit allowlist of owner-controlled test addresses, and must reject every other destination. Use it to verify individual and recipient-specific bulk submission, message content, sender identity, Reply-To, provider responses and recovery. This test phase is not permission to send to real recipients. Build and verify unsubscribe/suppression after the sending path is proven on the owner's own addresses. Real-recipient sending remains disabled until both sending and unsubscribe have passed their acceptance evidence and the remaining provider/policy gates are satisfied.
+
+The provider adapter submits exactly one recipient per message request; it must reject or prevent multi-recipient To/CC/BCC delivery. Configure a dedicated HTTPS provider-event webhook endpoint in the application and register its URL with Brevo. Authenticate incoming events with a server-held secret using the provider-supported verification mechanism; reject unauthenticated or invalid events, redact secrets, and make event processing idempotent. Process delivery, bounce and other supported message events against the matching provider message/recipient attempt. Do not treat webhook receipt as proof of delivery unless the event type is authoritative. Normalize states into queued, submitting, accepted, delivered, bounced/failed, not-attempted and unknown. A recipient left submitting after a process crash is reconciled to unknown, never assumed failed or accepted.
 
 ### 8. Durable execution, concurrency and recovery
 
@@ -54,9 +56,9 @@ Unknown resolution uses provider message references, provider events/logs and a 
 
 Execute long batches server-side and persist each recipient outcome independently. One bulk operation fans out into one provider message submission per eligible recipient occurrence; the shared composition is reused as message content, while recipient address and unsubscribe URL are specific to each occurrence. Every separate submission, including each occurrence retained by the Allow duplicate decision, counts against the applicable Brevo daily or plan limit. The system must track provider quota responses and must not promise a fixed numeric allowance until the actual account plan and current provider limits are verified. When a provider limit prevents further submissions, preserve completed outcomes and leave remaining recipients not-attempted/queued for a later explicit continuation; do not silently switch to BCC or bypass limits. Cancellation stops future claims but does not rewrite accepted/delivered results. Retry is limited to known failed or not-attempted recipients; unknown requires the reconciliation decision above. Keep compact operation and recipient history independent of provider Sent-folder copies. Sent items show individually accepted messages with available provider references; they do not imply delivery.
 
-### 10. Evidence provenance
+### 10. Evidence provenance and live-send gate
 
-Each requirement cites its authority: PM rule, dated owner decision, accepted inference, or declared provider/platform contract. Captured runtime observations remain reference-specific. Architecture statements are not implementation evidence.
+Each requirement cites its authority: PM rule, dated owner decision, accepted inference, or declared provider/platform contract. Captured runtime observations remain reference-specific. Architecture statements are not implementation evidence. Test sends are restricted to owner-controlled addresses. Real-recipient sending is disabled until sending and unsubscribe/suppression are independently implemented and tested, and Brevo account eligibility, sender authentication, event webhook authentication/handling, unsubscribe behaviour, quota handling and applicable provider policy have been verified.
 
 ## Risks and trade-offs
 
@@ -71,11 +73,10 @@ Each requirement cites its authority: PM rule, dated owner decision, accepted in
 
 Greenfield. Build persistence/authentication and policy gates before enabling external sends. Verify DNS authentication, sender verification, unsubscribe token lifecycle, provider events, quota and request semantics in a non-production environment. Keep live sending disabled until security, policy and provider-contract checks pass.
 
-## Open owner decisions
+## Remaining verification items
 
-- Hosting platform and background-job mechanism.
-- Whether message body supports plain text only or both plain text and HTML; whether attachments are supported.
-- Whether users can directly add contacts and view/edit/delete contacts and groups beyond existing subset/combined group creation.
-- CSV encoding and size limits; suppression retention/deletion and jurisdiction-specific notices.
-- Brevo account-specific support for event lookup, idempotency, quotas, pacing and allowed individual/transactional sending.
-- Provider-supported method for configuring/verifying sender name and address.
+- Verify the selected Render paid plan's current price, always-on behaviour, resource limits, deployment region and supported persistent worker arrangement; the owner's estimate is approximately US$7/month, not a price guarantee.
+- Verify Brevo's supported webhook authentication method, event types, retry behaviour, event identifiers and mapping to message/recipient references before implementation is declared complete.
+- Verify Brevo account-specific support for event lookup, idempotency, quotas, pacing and allowed individual/transactional sending.
+- Confirm CSV encoding and size limits; suppression retention/deletion and jurisdiction-specific notices remain unspecified.
+- Confirm the provider-supported method for configuring/verifying sender name and address.
