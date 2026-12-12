@@ -105,9 +105,13 @@ test("logout revokes the session and clears the cookie", async () => {
 
 test("public unsubscribe confirmation route does not require a session", async () => {
   const app = buildServer({ auth: fakeAuth(), webhookToken: "w".repeat(48) });
+  app.post("/unsubscribe/:token/confirm", async () => ({ confirmed: true }));
   const response = await app.inject({ method: "GET", url: "/unsubscribe/example-token" });
   assert.equal(response.statusCode, 200);
   assert.match(response.body, /Unsubscribe confirmation/);
+  const confirmation = await app.inject({ method: "POST", url: "/unsubscribe/example-token/confirm" });
+  assert.equal(confirmation.statusCode, 200);
+  assert.equal(confirmation.json().confirmed, true);
   await app.close();
 });
 
