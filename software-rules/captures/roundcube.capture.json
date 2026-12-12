@@ -7261,12 +7261,13 @@
       "reachability": "established",
       "buildInclusion": "established",
       "deployment": "established",
-      "execution": "runtime-supported",
+      "execution": "established",
       "linkedRuntimeRuleIds": [],
       "limitations": [
         "This describes the documented and inspected Roundcube integration boundary, not a Simple Mailer implementation requirement.",
         "The local runtime used GreenMail/SQLite and did not exercise a real mail provider or production TLS/authentication configuration."
-      ]
+      ],
+      "verificationState": "runtime-supported"
     }
   ],
   "declaredContracts": [],
