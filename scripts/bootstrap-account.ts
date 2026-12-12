@@ -18,7 +18,7 @@ export async function provisionSingleAccount(
   password: string
 ): Promise<void> {
   const email = normalizeEmail(emailInput);
-  if (!/^\\S+@\\S+\\.\\S+$/.test(email) || email.length > 320) {
+  if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 320) {
     throw new Error("A valid account email address is required.");
   }
   if (password.length < 14 || password.length > 1024) {
