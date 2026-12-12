@@ -11,3 +11,5 @@ Path("email-template.html").write_text("<html><body>Hello [name]</body></html>",
 settings={"fromName":"Synthetic Recovery Test","fromEmail":"sender@example.test","emailSubject":"Item 10 recovery probe","emailHtmlTemplate":"email-template.html","recipientsExcelFile":"recipients.xlsx","smtpSettings":{"host":"127.0.0.1","username":"","password":""},"delayBetweenEmailsMilliseconds":0,"startRow":2}
 Path("appsettings.json").write_text(json.dumps(settings,indent=2),encoding="utf-8")
 Path("fixture.json").write_text(json.dumps({"mode":mode,"rows":rows,"initialStartRow":2},indent=2),encoding="utf-8")
+
+print('Recovery fixture ready for the pinned reference. SMTP transport uses the reference default port 25.')
