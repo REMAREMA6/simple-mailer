@@ -151,4 +151,6 @@ Do not claim that a source review or a passing utility test is equivalent to a c
 - Chromium exercised the pinned JMAP template picker and placeholder modal: Skip preserves unresolved tokens; confirming blank fields replaces those values with empty strings; partial input substitutes supplied values; a full page reload preserves the template in `localStorage` (`template-storage`) and keeps it selectable.
 - The test used the actual reference components in an isolated browser harness, not a full authenticated JMAP server session. This limitation is explicit in the report: `workspace/captures/jmap-webmail-template-browser-report.md`.
 
+**Integrated validation:** both Software Rules capture JSON Schemas and cross-record integrity passed in [validation run 48965117913](https://github.com/REMAREMA6/simple-mailer/actions/runs/48965117913).
+
 **Next ordered item:** 8 — template reuse across individual and bulk composition. Items 1–7 are complete; item 8 has not been started.
