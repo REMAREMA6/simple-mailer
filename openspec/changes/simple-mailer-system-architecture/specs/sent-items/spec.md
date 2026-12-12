@@ -18,4 +18,8 @@ The system SHALL NOT label provider acceptance as confirmed delivery.
 
 #### Scenario: Provider acceptance only
 - **WHEN** the provider accepts a message but has not confirmed delivery
-- **THEN** the system SHALL show accepted or pending confirmation, not delivered
+- **THEN** the system SHALL show accepted or pending confirmation, not delivered.
+
+## Authority
+
+PM-SM-003 as narrowed by PM-SM-015 (individual sending remains in scope); SM-INF-PROVIDER-STATUS-001; SM-INF-SEND-HISTORY-001.
