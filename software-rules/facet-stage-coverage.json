@@ -76,10 +76,11 @@
       "stages": {
         "runtime": {
           "status": "partial",
-          "rationale": "Recipient validation is described in the matrix/report and Roundcube coverage is partial, but the current observation records do not contain a dedicated business-rules-facet observation; attribution needs correction or explicit reclassification.",
+          "rationale": "A dedicated Business Rules runtime observation RC-OBS-BUSINESS-RECIPIENT-REQUIRED-RUN10 now records the rule that an empty serialized recipient field blocks submission before SMTP. This captures one required-recipient rule only; recipient parsing, maximum-count boundary and import/duplicate policies remain incomplete.",
           "references": [
-            "Reverse Engineering Workspace/research/feature-coverage-matrix.md",
-            "captures/roundcube.capture.json"
+            "captures/roundcube.capture.json#RC-OBS-BUSINESS-RECIPIENT-REQUIRED-RUN10",
+            "captures/roundcube.capture.json#RC-RULE-BUSINESS-RECIPIENT-REQUIRED-001",
+            "Actions 48795443769"
           ]
         },
         "source": {
