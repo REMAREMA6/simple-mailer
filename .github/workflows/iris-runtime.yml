@@ -55,6 +55,10 @@ jobs:
           git rev-parse HEAD | tee ../../simple-mailer/"Reverse Engineering Workspace/captures/iris-source-commit.txt"
           xvfb-run -a python -m pytest tests -v --junitxml=../../simple-mailer/"Reverse Engineering Workspace/captures/iris-pytest.xml" 2>&1 | tee ../../simple-mailer/"Reverse Engineering Workspace/captures/iris-pytest.log"
 
+      - name: Exercise the DOCX parser with a synthetic document
+        working-directory: reference/iris
+        run: python "../../simple-mailer/Reverse Engineering Workspace/scripts/iris-docx-probe.py"
+
       - name: Run the real GUI with controlled in-memory sample data
         working-directory: reference/iris
         env:
@@ -79,6 +83,7 @@ jobs:
             simple-mailer/Reverse Engineering Workspace/captures/iris-source-commit.txt
             simple-mailer/Reverse Engineering Workspace/captures/iris-pytest.xml
             simple-mailer/Reverse Engineering Workspace/captures/iris-pytest.log
+            simple-mailer/Reverse Engineering Workspace/captures/iris-docx-probe.json
             simple-mailer/Reverse Engineering Workspace/captures/iris-python-version.txt
             simple-mailer/Reverse Engineering Workspace/captures/iris-python-dependencies.txt
             simple-mailer/Reverse Engineering Workspace/captures/iris-dependency-files.sha256
