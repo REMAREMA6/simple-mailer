@@ -179,29 +179,44 @@ The capture completeness status therefore remains `incomplete` with an explicit 
 - **Firefox/Orca follow-up:** [run 48978695866](https://github.com/REMAREMA6/simple-mailer/actions/runs/48978695866), [artifact 16618229221](https://github.com/REMAREMA6/simple-mailer/actions/runs/48978695866/artifacts/16618229221). Firefox Nightly exposed the Roundcube document to Orca 46.1/AT-SPI2; 18 physical Tab events traversed application DOM focus targets. Orca spoke only startup and browser frame, with no Roundcube control utterances. Screen-reader property remains partial.
 
 
-## Mandatory acceptance criterion — all 15 facets through the three evidence stages
+## Decision: the combined reference rules must cover all 14 Simple Mailer capabilities
 
-The current auditable per-facet baseline is maintained in the product-facing [15-facet stage coverage register](../../software-rules/FACET-STAGE-COVERAGE.md). It separates runtime, source-code and inferred-stage status for every facet and explicitly identifies unrecorded stages; the baseline is not yet complete.
+**Decision recorded:** the purpose of this research is to capture enough rules from the selected reference software, in aggregate, to explain and inform all 14 capabilities in the agreed Simple Mailer scope. We are not expecting one reference application to implement the whole product, and we are not requiring every capability or facet to have three independent forms of evidence.
 
-**Owner requirement:** all 15 Software Rules facets must be assessed through the complete three-stage evidence process. A facet is not complete merely because it appears in this matrix, has a general status, or has at least one rule.
+The 14 capability areas are:
 
-For **each of the 15 facets**, the matrix and final handoff must explicitly account for:
+1. Inbox — receive, list, open and manage ordinary incoming email.
+2. Individual composition and sending.
+3. Bulk recipient management, including the researched import/paste behaviour.
+4. Bulk composition for a recipient set.
+5. Multiple named reusable email templates containing subject and body.
+6. Template selection and reuse in individual and bulk composition, with editable prefill before explicit send.
+7. Draft saving, listing, reopening and restoration.
+8. Sent items and access to sent messages.
+9. Submission of individual and bulk messages through an email delivery transport.
+10. Invalid and duplicate recipient validation/handling.
+11. Bulk-send progress, per-recipient outcomes, partial failures and provider errors.
+12. Duplicate-send prevention, including restart/retry and uncertain-acceptance recovery.
+13. Suppression/unsubscribe and basic compliance handling.
+14. Minimal send history/status sufficient to confirm and troubleshoot sends.
 
-1. **Runtime capture first:** attempt controlled observation of the reference application while it is running. Record the scenarios, executions, observations, evidence artifacts and limitations. A property that cannot be meaningfully observed at runtime must say why.
-2. **Source-code capture second:** inspect the pinned source/revision for relevant properties runtime cannot establish or where source is needed to trace/explain behaviour. Record exact repository, immutable revision, file/symbol/line and reachability/deployment limitations. Do not treat source as proof of runtime behaviour.
-3. **Inferred rules third:** assess only the remaining required properties that runtime and source cannot establish. Any inferred rule must cite a named authoritative standard/specification/guidance source, version/date and exact clause/section, and explain applicability and assumptions. If no adequate authority exists, record the property as unresolved/unsupported rather than inventing a rule.
+### Evidence fallback rule
 
-### Required per-facet accounting
+For every capability and its relevant behaviours, use the strongest available evidence in this order:
 
-For every facet, record a distinct outcome for each stage:
-- **Evidence captured:** link the relevant structured records and evidence.
-- **Not applicable / not needed:** explain why that stage adds no valid evidence for that property; do not manufacture redundant rules or evidence.
-- **Unresolved / partial / not observed:** state exactly what is missing, why it could not be established, and any owner/provider decision required.
+1. **Runtime rules first** — capture what the running reference demonstrably does.
+2. **Source-code rules second** — where runtime evidence is missing, inaccessible or cannot establish the property, inspect the pinned source and record the implemented behaviour with exact provenance.
+3. **Inferred rules only as the final fallback** — where neither runtime nor source can establish the needed rule, record a justified inference, clearly label it as inferred, and cite authoritative supporting material. Do not present inference as observed reference behaviour.
 
-The three stages are sequential evidence routes, not three labels to attach indiscriminately to the same claim. Runtime evidence must remain runtime; source-derived findings must remain source-derived; standards-backed inference must remain inferred. A standard is not evidence that a reference application implements the standard.
+This is a fallback sequence. It does **not** mean that every capability must independently have runtime, source and inferred rules. A capability can be adequately covered by runtime evidence alone, or by source evidence where runtime cannot establish it. Inference is used only for the remaining gaps.
 
-### Completion gate
+### Aggregate coverage and completion
 
-The 15-facet investigation is complete only when **all 15 facets have an auditable runtime-stage, source-stage and inference-stage disposition**, with supporting references or explicit reasons why a stage is not applicable/not needed. Any facet with a required property still partial, untested, unsupported or awaiting an owner/provider decision remains open. Overall reverse-engineering work must not be called complete until this per-facet gate is met and the structured captures/integrity validation pass.
+- Map each of the 14 capabilities to the actual rule IDs, observations and evidence records across **all** selected references.
+- Combine complementary reference behaviour. For example, ordinary webmail workflows may be evidenced by Roundcube/Cypht/SnappyMail, bulk recipient and send behaviour by Smart-Mass-Mailer/Iris, and reusable subject/body templates by JMAP Webmail.
+- Preserve limitations and negative findings. A reference that lacks a feature is not proof that the capability is impossible; it is a documented difference or gap in that reference.
+- Distinguish a **research evidence gap** from a **Simple Mailer product decision**. Provider choice, final suppression policy, and product-specific retry/idempotency guarantees must not be invented from reference behaviour.
+- Mark a capability covered only when its relevant behaviour is supported by linked runtime/source evidence or a justified, explicitly labelled inference. Mark it partial only for a specific, named evidence gap—not merely because no single reference implements the entire capability.
+- The final handoff must contain a 14-row capability-to-evidence map and a concise list of genuine remaining gaps/owner decisions. The 15 Software Rules facets remain the cross-cutting classification system; they are not a substitute for checking the 14 product capabilities.
 
-**Status correction:** the earlier statement that all 15 facets were “dispositioned” means their known property states were inventoried; it does not, by itself, establish that every facet has passed this three-stage coverage gate. This section adds the owner's explicit acceptance criterion.
+**Important correction:** the older requirement that every facet pass three mandatory evidence stages is not the acceptance rule. The accepted rule is aggregate coverage of all 14 capabilities using runtime first, source as fallback, and inference only as the final fallback.
