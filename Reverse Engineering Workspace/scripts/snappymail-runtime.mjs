@@ -26,8 +26,8 @@ try{
  await emailInput.fill(email);
  await page.locator('input[type="password"]').first().fill(password);
  const submit=page.locator('button[type="submit"],input[type="submit"]').filter({visible:true}).first();
- await submit.click();
- await page.getByText("Inbox",{exact:true}).first().waitFor({timeout:45000});
+ if(await submit.count()) await submit.click(); else await page.locator('input[type="password"]').first().press("Enter");
+ await page.getByText("SnappyMail reference seed message",{exact:true}).first().waitFor({timeout:45000});
  await page.waitForTimeout(1500);
  await snap("02-inbox");
  const cookies=await context.cookies();
