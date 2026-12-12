@@ -1018,7 +1018,9 @@
       "subject": "Recipient parser behavior",
       "proposition": "In the tested build, recipient extraction accepts TXT, CSV, XLSX, legacy XLS and PDF fixtures; it handles swapped table columns, ignores empty/no-address rows, normalizes addresses and removes duplicates while keeping the first occurrence.",
       "trigger": "Run parser tests against synthetic fixture files.",
-      "applicability": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule.",
+      "applicability": {
+        "description": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule."
+      },
       "status": "supported",
       "supportingObservationIds": [
         "IRIS-OBS-PARSER-TESTS"
@@ -1033,7 +1035,9 @@
       "subject": "Configuration and profile/template round trips",
       "proposition": "The tested build saves and reloads configuration, sender profiles and templates; profile passwords are not stored as cleartext, legacy formats remain readable, and POSIX restricted file permissions are tested.",
       "trigger": "Run configuration-store and GUI persistence tests.",
-      "applicability": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule.",
+      "applicability": {
+        "description": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule."
+      },
       "status": "supported",
       "supportingObservationIds": [
         "IRIS-OBS-CONFIG-TESTS"
@@ -1048,7 +1052,9 @@
       "subject": "SMTP session reuse",
       "proposition": "The tested batch sender reuses one SMTP session for multiple recipients when the connection remains healthy.",
       "trigger": "Run multi-recipient batch tests.",
-      "applicability": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule.",
+      "applicability": {
+        "description": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule."
+      },
       "status": "supported",
       "supportingObservationIds": [
         "IRIS-OBS-BULK-TESTS"
@@ -1061,7 +1067,9 @@
       "subject": "Bcc envelope handling",
       "proposition": "The local SMTP integration test observes the Bcc recipient in the SMTP envelope and confirms the transmitted message data does not expose a Bcc header.",
       "trigger": "Send a message with To and Bcc recipients to TinySMTPServer.",
-      "applicability": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule.",
+      "applicability": {
+        "description": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule."
+      },
       "status": "supported",
       "supportingObservationIds": [
         "IRIS-OBS-SMTP-INTEGRATION"
@@ -1074,7 +1082,9 @@
       "subject": "SMTP attachment transmission",
       "proposition": "The local SMTP integration test receives a message containing the configured attachment.",
       "trigger": "Send a synthetic message with an attachment to TinySMTPServer.",
-      "applicability": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule.",
+      "applicability": {
+        "description": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule."
+      },
       "status": "supported",
       "supportingObservationIds": [
         "IRIS-OBS-SMTP-INTEGRATION"
@@ -1087,7 +1097,9 @@
       "subject": "Reconnect after dropped SMTP connection",
       "proposition": "The local SMTP integration test drops a connection during a multi-message send and observes the sender reconnect and complete the tested send sequence.",
       "trigger": "Run the controlled dropped-connection integration test.",
-      "applicability": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule.",
+      "applicability": {
+        "description": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule."
+      },
       "status": "supported",
       "supportingObservationIds": [
         "IRIS-OBS-SMTP-INTEGRATION"
@@ -1102,7 +1114,9 @@
       "subject": "Unreachable SMTP server result",
       "proposition": "The local integration test points the sender at an unreachable local SMTP endpoint and observes a failed send result rather than a successful send.",
       "trigger": "Run the unreachable-server integration test.",
-      "applicability": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule.",
+      "applicability": {
+        "description": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule."
+      },
       "status": "supported",
       "supportingObservationIds": [
         "IRIS-OBS-SMTP-INTEGRATION"
@@ -1115,7 +1129,9 @@
       "subject": "Batch progress, abort and cancellation",
       "proposition": "The tested sender emits per-recipient progress, records failures, aborts after a blocking error, stops when the stop callback requests cancellation, and tests interruptible pacing.",
       "trigger": "Run batch tests with fake SMTP outcomes and controlled stop callbacks.",
-      "applicability": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule.",
+      "applicability": {
+        "description": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule."
+      },
       "status": "supported",
       "supportingObservationIds": [
         "IRIS-OBS-BULK-TESTS"
@@ -1128,7 +1144,9 @@
       "subject": "Main desktop GUI states",
       "proposition": "The pinned screenshot generator launches the actual Tk application and renders Processing, Configuration and Log tabs at 1280x1024.",
       "trigger": "Run the screenshot generator under Xvfb.",
-      "applicability": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule.",
+      "applicability": {
+        "description": "Observed in the pinned Iris source revision and the named runtime tests; this is a reference-specific rule."
+      },
       "status": "supported",
       "supportingObservationIds": [
         "IRIS-OBS-GUI-TESTS",
@@ -1144,7 +1162,9 @@
       "subject": "Measured sequential batch throughput and memory profile",
       "proposition": "In the pinned Iris build under Ubuntu 24.04/Python 3.12.16, batches of 10–5,000 synthetic messages sent through one reused local SMTP session achieved approximately 216–218 messages/second with zero send errors and no configured delay. The 5,000-message run took 22.984 seconds, reached 110,453,296 bytes of traced peak allocation and 150,020 KiB process peak RSS. These values describe this controlled local harness, not a provider or production performance target.",
       "trigger": "Run the controlled batch-size profile at 1, 10, 100, 1,000 and 5,000 recipients.",
-      "applicability": "Observed only for the exact pinned build, runner, message payload and in-process SMTP test server.",
+      "applicability": {
+        "description": "Observed only for the exact pinned build, runner, message payload and in-process SMTP test server."
+      },
       "status": "supported",
       "supportingObservationIds": [
         "IRIS-OBS-PERFORMANCE-001"
@@ -1161,7 +1181,9 @@
       "subject": "DOCX table rows are scanned for valid recipient addresses",
       "proposition": "In the tested pinned build, the DOCX parser extracts valid addresses from table cells without relying on a fixed email column, excludes an invalid address, and removes a duplicate while retaining the first occurrence.",
       "trigger": "Parse a synthetic DOCX table containing a header, valid, invalid, duplicate and second valid row.",
-      "applicability": "Observed for the synthetic DOCX fixture and exact Iris revision.",
+      "applicability": {
+        "description": "Observed for the synthetic DOCX fixture and exact Iris revision."
+      },
       "status": "supported",
       "supportingObservationIds": [
         "IRIS-OBS-DOCX-PARSER-001"
