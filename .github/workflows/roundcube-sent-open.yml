@@ -1,0 +1,101 @@
+name: Roundcube sent-message open verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/roundcube-sent-open.yml"
+      - "workspace/scripts/roundcube-sent-open.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sent-message-open:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - name: Create isolated test network
+        run: docker network create roundcube-sent
+      - name: Start disposable GreenMail mailbox
+        run: |
+          docker run -d --name greenmail --network roundcube-sent \
+            -e 'GREENMAIL_OPTS=-Dgreenmail.setup.test.imap -Dgreenmail.setup.test.smtp -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.users=sentbox:pwdsent@example.com' \
+            -p 3025:3025 -p 3143:3143 greenmail/standalone:2.1.15
+          for attempt in $(seq 1 45); do
+            if (echo > /dev/tcp/127.0.0.1/3143) >/dev/null 2>&1 && (echo > /dev/tcp/127.0.0.1/3025) >/dev/null 2>&1; then exit 0; fi
+            sleep 2
+          done
+          docker logs greenmail
+          exit 1
+      - name: Start pinned Roundcube
+        run: |
+          docker pull roundcube/roundcubemail:1.7.7-apache
+          docker run -d --name roundcube --network roundcube-sent -p 8080:80 \
+            -e ROUNDCUBEMAIL_DEFAULT_HOST=greenmail \
+            -e ROUNDCUBEMAIL_DEFAULT_PORT=3143 \
+            -e ROUNDCUBEMAIL_SMTP_SERVER=greenmail \
+            -e ROUNDCUBEMAIL_SMTP_PORT=3025 \
+            -e ROUNDCUBEMAIL_DB_TYPE=sqlite \
+            roundcube/roundcubemail:1.7.7-apache
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/ >/tmp/roundcube-login.html; then break; fi
+            sleep 2
+          done
+          test -s /tmp/roundcube-login.html
+          docker image inspect roundcube/roundcubemail:1.7.7-apache --format '{{json .RepoDigests}}' | tee roundcube-image-digest.json
+          docker image inspect greenmail/standalone:2.1.15 --format '{{json .RepoDigests}}' | tee greenmail-image-digest.json
+      - name: Open sent message in the live browser UI
+        env:
+          ROUNDCUBE_URL: http://127.0.0.1:8080
+        run: node workspace/scripts/roundcube-sent-open.mjs
+      - name: Independently verify sent message over IMAP
+        run: |
+          python - <<'PY'
+          import imaplib, email, json
+          from email import policy
+          m=imaplib.IMAP4('127.0.0.1',3143)
+          m.login('sentbox','pwdsent')
+          status,_=m.select('Sent',readonly=True)
+          assert status=='OK', 'Sent folder unavailable'
+          status,data=m.search(None,'SUBJECT','"RC-SENT-OPEN-001"')
+          assert status=='OK' and data[0].split(), 'Sent copy missing over IMAP'
+          uid=data[0].split()[-1]
+          status,parts=m.fetch(uid,'(RFC822)')
+          assert status=='OK', 'Could not fetch full Sent message'
+          raw=next(part[1] for part in parts if isinstance(part,tuple) and isinstance(part[1],bytes))
+          msg=email.message_from_bytes(raw,policy=policy.default)
+          body=msg.get_body(preferencelist=('plain',)).get_content()
+          observed={'folder':'Sent','uid':uid.decode(),'messageId':msg.get('Message-ID'),'from':msg.get('From'),'to':msg.get('To'),'subject':msg.get('Subject'),'body':body}
+          assert observed['subject']=='RC-SENT-OPEN-001'
+          assert 'recipient@example.test' in observed['to']
+          assert 'First line: sent-message content verification.' in body
+          assert 'Second line: synthetic body remains intact.' in body
+          with open('workspace/captures/roundcube/item-6-sent-open/imap-verification.json','w') as f: json.dump(observed,f,indent=2)
+          print(json.dumps(observed,indent=2))
+          m.logout()
+          PY
+      - name: Collect service logs
+        if: always()
+        run: |
+          mkdir -p workspace/captures/roundcube/item-6-sent-open
+          docker logs roundcube > workspace/captures/roundcube/item-6-sent-open/roundcube.log 2>&1 || true
+          docker logs greenmail > workspace/captures/roundcube/item-6-sent-open/greenmail.log 2>&1 || true
+          cp *-image-digest.json workspace/captures/roundcube/item-6-sent-open/ 2>/dev/null || true
+      - name: Upload browser and IMAP evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: roundcube-item-6-sent-open
+          path: workspace/captures/roundcube/item-6-sent-open/
+          if-no-files-found: warn
+          retention-days: 30
