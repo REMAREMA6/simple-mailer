@@ -54,7 +54,7 @@ jobs:
                 mailbox.login(user,password)
                 for i in range(count):
                   m=EmailMessage(); m["From"]="seed@example.test"; m["To"]=user+"@example.com"
-                  m["Subject"]=subject if i==0 else f"RC-PERF-{i:02d}"
+                  m["Subject"]=subject if i==count-1 else f"RC-PERF-{i:02d}"
                   m.set_content("Synthetic local mailbox message "+str(i))
                   status,data=mailbox.append("INBOX",None,None,m.as_bytes())
                   assert status=="OK",(status,data)
