@@ -13,7 +13,11 @@
 | Scenarios | 28 | Scenario definitions across captures |
 | Executions | 33 | 31 completed; 2 partial; 0 other status |
 | Observations | 107 | Recorded observations, not one-to-one with rules |
-| Supporting evidence records | 57 | Runtime artifacts, source locators, logs, screenshots, API responses, test outputs |
+| Supporting evidence records | 57 | 37 runtime evidence records and 20 source-artifact records |
+
+**Execution status:** 31 executions are completed and 2 are partial. The partial records are `RC-EXEC-RUN10` and `CYPHT-EXEC-48990999355`; neither is counted as completed.
+
+**Evidence class split:** 37 records are classified `runtime`; 20 are classified `source-artifact`. Evidence types include workflow logs/artifacts, Mailpit API output, source file/revision locators, browser/Playwright artifacts, test/GUI output, performance output and parser output.
 
 **Counting rule:** totals are calculated from the six structured capture JSON files, counting their top-level `runtimeRules`, `sourceRules`, `scenarios`, `executions`, `observations`, and `evidence` arrays. A scenario can have multiple executions; an observation can support multiple rules; an evidence record can support multiple observations/rules. Do not add these categories together as if they were unique events.
 
