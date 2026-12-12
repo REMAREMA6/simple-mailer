@@ -7,6 +7,8 @@ on:
       - "Reverse Engineering Workspace/software-rules/**"
       - "software-rules/captures/**"
       - "software-rules/README.md"
+      - "software-rules/EVIDENCE-REGISTER.md"
+      - "software-rules/OWNER-DECISIONS.md"
       - "software-rules/FACET-STAGE-COVERAGE.md"
       - "software-rules/facet-stage-coverage.json"
       - "software-rules/validate-facet-stage-coverage.mjs"
