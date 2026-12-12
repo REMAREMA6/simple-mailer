@@ -152,3 +152,10 @@ These are source findings, separate from the runtime observations above. Referen
 | Draft autosave | `config/defaults.inc.php:1399–1402` | Source default is 300 seconds. | Runtime timer-triggered save was independently observed at 300.006 seconds in the dedicated draft lifecycle run. |
 
 Source-derived rows are not promoted to runtime-captured properties. The Roundcube capture remains incomplete for untested security, authorization and configuration behaviours.
+
+
+### Second Orca capture — physical browser focus
+
+- [Run 48977693527](https://github.com/REMAREMA6/simple-mailer/actions/runs/48977693527) · [artifact 16617989143](https://github.com/REMAREMA6/simple-mailer/actions/runs/48977693527/artifacts/16617989143) · SHA-256 `d1092a565b4294581d1474258e6a45281e2954d48749ba06e052e76496506528`.
+- Orca 46.1/AT-SPI2 was active while 18 physical X11 Tab events traversed the browser focus sequence. The artifact retains Orca debug output, spoken/focus events, browser accessibility tree and screenshot.
+- Orca announced the screen-reader startup, Chrome frame and browser address bar. No Roundcube control utterances were captured. The browser DOM focus sequence and accessibility tree were captured independently. The screen-reader property remains **partial**; the automated result is inconclusive for human usability.
