@@ -1,6 +1,6 @@
 {
   "format": "simple-mailer-facet-stage-coverage/1.0.0",
-  "purpose": "Auditable three-stage evidence disposition for all 15 Software Rules facets. This is a current gap register, not a completion declaration.",
+  "purpose": "Auditable three-stage evidence disposition for all 15 Software Rules facets. Every partial runtime disposition cites facet-specific observation records; this is a gap register, not a completion declaration.",
   "derivationOrder": [
     "runtime",
     "source",
@@ -16,6 +16,10 @@
           "status": "partial",
           "rationale": "Roundcube UI, responsive viewport, keyboard and accessibility-tree observations plus isolated JMAP picker/dialog harness; human assistive-technology verification remains open.",
           "references": [
+            "captures/roundcube.capture.json#RC-OBS-INBOX",
+            "captures/roundcube.capture.json#RC-OBS-COMPOSE",
+            "captures/roundcube.capture.json#RC-OBS-ACCESSIBILITY-KEYBOARD-AXE-CROSSCUT-RUN1",
+            "captures/jmap-webmail.capture.json#JMAP-OBS-ITEM8-INDIVIDUAL",
             "captures/roundcube.capture.json",
             "captures/jmap-webmail.capture.json",
             "Actions 48978695866"
@@ -47,6 +51,10 @@
           "status": "partial",
           "rationale": "Roundcube core mail flows, Smart-Mass-Mailer import/send/failure, and JMAP template reuse are observed only in bounded scenarios.",
           "references": [
+            "captures/roundcube.capture.json#RC-OBS-MESSAGE-OPEN",
+            "captures/smart-mass-mailer.capture.json#SMM-OBS-001",
+            "captures/jmap-webmail.capture.json#JMAP-OBS-ITEM8-INDIVIDUAL",
+            "captures/jmap-webmail.capture.json#JMAP-OBS-ITEM8-BULK",
             "captures/roundcube.capture.json",
             "captures/smart-mass-mailer.capture.json",
             "captures/jmap-webmail.capture.json"
@@ -79,7 +87,6 @@
           "rationale": "A dedicated Business Rules runtime observation RC-OBS-BUSINESS-RECIPIENT-REQUIRED-RUN10 now records the rule that an empty serialized recipient field blocks submission before SMTP. This captures one required-recipient rule only; recipient parsing, maximum-count boundary and import/duplicate policies remain incomplete.",
           "references": [
             "captures/roundcube.capture.json#RC-OBS-BUSINESS-RECIPIENT-REQUIRED-RUN10",
-            "captures/roundcube.capture.json#RC-RULE-BUSINESS-RECIPIENT-REQUIRED-001",
             "Actions 48795443769"
           ]
         },
@@ -109,7 +116,6 @@
           "status": "partial",
           "rationale": "A new Chromium runtime capture reads the actual saved-template object from the pinned JMAP Zustand store under localStorage key template-storage. It records id, name, subject, body, category, isFavorite, createdAt and updatedAt. This is a browser-local template data record only; Roundcube SQL metadata and the broader product data model remain unobserved.",
           "references": [
-            "captures/jmap-webmail.capture.json#JMAP-RULE-DATA-001",
             "captures/jmap-webmail.capture.json#JMAP-OBS-DATA-MODEL-001",
             "Actions 48986423952 artifact 16621249330"
           ]
@@ -140,6 +146,9 @@
           "status": "partial",
           "rationale": "Roundcube IMAP Drafts/Sent persistence and JMAP browser-local template persistence after reload observed; no JMAP server/cross-device persistence claim.",
           "references": [
+            "captures/roundcube.capture.json#RC-OBS-DRAFT-EDIT-RELOAD-RUN6",
+            "captures/roundcube.capture.json#RC-OBS-SENT-OPEN-RUN1",
+            "captures/jmap-webmail.capture.json#JMAP-OBS-ITEM8-PERSISTENCE",
             "captures/roundcube.capture.json",
             "captures/jmap-webmail.capture.json",
             "Actions 48960482481",
@@ -171,6 +180,8 @@
           "status": "partial",
           "rationale": "Roundcube login POST/302 and authenticated Inbox list/getunread request-response metadata captured; request bodies and credentials redacted; other routes and mutations remain untested.",
           "references": [
+            "captures/roundcube.capture.json#RC-OBS-LOGIN-HTTP",
+            "captures/roundcube.capture.json#RC-OBS-API-MAIL-LIST-CROSSCUT-RUN1",
             "Actions 48969511142",
             "captures/roundcube.capture.json"
           ]
@@ -199,6 +210,9 @@
           "status": "partial",
           "rationale": "Local SMTP/IMAP happy paths, rejection variants, timeout, ambiguous acceptance and IMAP interruption/recovery observed; no external provider delivery claim.",
           "references": [
+            "captures/roundcube.capture.json#RC-OBS-INDIVIDUAL-SEND",
+            "captures/roundcube.capture.json#RC-OBS-SMTP-AMBIGUOUS-DUPLICATE-RUN7",
+            "captures/roundcube.capture.json#RC-OBS-INBOX-ARRIVAL-RUN46",
             "captures/roundcube.capture.json",
             "captures/smart-mass-mailer.capture.json",
             "Actions 48835236582",
@@ -230,6 +244,9 @@
           "status": "partial",
           "rationale": "Valid login, invalid-password feedback, logout/relogin, session expiry and reauthentication observed; rate limiting, lockout and production default timeout remain untested.",
           "references": [
+            "captures/roundcube.capture.json#RC-OBS-INVALID-CREDENTIALS-RUN38",
+            "captures/roundcube.capture.json#RC-OBS-SESSION-EXPIRY-RUN42",
+            "captures/roundcube.capture.json#RC-OBS-SESSION-REAUTH-RUN42",
             "captures/roundcube.capture.json",
             "Actions 48816525089",
             "Actions 48819380755"
@@ -259,6 +276,7 @@
           "status": "partial",
           "rationale": "Two synthetic mailbox users saw only their own Inbox marker; full action/resource policy and direct-object checks remain untested.",
           "references": [
+            "captures/roundcube.capture.json#RC-OBS-AUTH-MAILBOX-ISOLATION-CROSSCUT-RUN1",
             "captures/roundcube.capture.json",
             "Actions 48969511142"
           ]
@@ -287,6 +305,7 @@
           "status": "partial",
           "rationale": "Unauthenticated route, HttpOnly/SameSite cookie attributes and CSRF field presence observed; CSRF rejection, HTTPS Secure, XSS, credential-at-rest and security-header checks remain open.",
           "references": [
+            "captures/roundcube.capture.json#RC-OBS-SECURITY-SESSION-COOKIE-CSRF-CROSSCUT-RUN1",
             "captures/roundcube.capture.json",
             "Actions 48969511142"
           ]
@@ -317,6 +336,9 @@
           "status": "partial",
           "rationale": "Sequential pacing, browser keep-alive/refresh and autosave timing observed; durable scheduling/recovery is not demonstrated.",
           "references": [
+            "captures/roundcube.capture.json#RC-OBS-DRAFT-AUTOSAVE-RUN6",
+            "captures/roundcube.capture.json#RC-OBS-SESSION-KEEPALIVE-RUN42",
+            "captures/roundcube.capture.json#RC-OBS-BACKGROUND-REFRESH-CROSSCUT-RUN1",
             "captures/roundcube.capture.json",
             "captures/smart-mass-mailer.capture.json",
             "Actions 48960482481",
@@ -347,6 +369,10 @@
           "status": "partial",
           "rationale": "SMTP rejection, timeout, ambiguous acceptance, IMAP outage/recovery, invalid login, draft discard and bulk import/restart cases captured; some recovery paths remain manual or untested.",
           "references": [
+            "captures/roundcube.capture.json#RC-OBS-SMTP-MAIL-451-RUN7",
+            "captures/roundcube.capture.json#RC-OBS-SMTP-TIMEOUT-RUN7",
+            "captures/roundcube.capture.json#RC-OBS-IMAP-OUTAGE-RUN46",
+            "captures/smart-mass-mailer.capture.json#SMM-OBS-IMPORT-DUPLICATE-EMAIL-R33",
             "captures/roundcube.capture.json",
             "captures/smart-mass-mailer.capture.json",
             "Actions 48968269541",
@@ -377,6 +403,9 @@
           "status": "partial",
           "rationale": "GreenMail, Mailpit, SMTP/IMAP sinks and isolated JMAP component harness observed; no full JMAP server session or real provider.",
           "references": [
+            "captures/roundcube.capture.json#RC-OBS-IMAP-INTEGRATION",
+            "captures/roundcube.capture.json#RC-OBS-SMTP-ACCEPTANCE-LEDGER-RUN7",
+            "captures/roundcube.capture.json#RC-OBS-INTEGRATION-BOUNDARY-CROSSCUT-RUN1",
             "captures/roundcube.capture.json",
             "captures/smart-mass-mailer.capture.json",
             "captures/jmap-webmail.capture.json"
@@ -406,6 +435,7 @@
           "status": "partial",
           "rationale": "Effective test endpoints and selected SQLite/environment settings inspected; full resolved configuration/preferences not captured.",
           "references": [
+            "captures/roundcube.capture.json#RC-OBS-CONFIG-EFFECTIVE-CROSSCUT-RUN1",
             "captures/roundcube.capture.json",
             "Actions 48969511142"
           ]
@@ -435,6 +465,7 @@
           "status": "partial",
           "rationale": "One 22-message Inbox navigation/resource/heap sample and Docker CPU/memory snapshot captured; no distributions, concurrency, saturation or capacity benchmark.",
           "references": [
+            "captures/roundcube.capture.json#RC-OBS-PERFORMANCE-22-MESSAGE-CROSSCUT-RUN1",
             "Actions 48969511142",
             "captures/roundcube.capture.json"
           ]
