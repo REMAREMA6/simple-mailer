@@ -27,9 +27,9 @@ The owner-approved build sequence is: foundations and contact/sender setup; plai
 
 ## O-001 — Authentication and single-account protection
 
-The application provisions one account through a deployment-only, one-time bootstrap after Neon persistence is available. Neon is a prerequisite for storing the account record and authentication state. Email/password login is required for every application page, API and send/recovery route. There is no public registration. Passwords are stored as adaptive hashes; failed attempts are rate-limited; sessions use Secure, HttpOnly, SameSite cookies and can be invalidated.
+The application provisions one account through a deployment-only, one-time bootstrap after Neon persistence is available. Neon is a prerequisite for storing the account record and authentication state. Email/password login is required for every application page, API and send/recovery route except the public unsubscribe confirmation endpoint and the dedicated Brevo event webhook. The webhook does not require a browser session, but MUST authenticate each request with the server-held secret and Brevo's verified signature/header mechanism before processing it. These are the only session-authentication exceptions. There is no public registration. Passwords are stored as adaptive hashes; failed attempts are rate-limited; sessions use Secure, HttpOnly, SameSite cookies and can be invalidated.
 
-**Acceptance evidence:** Unauthenticated access is rejected across page/API/send routes; bootstrap cannot create a second account or run again after completion; password hashes are verified; rate limits and cookie attributes are tested; logout invalidates the session.
+**Acceptance evidence:** Unauthenticated access is rejected across protected page/API/send routes; the unsubscribe endpoint works without login; valid secret-authenticated Brevo events are accepted without a user cookie and invalid webhook authentication is rejected; bootstrap cannot create a second account or run again after completion; password hashes are verified; rate limits and cookie attributes are tested; logout invalidates the session.
 
 **Depends on:** O-002.
 
@@ -101,7 +101,7 @@ After the sending path has passed owner-address testing, implement unsubscribe a
 
 ## O-009 — Brevo delivery and bounce event ingestion
 
-Brevo is configured with a dedicated HTTPS webhook endpoint for supported delivery and bounce events. The endpoint is protected by a server-held secret and the provider-supported verification mechanism. Valid events are authenticated, validated, deduplicated and associated with the correct recipient attempt. This is a machine-to-machine webhook endpoint, not an inbound mailbox.
+Brevo is configured with a dedicated HTTPS webhook endpoint for supported delivery and bounce events. The endpoint is exempt from browser-session login but protected by a server-held secret and the provider-supported verification mechanism. Valid events are authenticated, validated, deduplicated and associated with the correct recipient attempt. Invalid events are rejected before state access or mutation. This is a machine-to-machine webhook endpoint, not an inbound mailbox.
 
 **Acceptance evidence:** Valid authenticated events update only the matching recipient attempt; invalid events are rejected without state changes; duplicate event delivery is idempotent; delivery and bounce states match authoritative event meaning.
 
