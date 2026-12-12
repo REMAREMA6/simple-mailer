@@ -37,7 +37,7 @@ export function buildServer(options: {
       || (pathname === "/login" && request.method === "GET")
       || (pathname === "/auth/login" && request.method === "POST")) return;
 
-    if (request.method === "GET" && /^\\/unsubscribe\\/[^/]+$/.test(pathname)) return;
+    if (request.method === "GET" && /^\/unsubscribe\/[^/]+$/.test(pathname)) return;
 
     if (pathname === "/webhooks/brevo" && request.method === "POST") {
       if (!options.webhookToken) {
