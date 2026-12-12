@@ -29,7 +29,7 @@ The following files are copies of the structured captures already completed in t
 - captures/ — schema-shaped Software Rules capture JSON files, preserving scenario, execution, observation, runtime-rule, source-rule, evidence, coverage and replication-scope records.
 - [EVIDENCE-REGISTER.md](EVIDENCE-REGISTER.md) — provenance index, source locations, workflow evidence, limitations and validation boundary.
 - [FACET-STAGE-COVERAGE.md](FACET-STAGE-COVERAGE.md) — human-readable 15-facet register with separate runtime, source-code and inferred-stage dispositions.
-- [facet-stage-coverage.json](facet-stage-coverage.json) — machine-readable status register; [validator](validate-facet-stage-coverage.mjs) requires all 15 facets and all three stage rationales/references. Open statuses remain open and are not treated as completion.
+- [facet-stage-coverage.json](facet-stage-coverage.json) — machine-readable status register; [validator](validate-facet-stage-coverage.mjs) requires all 15 facets, all three stage rationales, and valid stage-specific references to the correct capture/inference record class and facet. Open statuses remain open and are not treated as completion.
 - [OWNER-DECISIONS.md](OWNER-DECISIONS.md) — the 12 unresolved product/provider decisions that block full facet closure, ordered by dependency.
 - [inferred/FORMAT.md](inferred/FORMAT.md) — documented interim inferred-rule format for later upstream incorporation.
 - [inferred/rules.json](inferred/rules.json) — standards-backed inferred rules and explicitly unresolved gaps.
