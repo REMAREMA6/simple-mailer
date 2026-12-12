@@ -7,21 +7,23 @@
 
 ## Outcome order and dependencies
 
-| Order | Outcome | Depends on |
+The dependency-respecting sequence is O-001, O-002, O-003/O-004, O-008, O-009, O-005/O-006, O-007, O-010, O-011, O-012 and O-013.
+
+| Sequence | Outcome | Depends on |
 |---|---|---|
 | 1 | O-001 Authentication and single-account protection | — |
 | 2 | O-002 Neon persistence foundation | — |
 | 3 | O-003 Sender identity and authenticated domain | O-001, O-002 |
-| 4 | O-004 Recipient/contact/group management and validation | O-001, O-002 |
-| 5 | O-005 Individual composition, preview and sending | O-001–O-004, O-008, O-009 |
+| 3 | O-004 Recipient/contact/group management and validation | O-001, O-002 |
+| 4 | O-008 Unsubscribe and suppression enforcement | O-001, O-002 |
+| 5 | O-009 Provider submission and truthful sent-item semantics | O-001–O-003, O-008 |
+| 6 | O-005 Individual composition, preview and sending | O-001–O-004, O-008, O-009 |
 | 6 | O-006 Drafts and templates | O-001, O-002 |
 | 7 | O-007 Bulk composition, duplicate decisions and Reply-To | O-001–O-004, O-008–O-010 |
-| 8 | O-008 Unsubscribe and suppression enforcement | O-001, O-002 |
-| 9 | O-009 Provider submission and truthful sent-item semantics | O-001–O-003 |
-| 10 | O-010 Durable bulk execution and recipient states | O-002, O-008, O-009 |
-| 11 | O-011 Crash recovery, concurrency exclusion and unknown reconciliation | O-002, O-009, O-010 |
-| 12 | O-012 Operational send history | O-002, O-009–O-011 |
-| 13 | O-013 Evidence provenance and policy verification | All outcomes |
+| 8 | O-010 Durable bulk execution and recipient states | O-002, O-008, O-009 |
+| 9 | O-011 Crash recovery, concurrency exclusion and unknown reconciliation | O-002, O-009, O-010 |
+| 10 | O-012 Operational send history | O-002, O-009–O-011 |
+| 11 | O-013 Evidence provenance and policy verification | All outcomes |
 
 ## O-001 — Authentication and single-account protection
 
@@ -69,7 +71,7 @@ Unfinished compositions persist and restore without sending. Named templates can
 
 **Acceptance evidence:** Persistence, restore and template isolation tests.
 
-**Authority:** Product capability coverage; owner-approved architecture scope.
+**Authority:** Product capability coverage and owner-approved architecture scope.
 
 ## O-007 — Bulk composition, duplicate decisions and Reply-To
 
@@ -83,7 +85,7 @@ The user previews the selected recipient set and final message, chooses BCC or i
 
 Every bulk recipient receives a distinct HTTPS unsubscribe link with an opaque, single-purpose token. The public endpoint requires an explicit confirmation action and no login, then adds the normalized address to durable suppression. Suppression can also be added manually; every send and retry path excludes suppressed addresses. Removal requires an explicit auditable action. BCC is permitted only if Brevo can safely produce distinct per-recipient links; otherwise use individual submissions or block BCC pending owner review.
 
-**Acceptance evidence:** Token uniqueness and non-disclosure tests; GET does not unsubscribe; confirmed POST is idempotent; suppression blocks all send paths and retries; re-import cannot clear it; audit events exist; per-recipient links are verified in delivered test messages.
+**Acceptance evidence:** Token uniqueness and non-disclosure tests; GET does not unsubscribe; confirmed POST is idempotent; suppression blocks all send paths and retries; re-import cannot clear it; audit events exist; per-recipient links are verified in test messages.
 
 **Authority:** Owner decision dated 2026-12-12 (supersedes issue #11 deferral); SM-INF-SUPPRESSION-001; Brevo anti-spam policy is an external policy gate, not a product rule.
 
