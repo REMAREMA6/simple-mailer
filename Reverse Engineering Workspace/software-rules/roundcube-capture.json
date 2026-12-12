@@ -5741,6 +5741,168 @@
         "toolVersion": "Ubuntu 24.04 hosted runner",
         "interface": "Browser UI, HTTP request/response boundary, cookie jar, accessibility tree, GreenMail IMAP mailbox and Docker runtime"
       }
+    },
+    {
+      "observationId": "RC-OBS-ORCA-SCREENREADER-ANNOUNCEMENT-RUN1",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-CROSSCUTTING-RUN1",
+      "facet": "interface",
+      "subject": "Linux Orca 46.1 screen-reader session and OS-level keyboard focus sequence",
+      "observedAt": "2026-12-12T11:59:30Z",
+      "sequence": 10,
+      "method": {
+        "class": "external",
+        "procedure": "Launch Orca 46.1 with AT-SPI2 and Speech Dispatcher under an Xvfb/Openbox desktop; authenticate a synthetic Roundcube account; send 18 physical X11 Tab key events with xdotool; record Orca speech-dispatcher output, DOM focus sequence and browser accessibility tree.",
+        "tool": "Orca 46.1, AT-SPI2 2.52.0, Speech Dispatcher 0.12.0-rc2, xdotool, Playwright Chromium",
+        "toolVersion": "GitHub Actions Ubuntu 24.04 hosted runner",
+        "interface": "X11/AT-SPI2 desktop accessibility and speech-dispatcher output"
+      },
+      "conditions": {
+        "screenReader": "Orca 46.1",
+        "accessibilityProtocol": "AT-SPI2 2.52.0",
+        "speechBackend": "Speech Dispatcher 0.12.0-rc2",
+        "physicalTabEvents": 18,
+        "syntheticAccount": "test1"
+      },
+      "trigger": "Start Orca and move keyboard focus through the authenticated Roundcube Inbox using OS-level Tab key events.",
+      "payload": {
+        "facet": "interface",
+        "kind": "snapshot",
+        "subject": "Orca screen-reader focus and spoken-output observation",
+        "platformContext": {
+          "screenReader": "Orca 46.1",
+          "accessibilityProtocol": "AT-SPI2 2.52.0",
+          "speechDispatcher": "0.12.0-rc2",
+          "browser": "Google Chrome for Testing",
+          "windowManager": "Openbox",
+          "display": "Xvfb :99"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000,
+          "unit": "css-px"
+        },
+        "roots": [
+          "Roundcube Webmail browser frame",
+          "Inbox application"
+        ],
+        "nodes": [
+          {
+            "nodeId": "orca-startup",
+            "nodeType": "screen-reader-startup",
+            "content": {
+              "screenReaderEnabled": true,
+              "spokenStartupAnnouncement": "Screen reader on.",
+              "browserFrameAnnouncement": "Google Chrome for Testing frame."
+            }
+          },
+          {
+            "nodeId": "orca-physical-keyboard-sequence",
+            "nodeType": "screen-reader-keyboard-focus-sequence",
+            "content": {
+              "physicalTabEvents": 18,
+              "focusTargets": [
+                "replyallmenulink",
+                "replyallmenulink",
+                "forwardmenulink",
+                "markmessagemenulink",
+                "messagemenulink",
+                "messagecontframe",
+                "BODY",
+                "BODY",
+                "BODY",
+                "rcmbtn103",
+                "rcmbtn105",
+                "rcmbtn106",
+                "rcmbtn107",
+                "rcmbtn108",
+                "rcmbtn109",
+                "rcmbtn110",
+                "Inbox link",
+                "Select link"
+              ],
+              "focusTargetNames": [
+                "(unnamed)",
+                "(unnamed)",
+                "(unnamed)",
+                "Mark messages",
+                "More actions...",
+                "Message preview",
+                "document body",
+                "document body",
+                "document body",
+                "Create a new message",
+                "Contacts",
+                "Settings",
+                "Dark mode",
+                "About",
+                "Logout",
+                "Folder actions...",
+                "Inbox",
+                "Select"
+              ]
+            }
+          },
+          {
+            "nodeId": "orca-spoken-output",
+            "nodeType": "screen-reader-speech-output",
+            "content": {
+              "spokenOutput": [
+                "Screen reader on.",
+                "Google Chrome for Testing frame."
+              ],
+              "roundcubeControlAnnouncements": 0,
+              "speechDispatcherStarted": true
+            }
+          }
+        ],
+        "accessibilityTree": "Chromium accessibility tree exported to orca-browser-accessibility-tree.txt; Orca speech output and physical focus sequence exported to orca-debug.log and orca-focus-sequence.json.",
+        "renderingEvidence": [
+          "orca-keyboard-screen.png",
+          "orca-browser-accessibility-tree.txt",
+          "orca-focus-sequence.json",
+          "orca-debug.log",
+          "speech-dispatcher.log"
+        ],
+        "uiState": {
+          "screenReader": "Orca 46.1 launched and enabled",
+          "physicalTabEvents": 18,
+          "roundcubeControlAnnouncements": 0
+        }
+      },
+      "rawValue": {
+        "orcaVersion": "46.1",
+        "atSpiVersion": "2.52.0",
+        "physicalTabEvents": 18,
+        "focusTargets": [
+          "replyallmenulink",
+          "forwardmenulink",
+          "markmessagemenulink",
+          "messagemenulink",
+          "messagecontframe",
+          "rcmbtn103",
+          "rcmbtn105",
+          "rcmbtn106",
+          "rcmbtn107",
+          "rcmbtn108",
+          "rcmbtn109",
+          "rcmbtn110",
+          "Inbox",
+          "Select"
+        ],
+        "spokenOutput": [
+          "Screen reader on.",
+          "Google Chrome for Testing frame."
+        ],
+        "roundcubeControlAnnouncements": 0
+      },
+      "evidenceRefs": [
+        "RC-EV-ORCA-SCREENREADER-RUN1"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Orca launched and processed the browser window, but the captured speech log did not announce any Roundcube control during the 18 physical Tab events. The focus sequence and browser accessibility tree are retained. This is an inconclusive/negative automated assistive-technology run, not a human screen-reader usability certification; manual assistive-technology verification remains required."
+      ]
     }
   ],
   "runtimeRules": [
@@ -6972,6 +7134,32 @@
       "limitations": [
         "One bounded hosted-runner performance sample; HTTP-only test; automated browser accessibility inspection without an actual screen-reader session."
       ]
+    },
+    {
+      "evidenceId": "RC-EV-ORCA-SCREENREADER-RUN1",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-runtime-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "roundcube-1.7.7",
+        "collector": "Linux Orca screen-reader and OS-level keyboard probe",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48971301718"
+      },
+      "capturedAt": "2026-12-12T11:59:44Z",
+      "locator": "Artifact 16615920703 contains orca-debug.log, orca-focus-sequence.json, orca-browser-accessibility-tree.txt, orca-keyboard-screen.png, speech-dispatcher.log and the refreshed crosscutting observations.",
+      "digest": "c4943a01168ddfb320fc4b78dba8e3e584eb0ff27dd7f75b42adda336dbe4533",
+      "redaction": {
+        "status": "partial",
+        "description": "Synthetic mailbox only; no credentials, cookie values or CSRF token values retained."
+      },
+      "retention": {
+        "status": "external",
+        "access": "GitHub Actions artifact; synthetic .test data only",
+        "expiresAt": "2027-01-11T11:59:44Z"
+      },
+      "limitations": [
+        "Orca 46.1 was launched and keyboard focus events were sent; no Roundcube control speech announcement was captured. Human screen-reader verification remains necessary."
+      ]
     }
   ],
   "coverage": [
@@ -7292,7 +7480,8 @@
     "GitHub Actions artifacts have time-limited retention; the readable runtime report and critical structured evidence should be retained in the repository.",
     "Item 2 observed the empty Inbox, new arrival after manual refresh, and one IMAP host-unreachable refresh failure followed by recovery. Other IMAP/SMTP error classes, automatic arrival polling and recovery without a user reload remain untested.",
     "SMTP fault matrix run #7 used a custom isolated sink and a five-second smtp_timeout override; its results do not establish real-provider policies or external delivery.",
-    "Cross-cutting run 48969511142 tested two independent GreenMail mailbox identities, local HTTP cookie metadata, one 65-second refresh interval, one 22-message browser/resource sample and axe-core/browser accessibility-tree output. No actual screen-reader session, HTTPS, CSRF rejection, XSS payload, credential-at-rest or security-header test was performed."
+    "Cross-cutting run 48969511142 tested two independent GreenMail mailbox identities, local HTTP cookie metadata, one 65-second refresh interval, one 22-message browser/resource sample and axe-core/browser accessibility-tree output. No actual screen-reader session, HTTPS, CSRF rejection, XSS payload, credential-at-rest or security-header test was performed.",
+    "Orca 46.1 screen-reader session in run 48971301718 launched successfully and received 18 OS-level Tab events; no Roundcube control utterances were captured in Speech Dispatcher output. Manual screen-reader verification remains outstanding."
   ],
   "replicationScope": {
     "scopeId": "roundcube-webmail-core-v1",
@@ -7975,15 +8164,23 @@
         "subject": "Actual screen-reader speech and user interaction",
         "dimension": "assistive-technology spoken output and navigation",
         "requirement": "required",
-        "status": "not-observed",
-        "rationale": "Chromium accessibility tree and axe-core findings were captured, but no Orca, NVDA, VoiceOver or other actual screen-reader session and no auditory output were recorded."
+        "status": "partial",
+        "rationale": "A real Orca 46.1/AT-SPI2 session was launched; 18 OS-level Tab focus events and the browser accessibility tree were captured. Orca spoke its startup and browser-frame announcements but no Roundcube control announcements were captured. Automated axe/tree evidence exists; manual human assistive-technology verification is still required.",
+        "observationRefs": [
+          "RC-OBS-ORCA-SCREENREADER-ANNOUNCEMENT-RUN1",
+          "RC-OBS-ACCESSIBILITY-KEYBOARD-AXE-CROSSCUT-RUN1"
+        ],
+        "evidenceRefs": [
+          "RC-EV-CROSSCUTTING-RUN1",
+          "RC-EV-ORCA-SCREENREADER-RUN1"
+        ]
       }
     ],
     "completeness": {
       "status": "incomplete",
       "assessedAt": "2026-12-12T11:40:00Z",
       "assessmentMethod": "Review every required property in the Roundcube replication inventory against runtime scenarios, source-derived findings, declared contracts, retained evidence and the 15-facet catalogue.",
-      "rationale": "Items 12–14 now have cross-cutting runtime evidence: two-account mailbox isolation, unauthenticated route handling, HTTP/API request-response metadata, HttpOnly/SameSite cookies and CSRF field presence, effective container configuration, background refresh, IMAP/SMTP integration boundaries, a bounded 22-message performance/resource sample, keyboard focus, browser accessibility tree, axe-core WCAG 2.1 A/AA results and four viewport overflow checks. The capture remains incomplete because actual screen-reader output, HTTPS Secure-cookie behaviour, CSRF rejection, XSS/credential-at-rest/security-header tests, full resolved configuration, broad API/authorization matrices, repeated performance distributions and provider-specific delivery contracts remain unobserved or partial. Automated schema validity does not convert these gaps into captured properties."
+      "rationale": "Items 12–14 now have cross-cutting runtime evidence: two-account mailbox isolation, unauthenticated route handling, HTTP/API request-response metadata, HttpOnly/SameSite cookies and CSRF field presence, effective container configuration, background refresh, IMAP/SMTP integration boundaries, a bounded 22-message performance/resource sample, keyboard focus, browser accessibility tree, axe-core WCAG 2.1 A/AA results and four viewport overflow checks. The capture remains incomplete because actual screen-reader output, HTTPS Secure-cookie behaviour, CSRF rejection, XSS/credential-at-rest/security-header tests, full resolved configuration, broad API/authorization matrices, repeated performance distributions and provider-specific delivery contracts remain unobserved or partial. Automated schema validity does not convert these gaps into captured properties. A Linux Orca 46.1 session was added: it launched under AT-SPI2 and received 18 physical Tab events, but its captured speech output contained only startup and browser-frame announcements and no Roundcube control announcements. The screen-reader property is therefore partial, not passed."
     }
   }
 }
