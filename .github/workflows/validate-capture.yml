@@ -7,6 +7,7 @@ on:
       - "Reverse Engineering Workspace/software-rules/**"
       - "software-rules/captures/**"
       - "software-rules/README.md"
+      - "software-rules/inferred/**"
       - ".github/workflows/validate-capture.yml"
   workflow_dispatch:
 
@@ -38,6 +39,34 @@ jobs:
           cp "software-rules/captures/roundcube.capture.json" reference/software-rules/schemas/v1/fixtures/valid/roundcube-deliverable-capture.json
           cp "software-rules/captures/jmap-webmail.capture.json" reference/software-rules/schemas/v1/fixtures/valid/jmap-deliverable-capture.json
           npm run validate --prefix reference/software-rules/conformance/validation
+      - name: Validate interim inferred-rule records
+        run: |
+          node --input-type=module <<'EOF'
+          import fs from "node:fs";
+          import Ajv from "./reference/software-rules/conformance/validation/node_modules/ajv/dist/ajv.js";
+          import addFormats from "./reference/software-rules/conformance/validation/node_modules/ajv-formats/dist/index.js";
+          const schema = JSON.parse(fs.readFileSync("software-rules/inferred/rule-format.schema.json", "utf8"));
+          const records = JSON.parse(fs.readFileSync("software-rules/inferred/rules.json", "utf8"));
+          const ajv = new Ajv({ allErrors: true, strict: false });
+          addFormats(ajv);
+          const validate = ajv.compile(schema);
+          if (!validate(records)) {
+            console.error(validate.errors);
+            process.exit(1);
+          }
+          const ids = records.rules.map((rule) => rule.id);
+          if (new Set(ids).size !== ids.length) {
+            console.error("Duplicate inferred-rule IDs");
+            process.exit(1);
+          }
+          for (const rule of records.rules) {
+            if (!rule.references.length || rule.verification.status !== "not-verified" || rule.ownerDecision !== "not-requested") {
+              console.error("Inferred rule missing provenance or incorrect initial status: " + rule.id);
+              process.exit(1);
+            }
+          }
+          console.log("PASS interim inferred-rule schema, unique IDs, provenance and initial status");
+          EOF
       - name: Validate cross-record integrity and replication inventories
         run: |
           node --input-type=module <<'EOF'
