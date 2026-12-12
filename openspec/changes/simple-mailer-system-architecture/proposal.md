@@ -19,9 +19,8 @@ Simple Mailer needs a coherent, reviewable architecture before implementation. T
 
 ## What Changes
 
-- Define authentication, session protection and one-account provisioning.
-- Define paid always-on Render hosting and restart-safe execution.
-- Define Neon-backed durable data and server-side send orchestration.
+- Define Neon-backed durable data first, then authentication and one-account provisioning on that persistence foundation.
+- Define paid always-on Render hosting immediately after database and login, before send, unsubscribe and provider-event testing.
 - Define staged sending and test-address restrictions, followed by per-recipient unsubscribe tokens, public unsubscribe handling and suppression enforcement.
 - Define authenticated Brevo delivery/bounce event ingestion and event-backed history.
 - Resolve duplicate semantics, recipient attempt identity and crash recovery.
