@@ -32,37 +32,29 @@ jobs:
             -e 'GREENMAIL_OPTS=-Dgreenmail.setup.test.imap -Dgreenmail.setup.test.smtp -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.users=test1:pwd1@example.com,test2:pwd2@example.com' \
             -p 3025:3025 -p 3143:3143 greenmail/standalone:2.1.15
           for attempt in $(seq 1 45); do
-            if (echo > /dev/tcp/127.0.0.1/3143) >/dev/null 2>&1 && (echo > /dev/tcp/127.0.0.1/3025) >/dev/null 2>&1; then exit 0; fi
+            if (echo > /dev/tcp/127.0.0.1/3143) >/dev/null 2>&1; then exit 0; fi
             sleep 2
           done
           docker logs greenmail
           exit 1
-      - name: Seed isolated synthetic mailboxes
+      - name: Seed isolated synthetic mailboxes over IMAP
         run: |
           python - <<'PY'
-          import smtplib, time
+          import imaplib
           from email.message import EmailMessage
           for user,password,subject,count in [
             ("test1","pwd1","RC-ISOLATION-A-001",22),
             ("test2","pwd2","RC-ISOLATION-B-001",1)]:
-            last=None
-            for attempt in range(12):
-              try:
-                with smtplib.SMTP("127.0.0.1",3025,timeout=20) as smtp:
-                  smtp.ehlo(); smtp.login(user,password)
-                  for i in range(count):
-                    m=EmailMessage(); m["From"]="seed@example.test"; m["To"]=user+"@example.com"
-                    m["Subject"]=subject if i==0 else f"RC-PERF-{i:02d}"
-                    m.set_content("Synthetic local mailbox message "+str(i))
-                    smtp.send_message(m)
-                last=None
-                break
-              except (smtplib.SMTPServerDisconnected, OSError) as error:
-                last=error
-                print(f"SMTP seed retry {attempt+1} for {user}: {error}")
-                time.sleep(2)
-            if last: raise RuntimeError(f"Could not seed {user}: {last}")
-          print("Seeded 22 synthetic messages for account A and one for account B.")
+            mailbox=imaplib.IMAP4("127.0.0.1",3143)
+            mailbox.login(user,password)
+            for i in range(count):
+              m=EmailMessage(); m["From"]="seed@example.test"; m["To"]=user+"@example.com"
+              m["Subject"]=subject if i==0 else f"RC-PERF-{i:02d}"
+              m.set_content("Synthetic local mailbox message "+str(i))
+              status,data=mailbox.append("INBOX",None,None,m.as_bytes())
+              assert status=="OK",(status,data)
+            mailbox.logout()
+          print("Seeded 22 synthetic messages for account A and one for account B through IMAP APPEND.")
           PY
       - name: Start pinned Roundcube 1.7.7
         run: |
