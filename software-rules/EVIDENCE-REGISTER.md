@@ -89,7 +89,7 @@ The local record format is documented in [inferred/FORMAT.md](inferred/FORMAT.md
 
 | Rule | Facet | Authority | Rule intent | Verification |
 |---|---|---|---|---|
-| INF-MESSAGING-001 | Messaging | IETF RFC 5321 §6.1 and §4.2.5 | Distinguish SMTP server acceptance/relay handoff from final recipient mailbox delivery. | Not verified |
+| INF-MESSAGING-001 | Messaging | IETF RFC 5321 §6.1 | Distinguish SMTP server acceptance/relay handoff from final recipient mailbox delivery. | Not verified |
 | INF-INTERFACE-001 | Interface | W3C WCAG 2.2 SC 2.1.1 (Level A) | Make all product functionality keyboard operable. | Not verified |
 | INF-INTERFACE-002 | Interface | W3C WCAG 2.2 SC 2.4.11 (Level AA) | Do not allow author-created content to entirely obscure a keyboard-focused component. | Not verified |
 
