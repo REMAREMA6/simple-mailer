@@ -7,12 +7,11 @@
 ## Continue from here
 1. Read `.developer/README.md`, `.developer/outcome-tracker.md` and `.developer/verification.md`.
 2. Read the O-002 architecture and issue #13.
-3. Implement O-002 only, respecting the approved persistence contract.
-4. Version the database migrations in the repository.
-5. Run every Neon operation only through GitHub Actions using the existing repository Neon secret. Never use a local/agent terminal for Neon CLI, SQL or database changes; never expose the secret.
-6. Add persistence, constraints, transaction and restart acceptance checks, and execute them through Actions.
-7. Update issue #13 and the tracker with code changes, workflow run, results and retained evidence.
-8. Do not begin O-001 until O-002 acceptance evidence passes.
+3. The additive O-002 schema migration, structural checks and Actions workflow are committed.
+4. The first Actions run failed at the secret-presence guard because `NEON_DATABASE_URL` was empty. It stopped before installing the DB client or connecting to Neon; no database operation ran and no database data was changed.
+5. Ask the owner for the exact name of the already-configured Neon connection-string secret (never its value), update the workflow reference, then let the push-triggered Actions workflow apply and verify the migration.
+6. Update issue #13 and the tracker with the resulting workflow run, acceptance results and evidence.
+7. Do not begin O-001 until O-002 acceptance evidence passes.
 
 ## Safety boundaries
 - No real-recipient email sending.
