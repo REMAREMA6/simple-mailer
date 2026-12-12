@@ -6092,6 +6092,129 @@
       "limitations": [
         "The OS-level traversal generated no Roundcube control announcements in Orca; captured speech covered the reader startup, Chrome frame and browser address bar only. Browser DOM focus and Chromium accessibility tree were captured separately. This automated screen-reader session is inconclusive for human usability and does not establish screen-reader conformance."
       ]
+    },
+    {
+      "observationId": "RC-OBS-ORCA-FIREFOX-SCREENREADER-RUN4",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-CROSSCUTTING-RUN4",
+      "facet": "interface",
+      "subject": "Orca 46.1 screen-reader traversal in Firefox Nightly",
+      "observedAt": "2026-12-12T13:19:30Z",
+      "sequence": 12,
+      "method": {
+        "class": "external",
+        "procedure": "Run the authenticated Roundcube Inbox in visible Firefox Nightly under Xvfb/Openbox; launch Orca 46.1 with AT-SPI2 and Speech Dispatcher; set initial DOM focus on the Compose control, send 18 physical X11 Tab events and retain Firefox accessibility tree, DOM focus sequence and Orca debug/speech output.",
+        "tool": "Orca 46.1, AT-SPI2 2.52.0, Speech Dispatcher 0.12.0-rc2, Playwright Firefox, xdotool",
+        "toolVersion": "GitHub Actions Ubuntu 24.04; Firefox Nightly via Playwright",
+        "interface": "X11/AT-SPI2 desktop accessibility and speech-dispatcher output"
+      },
+      "conditions": {
+        "screenReader": "Orca 46.1",
+        "accessibilityProtocol": "AT-SPI2 2.52.0",
+        "speechBackend": "Speech Dispatcher 0.12.0-rc2",
+        "browser": "Firefox Nightly",
+        "physicalTabEvents": 18,
+        "initialDomFocus": "Create a new message / Compose",
+        "syntheticAccount": "test1"
+      },
+      "trigger": "Focus the Compose control and traverse Roundcube's authenticated Inbox using physical keyboard input with Orca enabled.",
+      "payload": {
+        "facet": "interface",
+        "kind": "snapshot",
+        "subject": "Firefox/Orca screen-reader output and keyboard traversal",
+        "platformContext": {
+          "screenReader": "Orca 46.1",
+          "accessibilityProtocol": "AT-SPI2 2.52.0",
+          "speechDispatcher": "0.12.0-rc2",
+          "browser": "Firefox Nightly",
+          "windowManager": "Openbox",
+          "display": "Xvfb :99"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000,
+          "unit": "css-px"
+        },
+        "roots": [
+          "Roundcube Webmail Firefox document",
+          "Inbox application"
+        ],
+        "nodes": [
+          {
+            "nodeId": "firefox-focus-sequence",
+            "nodeType": "keyboard-focus-sequence",
+            "content": {
+              "physicalTabEvents": 18,
+              "focusTargets": [
+                "rcmbtn105",
+                "rcmbtn106",
+                "rcmbtn107",
+                "rcmbtn108",
+                "rcmbtn109",
+                "rcmbtn110",
+                "Inbox",
+                "Select",
+                "listmenulink",
+                "rcmbtn111",
+                "mailsearchform",
+                "Show unread messages",
+                "rcmbtn112",
+                "message row",
+                "replyallmenulink",
+                "forwardmenulink",
+                "markmessagemenulink",
+                "messagemenulink"
+              ]
+            }
+          },
+          {
+            "nodeId": "orca-spoken-output",
+            "nodeType": "screen-reader-speech-output",
+            "content": {
+              "spokenOutput": [
+                "Screen reader on.",
+                "Nightly frame."
+              ],
+              "roundcubeControlAnnouncements": 0,
+              "documentFocusEventsObserved": true
+            }
+          }
+        ],
+        "accessibilityTree": "Firefox/Orca accessibility tree retained in orca-browser-accessibility-tree.txt; DOM focus sequence retained in orca-focus-sequence.json; Orca debug output and spoken/focus events retained in orca-debug.log and orca-spoken-focus-events.txt.",
+        "renderingEvidence": [
+          "orca-keyboard-screen.png",
+          "orca-browser-accessibility-tree.txt",
+          "orca-focus-sequence.json",
+          "orca-debug.log",
+          "orca-spoken-focus-events.txt",
+          "speech-dispatcher.log"
+        ],
+        "uiState": {
+          "screenReader": "Orca 46.1 enabled",
+          "browser": "Firefox Nightly",
+          "physicalTabEvents": 18,
+          "roundcubeControlAnnouncements": 0
+        }
+      },
+      "rawValue": {
+        "browser": "Firefox Nightly",
+        "orcaVersion": "46.1",
+        "atSpiVersion": "2.52.0",
+        "physicalTabEvents": 18,
+        "spokenOutput": [
+          "Screen reader on.",
+          "Nightly frame."
+        ],
+        "roundcubeControlAnnouncements": 0,
+        "documentFocusEventsObserved": true
+      },
+      "evidenceRefs": [
+        "RC-EV-ORCA-FIREFOX-SCREENREADER-RUN4"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Firefox exposed the Roundcube web document to Orca and the DOM focus sequence traversed application controls, but the Orca speech log contained only screen-reader startup and the browser frame; no Roundcube control utterances were captured. This is an inconclusive/negative automated screen-reader result, not a human conformance certification."
+      ]
     }
   ],
   "runtimeRules": [
@@ -7416,6 +7539,32 @@
       "limitations": [
         "No Roundcube control utterances were captured in the Orca speech output; this remains an inconclusive/negative automated screen-reader result."
       ]
+    },
+    {
+      "evidenceId": "RC-EV-ORCA-FIREFOX-SCREENREADER-RUN4",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-runtime-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "roundcube-1.7.7",
+        "collector": "Firefox Nightly + Orca 46.1 screen-reader and X11 keyboard probe",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48978695866"
+      },
+      "capturedAt": "2026-12-12T13:19:40Z",
+      "locator": "Artifact 16618229221 contains Firefox/Orca debug and spoken/focus events, DOM focus sequence, browser accessibility tree and screenshot.",
+      "digest": "513a6903a7783bdbf6d54e733a3e33de03295d5fd4621b785b0f1bffb3dee2c4",
+      "redaction": {
+        "status": "partial",
+        "description": "Synthetic mailbox only; no credentials, cookie values or CSRF token values retained."
+      },
+      "retention": {
+        "status": "external",
+        "access": "GitHub Actions artifact; synthetic data only",
+        "expiresAt": "2027-01-11T13:19:40Z"
+      },
+      "limitations": [
+        "Orca spoke only startup and Firefox frame; no Roundcube controls. Human screen-reader verification remains outstanding."
+      ]
     }
   ],
   "coverage": [
@@ -7750,7 +7899,8 @@
     "SMTP fault matrix run #7 used a custom isolated sink and a five-second smtp_timeout override; its results do not establish real-provider policies or external delivery.",
     "Cross-cutting run 48969511142 tested two independent GreenMail mailbox identities, local HTTP cookie metadata, one 65-second refresh interval, one 22-message browser/resource sample and axe-core/browser accessibility-tree output. No actual screen-reader session, HTTPS, CSRF rejection, XSS payload, credential-at-rest or security-header test was performed.",
     "Orca 46.1 screen-reader session in run 48971301718 launched successfully and received 18 OS-level Tab events; no Roundcube control utterances were captured in Speech Dispatcher output. Manual screen-reader verification remains outstanding.",
-    "Orca follow-up run 48977693527 retained 18 physical Tab events and speech output; no Roundcube control utterances were captured."
+    "Orca follow-up run 48977693527 retained 18 physical Tab events and speech output; no Roundcube control utterances were captured.",
+    "Firefox Nightly + Orca 46.1 run 48978695866 captured document focus and 18 application DOM focus targets but no spoken Roundcube control announcements."
   ],
   "replicationScope": {
     "scopeId": "roundcube-webmail-core-v1",
@@ -8434,24 +8584,26 @@
         "dimension": "assistive-technology spoken output and navigation",
         "requirement": "required",
         "status": "partial",
-        "rationale": "Two Orca 46.1/AT-SPI2 sessions were launched; the latest sent 18 physical Tab events and retained browser focus/tree evidence. Speech output announced the reader startup, Chrome frame and address bar, but no Roundcube controls. The automated screen-reader result remains inconclusive; human assistive-technology verification is still required.",
+        "rationale": "Three Orca 46.1/AT-SPI2 sessions have been captured, including Firefox Nightly where the Roundcube document and 18-control DOM focus sequence were exposed. Orca speech still announced only startup/browser frame and no Roundcube controls. The screen-reader property remains partial and needs human assistive-technology verification.",
         "observationRefs": [
           "RC-OBS-ORCA-SCREENREADER-ANNOUNCEMENT-RUN1",
           "RC-OBS-ACCESSIBILITY-KEYBOARD-AXE-CROSSCUT-RUN1",
-          "RC-OBS-ORCA-SCREENREADER-ANNOUNCEMENT-RUN3"
+          "RC-OBS-ORCA-SCREENREADER-ANNOUNCEMENT-RUN3",
+          "RC-OBS-ORCA-FIREFOX-SCREENREADER-RUN4"
         ],
         "evidenceRefs": [
           "RC-EV-CROSSCUTTING-RUN1",
           "RC-EV-ORCA-SCREENREADER-RUN1",
-          "RC-EV-ORCA-SCREENREADER-RUN3"
+          "RC-EV-ORCA-SCREENREADER-RUN3",
+          "RC-EV-ORCA-FIREFOX-SCREENREADER-RUN4"
         ]
       }
     ],
     "completeness": {
       "status": "incomplete",
-      "assessedAt": "2026-12-12T13:10:00Z",
+      "assessedAt": "2026-12-12T13:19:40Z",
       "assessmentMethod": "Review every required property in the Roundcube replication inventory against runtime scenarios, source-derived findings, declared contracts, retained evidence and the 15-facet catalogue.",
-      "rationale": "Items 12–14 now have cross-cutting runtime evidence: two-account mailbox isolation, unauthenticated route handling, HTTP/API request-response metadata, HttpOnly/SameSite cookies and CSRF field presence, effective container configuration, background refresh, IMAP/SMTP integration boundaries, a bounded 22-message performance/resource sample, keyboard focus, browser accessibility tree, axe-core WCAG 2.1 A/AA results and four viewport overflow checks. The capture remains incomplete because actual screen-reader output, HTTPS Secure-cookie behaviour, CSRF rejection, XSS/credential-at-rest/security-header tests, full resolved configuration, broad API/authorization matrices, repeated performance distributions and provider-specific delivery contracts remain unobserved or partial. Automated schema validity does not convert these gaps into captured properties. A Linux Orca 46.1 session was added: it launched under AT-SPI2 and received 18 physical Tab events, but its captured speech output contained only startup and browser-frame announcements and no Roundcube control announcements. The screen-reader property is therefore partial, not passed. A second Orca 46.1/AT-SPI2 run (48977693527) physically clicked the Inbox area and sent 18 Tab events. Orca spoke the reader startup, Chrome frame and browser address bar but no Roundcube controls; the screen-reader property remains partial. Item 15 now has source-derived Business Rules and Data facet records at the pinned Roundcube revision, and the item 12–14 execution records are cross-linked in the facet coverage. Overall capture remains incomplete because explicit partial/unobserved security, authorization, screen-reader and performance properties are still open."
+      "rationale": "Items 12–14 now have cross-cutting runtime evidence: two-account mailbox isolation, unauthenticated route handling, HTTP/API request-response metadata, HttpOnly/SameSite cookies and CSRF field presence, effective container configuration, background refresh, IMAP/SMTP integration boundaries, a bounded 22-message performance/resource sample, keyboard focus, browser accessibility tree, axe-core WCAG 2.1 A/AA results and four viewport overflow checks. The capture remains incomplete because actual screen-reader output, HTTPS Secure-cookie behaviour, CSRF rejection, XSS/credential-at-rest/security-header tests, full resolved configuration, broad API/authorization matrices, repeated performance distributions and provider-specific delivery contracts remain unobserved or partial. Automated schema validity does not convert these gaps into captured properties. A Linux Orca 46.1 session was added: it launched under AT-SPI2 and received 18 physical Tab events, but its captured speech output contained only startup and browser-frame announcements and no Roundcube control announcements. The screen-reader property is therefore partial, not passed. A second Orca 46.1/AT-SPI2 run (48977693527) physically clicked the Inbox area and sent 18 Tab events. Orca spoke the reader startup, Chrome frame and browser address bar but no Roundcube controls; the screen-reader property remains partial. Item 15 now has source-derived Business Rules and Data facet records at the pinned Roundcube revision, and the item 12–14 execution records are cross-linked in the facet coverage. Overall capture remains incomplete because explicit partial/unobserved security, authorization, screen-reader and performance properties are still open. A Firefox Nightly + Orca 46.1 run (48978695866) exposed the Roundcube web document and captured 18 DOM focus targets after initial focus on Compose, but Orca speech still announced only startup and the browser frame, not Roundcube controls. Screen-reader conformance remains partial."
     }
   }
 }
