@@ -793,7 +793,9 @@
       "subject": "Invalid login feedback",
       "proposition": "When invalid application credentials are submitted, Cypht returns to the login route and displays the message 'Invalid username or password'; the login form remains available for another attempt.",
       "trigger": "Submit invalid credentials in the login form.",
-      "applicability": "Observed in Cypht at pinned commit 3020c01d54dd27d6ed7518d1579dad18ea6294a2.",
+      "applicability": {
+        "description": "Observed in Cypht at pinned commit 3020c01d54dd27d6ed7518d1579dad18ea6294a2."
+      },
       "status": "supported",
       "supportingObservationIds": [
         "CYPHT-OBS-LOGIN-ERROR",
@@ -809,7 +811,9 @@
       "subject": "Authenticated home state with no configured mail sources",
       "proposition": "After successful application login with no mail sources configured, Cypht renders a Home view with protocol-source setup prompts and navigation for mail folders and functions including Compose, Drafts, Sent and Scheduled.",
       "trigger": "Submit valid synthetic application credentials with zero IMAP/JMAP/EWS/SMTP sources configured.",
-      "applicability": "Observed in the isolated Cypht deployment.",
+      "applicability": {
+        "description": "Observed in the isolated Cypht deployment."
+      },
       "status": "supported",
       "supportingObservationIds": [
         "CYPHT-OBS-HOME-LOGIN",
@@ -825,7 +829,9 @@
       "subject": "Mobile-width horizontal overflow on Home view",
       "proposition": "In the tested Cypht Home state, a 390px viewport renders a 700px document/body scroll width, while 768px and 1440px viewports match their viewport widths without horizontal overflow.",
       "trigger": "Measure document and body scroll widths at the three captured viewport sizes.",
-      "applicability": "Observed on the initial authenticated Home view with no mail source configured.",
+      "applicability": {
+        "description": "Observed on the initial authenticated Home view with no mail source configured."
+      },
       "status": "supported",
       "supportingObservationIds": [
         "CYPHT-OBS-RESPONSIVE-390",
@@ -841,7 +847,9 @@
       "subject": "Logout requires confirmation",
       "proposition": "Selecting the Logout control opens a confirmation dialog with explicit 'Yes, log me out' and 'No, go back' actions; the tested dialog also contains a password field.",
       "trigger": "Select Logout from the authenticated Home view.",
-      "applicability": "Observed in the pinned Cypht runtime.",
+      "applicability": {
+        "description": "Observed in the pinned Cypht runtime."
+      },
       "status": "supported",
       "supportingObservationIds": [
         "CYPHT-OBS-LOGOUT-PROMPT",
@@ -857,7 +865,9 @@
       "subject": "Logout confirmation ends the authenticated session",
       "proposition": "After selecting Logout, Cypht presents an explicit confirmation with 'No, go back' and 'Yes, log me out'. Selecting the confirmation action returns the browser to the unauthenticated login form.",
       "trigger": "Select Logout and then confirm the action.",
-      "applicability": "Observed in Cypht at pinned commit 3020c01d54dd27d6ed7518d1579dad18ea6294a2.",
+      "applicability": {
+        "description": "Observed in Cypht at pinned commit 3020c01d54dd27d6ed7518d1579dad18ea6294a2."
+      },
       "status": "supported",
       "supportingObservationIds": [
         "CYPHT-OBS-LOGOUT-R2"
