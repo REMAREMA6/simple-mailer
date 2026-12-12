@@ -159,3 +159,10 @@ Source-derived rows are not promoted to runtime-captured properties. The Roundcu
 - [Run 48977693527](https://github.com/REMAREMA6/simple-mailer/actions/runs/48977693527) · [artifact 16617989143](https://github.com/REMAREMA6/simple-mailer/actions/runs/48977693527/artifacts/16617989143) · SHA-256 `d1092a565b4294581d1474258e6a45281e2954d48749ba06e052e76496506528`.
 - Orca 46.1/AT-SPI2 was active while 18 physical X11 Tab events traversed the browser focus sequence. The artifact retains Orca debug output, spoken/focus events, browser accessibility tree and screenshot.
 - Orca announced the screen-reader startup, Chrome frame and browser address bar. No Roundcube control utterances were captured. The browser DOM focus sequence and accessibility tree were captured independently. The screen-reader property remains **partial**; the automated result is inconclusive for human usability.
+
+
+### Firefox Nightly + Orca capture
+
+- [Run 48978695866](https://github.com/REMAREMA6/simple-mailer/actions/runs/48978695866) · [artifact 16618229221](https://github.com/REMAREMA6/simple-mailer/actions/runs/48978695866/artifacts/16618229221) · SHA-256 `513a6903a7783bdbf6d54e733a3e33de03295d5fd4621b785b0f1bffb3dee2c4`.
+- Firefox Nightly exposed the Roundcube web document to Orca 46.1/AT-SPI2. Initial DOM focus was set on Compose, then 18 physical Tab events traversed the application focus sequence; the artifact retains the focus sequence, browser accessibility tree, Orca debug log and screenshot.
+- Orca's spoken output contained only “Screen reader on” and “Nightly frame”; no Roundcube control utterances were captured. This confirms a partial/negative automated screen-reader result across Chromium and Firefox. The screen-reader property remains partial; human assistive-technology verification is still required.
