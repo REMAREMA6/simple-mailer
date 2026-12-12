@@ -1,0 +1,70 @@
+name: O-002 Neon persistence
+
+on:
+  push:
+    branches: [developer/simple-mailer-workspace]
+    paths:
+      - "db/migrations/**"
+      - "db/tests/**"
+      - ".github/workflows/o002-neon-persistence.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: o002-neon-persistence
+  cancel-in-progress: false
+
+jobs:
+  neon-migrate-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require configured Neon secret
+        shell: bash
+        run: |
+          if [[ -z "$NEON_DATABASE_URL" ]]; then
+            echo "::error::Repository secret NEON_DATABASE_URL is missing or empty."
+            exit 1
+          fi
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Apply versioned migration
+        run: |
+          psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file db/migrations/0001_initial_persistence.sql
+      - name: Verify schema and constraints
+        run: |
+          psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file db/tests/verify_o002_schema.sql
+      - name: Verify committed data survives a fresh connection
+        id: persistence
+        shell: bash
+        run: |
+          probe_id="$(cat /proc/sys/kernel/random/uuid)"
+          echo "probe_id=$probe_id" >> "$GITHUB_OUTPUT"
+          psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --set probe_id="$probe_id" <<'SQL'
+          INSERT INTO audit_events(actor_type, event_type, entity_type, entity_id, details)
+          VALUES ('system', 'o002_acceptance_probe', 'acceptance_probe', :'probe_id',
+                  jsonb_build_object('probe_id', :'probe_id'));
+          SQL
+          psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --set probe_id="$probe_id" <<'SQL'
+          SELECT 1 / CASE WHEN count(*) = 1 THEN 1 ELSE 0 END
+          FROM audit_events
+          WHERE event_type = 'o002_acceptance_probe'
+            AND entity_type = 'acceptance_probe'
+            AND entity_id = :'probe_id';
+          SQL
+          psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --set probe_id="$probe_id" <<'SQL'
+          DELETE FROM audit_events
+          WHERE event_type = 'o002_acceptance_probe'
+            AND entity_type = 'acceptance_probe'
+            AND entity_id = :'probe_id';
+          SQL
+      - name: Confirm acceptance probe cleanup
+        run: |
+          psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --command "SELECT 1 FROM audit_events WHERE event_type = 'o002_acceptance_probe' LIMIT 1;" --tuples-only --no-align | grep -q '^1$' && { echo "::error::Acceptance probe cleanup failed."; exit 1; } || true
