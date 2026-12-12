@@ -4,6 +4,14 @@
 
 The Software Rules model distinguishes runtime rules and source-derived rules. Official protocol/specification/API documentation is recorded separately as declared contracts. A source-derived finding is not a runtime observation. A behaviour absent from one reference is not assumed absent from every reference.
 
+## Decision: aggregate research coverage must account for all 14 Simple Mailer capabilities
+
+The combined rules from the selected reference applications are expected to cover the agreed Simple Mailer scope in aggregate. The 14 capabilities are: Inbox; individual compose/send; bulk recipient management/import; bulk composition; named subject/body templates; template reuse in individual and bulk composition; drafts; Sent items; provider submission; invalid/duplicate recipient handling; bulk progress and partial-failure reporting; duplicate-send prevention and retry/recovery; suppression/unsubscribe compliance; and minimal send history/status.
+
+Evidence follows this fallback order: **runtime rules first; source-code rules when runtime cannot establish a behaviour; justified inferred rules only when neither runtime nor source can establish it.** This is not a requirement to capture all three evidence types for every capability or facet. A single adequate runtime rule can cover a behaviour. Complementary references are combined; no single reference is expected to implement all Simple Mailer capabilities.
+
+The research is complete only when a 14-row capability-to-evidence map links each capability to the relevant rule IDs, observations and evidence across the reference set, and identifies any genuinely uncovered behaviour. Distinguish missing reference evidence from product decisions that cannot be inferred (for example, provider selection or the exact production suppression/retry policy). Do not call a capability uncovered simply because one reference does not implement it.
+
 ## Reference set currently captured
 
 | Reference | Role in research | Runtime evidence | Source-derived evidence |
