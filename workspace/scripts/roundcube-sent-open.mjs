@@ -54,7 +54,7 @@ try {
   if (!serializedRecipient.includes('recipient@example.test')) throw new Error('Recipient token was not committed');
 
   const subject = 'RC-SENT-OPEN-001';
-  const body = 'First line: sent-message content verification.\\nSecond line: synthetic body remains intact.';
+  const body = 'First line: sent-message content verification.\nSecond line: synthetic body remains intact.';
   await page.locator('#compose-subject').fill(subject);
   await page.locator('#composebody').fill(body);
   await snapshot('01-compose-before-send');
@@ -70,17 +70,10 @@ try {
   await snapshot('02-sent-folder-list');
   await row.click();
   await page.waitForTimeout(1200);
-  await page.locator('#messagebody, iframe.message-part, .message-part').first().waitFor({ state: 'attached', timeout: 20000 });
+  await page.locator('#messagecontframe').waitFor({ state: 'attached', timeout: 20000 });
 
-  let messageBody = '';
-  const bodyFrame = page.locator('iframe#messagebody, iframe.message-part').first();
-  if (await bodyFrame.count()) {
-    const frame = await bodyFrame.contentFrame();
-    if (frame) messageBody = await frame.locator('body').innerText().catch(() => '');
-  }
-  if (!messageBody) {
-    messageBody = await page.locator('#messagebody, .message-part, #message-content').first().innerText().catch(() => '');
-  }
+  // Roundcube's Elastic skin renders message MIME content inside this iframe.
+  const messageBody = await page.frameLocator('#messagecontframe').locator('body').innerText();
   const visibleText = await page.locator('body').innerText();
   await snapshot('03-sent-message-open');
   const subjectVisible = visibleText.includes(subject);
