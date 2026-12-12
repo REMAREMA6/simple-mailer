@@ -52,3 +52,10 @@ The JMAP Webmail template reference tests passed in [run #8](https://github.com/
 
 - Roundcube Sent-folder message open/content verification: [run 48964459502](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964459502), [artifact 16612441939](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964459502/artifacts/16612441939), report `../captures/roundcube/item-6-sent-open-report.md`. Browser-visible content was independently compared with a full IMAP RFC822 fetch.
 - JMAP template placeholder and persistence browser verification: [run 48964530344](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964530344), [artifact 16612427142](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964530344/artifacts/16612427142), report `../captures/jmap-webmail-template-browser-report.md`. Actual reference picker/placeholder components were mounted in Chromium; no full JMAP server was used.
+
+
+## Ordered work queue evidence — items 8 and 9
+
+- `jmap-webmail-capture.json` — bounded item 8 Runtime Software Rules capture for using one saved template in individual and bulk composition consumers. The actual JMAP TemplatePicker/store were exercised; the bulk consumer is a research-owned harness, not a native JMAP feature. Browser run [48966278313](https://github.com/REMAREMA6/simple-mailer/actions/runs/48966278313), artifact [16613074914](https://github.com/REMAREMA6/simple-mailer/actions/runs/48966278313/artifacts/16613074914).
+- `capture.json` — Smart-Mass-Mailer item 9 mixed-row and address parsing observations, execution, evidence and runtime rules. Browser-free runtime matrix [48966278351](https://github.com/REMAREMA6/simple-mailer/actions/runs/48966278351); four case artifacts are linked in `Reverse Engineering Workspace/captures/smart-mass-mailer-item-9-mixed-normalization-report.md`.
+- Integrated JSON Schema and cross-record integrity validation for all three captures (Smart-Mass-Mailer, Roundcube and JMAP Webmail): [run 48967168547](https://github.com/REMAREMA6/simple-mailer/actions/runs/48967168547).
