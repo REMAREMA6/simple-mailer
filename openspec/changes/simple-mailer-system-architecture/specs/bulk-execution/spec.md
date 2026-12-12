@@ -2,9 +2,27 @@
 
 ## Purpose
 
-Defines controlled bulk execution, recipient-level outcomes and partial completion.
+Defines controlled recipient-specific bulk execution, per-recipient outcomes and partial completion.
 
 ## ADDED Requirements
+
+### Requirement: Submit one message per eligible recipient occurrence
+The system SHALL fan out a bulk operation into one independent provider submission per eligible recipient occurrence, reusing the shared composition while setting only that occurrence's recipient address and unsubscribe URL.
+
+#### Scenario: Three-recipient bulk operation
+- **WHEN** a confirmed operation contains three eligible recipient occurrences
+- **THEN** the system SHALL create three separate provider message submissions, each with one recipient and a distinct unsubscribe URL.
+
+#### Scenario: Allowed duplicate occurrences
+- **WHEN** duplicate occurrences are retained through the Allow decision
+- **THEN** each occurrence SHALL be submitted independently and counted separately.
+
+### Requirement: Count every recipient submission against provider limits
+The system SHALL account for each individual provider message submission against the applicable provider quota or daily sending limit.
+
+#### Scenario: Provider limit reached mid-operation
+- **WHEN** the provider indicates that the account limit has been reached during a bulk operation
+- **THEN** the system SHALL preserve completed outcomes, stop further submissions and retain remaining recipients as not-attempted/queued for explicit continuation after capacity is available.
 
 ### Requirement: Track each recipient occurrence independently
 The system SHALL track each intended recipient occurrence through queued, submitting, accepted, delivered, failed, not-attempted or unknown states.
@@ -40,4 +58,4 @@ The system SHALL stop future submissions after cancellation without rewriting al
 
 ## Authority
 
-SM-INF-BULK-OUTCOME-001; SM-INF-IDEMPOTENT-RECOVERY-001; owner handoff dated 2026-12-12.
+SM-INF-BULK-OUTCOME-001; SM-INF-IDEMPOTENT-RECOVERY-001; owner decision dated 2026-12-12 (recipient-specific fan-out and per-submission quota accounting).
