@@ -33,6 +33,7 @@ Counts are capture records, not a claim that every property of every facet is co
 ### Roundcube Webmail 1.7.7
 - Browser and independent IMAP/SMTP observations cover inbox, message open/read, compose/send, drafts, Sent, saved responses, SMTP response matrix, ambiguous acceptance, IMAP interruption/recovery, authentication/session expiry, two-account mailbox isolation, security metadata and responsive/accessibility checks.
 - Latest strict cross-reference validation was successful in workflow [#48987829805](https://github.com/REMAREMA6/simple-mailer/actions/runs/48987829805).
+- Expanded runtime regression [#48993595185](https://github.com/REMAREMA6/simple-mailer/actions/runs/48993595185) passed 29 scenarios, including invalid credentials, 180-second session expiry and reauthentication, delayed draft persistence, recipient validation, responsive layout, SMTP/IMAP outage recovery and independent Inbox/Drafts/Sent IMAP verification. Artifact [16624867329](https://github.com/REMAREMA6/simple-mailer/actions/runs/48993595185#artifacts) is registered as `RC-EV-RUN24`.
 
 ### JMAP Webmail 1.7.3
 - Component/browser harness verifies template creation, reuse, edit isolation and browser-local persistence.
