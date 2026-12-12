@@ -25,4 +25,8 @@ The system SHALL present imported recipients and identify invalid and duplicate 
 
 #### Scenario: Review parsed recipients
 - **WHEN** an import is parsed
-- **THEN** the preview SHALL show parsed recipients and flag invalid and duplicate entries before finalization
+- **THEN** the preview SHALL show parsed recipients and flag invalid and duplicate entries before finalization.
+
+## Authority
+
+PM-SM-004 through PM-SM-009. Direct contact creation and full group/contact view-edit-delete scope remain an explicit owner decision.
