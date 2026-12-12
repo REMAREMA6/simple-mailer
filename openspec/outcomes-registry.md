@@ -1,79 +1,141 @@
 # Simple Mailer — Implementation Outcomes Register
 
-**Status:** Architecture proposal for owner review  
+**Status:** Revised architecture proposal for owner review (2026-12-12)  
 **Owner:** Product owner  
-**Architectural boundary:** Outcomes describe observable system properties and guarantees. They are not developer task checklists or implementation instructions.  
-**Evidence boundary:** Product rules and accepted inferences remain distinct from reference observations. Nothing here claims the proposed system is already implemented.
+**Boundary:** Outcomes describe observable system properties, not developer task checklists.  
+**Evidence:** These are proposed contracts. Nothing here claims the system is implemented.
 
-## Outcome O-001 — Single-user outbound-only product boundary
+## Outcome order and dependencies
 
-Simple Mailer supports one user and outbound email workflows only. Individual sending remains available alongside bulk sending. There is no in-app inbox, inbound-email processing, reply display, reply tracking, Gmail/Yahoo integration or multi-user collaboration.
+| Order | Outcome | Depends on |
+|---|---|---|
+| 1 | O-001 Authentication and single-account protection | — |
+| 2 | O-002 Neon persistence foundation | — |
+| 3 | O-003 Sender identity and authenticated domain | O-001, O-002 |
+| 4 | O-004 Recipient/contact/group management and validation | O-001, O-002 |
+| 5 | O-005 Individual composition, preview and sending | O-001–O-004, O-008, O-009 |
+| 6 | O-006 Drafts and templates | O-001, O-002 |
+| 7 | O-007 Bulk composition, duplicate decisions and Reply-To | O-001–O-004, O-008–O-010 |
+| 8 | O-008 Unsubscribe and suppression enforcement | O-001, O-002 |
+| 9 | O-009 Provider submission and truthful sent-item semantics | O-001–O-003 |
+| 10 | O-010 Durable bulk execution and recipient states | O-002, O-008, O-009 |
+| 11 | O-011 Crash recovery, concurrency exclusion and unknown reconciliation | O-002, O-009, O-010 |
+| 12 | O-012 Operational send history | O-002, O-009–O-011 |
+| 13 | O-013 Evidence provenance and policy verification | All outcomes |
 
-**Acceptance evidence:** Product scope and navigation contain no inbound/reply-management workflow; every send can set its own Reply-To value.
+## O-001 — Authentication and single-account protection
 
-**Authority:** PM-SM-001, PM-SM-002, PM-SM-015.
+The application provisions one account through a deployment-only, one-time bootstrap. Email/password login is required for every application page, API and send/recovery route. There is no public registration. Passwords are stored as adaptive hashes; failed attempts are rate-limited; sessions use Secure, HttpOnly, SameSite cookies and can be invalidated.
 
-## Outcome O-002 — Durable recipient and template foundations
+**Acceptance evidence:** Unauthenticated access is rejected across page/API/send routes; bootstrap cannot create a second account or run again after completion; password hashes are verified; rate limits and cookie attributes are tested; logout invalidates the session.
 
-CSV imports become named reusable groups. Users can derive subsets and combined groups without modifying source groups. Named subject/body templates can populate individual and bulk compositions without changing the saved template.
+**Authority:** Owner decision dated 2026-12-12; single-user boundary PM-SM-001.
 
-**Acceptance evidence:** Import/group/template persistence tests; derived groups remain independent; template application changes only the active composition.
+## O-002 — Neon persistence foundation
 
-**Authority:** PM-SM-004 through PM-SM-009; existing capability coverage for templates and reuse.
+Neon PostgreSQL is the durable source of truth for account, recipient, group, template, draft, sender, operation, recipient attempt, suppression, unsubscribe and audit records. Critical uniqueness and state transitions are enforced transactionally.
 
-## Outcome O-003 — Explicit privacy-preserving bulk delivery
+**Acceptance evidence:** Persistence/restart tests and database constraints prove durable records, unique attempt identity and transactional state changes.
 
-Each bulk operation stores the selected delivery mode and immutable composition/recipient snapshot. Individual mode creates one recipient-specific submission per eligible address. BCC mode uses blind-copy addressing and does not expose recipients in visible fields. Reply-To is per send.
+**Authority:** Owner decision dated 2026-12-12.
 
-**Acceptance evidence:** Provider request contract tests prove recipient isolation for individual mode and no visible recipient leakage for BCC mode.
+## O-003 — Sender identity and authenticated domain
 
-**Authority:** PM-SM-012, PM-SM-014; SM-INF-BULK-COMPOSE-001.
+The user can configure a sender display name and sender address. Sending remains disabled until the sending domain is authenticated with Brevo and the sender address is verified/authorized. Per-send Reply-To remains distinct from the sender address.
 
-## Outcome O-004 — Mandatory recipient policy and suppression enforcement
+**Acceptance evidence:** DNS/provider verification status is represented accurately; send is blocked when domain/sender verification is incomplete; provider request uses configured sender and per-send Reply-To.
 
-Every send path applies the same normalization, validation and suppression policy before submission. Duplicate exclusion follows the user's explicit confirmation. Suppressed addresses remain excluded when re-imported, pasted, selected through groups or retried.
+**Authority:** PM-SM-011, PM-SM-012, PM-SM-013; owner handoff dated 2026-12-12.
 
-**Acceptance evidence:** Tests cover import, direct entry, group selection, individual send, bulk send and retry; suppression cannot be bypassed by any path.
+## O-004 — Recipient, contact and group foundations
 
-**Authority:** PM-SM-006, PM-SM-009; SM-INF-RECIPIENT-VALIDATION-001; SM-INF-SUPPRESSION-001.
+CSV imports require email and optionally name; invalid and duplicate records are previewed. Users can create named groups and subset/combined groups without mutating source groups. Direct contact creation and full contact/group edit/delete scope remain open.
 
-## Outcome O-005 — Durable operation and per-recipient execution state
+**Acceptance evidence:** Import validation, group persistence and source-isolation tests; any approved direct-contact/group management has separate acceptance coverage.
 
-Every send operation and recipient attempt has stable identity and persisted state before external submission. Partial successes remain recorded. Cancellation prevents future submissions without rewriting accepted outcomes. Initial execution is sequential.
+**Authority:** PM-SM-004 through PM-SM-009.
 
-**Acceptance evidence:** Restart and partial-failure tests prove accepted attempts are preserved and only known-not-accepted recipients are eligible for resume.
+## O-005 — Individual composition, preview and sending
 
-**Authority:** SM-INF-BULK-OUTCOME-001; SM-INF-IDEMPOTENT-RECOVERY-001.
+The user can compose an individual email, review the final sender, recipient, Reply-To, subject and body, then submit. Provider acceptance is recorded as accepted, not delivered.
 
-## Outcome O-006 — Honest provider outcome semantics
+**Acceptance evidence:** Individual-send workflow tests cover preview, confirmation, request mapping, suppression and accepted/failed/unknown display.
 
-Brevo is the selected outbound provider. Provider acceptance, failure, authoritative delivery confirmation and unknown outcomes remain distinct. An ambiguous result is never silently converted into failure or success and is never blindly retried. Exactly-once external delivery is not promised.
+**Authority:** PM-SM-003 (individual sending remains applicable); PM-SM-012; owner handoff dated 2026-12-12.
 
-**Acceptance evidence:** Adapter contract tests cover accepted, rejected, timeout/ambiguous and provider-confirmed delivery cases; UI labels match persisted evidence.
+## O-006 — Drafts and templates
 
-**Authority:** PM-SM-010, PM-SM-011; SM-INF-PROVIDER-STATUS-001; SM-INF-IDEMPOTENT-RECOVERY-001.
+Unfinished compositions persist and restore without sending. Named templates can be created, viewed, edited, deleted and applied to individual and bulk composition without mutating the saved template.
 
-## Outcome O-007 — Durable operational send history
+**Acceptance evidence:** Persistence, restore and template isolation tests.
 
-The system preserves an operation-level record and recipient-level outcomes, including identifiers, timestamps, recipient, subject snapshot, provider reference where available, state and concise failure/unknown reason. This history exists independently of Sent-folder copies.
+**Authority:** Product capability coverage; owner-approved architecture scope.
 
-**Acceptance evidence:** History remains available after restart and accurately represents partial batches and unknown outcomes.
+## O-007 — Bulk composition, duplicate decisions and Reply-To
+
+The user previews the selected recipient set and final message, chooses BCC or individual delivery, and supplies Reply-To per send. Duplicate addresses prompt Allow or Reject. Allow preserves each occurrence as a separate intended email; Reject removes duplicates. Duplicate occurrences must have distinct attempt identities and must not be collapsed by BCC request semantics.
+
+**Acceptance evidence:** Prompt decision tests; allowed duplicates produce one independently tracked submission per occurrence; rejected duplicates are excluded; Reply-To is per operation; provider requests do not expose recipients.
+
+**Authority:** PM-SM-006, PM-SM-009, PM-SM-013, PM-SM-014; owner decision dated 2026-12-12.
+
+## O-008 — Unsubscribe and suppression enforcement
+
+Every bulk recipient receives a distinct HTTPS unsubscribe link with an opaque, single-purpose token. The public endpoint requires an explicit confirmation action and no login, then adds the normalized address to durable suppression. Suppression can also be added manually; every send and retry path excludes suppressed addresses. Removal requires an explicit auditable action. BCC is permitted only if Brevo can safely produce distinct per-recipient links; otherwise use individual submissions or block BCC pending owner review.
+
+**Acceptance evidence:** Token uniqueness and non-disclosure tests; GET does not unsubscribe; confirmed POST is idempotent; suppression blocks all send paths and retries; re-import cannot clear it; audit events exist; per-recipient links are verified in delivered test messages.
+
+**Authority:** Owner decision dated 2026-12-12 (supersedes issue #11 deferral); SM-INF-SUPPRESSION-001; Brevo anti-spam policy is an external policy gate, not a product rule.
+
+## O-009 — Provider submission and truthful sent-item semantics
+
+Brevo receives server-side submissions. Sender authentication is verified. Individual sent items retain provider references where available. Acceptance, delivery confirmation, failure and unknown remain distinct.
+
+**Acceptance evidence:** Provider adapter contract tests; Sent view never labels acceptance as delivery; sender authentication gate blocks sending.
+
+**Authority:** PM-SM-010, PM-SM-011; SM-INF-PROVIDER-STATUS-001.
+
+## O-010 — Durable bulk execution and recipient states
+
+Each occurrence is tracked as queued, submitting, accepted, delivered, failed, not-attempted or unknown. Aggregate progress derives from persisted recipient states. Cancellation stops future submissions without rewriting accepted/delivered results. A crash leaving submitting state transitions to unknown during recovery.
+
+**Acceptance evidence:** Partial-batch, cancellation, restart and aggregate-count tests cover every state transition.
+
+**Authority:** SM-INF-BULK-OUTCOME-001; owner handoff dated 2026-12-12.
+
+## O-011 — Crash recovery and duplicate submission prevention
+
+A stable operation and occurrence-specific attempt are persisted before submission. A transactional claim/lease prevents double-clicks, duplicate workers and concurrent resumes from claiming the same attempt. Unknown attempts are reconciled against provider evidence. If outcome remains unknowable, the system requires an explicit risk-acknowledged owner decision before any resend; no blind retry or exactly-once claim.
+
+**Acceptance evidence:** Concurrency tests prove one local claim; crash simulation changes stale submitting to unknown; provider evidence updates outcomes; unresolved unknown remains blocked absent explicit risk acknowledgement.
+
+**Authority:** SM-INF-IDEMPOTENT-RECOVERY-001; owner handoff dated 2026-12-12.
+
+## O-012 — Operational send history
+
+Operation and recipient history persists independently of Sent-folder copies, including immutable subject snapshot, recipient occurrence, timestamps, provider reference, state and failure/unknown reason.
+
+**Acceptance evidence:** History survives restart and correctly represents partial, duplicate and ambiguous outcomes.
 
 **Authority:** SM-INF-SEND-HISTORY-001.
 
-## Outcome O-008 — Evidence and policy provenance remain auditable
+## O-013 — Evidence provenance and provider-policy verification
 
-Architecture and implementation records distinguish PM-authored requirements, accepted product inferences, source-derived rules, runtime observations and implementation verification. A declared contract is never represented as proof of runtime behavior. Research scope remains frozen to the six references.
+Each requirement cites its authority class. Before real bulk sending, verify Brevo account eligibility, anti-spam policy, sending mode, unsubscribe handling, quotas, events and idempotency against the actual account. No legal-compliance or exactly-once guarantee is implied.
 
-**Acceptance evidence:** Each requirement and architectural decision identifies its source class; completion claims cite runtime verification rather than intended behavior alone.
+**Acceptance evidence:** Requirement traceability is complete; retained provider verification evidence exists before live-send enablement; architecture claims are not reported as runtime proof.
 
-**Authority:** Software Rules classification/core; approved product-management and inference registers.
+**Authority:** O-008 provenance rule; Brevo published policy and provider documentation; owner-approved architecture decisions.
 
-## Open owner decisions (not blockers to these architecture outcomes)
+## Open decisions
 
-- CSV encoding and maximum size.
-- Suppression intake methods, retention/deletion and jurisdiction-specific notices.
-- Concrete persistence/hosting stack.
-- Actual Brevo account capabilities, event contract and idempotency support.
+1. Hosting platform and durable background-job mechanism.
+2. Plain text versus HTML support; attachment support.
+3. Direct contact creation and view/edit/delete scope for contacts and groups.
+4. CSV encoding and maximum file size.
+5. Suppression retention/deletion and jurisdiction-specific notices.
+6. Brevo account-specific per-recipient unsubscribe substitution, event lookup, idempotency, quotas and allowed bulk/transactional sending.
+7. Whether BCC can remain available with distinct per-recipient unsubscribe links; do not assume it can.
+8. Provider-supported method for configuring/verifying sender name and address.
 
-These decisions must be resolved before the implementation outcome that depends on them is selected. No legal-compliance or exactly-once guarantee is implied.
+No live sending should be enabled until the provider-policy and account-capability gates are satisfied.
