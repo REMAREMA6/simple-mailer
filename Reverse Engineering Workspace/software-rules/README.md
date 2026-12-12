@@ -88,3 +88,6 @@ The Roundcube replication inventory and feature coverage matrix now assign expli
 
 
 - **Items 12–15 cross-cutting evidence:** `../captures/roundcube/items-12-14-crosscutting-report.md`. Runtime run [48969511142](https://github.com/REMAREMA6/simple-mailer/actions/runs/48969511142) covers API, authorization, mailbox isolation, security metadata, configuration, background processing, integrations, performance, keyboard and accessibility. Second Orca capture: [run 48977693527](https://github.com/REMAREMA6/simple-mailer/actions/runs/48977693527), [artifact 16617989143](https://github.com/REMAREMA6/simple-mailer/actions/runs/48977693527/artifacts/16617989143). The screen-reader property remains partial because no Roundcube control utterances were captured.
+
+
+- **Final ordered items 12–15 disposition:** `../captures/roundcube/items-12-15-final-disposition.md`. All three Software Rules capture files passed JSON Schema and cross-record integrity validation in [run 48979158521](https://github.com/REMAREMA6/simple-mailer/actions/runs/48979158521). The Roundcube capture remains incomplete where properties are explicitly partial.
