@@ -1,88 +1,81 @@
 # Design
 
-## Context
+## Context and authority
 
-The repository contains research records, approved product-management rules, a 14-capability coverage map and seven accepted product inferences. It does not yet contain an application implementation or an existing OpenSpec capability baseline. The design is therefore a proposed system contract, not a description of running software.
+This is a proposed architecture, not a description of running software. PM-SM-015 defines the single-user, outbound-only boundary. PM-SM-010/011 select Brevo and an owner-authenticated sending domain; PM-SM-012/013 define per-send Reply-To; PM-SM-014 requires the user to choose BCC or individual delivery. Dated owner decisions in the handoff (2026-12-12) select application-owned email/password login, Neon, a per-recipient unsubscribe link, and Allow/Reject duplicate handling.
 
-The controlling product boundary is PM-SM-015: Simple Mailer is single-user and outbound-only. Replies are routed using the per-send Reply-To value and handled in the user's existing mail application. No inbox or inbound-email integration is part of this system.
+The unsubscribe decision supersedes the previous deferral in issue #11. Issue closure records that the requirement is architecturally specified; it does not mean application behaviour exists or that Brevo policy compliance has been verified.
 
-## Goals / Non-Goals
+## Goals and non-goals
 
-**Goals:**
-- Separate composition, recipient management, send orchestration, provider submission, suppression and operational history into explicit responsibilities.
-- Make every recipient submission independently identifiable and auditable.
-- Preserve accepted results across partial failures and interruptions.
-- Keep provider acceptance distinct from delivery confirmation.
-- Apply suppression consistently to individual, bulk, and retry paths.
+Goals: authenticated single-user access; durable recipient and composition data; safe individual and bulk sending; suppression and unsubscribe enforcement; auditable recipient-level outcomes; recovery without blind resubmission.
 
-**Non-Goals:**
-- In-app inbox, inbound message processing, reply display or reply tracking.
-- Multi-user accounts, roles or collaboration.
-- CRM, marketing automation, campaign scheduling, analytics dashboards or subscriber acquisition.
-- Exactly-once delivery guarantees across Brevo or other external infrastructure.
-- A technology-stack decision not grounded in the repository or owner decisions.
+Non-goals: inbox/inbound processing, reply tracking, multiple accounts, public registration, CRM, campaigns, newsletter tooling, scheduling, analytics, and exactly-once delivery claims.
 
-## Decisions
+## Architecture decisions
 
-### 1. Use a modular outbound application boundary
+### 1. Application boundary and runtime
 
-Separate the system into:
-- **Composition:** individual and bulk message drafts, template application and per-send Reply-To.
-- **Recipient management:** CSV parsing, recipient records, named groups, derived groups and pre-send preview.
-- **Policy gate:** address normalization, duplicate decision and suppression exclusion.
-- **Send orchestrator:** operation identity, recipient attempts, ordered submission, cancellation and recovery.
-- **Provider adapter:** Brevo API contract, credential boundary, request mapping and provider response normalization.
-- **History:** durable operation and recipient records, provider references and outcome explanations.
+Use a server-backed application. The browser is a client only; it does not hold Brevo credentials or directly submit messages. All pages, data APIs and send routes require an authenticated session, except the narrowly scoped public unsubscribe endpoint. Sending and recovery execute server-side so closing the browser does not terminate a started operation. Hosting, background execution mechanism and operational limits remain deployment decisions.
 
-This keeps provider-specific behavior out of composition and recipient-management logic. A monolithic send handler was considered but rejected because it would couple UI decisions, policy enforcement and external failure handling.
+### 2. Authentication and one-account provisioning
 
-### 2. Make the send operation the durable unit of work
+Implement application-owned email/password authentication for exactly one account. No public registration, password reset by unauthenticated email flow, roles or multi-user model are included in this baseline. Provision the initial account through a deployment-only, one-time bootstrap operation using secrets supplied outside source control; disable bootstrap after the account exists. Store only a modern adaptive password hash (Argon2id preferred; a suitably configured bcrypt fallback only if runtime support requires it). Rate-limit failed authentication attempts and apply progressive throttling. Use server-managed session cookies with Secure, HttpOnly and SameSite attributes, rotation on login, bounded expiry and server-side invalidation on logout. Enforce authentication on every application page, API and send/recovery route. The unsubscribe endpoint is the sole unauthenticated application route and must expose no account or recipient data.
 
-Create a stable operation record before the first external submission. Create a recipient-attempt record for each eligible recipient before attempting that recipient. The operation owns the immutable send snapshot: selected groups/recipients, subject/body snapshot, delivery mode, Reply-To, and creation time.
+### 3. Persistence
 
-This makes retries and history refer to the original intent. Reconstructing a retry from the current editable group or template was rejected because those records may have changed since the original send.
+Use Neon (PostgreSQL) as the durable system of record. Persist the single account, recipients, groups, templates, drafts, send operations, recipient attempts, suppression records, unsubscribe tokens/events, sender configuration and audit events. Use database transactions and unique constraints for account identity, token hashes, operation identifiers and recipient-occurrence attempts. Never rely on browser memory or provider Sent copies as the only durable record. Hosting and deployment topology remain open.
 
-### 3. Preserve two explicit delivery modes
+### 4. Recipient groups and duplicate semantics
 
-Individual mode produces one recipient-specific provider submission per eligible address. BCC mode submits the selected set using blind-copy addressing and must not place the set in visible recipient fields. The mode is stored in the operation snapshot. The first execution model is sequential, matching the accepted bulk-outcome inference; concurrency and throughput commitments are deferred.
+CSV imports require email and optionally name. Preview invalid and duplicate rows. For duplicate addresses, prompt Allow or Reject. Reject removes later duplicate occurrences; Allow preserves every occurrence. Each allowed occurrence receives a stable occurrence identifier and a separate recipient attempt. Individual delivery always submits one message per occurrence. In BCC mode, duplicate occurrences cannot safely be represented as duplicate BCC entries because providers may collapse them; preserve the user-visible intent by issuing separate submissions for duplicate occurrences, while grouping non-duplicate recipients only where provider behaviour and privacy are verified. Do not claim two BCC copies from one request.
 
-### 4. Put suppression and recipient policy in a mandatory pre-submission gate
+### 5. Composition and sender identity
 
-Every outbound path passes through one policy boundary immediately before creating/submitting recipient attempts. Normalize addresses consistently, evaluate persistent suppression, and preserve the user's explicit duplicate-removal choice from import review. A saved group, pasted address, template reuse or retry cannot bypass suppression.
+Support individual and shared bulk composition, per-send Reply-To, subject/body preview before submission, drafts and saved templates. Sender display name and authenticated sender address are explicit configuration values. Sending is blocked until the sender domain is authenticated in Brevo and the selected sender address is verified/authorized. Support for plain text versus HTML body and attachments remains an owner decision; do not infer attachment support. The preview must show final sender, Reply-To, subject, body, delivery mode, recipients/counts, exclusions and unsubscribe footer/link before confirmation.
 
-Suppression is a technical exclusion mechanism, not a claim of jurisdictional legal compliance. Intake channels, retention and deletion policy remain owner decisions.
+### 6. Unsubscribe and suppression
 
-### 5. Treat provider responses as evidence, not assumptions
+Every bulk recipient receives a distinct, opaque, cryptographically random unsubscribe token. Store only a hash of the token, associate it with the normalized recipient address and sending context, and make it single-purpose and non-guessable. The link must work without login, use HTTPS in production, perform no state change on GET, and apply the unsubscribe only after an explicit confirmation action (POST). The confirmation page must identify the action without revealing other recipient information. Successful unsubscribe creates a durable suppression record and audit event; repeated requests are idempotent. Do not expose the token in logs or analytics. Tokens must not permit account access or other actions.
 
-The Brevo adapter normalizes responses into accepted, failed or unknown submission outcomes. Delivery-confirmed is available only when an authoritative Brevo event supports it. HTTP/API acceptance is never displayed as delivered. Ambiguous outcomes remain unknown until reconciled; the system does not blindly resubmit them.
+The central suppression gate applies to individual, bulk, resumed and retried sends. A suppressed address is excluded even if re-imported or pasted. The user can manually add an address to suppression from the suppression management view; removal requires an explicit, auditable action. Bulk import never clears suppression. An unsubscribe link is included in every recipient-specific bulk message. For BCC delivery, a shared message cannot safely contain distinct recipient tokens: therefore the system must either send recipient-specific messages for this mode or block BCC until a provider-supported per-recipient templating mechanism is verified. The architecture selects recipient-specific submissions for bulk messages that carry individualized unsubscribe tokens; the UI may retain BCC only if the provider contract can prove per-recipient unique links without exposing recipients. This provider capability is an implementation gate, not an assumption.
 
-Provider idempotency, webhook/event semantics, credentials and sender-domain configuration must be verified against the actual Brevo account and current provider contract before implementation. No exactly-once external delivery claim is made.
+### 7. Provider integration and delivery states
 
-### 6. Persist history independently of mailbox Sent copies
+Brevo is the provider. Keep credentials server-side. Validate sender/domain authentication and provider account capability before enabling real sends. Normalize provider responses into queued, submitting, accepted, delivered, failed, not-attempted and unknown. Accepted means provider accepted the submission; delivered requires authoritative delivery evidence. A recipient left submitting after a process crash is reconciled to unknown, never assumed failed or accepted.
 
-The operation and recipient-attempt records are the operational source of truth for what Simple Mailer attempted and what the provider reported. A provider Sent-folder copy, where available, is supplementary evidence and cannot replace operation history.
+### 8. Durable execution, concurrency and recovery
 
-### 7. Keep persistence and deployment technology open where evidence is absent
+Create the send operation and immutable composition/recipient snapshot before submission. Each recipient occurrence has a unique attempt identity. A database transaction claims an attempt using a compare-and-set/lease so double clicks, duplicate workers and concurrent resumes cannot submit the same local attempt simultaneously. Persist the transition to submitting before the provider call. After a crash or expired lease, submitting becomes unknown and enters reconciliation; it is not automatically retried.
 
-The product and evidence records do not authorize a specific database, hosting platform, queue, framework or secret-management service. The architecture requires transactional uniqueness for operation/recipient identity and durable storage for suppression/history, but the concrete technology selection belongs in a later implementation architecture decision grounded in the target environment.
+Unknown resolution uses provider message references, provider events/logs and a bounded reconciliation lookup where available. If authoritative evidence confirms acceptance/delivery, update the record accordingly. If authoritative evidence confirms rejection/not-accepted, mark failed and permit an explicit retry. If the provider cannot establish the outcome, retain unknown and require the owner/operator to choose whether to risk a possible duplicate; the UI must disclose that risk and record the decision. No silent retry and no exactly-once external guarantee.
 
-## Risks / Trade-offs
+### 9. Send execution and history
 
-- **Provider ambiguity** → retain unknown outcomes and require reconciliation; never blindly retry.
-- **Partial bulk completion** → persist recipient outcomes independently and never roll back accepted submissions.
-- **Suppression bypass through alternate entry points** → centralize the mandatory pre-send policy gate and test every send path.
-- **Duplicate recipient semantics conflict with owner preference** → preserve duplicate entries when the user declines removal, while keeping the review visible; ensure a single send operation does not accidentally multiply submissions without an explicit choice.
-- **BCC provider limits or request constraints** → validate the actual Brevo contract before implementation; do not silently switch delivery modes.
-- **Unspecified persistence technology** → treat durability, unique constraints and transaction boundaries as required properties, not as a pretext to guess a stack.
-- **No inbound mailbox** → clearly state that replies are read externally at the Reply-To address.
+Execute long batches server-side and persist each recipient outcome independently. Cancellation stops future claims but does not rewrite accepted/delivered results. Retry is limited to known failed or not-attempted recipients; unknown requires the reconciliation decision above. Keep compact operation and recipient history independent of provider Sent-folder copies. Sent items show individually accepted messages with available provider references; they do not imply delivery.
 
-## Migration Plan
+### 10. Evidence provenance
 
-This is a greenfield architecture proposal; no live application data or production deployment is being migrated. Implementation should establish persistence and operation identity before enabling external sends, then integrate the Brevo adapter behind a non-production test boundary, verify sender-domain configuration, and enable real sending only after acceptance/unknown/failure handling and suppression tests pass. Rollback must disable new submissions without deleting operation history or suppression records.
+Each requirement cites its authority: PM rule, dated owner decision, accepted inference, or declared provider/platform contract. Captured runtime observations remain reference-specific. Architecture statements are not implementation evidence.
 
-## Open Questions
+## Risks and trade-offs
 
-- Which supported CSV encoding and maximum file size should the product enforce?
-- Should suppression intake be manual, provider-event-driven, or both, and what retention/deletion policy applies?
-- Which persistence and hosting technologies fit the target deployment environment?
-- Which Brevo events and idempotency features are available in the owner's actual account and plan?
+- Brevo's anti-spam policy may impose requirements beyond the product's intended use. Confirm current policy and account eligibility before the first real bulk send; no live sending until this gate passes.
+- Distinct unsubscribe links conflict with a single shared BCC payload unless Brevo supports per-recipient link substitution. Do not ship a generic shared link that cannot identify the recipient.
+- Provider ambiguity can produce duplicate risk; retain unknown and require reconciliation.
+- Database leases prevent concurrent local attempts but cannot guarantee exactly-once provider delivery.
+- Unsubscribe token leakage is mitigated by opaque tokens, hash-at-rest, HTTPS, log redaction and no state-changing GET.
+- Daily quotas, pacing, concurrency and batch limits must be verified against the actual Brevo plan before production.
+
+## Migration and rollout
+
+Greenfield. Build persistence/authentication and policy gates before enabling external sends. Verify DNS authentication, sender verification, unsubscribe token lifecycle, provider events, quota and request semantics in a non-production environment. Keep live sending disabled until security, policy and provider-contract checks pass.
+
+## Open owner decisions
+
+- Hosting platform and background-job mechanism.
+- Whether message body supports plain text only or both plain text and HTML; whether attachments are supported.
+- Whether users can directly add contacts and view/edit/delete contacts and groups beyond existing subset/combined group creation.
+- CSV encoding and size limits; suppression retention/deletion and jurisdiction-specific notices.
+- Brevo account-specific support for per-recipient unsubscribe substitution, event lookup, idempotency and allowed bulk/transactional sending.
+- Whether BCC remains available if per-recipient unsubscribe links cannot be safely produced in that mode.
