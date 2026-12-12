@@ -1,5 +1,6 @@
-import json, tempfile
+import json, tempfile, sys
 from pathlib import Path
+sys.path.insert(0, str(Path.cwd()))
 from docx import Document
 from iris.parsers import extract_from_file
 
