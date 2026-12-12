@@ -12,4 +12,4 @@ settings={"fromName":"Synthetic Recovery Test","fromEmail":"sender@example.test"
 Path("appsettings.json").write_text(json.dumps(settings,indent=2),encoding="utf-8")
 Path("fixture.json").write_text(json.dumps({"mode":mode,"rows":rows,"initialStartRow":2},indent=2),encoding="utf-8")
 
-print('Recovery fixture ready for the pinned reference. SMTP transport uses the reference default port 25.')
+print('Recovery fixture ready for the pinned reference. SMTP transport uses the reference default port 25; fault sink startup diagnostics are enabled.')
