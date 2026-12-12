@@ -1,0 +1,167 @@
+name: Cypht reference mailbox and SMTP runtime capture
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cypht-mail-runtime.yml"
+      - "Reverse Engineering Workspace/scripts/cypht-mail-runtime.mjs"
+      - "Reverse Engineering Workspace/reference-scopes/cypht.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cypht-mail-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out the pinned Cypht reference
+        uses: actions/checkout@v4
+        with:
+          repository: cypht-org/cypht
+          ref: 3020c01d54dd27d6ed7518d1579dad18ea6294a2
+          path: reference/cypht
+
+      - name: Check out research scripts
+        uses: actions/checkout@v4
+        with:
+          repository: REMAREMA6/simple-mailer
+          ref: main
+          path: simple-mailer
+
+      - name: Create isolated Docker network
+        run: docker network create cypht-mail-reference
+
+      - name: Start disposable MariaDB
+        run: |
+          docker run -d --name cypht-db --network cypht-mail-reference \
+            -e MYSQL_ROOT_PASSWORD=root_password \
+            -e MYSQL_DATABASE=cypht \
+            -e MYSQL_USER=cypht \
+            -e MYSQL_PASSWORD=cypht_password mariadb:10
+          for attempt in $(seq 1 60); do
+            if docker exec cypht-db healthcheck.sh --connect --innodb_initialized >/dev/null 2>&1; then exit 0; fi
+            sleep 2
+          done
+          docker logs cypht-db
+          exit 1
+
+      - name: Start disposable GreenMail IMAP and SMTP server
+        run: |
+          docker run -d --name greenmail --network cypht-mail-reference \
+            -p 3025:3025 -p 3143:3143 \
+            -e GREENMAIL_OPTS="-Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.users=user:secret@example.test" \
+            greenmail/standalone:2.1.3
+          for attempt in $(seq 1 60); do
+            if python - <<'PY'
+          import socket
+          for port in (3025, 3143):
+              with socket.create_connection(("127.0.0.1", port), timeout=2): pass
+          PY
+            then exit 0; fi
+            sleep 2
+          done
+          docker logs greenmail
+          exit 1
+
+      - name: Seed synthetic mailbox and create standard folders
+        run: |
+          python - <<'PY'
+          import imaplib, smtplib, time
+          from email.message import EmailMessage
+          for _ in range(30):
+              try:
+                  smtp = smtplib.SMTP("127.0.0.1", 3025, timeout=3)
+                  smtp.login("user@example.test", "secret")
+                  break
+              except Exception:
+                  time.sleep(1)
+          else:
+              raise SystemExit("GreenMail SMTP authentication did not become ready")
+          msg = EmailMessage()
+          msg["From"] = "sender@example.test"
+          msg["To"] = "user@example.test"
+          msg["Subject"] = "Cypht reference seed message"
+          msg.set_content("Seed body for Cypht runtime reference testing.")
+          smtp.send_message(msg)
+          smtp.quit()
+          imap = imaplib.IMAP4("127.0.0.1", 3143)
+          imap.login("user@example.test", "secret")
+          for folder in ("Sent", "Drafts", "Trash", "Scheduled"):
+              try: imap.create(folder)
+              except Exception: pass
+          imap.select("INBOX")
+          status, data = imap.search(None, "ALL")
+          assert status == "OK" and data and data[0].split(), "Seed message not visible in INBOX"
+          print("Seeded INBOX; folders:", imap.list()[1])
+          imap.logout()
+          PY
+
+      - name: Build the exact Cypht source revision
+        working-directory: reference/cypht
+        run: |
+          test "$(git rev-parse HEAD)" = "3020c01d54dd27d6ed7518d1579dad18ea6294a2"
+          docker build -t cypht-reference:source-pinned -f docker/Dockerfile .
+
+      - name: Start Cypht with synthetic application account
+        run: |
+          docker run -d --name cypht-app --network cypht-mail-reference -p 8080:80 \
+            -e AUTH_TYPE=DB \
+            -e AUTH_USERNAME=researcher \
+            -e AUTH_PASSWORD=researcher-password \
+            -e DB_CONNECTION_TYPE=host \
+            -e DB_DRIVER=mysql \
+            -e DB_HOST=cypht-db \
+            -e DB_NAME=cypht \
+            -e DB_USER=cypht \
+            -e DB_PASS=cypht_password \
+            -e SESSION_TYPE=DB \
+            -e USER_CONFIG_TYPE=DB \
+            -e ALLOW_INTERNAL_SERVERS=true \
+            cypht-reference:source-pinned
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/ >/tmp/cypht-mail.html; then exit 0; fi
+            sleep 2
+          done
+          docker logs cypht-app
+          exit 1
+
+      - name: Install Playwright Chromium
+        working-directory: simple-mailer
+        run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright install --with-deps chromium
+
+      - name: Exercise account setup, IMAP, message open, draft and SMTP send
+        working-directory: simple-mailer
+        env:
+          CYPHT_URL: http://127.0.0.1:8080/
+          CYPHT_APP_USER: researcher
+          CYPHT_APP_PASS: researcher-password
+          MAIL_USER: user@example.test
+          MAIL_PASS: secret
+          GREENMAIL_HOST: greenmail
+          CYPHT_SOURCE_REVISION: 3020c01d54dd27d6ed7518d1579dad18ea6294a2
+        run: node "Reverse Engineering Workspace/scripts/cypht-mail-runtime.mjs"
+
+      - name: Preserve server logs and independent mailbox verification
+        if: always()
+        run: |
+          docker logs cypht-app > "simple-mailer/Reverse Engineering Workspace/captures/cypht-mail-app.log" 2>&1 || true
+          docker logs greenmail > "simple-mailer/Reverse Engineering Workspace/captures/cypht-greenmail.log" 2>&1 || true
+          docker logs cypht-db > "simple-mailer/Reverse Engineering Workspace/captures/cypht-mail-db.log" 2>&1 || true
+
+      - name: Upload Cypht mailbox runtime evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypht-reference-mail-runtime
+          path: |
+            simple-mailer/Reverse Engineering Workspace/captures/cypht-mail/
+            simple-mailer/Reverse Engineering Workspace/captures/cypht-mail-app.log
+            simple-mailer/Reverse Engineering Workspace/captures/cypht-greenmail.log
+            simple-mailer/Reverse Engineering Workspace/captures/cypht-mail-db.log
+          if-no-files-found: warn
+          retention-days: 30
