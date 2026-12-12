@@ -23,6 +23,8 @@ Every rule remains attributed to its reference application, immutable revision, 
 | [Smart-Mass-Mailer](captures/smart-mass-mailer.capture.json) | `cd4a6e48eb314732bb20254fd77dd6ecc6c5369f` | MIT | Focused bulk-send reference | 11 runtime rules, 2 source rules, 14 observations |
 | [Roundcube Webmail](captures/roundcube.capture.json) | `3b774bc6272db5eeb680a802d83eb75d86a6fbb6` | GPL-3.0 | Ordinary webmail reference | 35 runtime rules, 15 source rules, 60 observations |
 | [JMAP Webmail](captures/jmap-webmail.capture.json) | `fc7b22a74a50877c984b5e3427fe086a434d0ad0` | MIT | Subject/body template reference | 2 runtime rules, 0 source rules, 4 observations |
+| [Cypht](captures/cypht.capture.json) | `3020c01d54dd27d6ed7518d1579dad18ea6294a2` | LGPL-2.1 | Independent modular webmail reference | 0 runtime rules, 9 source rules, 0 observations |
+| [Iris](captures/iris.capture.json) | `fd7ddb3f1ba735887be0a403aaea7df7769ddd58` | AGPL-3.0-or-later | Focused desktop batch sender | 0 runtime rules, 11 source rules, 0 observations |
 
 These are the initial references, not a declaration that the reference landscape has been exhausted. Additional suitable applications must be investigated where they add evidence or cover missing facets.
 
@@ -31,6 +33,7 @@ These are the initial references, not a declaration that the reference landscape
 - [Reference capture coverage](REFERENCE-CAPTURE-COVERAGE.md) — facet-by-facet view across the current reference set.
 - [Reference inventory](../Reverse%20Engineering%20Workspace/research/software-inventory.md) — immutable revisions, licences, tools and runtime boundaries.
 - [Evidence register](EVIDENCE-REGISTER.md) — workflow runs, retained artifacts, observations and limitations.
+- [Cypht source inspection](../Reverse%20Engineering%20Workspace/research/cypht-source-inspection.md) and [Iris source inspection](../Reverse%20Engineering%20Workspace/research/iris-source-inspection.md).
 - [Research handoff](../Reverse%20Engineering%20Workspace/handoff.md) — reference findings and evidence boundary.
 - `captures/` — structured Software Rules JSON captures.
 - `../Reverse Engineering Workspace/research/` — source inspections, runtime plans, reports and comparison matrices.
