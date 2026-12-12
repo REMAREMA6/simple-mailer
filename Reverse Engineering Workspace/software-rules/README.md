@@ -65,3 +65,17 @@ The JMAP Webmail template reference tests passed in [run #8](https://github.com/
 
 - Item 10 bulk recovery runtime matrix: [Actions run 48968269541](https://github.com/REMAREMA6/simple-mailer/actions/runs/48968269541), [restart-from-start artifact 16614600561](https://github.com/REMAREMA6/simple-mailer/actions/runs/48968269541/artifacts/16614600561), [manual-resume artifact 16614158533](https://github.com/REMAREMA6/simple-mailer/actions/runs/48968269541/artifacts/16614158533). Report: `../captures/smart-mass-mailer-item-10-bulk-recovery-report.md`. The reference aborts on the second-recipient 451; restarting from the original row duplicates the first accepted message; changing `startRow` to the failed row permits manual resume without replaying the first recipient. There is no automatic checkpoint or idempotency mechanism.
 - Item 11 provider-neutral batching and scheduling rules: `../research/provider-neutral-bulk-limits-scheduling.md`. Numeric request limits, quotas, rate limits, payload ceilings and scheduling horizon remain provider-selection dependencies. SendGrid remains illustrative only.
+
+
+## Ordered work queue items 12–14 — cross-cutting runtime evidence
+
+- Roundcube API, authorization, mailbox isolation, security, configuration, background processing, integrations, performance and accessibility runtime: [Actions run 48969511142](https://github.com/REMAREMA6/simple-mailer/actions/runs/48969511142), [artifact 16614713315](https://github.com/REMAREMA6/simple-mailer/actions/runs/48969511142/artifacts/16614713315). Report: `../captures/roundcube/items-12-14-crosscutting-report.md`.
+- `roundcube-capture.json` now includes the cross-cutting scenario/execution, eight runtime observations, runtime rules, artifact evidence and property-level coverage updates.
+- Two synthetic GreenMail users each saw their own Inbox marker and not the other user's marker. Unauthenticated mailbox route returned the login form. Session cookies were HttpOnly/SameSite=Lax; CSRF field present; Secure=false because the private test used HTTP.
+- Effective IMAP/SMTP endpoints and SQLite configuration were inspected; one refresh POST observed in a 65-second idle interval; previous captures retain keep-alive and autosave evidence.
+- One 22-message browser/resource sample, Docker CPU/memory snapshot, four responsive viewport checks, 30 keyboard focus steps, Chromium accessibility tree and axe-core WCAG 2.1 A/AA results were captured. Six axe violation categories remain recorded.
+- Full screen-reader auditory interaction, HTTPS Secure-cookie behaviour, CSRF rejection, XSS/credential-at-rest/security headers, broad API/authorization matrices, full resolved configuration and repeated performance/load tests remain explicitly partial or not observed.
+
+## Ordered work queue item 15 — final coverage disposition
+
+The Roundcube replication inventory and feature coverage matrix now assign explicit property-level statuses, evidence references and rationales to the remaining gaps. The capture completeness status remains `incomplete` because untested properties are not treated as passes. See `../research/feature-coverage-matrix.md` and `../captures/roundcube/items-12-14-crosscutting-report.md`.
