@@ -1,0 +1,92 @@
+name: Roundcube API security configuration performance and accessibility capture
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/roundcube-crosscutting.yml"
+      - "Reverse Engineering Workspace/scripts/roundcube-crosscutting.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  crosscutting:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install browser and accessibility tooling
+        run: |
+          npm install --no-save playwright@1.57.0 @axe-core/playwright@4.10.3
+          npx playwright install --with-deps chromium
+      - name: Create isolated network
+        run: docker network create roundcube-crosscutting
+      - name: Start disposable two-account GreenMail
+        run: |
+          docker run -d --name greenmail --network roundcube-crosscutting \
+            -e 'GREENMAIL_OPTS=-Dgreenmail.setup.test.imap -Dgreenmail.setup.test.smtp -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.users=test1:pwd1@example.com,test2:pwd2@example.com' \
+            -p 3025:3025 -p 3143:3143 greenmail/standalone:2.1.15
+          for attempt in $(seq 1 45); do
+            if (echo > /dev/tcp/127.0.0.1/3143) >/dev/null 2>&1; then exit 0; fi
+            sleep 2
+          done
+          docker logs greenmail
+          exit 1
+      - name: Seed isolated synthetic mailboxes
+        run: |
+          python - <<'PY'
+          import smtplib
+          from email.message import EmailMessage
+          for user,password,subject in [
+            ("test1","pwd1","RC-ISOLATION-A-001"),
+            ("test2","pwd2","RC-ISOLATION-B-001")]:
+            for i in range(22 if user=="test1" else 1):
+              m=EmailMessage(); m["From"]="seed@example.test"; m["To"]=user+"@example.com"
+              m["Subject"]=subject if i==0 else f"RC-PERF-{i:02d}"
+              m.set_content("Synthetic local mailbox message "+str(i))
+              with smtplib.SMTP("127.0.0.1",3025,timeout=20) as s:
+                s.ehlo(); s.login(user,password); s.send_message(m)
+          print("Seeded 22 synthetic messages for account A and one for account B.")
+          PY
+      - name: Start pinned Roundcube 1.7.7
+        run: |
+          docker pull roundcube/roundcubemail:1.7.7-apache
+          docker run -d --name roundcube --network roundcube-crosscutting -p 8080:80 \
+            -e ROUNDCUBEMAIL_DEFAULT_HOST=greenmail \
+            -e ROUNDCUBEMAIL_DEFAULT_PORT=3143 \
+            -e ROUNDCUBEMAIL_SMTP_SERVER=greenmail \
+            -e ROUNDCUBEMAIL_SMTP_PORT=3025 \
+            -e ROUNDCUBEMAIL_DB_TYPE=sqlite \
+            roundcube/roundcubemail:1.7.7-apache
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8080/ >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          docker logs roundcube
+          exit 1
+      - name: Run API, authorization, isolation, security, configuration, integration, performance and accessibility probes
+        env:
+          ROUNDCUBE_URL: http://127.0.0.1:8080
+        run: node "Reverse Engineering Workspace/scripts/roundcube-crosscutting.mjs"
+      - name: Collect container metadata and logs
+        if: always()
+        run: |
+          mkdir -p "Reverse Engineering Workspace/captures/roundcube/crosscutting"
+          docker inspect roundcube > "Reverse Engineering Workspace/captures/roundcube/crosscutting/roundcube-inspect.json" 2>&1 || true
+          docker inspect greenmail > "Reverse Engineering Workspace/captures/roundcube/crosscutting/greenmail-inspect.json" 2>&1 || true
+          docker stats --no-stream > "Reverse Engineering Workspace/captures/roundcube/crosscutting/docker-stats.txt" 2>&1 || true
+          docker logs roundcube > "Reverse Engineering Workspace/captures/roundcube/crosscutting/roundcube.log" 2>&1 || true
+          docker logs greenmail > "Reverse Engineering Workspace/captures/roundcube/crosscutting/greenmail.log" 2>&1 || true
+      - name: Upload cross-cutting evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: roundcube-crosscutting-api-security-performance-accessibility
+          path: "Reverse Engineering Workspace/captures/roundcube/crosscutting/"
+          if-no-files-found: warn
+          retention-days: 30
