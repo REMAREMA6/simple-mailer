@@ -162,4 +162,6 @@ Do not claim that a source review or a passing utility test is equivalent to a c
 
 **Item 9 — mixed valid/invalid import rows and address normalization: complete.** [Actions run 48966278351](https://github.com/REMAREMA6/simple-mailer/actions/runs/48966278351). Four matrix jobs passed: mixed valid/invalid/valid rows, surrounding whitespace, mixed-case address, and display-name address. The mixed case sent only the first valid row before `.NET FormatException` aborted processing; later valid row was not attempted. Whitespace was parsed away, mixed-case spelling was preserved, and display-name syntax was parsed into separate name/address fields. Report: `Reverse Engineering Workspace/captures/smart-mass-mailer-item-9-mixed-normalization-report.md`.
 
+**Integrated validation:** all three structured captures (Smart-Mass-Mailer, Roundcube and JMAP Webmail) passed JSON Schema validation and cross-record integrity in [Actions run 48967168547](https://github.com/REMAREMA6/simple-mailer/actions/runs/48967168547).
+
 **Next ordered item:** 10 — bulk recovery: later-recipient continuation, restart, resume, and duplicate-send prevention.
