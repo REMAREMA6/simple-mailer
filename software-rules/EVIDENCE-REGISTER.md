@@ -7,10 +7,10 @@ This register indexes the structured captures in this workspace. The capture JSO
 | Capture | Target revision | Runtime rules | Source-derived rules | Observations | Evidence records | Completeness |
 |---|---|---:|---:|---:|---:|---|
 | [Smart-Mass-Mailer](captures/smart-mass-mailer.capture.json) | cd4a6e48eb314732bb20254fd77dd6ecc6c5369f | 11 | 2 | 14 | 14 | Incomplete |
-| [Roundcube Webmail](captures/roundcube.capture.json) | 3b774bc6272db5eeb680a802d83eb75d86a6fbb6 | 34 | 10 | 59 | 17 | Incomplete |
-| [JMAP Webmail](captures/jmap-webmail.capture.json) | fc7b22a74a50877c984b5e3427fe086a434d0ad0 | 1 | 0 | 3 | 1 | Complete for bounded template-reuse scope only |
+| [Roundcube Webmail](captures/roundcube.capture.json) | 3b774bc6272db5eeb680a802d83eb75d86a6fbb6 | 35 | 15 | 60 | 17 | Incomplete |
+| [JMAP Webmail](captures/jmap-webmail.capture.json) | fc7b22a74a50877c984b5e3427fe086a434d0ad0 | 2 | 0 | 4 | 2 | Complete for bounded template-reuse and browser-local data-model scope only |
 
-Totals: **46 runtime rules; 12 source-derived rules; 76 observations; 32 evidence records.** The totals describe the three imported captures only.
+Totals: **48 runtime rules; 17 source-derived rules; 78 observations; 33 evidence records.** These counts match the three imported capture JSON files currently on main. The totals describe the three imported captures only.
 
 ## 2. Runtime evidence — investigation stage one
 
@@ -125,6 +125,8 @@ These gaps remain gaps. They must not be converted into successful observations 
 
 ## 7. Validation boundary
 
-The original capture files in Reverse Engineering Workspace/software-rules/ were previously validated against the Software Rules 0.2.0 schemas and cross-record integrity checks; the historical validation runs are recorded in that workspace README and Issue #10. The copies in this folder preserve those exact capture contents. A new validation run against these destination paths passed in [run 48983178505](https://github.com/REMAREMA6/simple-mailer/actions/runs/48983178505). The interim inferred-rule JSON/schema pair is maintained separately and is not part of the upstream capture schema; its dedicated validation is tracked by the current workspace workflow.
+The original capture files in Reverse Engineering Workspace/software-rules/ were previously validated against the Software Rules 0.2.0 schemas and cross-record integrity checks; the historical validation runs are recorded in that workspace README and Issue #10. The root copies preserve the structured capture model. The latest successful combined validation is [run 48987039861](https://github.com/REMAREMA6/simple-mailer/actions/runs/48987039861). It validates the capture schemas and cross-record integrity, the interim inferred-rule schema/provenance, and the 15-facet three-stage register. The dedicated facet validator also checks that anchored references resolve to the correct record class and facet.
+
+The 15-facet three-stage register is documented in [FACET-STAGE-COVERAGE.md](FACET-STAGE-COVERAGE.md), with its machine-readable source in [facet-stage-coverage.json](facet-stage-coverage.json), the validator in [validate-facet-stage-coverage.mjs](validate-facet-stage-coverage.mjs), and unresolved owner inputs in [OWNER-DECISIONS.md](OWNER-DECISIONS.md). Each facet has a distinct runtime, source-code and inferred-stage disposition; the current partial/gap statuses are open, not completion.
 
 The governing Software Rules capture model separates scenarios, executions, observations, rules, evidence, coverage and replication scope. JSON Schema validates record shape; cross-record integrity validates references; neither alone establishes complete replication scope.
