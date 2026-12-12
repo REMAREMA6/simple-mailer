@@ -1,0 +1,53 @@
+name: Architect OpenSpec initialization
+
+on:
+  push:
+    branches:
+      - architect/openspec-init
+    paths:
+      - .github/workflows/architect-openspec-init.yml
+
+permissions:
+  contents: write
+
+jobs:
+  initialize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out architect workspace
+        uses: actions/checkout@v4
+        with:
+          ref: architect/openspec-init
+          persist-credentials: true
+
+      - name: Set up supported Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.20.0
+
+      - name: Install OpenSpec CLI
+        run: npm install --global @fission-ai/openspec@latest
+
+      - name: Initialize OpenSpec for OpenCode
+        run: openspec init --tools opencode --scope project
+
+      - name: Verify generated structure
+        run: |
+          test -f openspec/config.yaml
+          test -d openspec/specs
+          test -d openspec/changes
+          test -d .agents/skills
+          find openspec .agents/skills -maxdepth 3 -type f -print | sort
+
+      - name: Commit initialized OpenSpec workspace
+        run: |
+          rm .github/workflows/architect-openspec-init.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A openspec .agents .github/workflows/architect-openspec-init.yml
+          if git diff --cached --quiet; then
+            echo "No generated changes to commit."
+          else
+            git commit -m "chore(architect): initialize OpenSpec workspace"
+            git push origin HEAD:architect/openspec-init
+          fi
