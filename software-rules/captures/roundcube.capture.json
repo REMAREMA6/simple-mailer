@@ -6500,24 +6500,31 @@
       },
       "trigger": "Expanded Roundcube workflow #48993595185.",
       "payload": {
-        "kind": "authentication-results",
-        "invalidCredential": {
-          "loginFormRemainedVisible": true,
-          "inboxLoaded": false,
-          "httpStatus": 401
-        },
-        "validCredential": {
-          "httpStatus": 302,
-          "followedBy": "GET /",
-          "result": "Inbox loaded"
-        },
-        "sessionExpiry": {
-          "idleMilliseconds": 180002,
-          "keepAliveRequestsIntercepted": 12,
-          "refreshRequestsIntercepted": 3,
-          "result": "next mailbox request returned to login",
-          "feedback": "Your session is invalid or expired.",
-          "reauthentication": "valid credentials established a fresh session."
+        "facet": "identity-authentication",
+        "kind": "authentication-event",
+        "subject": "Invalid credentials, session expiry and reauthentication",
+        "extensions": {
+          "capturedResult": {
+            "kind": "authentication-results",
+            "invalidCredential": {
+              "loginFormRemainedVisible": true,
+              "inboxLoaded": false,
+              "httpStatus": 401
+            },
+            "validCredential": {
+              "httpStatus": 302,
+              "followedBy": "GET /",
+              "result": "Inbox loaded"
+            },
+            "sessionExpiry": {
+              "idleMilliseconds": 180002,
+              "keepAliveRequestsIntercepted": 12,
+              "refreshRequestsIntercepted": 3,
+              "result": "next mailbox request returned to login",
+              "feedback": "Your session is invalid or expired.",
+              "reauthentication": "valid credentials established a fresh session."
+            }
+          }
         }
       },
       "evidenceRefs": [
@@ -6550,24 +6557,31 @@
       },
       "trigger": "Expanded Roundcube workflow #48993595185.",
       "payload": {
-        "kind": "http-exchanges",
-        "invalidLogin": {
-          "method": "POST",
-          "path": "/",
-          "status": 401
-        },
-        "validLogin": {
-          "method": "POST",
-          "path": "/",
-          "status": 302
-        },
-        "mailTask": {
-          "method": "GET",
-          "path": "/",
-          "task": "mail",
-          "status": 200
-        },
-        "result": "Invalid and valid authentication use distinct HTTP response paths."
+        "facet": "api",
+        "kind": "request-response",
+        "subject": "Authentication HTTP exchange statuses",
+        "extensions": {
+          "capturedResult": {
+            "kind": "http-exchanges",
+            "invalidLogin": {
+              "method": "POST",
+              "path": "/",
+              "status": 401
+            },
+            "validLogin": {
+              "method": "POST",
+              "path": "/",
+              "status": 302
+            },
+            "mailTask": {
+              "method": "GET",
+              "path": "/",
+              "task": "mail",
+              "status": 200
+            },
+            "result": "Invalid and valid authentication use distinct HTTP response paths."
+          }
+        }
       },
       "evidenceRefs": [
         "RC-EV-RUN24"
@@ -6597,18 +6611,25 @@
       },
       "trigger": "Expanded Roundcube workflow #48993595185.",
       "payload": {
-        "kind": "workflow-results",
-        "scenarios": [
-          "Inbox and message list",
-          "message open/read",
-          "draft save and reopen",
-          "saved response create/insert/reopen",
-          "individual send and Sent list",
-          "missing-recipient validation",
-          "unsaved-compose discard confirmation",
-          "draft and saved-response persistence after relogin"
-        ],
-        "result": "All browser assertions passed."
+        "facet": "behavior",
+        "kind": "triggered-operation",
+        "subject": "Core mail workflow regression",
+        "extensions": {
+          "capturedResult": {
+            "kind": "workflow-results",
+            "scenarios": [
+              "Inbox and message list",
+              "message open/read",
+              "draft save and reopen",
+              "saved response create/insert/reopen",
+              "individual send and Sent list",
+              "missing-recipient validation",
+              "unsaved-compose discard confirmation",
+              "draft and saved-response persistence after relogin"
+            ],
+            "result": "All browser assertions passed."
+          }
+        }
       },
       "evidenceRefs": [
         "RC-EV-RUN24"
@@ -6638,36 +6659,43 @@
       },
       "trigger": "Expanded Roundcube workflow #48993595185.",
       "payload": {
-        "kind": "imap-verification",
-        "folders": {
-          "INBOX": {
-            "seedFound": false,
-            "arrivalFound": true,
-            "arrivalFlags": []
-          },
-          "Drafts": {
-            "savedDraftFound": true,
-            "autosavedDraftFound": true,
-            "flags": [
-              "\\\\Seen"
-            ]
-          },
-          "Sent": {
-            "initialSentFound": true,
-            "recoveredSendFound": true,
-            "flags": [
-              "\\\\Seen"
-            ]
+        "facet": "persistence",
+        "kind": "state-operation",
+        "subject": "Draft and Sent persistence including delayed draft save",
+        "extensions": {
+          "capturedResult": {
+            "kind": "imap-verification",
+            "folders": {
+              "INBOX": {
+                "seedFound": false,
+                "arrivalFound": true,
+                "arrivalFlags": []
+              },
+              "Drafts": {
+                "savedDraftFound": true,
+                "autosavedDraftFound": true,
+                "flags": [
+                  "\\\\Seen"
+                ]
+              },
+              "Sent": {
+                "initialSentFound": true,
+                "recoveredSendFound": true,
+                "flags": [
+                  "\\\\Seen"
+                ]
+              }
+            },
+            "autosave": {
+              "idleMilliseconds": 315079,
+              "explicitSaveClicked": false,
+              "reopenedRecipient": true,
+              "reopenedSubject": true,
+              "reopenedBody": true
+            },
+            "result": "Draft, autosaved draft and Sent copies were found independently."
           }
-        },
-        "autosave": {
-          "idleMilliseconds": 315079,
-          "explicitSaveClicked": false,
-          "reopenedRecipient": true,
-          "reopenedSubject": true,
-          "reopenedBody": true
-        },
-        "result": "Draft, autosaved draft and Sent copies were found independently."
+        }
       },
       "evidenceRefs": [
         "RC-EV-RUN24"
@@ -6699,16 +6727,23 @@
       },
       "trigger": "Expanded Roundcube workflow #48993595185.",
       "payload": {
-        "kind": "smtp-results",
-        "individualSend": "successful",
-        "outage": "SMTP Error (): Connection to server failed.",
-        "composeRetained": {
-          "recipient": true,
-          "subject": true,
-          "body": true
-        },
-        "manualRetryAfterReconnect": "successful",
-        "sentCopyVerifiedOverImap": true
+        "facet": "messaging",
+        "kind": "message-lifecycle",
+        "subject": "SMTP send and local Sent copy",
+        "extensions": {
+          "capturedResult": {
+            "kind": "smtp-results",
+            "individualSend": "successful",
+            "outage": "SMTP Error (): Connection to server failed.",
+            "composeRetained": {
+              "recipient": true,
+              "subject": true,
+              "body": true
+            },
+            "manualRetryAfterReconnect": "successful",
+            "sentCopyVerifiedOverImap": true
+          }
+        }
       },
       "evidenceRefs": [
         "RC-EV-RUN24"
@@ -6740,22 +6775,29 @@
       },
       "trigger": "Expanded Roundcube workflow #48993595185.",
       "payload": {
-        "kind": "responsive-results",
-        "viewports": [
-          {
-            "width": 390,
-            "height": 844,
-            "documentScrollWidth": 390,
-            "bodyScrollWidth": 390
-          },
-          {
-            "width": 768,
-            "height": 1024,
-            "documentScrollWidth": 768,
-            "bodyScrollWidth": 768
+        "facet": "interface",
+        "kind": "snapshot",
+        "subject": "Mobile and tablet viewport geometry",
+        "extensions": {
+          "capturedResult": {
+            "kind": "responsive-results",
+            "viewports": [
+              {
+                "width": 390,
+                "height": 844,
+                "documentScrollWidth": 390,
+                "bodyScrollWidth": 390
+              },
+              {
+                "width": 768,
+                "height": 1024,
+                "documentScrollWidth": 768,
+                "bodyScrollWidth": 768
+              }
+            ],
+            "result": "No horizontal overflow at the two tested viewports."
           }
-        ],
-        "result": "No horizontal overflow at the two tested viewports."
+        }
       },
       "evidenceRefs": [
         "RC-EV-RUN24"
@@ -6785,18 +6827,25 @@
       },
       "trigger": "Expanded Roundcube workflow #48993595185.",
       "payload": {
-        "kind": "recovery-results",
-        "smtp": {
-          "visibleError": "SMTP Error (): Connection to server failed.",
-          "composeRetained": true,
-          "manualRetryAfterReconnect": "success"
-        },
-        "imap": {
-          "refreshHttpStatus": 200,
-          "applicationError": "Could not connect to greenmail:3143",
-          "afterReconnect": "Inbox loaded and arrival message visible"
-        },
-        "result": "The UI surfaced transport failures and recovered after service reconnection."
+        "facet": "errors-recovery",
+        "kind": "failure-recovery-event",
+        "subject": "SMTP and IMAP interruption and recovery",
+        "extensions": {
+          "capturedResult": {
+            "kind": "recovery-results",
+            "smtp": {
+              "visibleError": "SMTP Error (): Connection to server failed.",
+              "composeRetained": true,
+              "manualRetryAfterReconnect": "success"
+            },
+            "imap": {
+              "refreshHttpStatus": 200,
+              "applicationError": "Could not connect to greenmail:3143",
+              "afterReconnect": "Inbox loaded and arrival message visible"
+            },
+            "result": "The UI surfaced transport failures and recovered after service reconnection."
+          }
+        }
       },
       "evidenceRefs": [
         "RC-EV-RUN24"
@@ -6828,10 +6877,17 @@
       },
       "trigger": "Expanded Roundcube workflow #48993595185.",
       "payload": {
-        "kind": "validation-result",
-        "message": "Please enter at least one recipient.",
-        "composeFormRemainedOpen": true,
-        "messageSubmitted": false
+        "facet": "business-rules",
+        "kind": "domain-decision",
+        "subject": "Recipient-required send validation",
+        "extensions": {
+          "capturedResult": {
+            "kind": "validation-result",
+            "message": "Please enter at least one recipient.",
+            "composeFormRemainedOpen": true,
+            "messageSubmitted": false
+          }
+        }
       },
       "evidenceRefs": [
         "RC-EV-RUN24"
@@ -6861,16 +6917,23 @@
       },
       "trigger": "Expanded Roundcube workflow #48993595185.",
       "payload": {
-        "kind": "background-results",
-        "sessionExpiryInterval": {
-          "durationMilliseconds": 180002,
-          "keepAliveRequests": 12,
-          "refreshRequests": 3
-        },
-        "draftAutosave": {
-          "idleMilliseconds": 315079,
-          "draftPresentAfterWait": true,
-          "explicitSave": false
+        "facet": "background-processing",
+        "kind": "job-lifecycle",
+        "subject": "Periodic session activity and delayed draft persistence",
+        "extensions": {
+          "capturedResult": {
+            "kind": "background-results",
+            "sessionExpiryInterval": {
+              "durationMilliseconds": 180002,
+              "keepAliveRequests": 12,
+              "refreshRequests": 3
+            },
+            "draftAutosave": {
+              "idleMilliseconds": 315079,
+              "draftPresentAfterWait": true,
+              "explicitSave": false
+            }
+          }
         }
       },
       "evidenceRefs": [
@@ -6903,14 +6966,21 @@
       },
       "trigger": "Expanded Roundcube workflow #48993595185.",
       "payload": {
-        "kind": "security-metadata",
-        "sessionCookies": {
-          "httpOnly": true,
-          "sameSite": "Lax",
-          "sessionOnly": true
-        },
-        "csrfFieldPresent": true,
-        "csrfTokenValueRecorded": false
+        "facet": "security-controls",
+        "kind": "security-control-outcome",
+        "subject": "Session cookie and CSRF field observations",
+        "extensions": {
+          "capturedResult": {
+            "kind": "security-metadata",
+            "sessionCookies": {
+              "httpOnly": true,
+              "sameSite": "Lax",
+              "sessionOnly": true
+            },
+            "csrfFieldPresent": true,
+            "csrfTokenValueRecorded": false
+          }
+        }
       },
       "evidenceRefs": [
         "RC-EV-RUN24"
@@ -6942,11 +7012,18 @@
       },
       "trigger": "Expanded Roundcube workflow #48993595185.",
       "payload": {
-        "kind": "configuration-context",
-        "mailTransport": "GreenMail IMAP/SMTP",
-        "applicationMetadata": "SQLite",
-        "sessionLifetimeOverrideMinutes": 1,
-        "sourceMinimumSessionLifetimeSeconds": 120
+        "facet": "configuration",
+        "kind": "effective-configuration",
+        "subject": "Effective runtime configuration context",
+        "extensions": {
+          "capturedResult": {
+            "kind": "configuration-context",
+            "mailTransport": "GreenMail IMAP/SMTP",
+            "applicationMetadata": "SQLite",
+            "sessionLifetimeOverrideMinutes": 1,
+            "sourceMinimumSessionLifetimeSeconds": 120
+          }
+        }
       },
       "evidenceRefs": [
         "RC-EV-RUN24"
@@ -6978,14 +7055,21 @@
       },
       "trigger": "Expanded Roundcube workflow #48993595185.",
       "payload": {
-        "kind": "integration-boundary",
-        "imapHost": "127.0.0.1",
-        "imapPort": 3143,
-        "smtpHost": "127.0.0.1",
-        "smtpPort": 3025,
-        "syntheticMailbox": "test1@localhost",
-        "externalProvider": false,
-        "result": "All test mail traffic remained inside the isolated Actions network."
+        "facet": "integrations",
+        "kind": "external-interaction",
+        "subject": "Local GreenMail IMAP/SMTP integration boundary",
+        "extensions": {
+          "capturedResult": {
+            "kind": "integration-boundary",
+            "imapHost": "127.0.0.1",
+            "imapPort": 3143,
+            "smtpHost": "127.0.0.1",
+            "smtpPort": 3025,
+            "syntheticMailbox": "test1@localhost",
+            "externalProvider": false,
+            "result": "All test mail traffic remained inside the isolated Actions network."
+          }
+        }
       },
       "evidenceRefs": [
         "RC-EV-RUN24"
@@ -8488,25 +8572,29 @@
     },
     {
       "evidenceId": "RC-EV-RUN24",
-      "evidenceClass": "runtime-artifact",
-      "evidenceType": "github-actions-roundcube-expanded-runtime-artifact",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-runtime-artifact",
       "mediaType": "application/zip",
       "origin": {
         "targetId": "roundcube-1.7.7",
-        "collector": "GitHub Actions run #48993595185",
+        "collector": "Playwright 1.57.0 / Chromium 143 expanded regression",
         "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48993595185",
-        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
-        "location": "roundcube-1.7.7-runtime-capture; artifact ID 16624867329"
+        "location": "artifact 16624867329"
       },
       "capturedAt": "2026-12-12T15:58:15Z",
       "locator": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48993595185#artifacts",
       "sizeBytes": 5508346,
       "redaction": {
-        "status": "synthetic-only"
+        "status": "partial",
+        "description": "Synthetic mailbox and message data only; session and CSRF token values are not recorded in the structured observation payloads.",
+        "paths": [
+          "session and CSRF token values"
+        ]
       },
       "retention": {
         "status": "external",
-        "access": "GitHub Actions artifact; 30-day retention."
+        "access": "GitHub Actions artifact with 30-day retention.",
+        "expiresAt": "2027-01-11T15:58:15Z"
       },
       "limitations": [
         "Synthetic mailbox, messages and recipients only; no external mail delivery.",
