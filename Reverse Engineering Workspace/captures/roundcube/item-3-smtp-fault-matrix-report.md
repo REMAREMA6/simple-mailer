@@ -56,8 +56,8 @@ A blind retry after an ambiguous outcome can create duplicates. A durable sender
 ## Reproducibility and raw evidence
 
 The Actions artifact contains browser video, per-case screenshots and HTML, browser request/response observations, SMTP command/reply event records, the accepted-message ledger, the independent verification summary, and container logs/metadata. The executable harness is:
-- `workspace/scripts/roundcube-smtp-faults.mjs`
-- `workspace/scripts/smtp-fault-server.py`
+- `Reverse Engineering Workspace/scripts/roundcube-smtp-faults.mjs`
+- `Reverse Engineering Workspace/scripts/smtp-fault-server.py`
 - `.github/workflows/roundcube-smtp-faults.yml`
 
-Machine-readable capture records are in `workspace/software-rules/roundcube-capture.json`.
+Machine-readable capture records are in `Reverse Engineering Workspace/software-rules/roundcube-capture.json`.

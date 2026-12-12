@@ -6,7 +6,7 @@
 - Environment: GitHub Actions Ubuntu 24.04, Playwright 1.57.0 / Chromium, GreenMail 2.1.15; synthetic mailbox accounts only.
 - Runtime workflow: [run #6](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481) — passed.
 - Evidence: [artifact 16610584709](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481/artifacts/16610584709); SHA-256 `cf00e1d52bedef19ceb0eaeae3ef13bc08b57e3d4246477292d47a4a97f6ec27`.
-- Committed observations: `workspace/captures/roundcube/draft-lifecycle-evidence/run-6/draft-lifecycle-observations.json` and independent final mailbox snapshots in the same directory.
+- Committed observations: `Reverse Engineering Workspace/captures/roundcube/draft-lifecycle-evidence/run-6/draft-lifecycle-observations.json` and independent final mailbox snapshots in the same directory.
 
 ## Verified results
 

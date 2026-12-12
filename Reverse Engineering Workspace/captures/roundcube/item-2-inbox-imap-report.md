@@ -73,4 +73,4 @@ The final verifier passed all checks:
 
 ## Capture integrity
 
-Machine-readable browser observations, screenshots, DOM/control snapshots, request/response event records, video, container logs, and independent IMAP mailbox verification are retained in the Actions artifact. The Software Rules record is `workspace/software-rules/roundcube-capture.json`.
+Machine-readable browser observations, screenshots, DOM/control snapshots, request/response event records, video, container logs, and independent IMAP mailbox verification are retained in the Actions artifact. The Software Rules record is `Reverse Engineering Workspace/software-rules/roundcube-capture.json`.
