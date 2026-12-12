@@ -94,7 +94,7 @@ jobs:
       - name: Install and run Linux Orca screen-reader probe
         run: |
           sudo apt-get update
-          sudo apt-get install -y orca at-spi2-core dbus-x11 speech-dispatcher espeak-ng xvfb xdotool
+          sudo apt-get install -y orca at-spi2-core dbus-x11 speech-dispatcher espeak-ng xvfb xdotool openbox
           mkdir -p "Reverse Engineering Workspace/captures/roundcube/crosscutting"
           dbus-run-session -- bash -lc '
             set -e
@@ -102,6 +102,8 @@ jobs:
             export NO_AT_BRIDGE=0
             export GTK_MODULES=gail:atk-bridge
             Xvfb :99 -screen 0 1440x1000x24 >/tmp/xvfb.log 2>&1 &
+            sleep 2
+            openbox --sm-disable >/tmp/openbox.log 2>&1 &
             sleep 2
             speech-dispatcher -d >/tmp/speech-dispatcher.log 2>&1 &
             sleep 2
