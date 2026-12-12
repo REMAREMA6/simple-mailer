@@ -7156,6 +7156,117 @@
       "limitations": [
         "Source-derived structure is not a full subject-and-body email template; do not infer a subject field or plugin behaviour."
       ]
+    },
+    {
+      "ruleId": "RC-SRC-API-001",
+      "facet": "api",
+      "subject": "AJAX mailbox-list action and response boundary",
+      "proposition": "The pinned Roundcube mail/list action is an AJAX-mode handler that reads validated list/layout inputs, synchronizes the selected mailbox, retrieves message headers and unread counts, then emits a client response. This describes the inspected mailbox-list action only; it does not establish a complete public API contract or the authorization policy of every route.",
+      "reasoning": "At commit 3b774bc6272db5eeb680a802d83eb75d86a6fbb6, program/actions/mail/list.php declares MODE_AJAX. Its run() method reads _sort, _cols and _layout through rcube_utils::get_input_string, applies format checks, syncs the current folder, calls count()/list_messages(), builds client commands and calls output->send(). The cross-cutting runtime run separately captured login and authenticated list/getunread request metadata.",
+      "sourceEvidenceRefs": [
+        "RC-EV-SOURCE"
+      ],
+      "assumptions": [],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "established",
+      "verificationState": "runtime-supported",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Only the mailbox-list action was source-traced; this is not an exhaustive route inventory or REST/OpenAPI contract.",
+        "Runtime request metadata is bounded to login, list and getunread; request bodies and credentials were redacted."
+      ]
+    },
+    {
+      "ruleId": "RC-SRC-IDENTITY-001",
+      "facet": "identity-authentication",
+      "subject": "Session storage selection and configured lifetime",
+      "proposition": "Roundcube's session factory selects the configured session_storage driver (defaulting to db), and the session start path derives its lifetime in seconds from the configured session_lifetime value in minutes before starting the PHP session.",
+      "reasoning": "At the pinned revision, program/lib/Roundcube/rcube_session.php::factory() reads session_storage with default db; rcube_session::start() reads session_lifetime, multiplies it by 60, calls set_lifetime(), and starts the session. Runtime run 42 observed expiry and reauthentication under a shortened test configuration, but does not validate every production configuration or credential lifecycle.",
+      "sourceEvidenceRefs": [
+        "RC-EV-SOURCE"
+      ],
+      "assumptions": [],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "established",
+      "verificationState": "runtime-supported",
+      "linkedRuntimeRuleIds": [
+        "RC-RULE-SESSION-EXPIRY-001"
+      ],
+      "limitations": [
+        "Does not establish password verification, MFA, rate limiting, lockout, credential rotation or provider secret lifecycle.",
+        "The runtime test used a shortened lifetime and blocked background refresh; production default duration remains untested."
+      ]
+    },
+    {
+      "ruleId": "RC-SRC-AUTHZ-001",
+      "facet": "authorization-permissions",
+      "subject": "Session-bound mailbox storage identity",
+      "proposition": "Roundcube's storage initialization obtains the mailbox host, username, port, SSL mode and decrypted session password from the authenticated session when constructing the configured storage driver; this binds the storage connection to the session mailbox identity in the inspected flow.",
+      "reasoning": "At the pinned revision, program/lib/Roundcube/rcube.php::storage_init() selects the configured storage driver, then reads storage_host, username, storage_port, storage_ssl and the decrypted session password into the driver's options. rcube::get_user_id() also exposes the current session/user ID for user-scoped operations. The two-account runtime test observed Inbox marker isolation, but this source path does not prove every action/resource check.",
+      "sourceEvidenceRefs": [
+        "RC-EV-SOURCE"
+      ],
+      "assumptions": [],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "established",
+      "verificationState": "runtime-supported",
+      "linkedRuntimeRuleIds": [
+        "RC-RULE-MAILBOX-ISOLATION-CROSSCUT-RUN1"
+      ],
+      "limitations": [
+        "This is a narrow mailbox-identity binding finding, not proof of a complete authorization matrix or direct-object access protection.",
+        "Plugins and deployment configuration may alter storage initialization."
+      ]
+    },
+    {
+      "ruleId": "RC-SRC-ERRORS-001",
+      "facet": "errors-recovery",
+      "subject": "SMTP command failures are retained as structured send errors",
+      "proposition": "The inspected SMTP adapter records a stage-specific error label and response details, and returns failure when MAIL FROM or RCPT TO commands are rejected; callers must interpret the false result and retained error rather than treating the send as successful.",
+      "reasoning": "At the pinned revision, program/lib/Roundcube/rcube_smtp.php::send_mail() checks the MAIL FROM and each RCPT TO result; on PEAR_Error it calls _conn_error(), resets the SMTP transaction and returns false. _conn_error() stores a label and response code/message. The runtime SMTP fault matrix observed stage-specific visible errors and retained composer state for the tested rejection classes.",
+      "sourceEvidenceRefs": [
+        "RC-EV-SOURCE"
+      ],
+      "assumptions": [],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "established",
+      "verificationState": "runtime-supported",
+      "linkedRuntimeRuleIds": [
+        "RC-RULE-SMTP-4XX-5XX-001",
+        "RC-RULE-SMTP-DATA-REJECTION-001"
+      ],
+      "limitations": [
+        "The source proposition is limited to inspected command-stage handling; it does not establish every timeout, TLS/authentication or provider-specific failure.",
+        "The runtime fault matrix used a synthetic local SMTP sink."
+      ]
+    },
+    {
+      "ruleId": "RC-SRC-INTEGRATIONS-001",
+      "facet": "integrations",
+      "subject": "Separate HTTP, IMAP, SMTP and metadata-database dependencies",
+      "proposition": "Roundcube's documented deployment boundary requires an HTTP server, an IMAP server, an SMTP server and a supported PDO database; its framework initializes a configured mailbox-storage driver separately from its SMTP adapter and SQL metadata connection.",
+      "reasoning": "At the pinned revision, docs/INSTALL.md lists HTTP, IMAP, SMTP and PDO database requirements. program/lib/Roundcube/rcube.php::storage_init() constructs the configured storage driver, smtp_init() constructs rcube_smtp, and get_dbh() initializes the SQL database connection. Runtime captures exercised GreenMail IMAP/SMTP and SQLite locally, not a production provider.",
+      "sourceEvidenceRefs": [
+        "RC-EV-SOURCE"
+      ],
+      "assumptions": [],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "established",
+      "execution": "runtime-supported",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "This describes the documented and inspected Roundcube integration boundary, not a Simple Mailer implementation requirement.",
+        "The local runtime used GreenMail/SQLite and did not exercise a real mail provider or production TLS/authentication configuration."
+      ]
     }
   ],
   "declaredContracts": [],
