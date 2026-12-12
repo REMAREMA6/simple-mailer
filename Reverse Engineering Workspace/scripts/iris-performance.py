@@ -7,7 +7,7 @@ import time
 import tracemalloc
 from pathlib import Path
 
-ROOT = Path("reference/iris")
+ROOT = Path("../reference/iris")
 sys.path.insert(0, str(ROOT))
 from iris.mailer import CONNECTION_NONE, EmailTemplate, SmtpSettings, send_bulk
 from iris.parsers import Recipient
