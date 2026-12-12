@@ -72,3 +72,12 @@ All paths below are from the immutable revision above:
 ## Outcome for Simple Mailer
 
 This reference closes the **source-level design gap** for complete templates: the reference model and composer logic explicitly support both subject and body, with editable composer state after insertion. It does **not** close the runtime evidence gap. A runtime capture is still required before marking this behaviour runtime-captured in the integrated Software Rules capture.
+
+
+## Browser-level placeholder and persistence verification — ordered queue item 7
+
+The source-derived findings above are now supplemented by Chromium browser runtime evidence from [Actions run 48964530344](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964530344), [artifact 16612427142](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964530344/artifacts/16612427142), with the readable report at `workspace/captures/jmap-webmail-template-browser-report.md`.
+
+The actual pinned `TemplatePicker` and `PlaceholderFillModal` components were mounted in an isolated browser harness. Skip preserved unresolved tokens; confirming blank fields substituted empty strings; partial values substituted supplied values while empty fields became blank; a full page reload preserved the template in localStorage under `template-storage` and kept it selectable.
+
+**Boundary:** this is browser-level component integration evidence, not a full authenticated JMAP Webmail session. No JMAP server, real mailbox, or external mail service was connected. It does not establish server-side or cross-device template persistence, nor full composer field wiring.
