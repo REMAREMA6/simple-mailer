@@ -44,7 +44,7 @@ Cypht source: [repository](https://github.com/cypht-org/cypht), commit `3020c01d
 
 ## Facet-by-facet coverage
 
-| Facet | Existing reference evidence | Remaining reference investigation |
+| Facet | Existing reference evidence | Known evidence limitations (no further capture planned) |
 |---|---|---|
 | Interface | Roundcube UI, keyboard traversal, responsive geometry, accessibility tree and axe findings; JMAP template picker harness; Cypht login/home/logout states and 390/768/1440 viewport metrics; Iris GUI smoke and screenshots | Compare Cypht and SnappyMail focus, controls, empty/loading/error states and responsive behaviour. Complete human assistive-technology checks where feasible. |
 | Behaviour | Roundcube inbox/read/compose/send/drafts/sent/response flows; Smart-Mass-Mailer bulk send; JMAP template reuse; Cypht source paths including special-folder mapping and folder management; Iris import/template/send test cases; SnappyMail message-list/draft/send source | Complete Cypht runtime mail workflows; run SnappyMail against a disposable mailbox and compare message list, draft and send behaviour. |
@@ -66,16 +66,16 @@ Cypht source: [repository](https://github.com/cypht-org/cypht), commit `3020c01d
 
 The external RFC, W3C and security specifications relevant to these references are indexed separately in [DECLARED-CONTRACTS.md](DECLARED-CONTRACTS.md). They are not evidence that an application implements the contract.
 
-## Work now in progress
+## Governing decision: existing evidence only; inference is the final fallback
 
-1. Complete Cypht's GreenMail runtime capture for inbox, message open, compose, draft, send, Sent and protocol failure/recovery.
-2. Complete SnappyMail's GreenMail runtime capture for login, inbox, message open, then extend to compose, draft, send, Sent and failure/recovery.
-3. Extend the 15-facet comparison for authorization, security and repeatable performance measurements using the existing reference set.
-4. Extend runtime/source captures for properties still only partially represented in the current reference set.
-5. Keep all rules attributed to the exact reference/version and preserve conflicting implementations as separate evidence.
+The six-reference set is frozen. No further runtime sessions, source inspections, installations, test workflows, or reference applications may be started for this assignment. Earlier work-queue suggestions in this document are historical and are superseded.
 
-## Scope correction
+For each capability or facet, use this order:
 
-An earlier local register introduced a third “inferred product rule” stage and owner-decision gates. That was not part of the requested reference-capture assignment. The governing Software Rules repository defines runtime rules and source-derived rules, with declared contracts recorded separately. The old [three-stage register](FACET-STAGE-COVERAGE.md) and [owner-decision list](OWNER-DECISIONS.md) are historical artifacts and are not active acceptance criteria.
+1. **Existing runtime evidence** — use an observation already captured in the repository.
+2. **Existing source-derived evidence** — use a source rule already captured when runtime evidence does not establish the behaviour.
+3. **Justified inference** — only when neither existing runtime nor existing source evidence establishes the behaviour. Label it as inferred, identify the precise gap, cite the captured evidence and authoritative contracts used in the reasoning, and record assumptions, confidence, and limitations.
 
-No Simple Mailer product rules, provider choices, workflow policies, architecture decisions or implementation requirements are being produced in this research.
+A protocol or standards contract can support an inference but must not be presented as proof that a reference application implements it. Do not create an inferred rule to decide an owner-controlled product policy. Record such matters as unresolved owner decisions.
+
+The facet table above is an inventory of existing evidence and limitations, not a queue for further reference investigation. The 14-capability matrix is the place to determine whether the combined evidence and justified inferences adequately account for Simple Mailer's agreed scope.
