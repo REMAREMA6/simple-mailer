@@ -49,7 +49,7 @@ The system SHALL keep live sending disabled until Brevo account eligibility, sen
 - **THEN** the system SHALL NOT enable real sending.
 
 ### Requirement: Authenticate and process Brevo delivery events
-The system SHALL expose a dedicated HTTPS webhook endpoint for Brevo delivery and bounce events. The endpoint SHALL authenticate each event using a server-held secret and the provider-supported verification mechanism, reject invalid requests, and process valid events idempotently against the matching recipient attempt.
+The system SHALL expose a dedicated HTTPS webhook endpoint for Brevo delivery and bounce events. This machine-to-machine endpoint SHALL NOT require an application login session; instead, it SHALL authenticate each event using a server-held secret and the provider-supported verification mechanism, reject invalid requests before state access or mutation, and process valid events idempotently against the matching recipient attempt.
 
 #### Scenario: Valid provider event
 - **WHEN** Brevo submits an authenticated delivery or bounce event with a recognized message reference
