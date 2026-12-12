@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import '@/app/globals.css';
 import { createRoot } from 'react-dom/client';
 import { NextIntlClientProvider } from 'next-intl';
 import { TemplatePicker } from '@/components/templates/template-picker';
@@ -19,7 +20,7 @@ const messages = {
     preview: 'Preview',
     insert_raw: 'Insert without filling',
     insert_with_values: 'Insert with values',
-    placeholders: { date: 'Date', day_of_week: 'Day', sender_name: 'Sender name' }
+    placeholders: { recipient_name: 'Recipient name', company: 'Company', sender_name: 'Sender name', date: 'Date', day_of_week: 'Day of week' }
   }
 };
 
