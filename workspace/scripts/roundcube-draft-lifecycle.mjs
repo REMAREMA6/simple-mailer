@@ -47,7 +47,7 @@ function makeRecorder() {
       if (url.searchParams.get('_task') === 'mail' && all.length < 600) {
         all.push({ iso: new Date().toISOString(), method: request.method(), action, framed: url.searchParams.get('_framed'), unlock: url.searchParams.get('_unlock') });
       }
-      if (action !== 'send') return;
+      if (url.searchParams.get('_task') !== 'mail' || request.method() !== 'POST' || url.searchParams.get('_framed') !== '1') return;
       const post = request.postData() || '';
       const buffer = request.postDataBuffer();
       const field = name => {
