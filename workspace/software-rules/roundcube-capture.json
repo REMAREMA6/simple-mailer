@@ -2,7 +2,7 @@
   "schemaVersion": "0.2.0",
   "captureId": "ROUNDCUBE-1.7.7-RUN2",
   "createdAt": "2026-12-11T13:39:35Z",
-  "purpose": "Reference Software Rules capture for Roundcube Webmail 1.7.7. Runtime observations from GitHub Actions runs #2, #10, #19, #21, #26, #27, #38, #42, #46 and SMTP fault matrix #7 are distinguished from pinned-source findings. The capture remains incomplete for untested cross-cutting facets and provider-specific failure cases.",
+  "purpose": "Reference Software Rules capture for Roundcube Webmail 1.7.7. Runtime observations from GitHub Actions runs #2, #10, #19, #21, #26, #27, #38, #42, #46 and SMTP fault matrix #7 are distinguished from pinned-source findings. The capture remains incomplete for untested cross-cutting facets and provider-specific failure cases. Additional draft lifecycle and unsaved-compose cancellation runtime evidence was captured in GitHub Actions run #6 (12 December 2026).",
   "target": {
     "targetId": "roundcube-1.7.7",
     "systemName": "Roundcube Webmail",
@@ -74,13 +74,16 @@
       "saved response editor",
       "invalid mailbox credentials",
       "session expiry and reauthentication",
-      "browser keep-alive and refresh requests"
+      "browser keep-alive and refresh requests",
+      "default and configured draft autosave timing",
+      "draft edit/re-save, browser reload, deletion and Trash movement",
+      "Cancel branch of unsaved-compose discard prompt"
     ]
   },
   "collector": {
     "name": "Reverse-Engineering Agent runtime capture",
-    "version": "Simple Mailer issue #10 / Roundcube Actions runs #2, #10, #19, #21, #26, #27, #38 and #42",
-    "methodDescription": "GitHub Actions runs the exact Roundcube 1.7.7 image in a Docker network with GreenMail. Playwright 1.57.0 interacts with the live UI and captures screenshots, rendered HTML/control inventories, request/response metadata, and browser video."
+    "version": "Simple Mailer issue #10 / Roundcube Actions runs #2, #10, #19, #21, #26, #27, #38 and #42; Roundcube draft lifecycle run 6",
+    "methodDescription": "GitHub Actions runs the exact Roundcube 1.7.7 image in a Docker network with GreenMail. Playwright 1.57.0 interacts with the live UI and captures screenshots, rendered HTML/control inventories, request/response metadata, and browser video. The draft lifecycle workflow also records the actual framed draft-save POST, timer timing, screenshots, browser video and independent IMAP state."
   },
   "scenarios": [
     {
@@ -765,6 +768,143 @@
       ],
       "stoppingCriteria": [
         "Each injected SMTP response and timeout is visible in the UI; composer state is captured; the sink independently confirms no acceptance for explicit rejections/no-acceptance timeout and two accepted copies for the ambiguous first attempt plus manual retry."
+      ]
+    },
+    {
+      "scenarioId": "RC-SCENARIO-DRAFT-LIFECYCLE-RUN6",
+      "title": "Verify draft autosave timing, edit/re-save, reload persistence and deletion",
+      "purpose": "Measure the effective default autosave timer and verify saved-draft updates, reload restoration and deletion against independent IMAP state.",
+      "facetIds": [
+        "background-processing",
+        "persistence",
+        "behavior"
+      ],
+      "subject": "Draft lifecycle and persistence",
+      "preconditions": [
+        "Pinned Roundcube 1.7.7 and GreenMail 2.1.15 are running on an isolated GitHub Actions network.",
+        "Three disposable synthetic mailboxes are authenticated in Playwright.",
+        "No real recipients, credentials or external SMTP relay are configured."
+      ],
+      "actor": {
+        "state": "observed",
+        "value": "Synthetic mailbox users drafta, draftb and draftc in isolated Playwright browser contexts."
+      },
+      "trigger": "Create a populated draft, observe the default timer and a controlled short timer, edit and re-save, reload, reopen, and delete the saved draft.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Read the Roundcube autosave preference and effective rcmail.env.draft_autosave value."
+        },
+        {
+          "sequence": 2,
+          "action": "Leave a populated compose form open and record the framed save POST and elapsed time from timer arming."
+        },
+        {
+          "sequence": 3,
+          "action": "Independently verify the resulting draft over GreenMail IMAP."
+        },
+        {
+          "sequence": 4,
+          "action": "Verify no redundant save is issued for an unchanged saved form across two further timer intervals."
+        },
+        {
+          "sequence": 5,
+          "action": "Edit the body and observe autosave replacing the existing Drafts item; edit the subject and activate Save Draft to verify immediate re-save."
+        },
+        {
+          "sequence": 6,
+          "action": "Reload the compose page and Drafts list, then reopen the saved draft and compare recipient, subject and body."
+        },
+        {
+          "sequence": 7,
+          "action": "Make an unsaved edit and reload; verify the unsaved text is not persisted and the beforeunload warning is raised."
+        },
+        {
+          "sequence": 8,
+          "action": "Delete the saved draft and independently verify it is absent from Drafts and present in Trash."
+        }
+      ],
+      "inputs": {
+        "defaultMailbox": "drafta",
+        "defaultSubject": "RC-DL-DEFAULT-001",
+        "defaultAutosavePreferenceSeconds": 300,
+        "shortMailbox": "draftb",
+        "shortConfiguredIntervalSeconds": 20,
+        "editedSubject": "RC-DL-LIFECYCLE-001-EDITED",
+        "syntheticOnly": true
+      },
+      "expectedOutcomes": [],
+      "observableQuestions": [
+        "Does the default preference and effective timer equal 300 seconds?",
+        "Does the timer trigger a real framed save POST without navigation?",
+        "Does editing replace the existing draft rather than create a duplicate?",
+        "Do saved fields survive browser reload and Drafts-list reload?",
+        "Does deletion remove the item from Drafts and move it to Trash?"
+      ],
+      "stoppingCriteria": [
+        "All runtime assertions pass and independent IMAP state agrees with the visible UI."
+      ]
+    },
+    {
+      "scenarioId": "RC-SCENARIO-UNSAVED-COMPOSE-CANCEL-RUN6",
+      "title": "Cancel the unsaved-compose discard prompt",
+      "purpose": "Verify that choosing Cancel dismisses the warning while preserving the active compose form and its unsaved values without persisting a new draft.",
+      "facetIds": [
+        "behavior",
+        "errors-recovery",
+        "persistence"
+      ],
+      "subject": "Cancel branch of unsaved-compose discard prompt",
+      "preconditions": [
+        "Roundcube 1.7.7 and GreenMail 2.1.15 are running in the isolated Actions environment.",
+        "A synthetic mailbox has one previously saved draft whose IMAP UID and content are known."
+      ],
+      "actor": {
+        "state": "observed",
+        "value": "Synthetic mailbox user draftb in Playwright."
+      },
+      "trigger": "Compose a new unsaved message, navigate away to trigger the discard prompt, and select Cancel.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Open a fresh compose form and enter a synthetic recipient, subject and body."
+        },
+        {
+          "sequence": 2,
+          "action": "Navigate away to trigger the unsaved-changes confirmation dialog."
+        },
+        {
+          "sequence": 3,
+          "action": "Capture the visible prompt and activate Cancel."
+        },
+        {
+          "sequence": 4,
+          "action": "Verify the prompt closes, Compose remains active, and recipient/subject/body are unchanged."
+        },
+        {
+          "sequence": 5,
+          "action": "Independently verify the unsaved compose was not added to Drafts and the previously saved draft remains unchanged."
+        },
+        {
+          "sequence": 6,
+          "action": "Use Discard only for deterministic test cleanup."
+        }
+      ],
+      "inputs": {
+        "mailbox": "draftb",
+        "recipient": "cancel@example.test",
+        "subject": "RC-DL-CANCEL-001",
+        "body": "Synthetic unsaved compose retained by choosing Cancel."
+      },
+      "expectedOutcomes": [],
+      "observableQuestions": [
+        "Does Cancel keep the user in the compose form?",
+        "Are the entered values preserved?",
+        "Does Cancel avoid creating a Drafts item?",
+        "Does the pre-existing saved draft remain unchanged?"
+      ],
+      "stoppingCriteria": [
+        "All Cancel-branch assertions pass and independent IMAP state confirms no new draft."
       ]
     }
   ],
@@ -1472,6 +1612,138 @@
         "Only the configured response codes and timeout point were tested; SMTP connect/TLS/authentication timeout and other protocol response classes remain untested.",
         "The sink is a synthetic local test server, not a real mail provider; no external delivery was attempted.",
         "The Sent folder in this separate fault-injection instance did not show the ambiguous subject after retry; the sink ledger, not the Sent folder, is the acceptance oracle."
+      ]
+    },
+    {
+      "executionId": "RC-EXEC-DRAFT-LIFECYCLE-RUN6",
+      "scenarioId": "RC-SCENARIO-DRAFT-LIFECYCLE-RUN6",
+      "targetId": "roundcube-1.7.7",
+      "startedAt": "2026-12-12T09:58:23Z",
+      "endedAt": "2026-12-12T10:03:28Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481",
+        "roundcubeSourceCommit": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "roundcubeImageDigest": "sha256:78658af19b96e0e82071f83e2de2ca5c398bb2157d342a7869fcd64a18c0515a",
+        "greenmailVersion": "2.1.15",
+        "runner": "GitHub Actions Ubuntu 24.04",
+        "browser": "Chromium / Playwright 1.57.0",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        }
+      },
+      "actualInputs": {
+        "defaultMailbox": "drafta",
+        "effectiveAutosavePreferenceSeconds": 300,
+        "observedTimerSeconds": 300.006,
+        "shortTestMailbox": "draftb",
+        "shortTimerSeconds": 20,
+        "syntheticOnly": true
+      },
+      "trigger": "Playwright execution against pinned Roundcube and local GreenMail with independent IMAP checks.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Observed a 300.006-second delay from the default autosave timer being armed to the framed POST; server response was HTTP 200 and set draft UID 1."
+        },
+        {
+          "sequence": 2,
+          "action": "Observed the controlled 20-second timer saving after 20.007 seconds; IMAP UID matched rcmail.env.draft_id."
+        },
+        {
+          "sequence": 3,
+          "action": "Confirmed unchanged form caused no manual-save or autosave POST over two further intervals."
+        },
+        {
+          "sequence": 4,
+          "action": "Body edit autosaved after 14.41 seconds and replaced UID 1 with UID 2; subject edit plus manual Save replaced UID 2 with UID 3."
+        },
+        {
+          "sequence": 5,
+          "action": "Saved recipient, subject and body were restored after browser reload and Drafts-list reload/reopen."
+        },
+        {
+          "sequence": 6,
+          "action": "Unsaved text was not persisted across reload; beforeunload warning was observed."
+        },
+        {
+          "sequence": 7,
+          "action": "Deleting the draft removed it from Drafts and moved it to Trash; independent IMAP state confirmed both folders."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "GitHub Actions Roundcube draft lifecycle workflow",
+        "version": "run 6; Playwright 1.57.0; GreenMail 2.1.15"
+      },
+      "correlationIds": [
+        "48960482481"
+      ],
+      "limitations": [
+        "One pinned Roundcube release and disposable local GreenMail service; no external provider or real recipient was used.",
+        "The 20-second interval was a test-only container override; the user preference UI remained set to never in that instance, while the effective runtime config was 20 seconds.",
+        "Deletion was a move to Trash, not permanent expunge."
+      ]
+    },
+    {
+      "executionId": "RC-EXEC-UNSAVED-CANCEL-RUN6",
+      "scenarioId": "RC-SCENARIO-UNSAVED-COMPOSE-CANCEL-RUN6",
+      "targetId": "roundcube-1.7.7",
+      "startedAt": "2026-12-12T09:58:23Z",
+      "endedAt": "2026-12-12T10:03:28Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481",
+        "roundcubeSourceCommit": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "roundcubeImageDigest": "sha256:78658af19b96e0e82071f83e2de2ca5c398bb2157d342a7869fcd64a18c0515a",
+        "greenmailVersion": "2.1.15",
+        "runner": "GitHub Actions Ubuntu 24.04",
+        "browser": "Chromium / Playwright 1.57.0",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        }
+      },
+      "actualInputs": {
+        "mailbox": "draftb",
+        "recipient": "cancel@example.test",
+        "subject": "RC-DL-CANCEL-001",
+        "body": "Synthetic unsaved compose retained by choosing Cancel."
+      },
+      "trigger": "Navigate away from an unsaved compose form and select Cancel in Roundcube's confirmation dialog.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Roundcube displayed the unsaved-changes prompt with Discard and Cancel controls."
+        },
+        {
+          "sequence": 2,
+          "action": "Cancel closed the prompt and kept the compose form active."
+        },
+        {
+          "sequence": 3,
+          "action": "Recipient, subject and body remained unchanged in the composer."
+        },
+        {
+          "sequence": 4,
+          "action": "Independent IMAP inspection found no new draft for the cancelled compose; the pre-existing saved draft remained unchanged."
+        },
+        {
+          "sequence": 5,
+          "action": "Discard was selected only afterward to clean up the synthetic test compose."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "GitHub Actions Roundcube draft lifecycle workflow",
+        "version": "run 6; Playwright 1.57.0; GreenMail 2.1.15"
+      },
+      "correlationIds": [
+        "48960482481"
+      ],
+      "limitations": [
+        "One Cancel branch was exercised against the pinned Roundcube version using synthetic data only."
       ]
     }
   ],
@@ -4023,6 +4295,253 @@
       "limitations": [
         "The ledger is a local test-sink oracle and does not establish final delivery to an external mailbox."
       ]
+    },
+    {
+      "observationId": "RC-OBS-DRAFT-AUTOSAVE-RUN6",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-DRAFT-LIFECYCLE-RUN6",
+      "facet": "background-processing",
+      "subject": "Default 300-second draft autosave timer triggers a framed save request",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Record the actual browser timer arming time and the framed POST response; independently query GreenMail IMAP.",
+        "tool": "Playwright and GreenMail IMAP verifier",
+        "toolVersion": "Playwright 1.57.0; GreenMail 2.1.15",
+        "interface": "Browser UI, browser request events and independent IMAP"
+      },
+      "conditions": {
+        "settingsUiPreferenceSeconds": 300,
+        "effectiveRuntimeSeconds": 300,
+        "syntheticDataOnly": true
+      },
+      "trigger": "Enter a synthetic recipient, subject and body, then leave Compose open without activating Save Draft or navigating away.",
+      "payload": {
+        "facet": "background-processing",
+        "kind": "job-lifecycle",
+        "subject": "Default 300-second draft autosave timer",
+        "job": "Roundcube compose autosave",
+        "trigger": "Roundcube compose timer reaches its configured interval.",
+        "schedule": {
+          "settingsUiPreferenceSeconds": 300,
+          "effectiveRuntimeSeconds": 300,
+          "observedSecondsFromTimerArmedToSave": 300.006
+        },
+        "worker": {
+          "observed": "A framed POST was issued without user navigation; the response returned HTTP 200 and set draft UID 1.",
+          "requestMethod": "POST",
+          "responseStatus": 200,
+          "setDraftId": "1"
+        },
+        "lifecycle": [
+          {
+            "sequence": 1,
+            "state": "composed",
+            "detail": "Synthetic recipient, subject and body entered."
+          },
+          {
+            "sequence": 2,
+            "state": "timer-armed",
+            "durationMs": 0,
+            "detail": "300000ms timer recorded by the browser timer hook."
+          },
+          {
+            "sequence": 3,
+            "state": "autosave-request",
+            "durationMs": 300006,
+            "detail": "Framed POST issued at 300.006 seconds."
+          },
+          {
+            "sequence": 4,
+            "state": "persisted",
+            "detail": "Draft visible in Drafts and independently found over IMAP without navigating away."
+          }
+        ],
+        "inputs": {
+          "mailbox": "drafta",
+          "recipient": "recipient@example.test",
+          "subject": "RC-DL-DEFAULT-001",
+          "body": "Synthetic body for default autosave timing."
+        },
+        "output": {
+          "draftVisible": true,
+          "imapDraftFound": true,
+          "imapUid": 1,
+          "responseStatus": 200
+        },
+        "sideEffects": [
+          "One persisted Drafts item was created by the timer; no explicit Save Draft action was activated."
+        ]
+      },
+      "rawValue": {
+        "effectiveIntervalSeconds": 300,
+        "secondsFromTimerArmedToSave": 300.006,
+        "secondsFromLastEditToSave": 297.566,
+        "framedPostStatus": 200,
+        "imapDraftUid": 1
+      },
+      "evidenceRefs": [
+        "RC-EV-DRAFT-LIFECYCLE-RUN6"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The test-only 20-second interval was separately used for faster lifecycle scenarios; the default 300-second measurement used an unmodified instance and UI preference value 300."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-DRAFT-EDIT-RELOAD-RUN6",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-DRAFT-LIFECYCLE-RUN6",
+      "facet": "persistence",
+      "subject": "Draft edit/re-save and browser reload restore the latest saved values",
+      "sequence": 2,
+      "method": {
+        "class": "external",
+        "procedure": "Use Playwright to edit a saved draft, observe autosave/manual Save responses, reload the compose page and Drafts list, reopen the item, and compare independent IMAP state.",
+        "tool": "Playwright and GreenMail IMAP verifier",
+        "toolVersion": "Playwright 1.57.0; GreenMail 2.1.15",
+        "interface": "Browser UI and independent IMAP"
+      },
+      "conditions": {
+        "mailbox": "draftb",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Edit the body and subject of a saved draft, save the changes, then reload and reopen it.",
+      "payload": {
+        "facet": "persistence",
+        "kind": "state-operation",
+        "subject": "Draft edit/re-save and reload persistence",
+        "store": "GreenMail IMAP Drafts mailbox and Roundcube compose form",
+        "operation": "update-and-query",
+        "selector": {
+          "originalDraftUid": 1,
+          "updatedBody": "Synthetic draft body two (edited, autosaved).",
+          "updatedSubject": "RC-DL-LIFECYCLE-001-EDITED"
+        },
+        "afterState": {
+          "draftCount": 1,
+          "draftUid": 3,
+          "recipient": "recipient@example.test",
+          "subject": "RC-DL-LIFECYCLE-001-EDITED",
+          "body": "Synthetic draft body two (edited, autosaved).",
+          "composeReloadRestored": true,
+          "draftsListReloadRestored": true,
+          "unsavedEditSurvivedReload": false
+        },
+        "commitResult": "Body autosave replaced UID 1 with UID 2; manual subject re-save replaced UID 2 with UID 3. Browser reload and Drafts-list reload/reopen restored the latest saved recipient, subject and body. A later unsaved edit was not persisted."
+      },
+      "evidenceRefs": [
+        "RC-EV-DRAFT-LIFECYCLE-RUN6"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The 20-second interval was a test-only override for this accelerated lifecycle scenario; the default interval was independently measured in the default instance."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-DRAFT-DELETE-RUN6",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-DRAFT-LIFECYCLE-RUN6",
+      "facet": "persistence",
+      "subject": "Deleting a saved draft removes it from Drafts and moves it to Trash",
+      "sequence": 3,
+      "method": {
+        "class": "external",
+        "procedure": "Activate the visible Delete toolbar control, reload Drafts, and independently query Drafts and Trash over IMAP.",
+        "tool": "Playwright and GreenMail IMAP verifier",
+        "toolVersion": "Playwright 1.57.0; GreenMail 2.1.15",
+        "interface": "Browser UI and independent IMAP"
+      },
+      "conditions": {
+        "mailbox": "draftb",
+        "draftSubject": "RC-DL-LIFECYCLE-001-EDITED"
+      },
+      "trigger": "Select the saved draft in Drafts and activate Delete.",
+      "payload": {
+        "facet": "persistence",
+        "kind": "state-operation",
+        "subject": "Delete saved draft",
+        "store": "GreenMail IMAP Drafts and Trash mailboxes",
+        "operation": "move",
+        "selector": {
+          "subject": "RC-DL-LIFECYCLE-001-EDITED"
+        },
+        "afterState": {
+          "draftsFolderContainsMessage": false,
+          "trashFolderContainsMessage": true,
+          "draftsListAfterReload": []
+        },
+        "commitResult": "The item was absent from Drafts after reload and independently present in Trash; deletion is a move-to-Trash operation, not permanent expunge."
+      },
+      "evidenceRefs": [
+        "RC-EV-DRAFT-LIFECYCLE-RUN6"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Permanent deletion/expunge from Trash was not tested."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-UNSAVED-CANCEL-RUN6",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-UNSAVED-CANCEL-RUN6",
+      "facet": "behavior",
+      "subject": "Cancel preserves an unsaved compose form without creating a draft",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Trigger the visible unsaved-compose confirmation and activate Cancel; inspect the remaining compose fields and independently query IMAP.",
+        "tool": "Playwright and GreenMail IMAP verifier",
+        "toolVersion": "Playwright 1.57.0; GreenMail 2.1.15",
+        "interface": "Browser UI and independent IMAP"
+      },
+      "conditions": {
+        "mailbox": "draftb",
+        "existingDraftUid": 3,
+        "syntheticDataOnly": true
+      },
+      "trigger": "Navigate away from a new compose form containing unsaved values.",
+      "payload": {
+        "facet": "behavior",
+        "kind": "triggered-operation",
+        "subject": "Cancel unsaved-compose discard prompt",
+        "trigger": "Activate Cancel in the unsaved-changes dialog.",
+        "actions": [
+          {
+            "sequence": 1,
+            "action": "Enter synthetic recipient, subject and body in a new compose form."
+          },
+          {
+            "sequence": 2,
+            "action": "Navigate away and wait for the unsaved-changes prompt."
+          },
+          {
+            "sequence": 3,
+            "action": "Activate Cancel."
+          }
+        ],
+        "outputs": [
+          {
+            "promptClosed": true,
+            "composeRemainsActive": true,
+            "recipientPreserved": true,
+            "subjectPreserved": true,
+            "bodyPreserved": true,
+            "newDraftCreated": false,
+            "previousDraftUnchanged": true
+          }
+        ],
+        "sideEffects": [
+          "The prompt was dismissed without leaving the compose form or persisting a new Drafts item."
+        ]
+      },
+      "evidenceRefs": [
+        "RC-EV-DRAFT-LIFECYCLE-RUN6"
+      ],
+      "status": "observed",
+      "limitations": [
+        "One synthetic Cancel path was tested; the dialog's other dismissal affordances were not exhaustively probed."
+      ]
     }
   ],
   "runtimeRules": [
@@ -5037,6 +5556,34 @@
       "limitations": [
         "Artifact contains browser video, per-case screenshots and HTML, browser request/response observations, SMTP command/reply event records, accepted-message ledger, independent verification summary, and container logs/metadata."
       ]
+    },
+    {
+      "evidenceId": "RC-EV-DRAFT-LIFECYCLE-RUN6",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-runtime-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "roundcube-1.7.7",
+        "executionId": "RC-EXEC-DRAFT-LIFECYCLE-RUN6",
+        "collector": "GitHub Actions Roundcube draft lifecycle workflow",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481"
+      },
+      "capturedAt": "2026-12-12T10:03:28Z",
+      "locator": "GitHub Actions artifact 16610584709; run-specific repository evidence is stored under workspace/captures/roundcube/draft-lifecycle-evidence/run-6/. Includes Playwright screenshots, rendered HTML, browser videos, request/response events, IMAP mailbox snapshots, container logs and image digests.",
+      "digest": "cf00e1d52bedef19ceb0eaeae3ef13bc08b57e3d4246477292d47a4a97f6ec27",
+      "sizeBytes": 5144754,
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "retained",
+        "access": "GitHub Actions artifact; synthetic mailbox credentials and recipients only",
+        "expiresAt": "2027-01-11T10:03:28Z"
+      },
+      "limitations": [
+        "GreenMail is a disposable local mailbox service; no real mailbox or external recipient was used.",
+        "Artifact is retained by GitHub Actions for 30 days; run-specific observations and final mailbox snapshots are also committed to the repository."
+      ]
     }
   ],
   "coverage": [
@@ -5063,18 +5610,20 @@
     {
       "facet": "behavior",
       "status": "partial",
-      "reason": "Core mailbox workflows, compose/draft/sent interactions, manual refresh, SMTP error-state composer retention and manual retry after ambiguous acceptance are runtime-observed. Additional keyboard/accessibility and untested failure/persistence paths remain incomplete.",
+      "reason": "Core mailbox workflows, compose/draft/sent interactions, SMTP error-state retention, and both branches of the unsaved-compose prompt (Discard and Cancel) are runtime-observed. Additional keyboard/accessibility and untested failure paths remain incomplete.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
         "RC-SCENARIO-INDIVIDUAL-SEND",
         "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
-        "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE"
+        "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE",
+        "RC-SCENARIO-UNSAVED-COMPOSE-CANCEL-RUN6"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-RUN21",
         "RC-EXEC-INBOX-IMAP-RUN46",
-        "RC-EXEC-SMTP-FAULT-MATRIX-RUN7"
+        "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
+        "RC-EXEC-UNSAVED-CANCEL-RUN6"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -5111,20 +5660,22 @@
     {
       "facet": "persistence",
       "status": "partial",
-      "reason": "IMAP Inbox/Drafts/Sent state, new-arrival unread state after refresh/recovery, draft/saved-response relogin persistence, and autosave draft persistence are runtime-observed; draft deletion/re-save and browser-reload persistence remain incomplete.",
+      "reason": "IMAP Inbox/Drafts/Sent state, new-arrival unread state, draft/saved-response relogin persistence, default timer autosave, draft edit/re-save, browser reload/reopen, and move-to-Trash deletion are runtime-observed. Broader database internals and other persistence boundaries remain incomplete.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
         "RC-SCENARIO-INDIVIDUAL-SEND",
         "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE",
         "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
-        "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE"
+        "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE",
+        "RC-SCENARIO-DRAFT-LIFECYCLE-RUN6"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-RUN21",
         "RC-EXEC-RUN26",
         "RC-EXEC-INBOX-IMAP-RUN46",
-        "RC-EXEC-SMTP-FAULT-MATRIX-RUN7"
+        "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
+        "RC-EXEC-DRAFT-LIFECYCLE-RUN6"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -5216,15 +5767,17 @@
     },
     {
       "facet": "background-processing",
-      "status": "planned",
-      "reason": "Facet inventory established; runtime scenarios not yet executed. Roundcube browser-side keep-alive and refresh requests were runtime-observed (12 and 3 respectively over 180002ms) and intercepted during the session-expiry test; autosave trigger remains partial.",
+      "status": "partial",
+      "reason": "Runtime evidence includes browser keep-alive/refresh and the default 300-second draft autosave timer. The effective preference and timer were both 300 seconds; a framed POST occurred at 300.006 seconds and independent IMAP confirmed persistence. Other background processing and durable scheduling remain incomplete.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
-        "RC-SCENARIO-SESSION-EXPIRY"
+        "RC-SCENARIO-SESSION-EXPIRY",
+        "RC-SCENARIO-DRAFT-LIFECYCLE-RUN6"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
-        "RC-EXEC-SESSION-EXPIRY-RUN42"
+        "RC-EXEC-SESSION-EXPIRY-RUN42",
+        "RC-EXEC-DRAFT-LIFECYCLE-RUN6"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -5233,18 +5786,20 @@
     {
       "facet": "errors-recovery",
       "status": "partial",
-      "reason": "Runtime evidence now includes missing-recipient validation, unsaved-compose discard, SMTP connection outage/manual retry, invalid credentials/session expiry, IMAP host-unreachable failure/recovery, SMTP MAIL FROM 451/550, RCPT TO 450/550, DATA 554, and a five-second final-response timeout. TLS/authentication failures, other timeout positions, automatic retry and real-provider response variants remain incomplete.",
+      "reason": "Runtime evidence includes missing-recipient validation, both Discard and Cancel branches of the unsaved-compose prompt, SMTP/IMAP failures and recovery, invalid credentials/session expiry, and SMTP rejection/timeout/ambiguous acceptance. TLS/authentication failures, other timeout positions, automatic retry and real-provider variants remain incomplete.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
         "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE",
         "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
-        "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE"
+        "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE",
+        "RC-SCENARIO-UNSAVED-COMPOSE-CANCEL-RUN6"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-RUN26",
         "RC-EXEC-INBOX-IMAP-RUN46",
-        "RC-EXEC-SMTP-FAULT-MATRIX-RUN7"
+        "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
+        "RC-EXEC-UNSAVED-CANCEL-RUN6"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -5530,13 +6085,13 @@
         "subject": "Automatic draft save interval and trigger",
         "dimension": "effective interval and persisted autosave",
         "requirement": "required",
-        "status": "partial",
+        "status": "captured",
         "evidenceRefs": [
-          "RC-EV-AUTOSAVE-RUN28"
+          "RC-EV-DRAFT-LIFECYCLE-RUN6"
         ],
-        "rationale": "A draft was persisted and independently verified after a 315079ms idle interval followed by navigation away from Compose. The run did not establish that the idle timer itself triggered persistence; user preference and the exact save trigger remain unknown.",
+        "rationale": "The effective user preference and runtime value were both 300 seconds. The timer was observed issuing a framed POST 300.006 seconds after arming, without navigation or explicit Save Draft; the HTTP 200 response set draft UID 1 and independent IMAP inspection found the item in Drafts.",
         "observationRefs": [
-          "RC-OBS-AUTOSAVE-RUN28"
+          "RC-OBS-DRAFT-AUTOSAVE-RUN6"
         ]
       },
       {
@@ -5863,13 +6418,73 @@
         "evidenceRefs": [
           "RC-EV-SMTP-FAULT-MATRIX-RUN7"
         ]
+      },
+      {
+        "propertyId": "RC-PROP-DRAFT-EDIT-RESAVE",
+        "facet": "persistence",
+        "subject": "Edit and re-save an existing draft",
+        "dimension": "autosave/manual save replaces existing Drafts item and preserves latest content",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-DRAFT-EDIT-RELOAD-RUN6"
+        ],
+        "evidenceRefs": [
+          "RC-EV-DRAFT-LIFECYCLE-RUN6"
+        ],
+        "rationale": "Body autosave replaced the original UID with one new item; manual subject Save replaced that item again. Exactly one Drafts item remained and its body/subject matched the latest edits."
+      },
+      {
+        "propertyId": "RC-PROP-DRAFT-RELOAD-PERSISTENCE",
+        "facet": "persistence",
+        "subject": "Saved draft fields persist across browser reload",
+        "dimension": "recipient/subject/body restoration after compose and Drafts-list reload",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-DRAFT-EDIT-RELOAD-RUN6"
+        ],
+        "evidenceRefs": [
+          "RC-EV-DRAFT-LIFECYCLE-RUN6"
+        ],
+        "rationale": "The saved recipient, subject and body were restored after browser reload and after reloading the Drafts list and reopening the item. An unsaved subsequent edit did not survive reload."
+      },
+      {
+        "propertyId": "RC-PROP-DRAFT-DELETE",
+        "facet": "persistence",
+        "subject": "Delete saved draft",
+        "dimension": "Drafts removal and Trash movement",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-DRAFT-DELETE-RUN6"
+        ],
+        "evidenceRefs": [
+          "RC-EV-DRAFT-LIFECYCLE-RUN6"
+        ],
+        "rationale": "After Delete and Drafts-list reload, the draft was absent from Drafts and independently present in Trash."
+      },
+      {
+        "propertyId": "RC-PROP-UNSAVED-CANCEL",
+        "facet": "behavior",
+        "subject": "Cancel unsaved-compose discard prompt",
+        "dimension": "retain active compose and unsaved values without persistence",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-UNSAVED-CANCEL-RUN6"
+        ],
+        "evidenceRefs": [
+          "RC-EV-DRAFT-LIFECYCLE-RUN6"
+        ],
+        "rationale": "Cancel closed the warning, retained recipient/subject/body in the composer, did not create a new Drafts item and left the pre-existing saved draft unchanged."
       }
     ],
     "completeness": {
       "status": "incomplete",
-      "assessedAt": "2026-12-11T17:23:08Z",
+      "assessedAt": "2026-12-12T10:03:28Z",
       "assessmentMethod": "Compare runtime scenarios, source-derived findings and all 15 facet properties against the Roundcube replication inventory.",
-      "rationale": "Core mailbox workflows, empty Inbox, new arrival/manual refresh, IMAP interruption/recovery, invalid login/session expiry, SMTP connection outage/manual retry, MAIL FROM 451/550, RCPT TO 450/550, DATA 554, a five-second final-response timeout and ambiguous acceptance followed by a manual retry that created two accepted copies with the same Message-ID are runtime-observed. Real-provider behaviour, TLS/authentication failures, other timeout positions, automatic retry/idempotency contracts, draft delete/re-save and complete cross-cutting accessibility/security/API/performance coverage remain partial or untested."
+      "rationale": "Core mailbox workflows, empty Inbox, new arrival/manual refresh, IMAP interruption/recovery, invalid login/session expiry, SMTP connection outage/manual retry, MAIL FROM 451/550, RCPT TO 450/550, DATA 554, a five-second final-response timeout and ambiguous acceptance followed by a manual retry that created two accepted copies with the same Message-ID are runtime-observed. Real-provider behaviour, TLS/authentication failures, other timeout positions, automatic retry/idempotency contracts, draft delete/re-save and complete cross-cutting accessibility/security/API/performance coverage remain partial or untested. Draft lifecycle item 4 is now runtime-captured: the default 300-second autosave timer, edit/re-save, browser reload/reopen and deletion-to-Trash were verified in run #6. Item 5 is also runtime-captured: Cancel preserves the compose form and does not persist a draft. The broader Roundcube capture remains incomplete for unrelated cross-cutting facets."
     }
   }
 }

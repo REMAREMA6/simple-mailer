@@ -19,9 +19,9 @@ This is the implementation-readiness matrix across the reference software. It se
 | Open full message and mark read | RC full message-show action; IMAP Seen check | Runtime captured | Unread-before-open state and row preview distinction retained |
 | Compose new individual message | RC visible composer controls | Runtime captured | Field validation/error cases |
 | Send individual message | RC send to GreenMail and Sent copy; SMTP fault matrix run #7 against isolated sink | Runtime captured for local SMTP acceptance, connection failure/manual retry (run #27), MAIL FROM 451/550, RCPT TO 450/550, DATA 554, five-second final-response timeout, and ambiguous acceptance followed by duplicate manual retry | Real-provider response policies, TLS/auth failures, other timeout positions, automatic retry and delivery events |
-| Save draft and list in Drafts | RC UI + IMAP | Runtime captured | Autosave timing, edit/re-save and saved-draft deletion remain untested; logout/relogin persistence captured |
+| Save draft and list in Drafts | RC UI + IMAP; draft lifecycle run #6 | Runtime captured | Default 300-second autosave timer measured at 300.006s; edit/autosave re-save, manual re-save, unchanged-form no-op, browser reload/reopen, and delete-to-Trash all verified with independent IMAP checks. |
 | Reopen draft and restore fields | RC UI | Runtime captured | Edit then re-save and delete |
-| Protect unsaved compose when navigating/logout | RC run #26 recorded discard prompt and selected Discard | Runtime captured in run #26 | Cancel branch remains untested |
+| Protect unsaved compose when navigating/logout | RC runs #26 and #6 | Runtime captured | Discard and Cancel branches verified. Cancel keeps Compose active, preserves recipient/subject/body, creates no new Drafts item, and leaves the prior saved draft unchanged. |
 | Show Sent folder and sent copy | RC UI + GreenMail IMAP | Runtime captured | Open sent copy and inspect content |
 | Distinguish acceptance from delivery | SMTP sink boundary; RFC 5321 §§4.2.1 and 4.2.5; SMTP fault matrix run #7 | Runtime captured for explicit rejection/no-acceptance timeout and ambiguous accepted-but-unacknowledged submission; SMTP final 250 boundary documented | Selected provider's delivery event/receipt contract when provider is selected; local sink acceptance is not final delivery |
 | Create and name reusable template | JMAP-WM source and form implementation | Source-derived + component-level runtime evidence | Full browser/JMAP-server UI capture |
@@ -85,3 +85,17 @@ The matrix is complete only when each required row has evidence-backed status an
 - In the ambiguous case, the sink stored the message then dropped the connection before final 250. Roundcube reported an error and retained the compose form. A manual retry was accepted, resulting in two sink records with the same Message-ID. This is direct evidence that a blind retry after an ambiguous SMTP outcome can duplicate a message.
 - Protocol interpretation: [RFC 5321](https://www.rfc-editor.org/rfc/rfc5321.html), especially §§4.2.1 and 4.2.5. Local sink acceptance does not establish external delivery.
 - Limits: custom private sink, synthetic recipients, no relay; other timeout points, TLS/authentication failures, automatic retry and real-provider policies remain untested.
+
+
+### Roundcube draft lifecycle and unsaved-compose cancellation — run #6
+
+- [GitHub Actions run #6](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481) passed all draft lifecycle assertions.
+- [Evidence artifact 16610584709](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481/artifacts/16610584709) — SHA-256: `cf00e1d52bedef19ceb0eaeae3ef13bc08b57e3d4246477292d47a4a97f6ec27`.
+- Run-specific structured observations and independent mailbox snapshots: `workspace/captures/roundcube/draft-lifecycle-evidence/run-6/`.
+- The effective user autosave preference and `rcmail.env.draft_autosave` were both 300 seconds. The actual framed save POST occurred 300.006 seconds after the timer was armed, returned HTTP 200 and assigned draft UID 1. Independent IMAP confirmed the saved item without navigating away from Compose.
+- The accelerated 20-second test instance verified the timer independently. An unchanged saved form generated no redundant save over two further intervals.
+- Editing the body autosaved and replaced the prior Drafts UID; editing the subject and activating Save Draft re-saved immediately and again replaced the UID. Exactly one current Drafts item remained.
+- Browser reload and Drafts-list reload/reopen restored the last saved recipient, subject and body. A later unsaved edit did not survive reload; a beforeunload warning was observed.
+- Delete removed the message from Drafts and moved it to Trash, confirmed independently over IMAP. This is soft deletion, not permanent expunge.
+- Cancel branch: screenshot evidence shows the prompt and the retained composer after Cancel. Recipient, subject and body remained in the form; no new Drafts item was created and the previously saved draft was unchanged.
+- All mail stayed within disposable GreenMail; no real recipients or external SMTP relay were used.

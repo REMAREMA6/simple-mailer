@@ -1,7 +1,7 @@
 # Simple Mailer — reverse-engineering research handoff
 
 **Issue:** [#10](https://github.com/REMAREMA6/simple-mailer/issues/10)
-**Research status:** In progress. This handoff must not be treated as implementation-ready until the complete webmail, template and bulk-send coverage matrix is evidence-backed and the integrated Software Rules capture validates.
+**Research status:** In progress. Items 1–5 of the ordered work queue are complete. This handoff must not be treated as implementation-ready until the complete webmail, template and bulk-send coverage matrix is evidence-backed and the integrated Software Rules capture validates.
 
 ## 1. Product boundary confirmed
 
@@ -126,3 +126,12 @@ This work is **not complete yet**. Remaining work is tracked in issue #10 and th
 - Only then mark the handoff ready to start implementation.
 
 Do not claim that a source review or a passing utility test is equivalent to a complete runtime capture.
+
+
+## 7. Ordered work queue progress — items 4 and 5 completed
+
+**Item 4 — draft autosave timing, edit/re-save, deletion and browser-reload persistence: complete.** The pinned Roundcube 1.7.7 default preference and effective runtime value were both 300 seconds; the framed autosave POST occurred 300.006 seconds after timer arming and was independently verified over IMAP without navigating away. The accelerated lifecycle tests verified no redundant save for an unchanged draft, body autosave re-save, immediate manual subject re-save, browser reload/reopen restoration, non-persistence of a later unsaved edit, and deletion from Drafts into Trash. Evidence: [Actions run #6](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481), [artifact 16610584709](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481/artifacts/16610584709), report `workspace/captures/roundcube/item-4-draft-lifecycle-report.md`.
+
+**Item 5 — cancel the unsaved-compose discard prompt: complete.** The Cancel control dismissed the prompt while keeping the compose form active and preserving recipient, subject and body. Independent IMAP confirmed no new draft was created and the pre-existing saved draft remained unchanged. Evidence: the same [Actions run #6](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481) and [artifact 16610584709](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481/artifacts/16610584709), report `workspace/captures/roundcube/item-5-discard-cancel-report.md`.
+
+**Next ordered item: 6 — open sent messages and verify their contents.**

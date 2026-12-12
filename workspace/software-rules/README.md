@@ -36,3 +36,13 @@ Do not add unrelated facets or platform features. Add another capture only when 
 - `../research/software-inventory.md` — inventory of every reference application, test service, browser/runtime and methodology tool used.
 
 The JMAP Webmail template reference tests passed in [run #8](https://github.com/REMAREMA6/simple-mailer/actions/runs/48804894200): 48 upstream utility tests plus five research-owned React component tests (53 total), including template-manager create/edit/delete and composer subject/body prefill. This is component-level jsdom execution, not a full authenticated browser/JMAP-server session.
+
+
+## Draft lifecycle and unsaved-compose cancellation
+
+- [Roundcube draft lifecycle Actions run #6](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481) passed all assertions for the 300-second default autosave timer, edit/autosave re-save, manual re-save, browser reload/reopen, deletion-to-Trash and the Cancel branch of the unsaved-compose prompt.
+- Evidence artifact [16610584709](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481/artifacts/16610584709); SHA-256: `cf00e1d52bedef19ceb0eaeae3ef13bc08b57e3d4246477292d47a4a97f6ec27`.
+- Run-specific JSON observations and final independent IMAP snapshots are committed in `../captures/roundcube/draft-lifecycle-evidence/run-6/`.
+- Detailed reports: `../captures/roundcube/item-4-draft-lifecycle-report.md` and `../captures/roundcube/item-5-discard-cancel-report.md`.
+- The 300-second default preference was read from the settings UI and runtime config; the timer produced a framed HTTP 200 save request 300.006 seconds after arming. The 20-second override was used only to accelerate edit/re-save/reload scenarios.
+- Cancel preserved the unsaved composer values without creating a Drafts item; deletion was a move to Trash, not permanent expunge. All mail remained in local GreenMail with synthetic addresses.
