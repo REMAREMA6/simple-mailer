@@ -229,3 +229,8 @@ Do not claim that a source review or a passing utility test is equivalent to a c
 - Item 13 configuration/background/integration runtime: same isolated two-account Roundcube + GreenMail capture; effective IMAP/SMTP/SQLite values, refresh behaviour, session keep-alive, draft autosave and local integration boundary are recorded in the report and structured capture.
 - Item 14 performance/resource, responsive geometry, keyboard, browser accessibility tree and axe-core WCAG checks: captured in the cross-cutting report. The second Orca 46.1/AT-SPI2 session is [run 48977693527](https://github.com/REMAREMA6/simple-mailer/actions/runs/48977693527), [artifact 16617989143](https://github.com/REMAREMA6/simple-mailer/actions/runs/48977693527/artifacts/16617989143). Eighteen physical Tab events were captured; Orca announced startup, Chrome frame and browser address bar, but no Roundcube controls. The screen-reader property remains partial.
 - Item 15 coverage disposition: property-level statuses, evidence references and rationales are integrated in `software-rules/roundcube-capture.json`; all unresolved properties remain explicit rather than being marked passed. Integrated validation is pending after this latest evidence update.
+
+
+### Item 14 — Firefox/Orca result
+
+[Firefox Nightly + Orca 46.1 run 48978695866](https://github.com/REMAREMA6/simple-mailer/actions/runs/48978695866) · [artifact 16618229221](https://github.com/REMAREMA6/simple-mailer/actions/runs/48978695866/artifacts/16618229221). The Roundcube web document was exposed to Orca; 18 physical Tab events traversed the application DOM focus sequence. Spoken output contained only reader startup and the Firefox frame, with no Roundcube control announcements. The screen-reader property remains partial.
