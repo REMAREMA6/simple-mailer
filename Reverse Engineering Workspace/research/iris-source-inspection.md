@@ -33,3 +33,8 @@ All eleven rules are recorded in the structured capture with pinned file provena
 The dedicated workflow runs the reference's full pytest suite and executes its actual GUI screenshot generator under Xvfb. The upstream tests use synthetic fixtures and fake SMTP objects; the screenshot generator explicitly uses in-memory reserved example data and makes no network calls. The runtime workflow preserves test output, screenshots, dependency metadata and the exact source revision as artifacts.
 
 The capture must be updated with the actual run result after the workflow completes. A successful unit test run is evidence of the tested code paths under the test harness; it is not evidence of live-provider delivery.
+
+
+## Performance evidence
+
+A separate controlled profile [#48993229443](https://github.com/REMAREMA6/simple-mailer/actions/runs/48993229443) sent 1, 10, 100, 1,000 and 5,000 synthetic recipients through the in-process SMTP server with one session per batch and zero send errors. The 5,000-message run took 22.984 seconds (217.54 messages/second), with 110,453,296 bytes traced peak allocation and 150,020 KiB process peak RSS. The test server retains all messages in memory; these figures are environment-specific and not a production performance target.
