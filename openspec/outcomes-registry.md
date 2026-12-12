@@ -5,25 +5,25 @@
 **Boundary:** Outcomes describe observable system properties, not developer task checklists.  
 **Evidence:** These are proposed contracts. Nothing here claims the system is implemented.
 
-## Outcome order and dependencies
+## Build order and dependencies
 
-The dependency-respecting sequence is O-001, O-002, O-003/O-004, O-008, O-009, O-005/O-006, O-007, O-010, O-011, O-012 and O-013.
+The owner-approved build sequence is: foundations and contact/sender setup; plain-text composition; implement sending and prove it using only owner-controlled test addresses; then implement and test unsubscribe/suppression; then enable real-recipient sending only after both sending and unsubscribe pass and all provider/policy gates are verified. Provider event ingestion and history complete the operational feedback loop. Render is the selected always-on host.
 
-| Sequence | Outcome | Depends on |
+| Build order | Outcome | Depends on |
 |---|---|---|
 | 1 | O-001 Authentication and single-account protection | — |
-| 2 | O-002 Neon persistence foundation | — |
+| 2 | O-002 Neon persistence foundation | O-001 |
 | 3 | O-003 Sender identity and authenticated domain | O-001, O-002 |
-| 3 | O-004 Recipient/contact/group management and validation | O-001, O-002 |
-| 4 | O-008 Unsubscribe and suppression enforcement | O-001, O-002 |
-| 5 | O-009 Provider submission and truthful sent-item semantics | O-001–O-003, O-008 |
-| 6 | O-005 Individual composition, preview and sending | O-001–O-004, O-008, O-009 |
-| 6 | O-006 Drafts and templates | O-001, O-002 |
-| 7 | O-007 Bulk composition, duplicate decisions and Reply-To | O-001–O-004, O-008, O-009 |
-| 8 | O-010 Durable bulk execution and recipient states | O-002, O-008, O-009 |
-| 9 | O-011 Crash recovery, concurrency exclusion and unknown reconciliation | O-002, O-009, O-010 |
-| 10 | O-012 Operational send history | O-002, O-009–O-011 |
-| 11 | O-013 Evidence provenance and policy verification | All outcomes |
+| 3 | O-004 Contact and group management | O-001, O-002 |
+| 4 | O-005 Plain-text composition, drafts and templates | O-001–O-004 |
+| 5 | O-006 Brevo sending and provider submission (test-address phase) | O-001–O-005 |
+| 6 | O-007 Durable bulk execution and recovery | O-002, O-006 |
+| 7 | O-008 Unsubscribe and suppression enforcement | O-001, O-002, O-006, O-007 |
+| 8 | O-009 Brevo delivery and bounce event ingestion | O-006, O-007 |
+| 9 | O-010 Operational send history | O-002, O-006–O-009 |
+| 10 | O-011 Render paid always-on deployment | O-001, O-002, O-006, O-007 |
+| 11 | O-012 Provider policy and production-send gate | O-003, O-006–O-011 |
+| 12 | O-013 Evidence provenance and operational verification | All outcomes |
 
 ## O-001 — Authentication and single-account protection
 
@@ -35,7 +35,7 @@ The application provisions one account through a deployment-only, one-time boots
 
 ## O-002 — Neon persistence foundation
 
-Neon PostgreSQL is the durable source of truth for account, recipient, group, template, draft, sender, operation, recipient attempt, suppression, unsubscribe and audit records. Critical uniqueness and state transitions are enforced transactionally.
+Neon PostgreSQL is the durable source of truth for account, contacts, groups, templates, drafts, sender, operation, recipient attempt, suppression, unsubscribe and audit records. Critical uniqueness and state transitions are enforced transactionally.
 
 **Acceptance evidence:** Persistence/restart tests and database constraints prove durable records, unique attempt identity and transactional state changes.
 
@@ -49,94 +49,93 @@ The user can configure a sender display name and sender address. Sending remains
 
 **Authority:** PM-SM-011, PM-SM-012, PM-SM-013; owner handoff dated 2026-12-12.
 
-## O-004 — Recipient, contact and group foundations
+## O-004 — Contact and group management
 
-CSV imports require email and optionally name; invalid and duplicate records are previewed. Users can create named groups and subset/combined groups without mutating source groups. Direct contact creation and full contact/group edit/delete scope remain open.
+The user can create, view, edit and delete contacts manually. CSV import remains supported, with email required and name optional; invalid and duplicate records are previewed. Named groups, subsets and combined groups are reusable without mutating source groups. Suppression is preserved across edits, imports and group changes.
 
-**Acceptance evidence:** Import validation, group persistence and source-isolation tests; any approved direct-contact/group management has separate acceptance coverage.
+**Acceptance evidence:** Manual contact CRUD persists correctly; import validation and duplicate decisions work; group persistence and source-isolation tests pass; suppressed addresses cannot be reintroduced into send eligibility.
 
-**Authority:** PM-SM-004 through PM-SM-009.
+**Authority:** PM-SM-004 through PM-SM-009; owner decision dated 2026-12-12 (manual contact management).
 
-## O-005 — Individual composition, preview and sending
+## O-005 — Plain-text composition, drafts and templates
 
-The user can compose an individual email, review the final sender, recipient, Reply-To, subject and body, then submit. Provider acceptance is recorded as accepted, not delivered.
+Individual and shared bulk composition support subject and plain-text body only. HTML composition and attachments are out of scope. Drafts persist and restore without sending. Named templates can be created, viewed, edited, deleted and applied without mutating the saved template.
 
-**Acceptance evidence:** Individual-send workflow tests cover preview, confirmation, request mapping, suppression and accepted/failed/unknown display.
+**Acceptance evidence:** Preview exactly matches submitted plain-text content; empty required fields block submission; draft persistence and template isolation tests pass; no attachment or HTML-composition controls are exposed.
 
-**Authority:** PM-SM-003 (individual sending remains applicable); PM-SM-012; owner handoff dated 2026-12-12.
+**Authority:** Product capability coverage; owner decision dated 2026-12-12 (plain text, no attachments).
 
-## O-006 — Drafts and templates
+## O-006 — Brevo sending and provider submission (test-address phase)
 
-Unfinished compositions persist and restore without sending. Named templates can be created, viewed, edited, deleted and applied to individual and bulk composition without mutating the saved template.
+Brevo receives server-side submissions, one recipient per message request. The first sending implementation is tested only against an explicit allowlist of owner-controlled addresses. Both individual and recipient-specific bulk sending are verified in this restricted phase. Each request contains exactly one recipient; no To/CC/BCC multi-recipient payload is permitted. Provider acceptance is recorded as accepted, not delivered. Real-recipient sending remains disabled until O-008 passes and O-012 gates pass.
 
-**Acceptance evidence:** Persistence, restore and template isolation tests.
+**Acceptance evidence:** Test sends reach only owner-controlled addresses; any non-allowlisted recipient blocks the entire operation before the first provider request; request payloads contain one recipient only; provider acceptance/failure/unknown are represented truthfully; sender identity and Reply-To are correct.
 
-**Authority:** Product capability coverage and owner-approved architecture scope.
+**Authority:** PM-SM-010, PM-SM-011; owner decisions dated 2026-12-12 (recipient-specific delivery and staged sending); SM-INF-PROVIDER-STATUS-001.
 
-## O-007 — Bulk composition, duplicate decisions and Reply-To
+## O-007 — Durable bulk execution and recovery
 
-The user writes one shared subject and body, selects recipient groups, reviews the recipients and exclusions, and confirms one bulk operation. The system automatically creates one separate message per eligible recipient occurrence; there is no BCC/CC or delivery-mode choice. Every recipient sees only their own address and receives their own unique unsubscribe URL. Allowed duplicate occurrences each produce their own message submission. Each separate submission counts against the applicable provider sending limit. Reply-To is set once per bulk operation and applied to each recipient-specific message.
+Each eligible recipient occurrence is tracked independently as queued, submitting, accepted, delivered, failed, not-attempted or unknown. Each occurrence is a separate provider submission and counts against the applicable sending limit. Aggregate progress derives from persisted recipient states. Cancellation stops future submissions without rewriting accepted/delivered results. Unknown attempts are reconciled; no blind retry or exactly-once claim.
 
-**Acceptance evidence:** One compose-and-confirm flow fans out into exactly one independently tracked provider submission per eligible occurrence; request payloads contain one recipient only and no multi-recipient To/CC/BCC; each recipient gets a distinct unsubscribe URL; duplicate Allow/Reject semantics are preserved; quota responses stop further submissions without losing completed outcomes; Reply-To is consistent across the operation.
+**Acceptance evidence:** Partial-batch, quota-exhaustion, cancellation, restart and aggregate-count tests cover state transitions; ambiguous submissions remain unknown until reconciled; concurrent resumes cannot claim the same attempt.
 
-**Authority:** PM-SM-006, PM-SM-009, PM-SM-013; owner decision dated 2026-12-12 supersedes PM-SM-014's BCC/individual choice.
+**Authority:** SM-INF-BULK-OUTCOME-001; SM-INF-IDEMPOTENT-RECOVERY-001; owner decision dated 2026-12-12.
 
 ## O-008 — Unsubscribe and suppression enforcement
 
-Every bulk recipient occurrence receives a distinct HTTPS unsubscribe link with an opaque, single-purpose token. The public endpoint requires an explicit confirmation action and no login, then adds the normalized address to durable suppression. Suppression can also be added manually; every send and retry path excludes suppressed addresses. Removal requires an explicit auditable action. Bulk delivery is always recipient-specific, so each message contains the link for its intended recipient; no BCC or provider-side per-recipient substitution is used.
+After the sending path has passed owner-address testing, implement unsubscribe and suppression. Every bulk recipient occurrence receives a distinct HTTPS unsubscribe link with an opaque, single-purpose token. The public endpoint requires explicit confirmation and no login, then adds the normalized address to durable suppression. Suppression applies to every send and retry path. Real-recipient sending remains blocked until this outcome passes.
 
-**Acceptance evidence:** Token uniqueness and non-disclosure tests; GET does not unsubscribe; confirmed POST is idempotent; suppression blocks all send paths and retries; re-import cannot clear it; audit events exist; each separately submitted test message contains only its recipient's valid unsubscribe link.
+**Acceptance evidence:** Token uniqueness and non-disclosure tests; GET does not unsubscribe; confirmed POST is idempotent; suppression blocks all send paths and retries; re-import cannot clear it; audit events exist; recipient-specific test messages contain only their own valid unsubscribe link.
 
-**Authority:** Owner decision dated 2026-12-12 (supersedes issue #11 deferral); SM-INF-SUPPRESSION-001; Brevo anti-spam policy is an external policy gate, not a product rule.
+**Authority:** Owner decision dated 2026-12-12 (unsubscribe link and build order); SM-INF-SUPPRESSION-001.
 
-## O-009 — Provider submission and truthful sent-item semantics
+## O-009 — Brevo delivery and bounce event ingestion
 
-Brevo receives server-side submissions, one recipient per message request. Sender authentication is verified. Individual sent items retain provider references where available. Acceptance, delivery confirmation, failure and unknown remain distinct.
+Brevo is configured with a dedicated HTTPS webhook endpoint for supported delivery and bounce events. The endpoint is protected by a server-held secret and the provider-supported verification mechanism. Valid events are authenticated, validated, deduplicated and associated with the correct recipient attempt. This is a machine-to-machine webhook endpoint, not an inbound mailbox.
 
-**Acceptance evidence:** Provider adapter contract tests prove one recipient per request; Sent view never labels acceptance as delivery; sender authentication gate blocks sending.
+**Acceptance evidence:** Valid authenticated events update only the matching recipient attempt; invalid events are rejected without state changes; duplicate event delivery is idempotent; delivery and bounce states match authoritative event meaning.
 
-**Authority:** PM-SM-010, PM-SM-011; SM-INF-PROVIDER-STATUS-001.
+**Authority:** Owner decision dated 2026-12-12; Brevo webhook contract/account behaviour must be verified.
 
-## O-010 — Durable bulk execution and recipient states
+## O-010 — Operational send history
 
-Each recipient occurrence is tracked as queued, submitting, accepted, delivered, failed, not-attempted or unknown. Aggregate progress derives from persisted recipient states. Each occurrence is a separate provider submission and counts against the applicable sending limit. Cancellation stops future submissions without rewriting accepted/delivered results. A crash leaving submitting state transitions to unknown during recovery.
+Operation and recipient history persists independently of Sent-folder copies, including immutable subject snapshot, recipient occurrence, timestamps, provider reference, state, provider event provenance and failure/unknown reason.
 
-**Acceptance evidence:** Partial-batch, quota-exhaustion, cancellation, restart and aggregate-count tests cover every state transition.
+**Acceptance evidence:** History survives restart and correctly represents accepted, delivered, bounced, failed, partial, duplicate and ambiguous outcomes. Provider acceptance is never presented as delivery.
 
-**Authority:** SM-INF-BULK-OUTCOME-001; owner decision dated 2026-12-12 (individual submission and quota accounting).
+**Authority:** SM-INF-SEND-HISTORY-001; SM-INF-PROVIDER-STATUS-001; owner decision dated 2026-12-12.
 
-## O-011 — Crash recovery and duplicate submission prevention
+## O-011 — Render paid always-on deployment
 
-A stable operation and occurrence-specific attempt are persisted before submission. A transactional claim/lease prevents double-clicks, duplicate workers and concurrent resumes from claiming the same attempt. Unknown attempts are reconciled against provider evidence. If outcome remains unknowable, the system requires an explicit risk-acknowledged owner decision before any resend; no blind retry and no exactly-once claim.
+Deploy the server-backed application to a paid Render service configured to remain always-on; do not use a free sleeping service for the sending runtime. The owner's approximate budget is US$7/month, subject to verification of the current plan price, resources and service capabilities. Neon remains the durable source of truth; process memory is not the job queue.
 
-**Acceptance evidence:** Concurrency tests prove one local claim; crash simulation changes stale submitting to unknown; provider evidence updates outcomes; unresolved unknown remains blocked absent explicit risk acknowledgement.
+**Acceptance evidence:** Deployed service uses a verified paid always-on plan; restart/recovery tests prove send state survives process restarts; secrets are configured outside source control; actual price and limits are recorded.
 
-**Authority:** SM-INF-IDEMPOTENT-RECOVERY-001; owner handoff dated 2026-12-12.
+**Authority:** Owner hosting decision dated 2026-12-12.
 
-## O-012 — Operational send history
+## O-012 — Provider policy and production-send gate
 
-Operation and recipient history persists independently of Sent-folder copies, including immutable subject snapshot, recipient occurrence, timestamps, provider reference, state and failure/unknown reason.
+Real-recipient sending remains disabled until sending (O-006), durable execution/recovery (O-007), unsubscribe/suppression (O-008), provider events (O-009), operational history (O-010) and production hosting (O-011) have passed required acceptance checks, and Brevo account eligibility, sender authentication, event handling, unsubscribe behaviour, quotas and applicable policy have been verified.
 
-**Acceptance evidence:** History survives restart and correctly represents partial, duplicate and ambiguous outcomes.
+**Acceptance evidence:** A retained verification record identifies the actual Brevo plan/account capabilities and applicable policy; automated gates reject non-test recipients until all prerequisites are satisfied; the owner can see why live sending is blocked or enabled.
 
-**Authority:** SM-INF-SEND-HISTORY-001.
+**Authority:** Owner decision dated 2026-12-12; provider and deployment contracts.
 
-## O-013 — Evidence provenance and provider-policy verification
+## O-013 — Evidence provenance and operational verification
 
-Each requirement cites its authority class. Before real sending, verify Brevo account eligibility, anti-spam policy, individual sending mode, unsubscribe handling, quotas, events and idempotency against the actual account. No legal-compliance or exactly-once guarantee is implied.
+Each requirement cites its authority class. Runtime observations, source-derived rules and declared contracts remain distinct. Architecture contracts are never reported as implementation evidence.
 
-**Acceptance evidence:** Requirement traceability is complete; retained provider verification evidence exists before live-send enablement; architecture claims are not reported as runtime proof.
+**Acceptance evidence:** Requirement traceability is complete; runtime acceptance evidence is retained for each outcome; provider/deployment verification records are linked; no unsupported legal-compliance or exactly-once claim is made.
 
-**Authority:** O-008 provenance rule; Brevo published policy and provider documentation; owner-approved architecture decisions.
+**Authority:** Architect boundary rules; accepted software-rule evidence model.
 
-## Open decisions
+## Remaining verification items
 
-1. Hosting platform and durable background-job mechanism.
-2. Plain text versus HTML support; attachment support.
-3. Direct contact creation and view/edit/delete scope for contacts and groups.
-4. CSV encoding and maximum file size.
-5. Suppression retention/deletion and jurisdiction-specific notices.
-6. Brevo account-specific event lookup, idempotency, quotas, pacing and permitted individual/transactional sending.
-7. Provider-supported method for configuring/verifying sender name and address.
+1. Verify Render's current paid always-on plan price, resource limits, deployment region and supported persistent worker arrangement; approximately US$7/month is an owner estimate, not a guaranteed price.
+2. Verify Brevo's webhook authentication mechanism, event types, retry behaviour, event identifiers and message-reference mapping.
+3. Verify Brevo account eligibility, quotas, pacing, idempotency and permitted individual/transactional sending.
+4. Confirm CSV encoding and size limits.
+5. Confirm suppression retention/deletion and jurisdiction-specific notices.
+6. Confirm Brevo's sender identity verification procedure.
 
-No live sending should be enabled until the provider-policy and account-capability gates are satisfied.
+No real-recipient sending is permitted until O-006 and O-008 pass and O-012's provider/policy gates are satisfied.
