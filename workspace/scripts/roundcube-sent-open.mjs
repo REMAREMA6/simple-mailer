@@ -37,7 +37,7 @@ try {
   await page.locator('#rcmloginuser').fill('sentbox');
   await page.locator('#rcmloginpwd').fill('pwdsent');
   await page.locator('#rcmloginsubmit').click();
-  await page.locator('#messagelist').waitFor({ timeout: 30000 });
+  await page.locator('#messagelist').waitFor({ state: 'attached', timeout: 30000 });
 
   const compose = page.locator('a.button.compose, a[title*="Compose"], a[aria-label*="Compose"], button[title*="Compose"]').first();
   if (await compose.count()) await compose.click();
@@ -61,7 +61,7 @@ try {
   await page.waitForTimeout(500);
 
   await page.goto(base + '/?_task=mail&_mbox=Sent', { waitUntil: 'domcontentloaded' });
-  await page.locator('#messagelist').waitFor({ timeout: 30000 });
+  await page.locator('#messagelist').waitFor({ state: 'attached', timeout: 30000 });
   const row = page.locator('#messagelist a').filter({ hasText: subject }).first();
   await row.waitFor({ state: 'visible', timeout: 20000 });
   const rowText = await row.locator('xpath=ancestor::tr[1]').innerText().catch(() => row.innerText());
