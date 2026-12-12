@@ -105,3 +105,8 @@ The matrix is complete only when each required row has evidence-backed status an
 
 - **Item 6:** [Roundcube Sent-message open workflow 48964459502](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964459502), [artifact 16612441939](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964459502/artifacts/16612441939). The opened Sent item displayed the exact subject, recipient and complete plain-text body; GreenMail IMAP RFC822 fetch independently confirmed the stored headers and body. Report: [item-6-sent-open-report.md](../captures/roundcube/item-6-sent-open-report.md).
 - **Item 7:** [JMAP template browser workflow 48964530344](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964530344), [artifact 16612427142](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964530344/artifacts/16612427142). Chromium verified placeholder Skip, blank confirmation, partial values, and full-reload localStorage persistence. This mounted the pinned reference components in an isolated harness, not a full JMAP-server session. Report: [jmap-webmail-template-browser-report.md](../captures/jmap-webmail-template-browser-report.md).
+
+
+### Integrated validation after ordered items 6–7
+
+Both capture JSON Schemas and cross-record integrity passed after adding the Roundcube Sent-open runtime scenario: [validation run 48965117913](https://github.com/REMAREMA6/simple-mailer/actions/runs/48965117913). The Roundcube capture remains correctly marked incomplete overall because unrelated cross-cutting properties remain open.
