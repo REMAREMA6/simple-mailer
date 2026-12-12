@@ -16,5 +16,13 @@ The system SHALL persist operation ID, timestamps, recipient, subject snapshot, 
 ### Requirement: Separate history from Sent-folder copies
 The system SHALL maintain operational history independently of any provider Sent-folder copy.
 
+#### Scenario: No Sent-folder copy exists
+- **WHEN** an operation has a persisted submission outcome but no provider Sent-folder copy
+- **THEN** the operational history SHALL remain available
+
 ### Requirement: State evidence limits
 The system SHALL distinguish accepted, failed, unknown and provider-confirmed delivered outcomes; absence of a delivery event SHALL NOT be presented as proof of delivery.
+
+#### Scenario: No delivery event received
+- **WHEN** a provider has accepted a message but has supplied no authoritative delivery event
+- **THEN** history SHALL NOT display the message as delivered
