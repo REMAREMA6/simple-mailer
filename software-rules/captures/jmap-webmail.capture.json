@@ -2,7 +2,7 @@
   "schemaVersion": "0.2.0",
   "captureId": "JMAP-TEMPLATE-ITEM8",
   "createdAt": "2026-12-12T11:02:54Z",
-  "purpose": "Bounded runtime capture of reusing one saved subject/body template in individual and bulk composition contexts.",
+  "purpose": "Bounded runtime capture of saved template reuse, browser-local persistence and the actual persisted template record shape.",
   "target": {
     "targetId": "jmap-webmail-templates",
     "systemName": "JMAP Webmail template components",
@@ -42,19 +42,22 @@
     }
   },
   "scope": {
-    "description": "Use the same saved template in an individual-message consumer and a bulk-message consumer; verify editable subject/body, unchanged saved template, recipient-list preservation and browser reload persistence.",
+    "description": "Use the same saved template in an individual-message consumer and a bulk-message consumer; verify editable subject/body, unchanged saved template, recipient-list preservation and browser reload persistence. Capture the actual template object fields from the persisted browser-local store.",
     "facetIds": [
       "behavior",
-      "persistence"
+      "persistence",
+      "data"
     ],
     "subjects": [
       "template reuse in individual composition",
       "template reuse in bulk composition",
       "edit isolation from saved template",
-      "localStorage persistence"
+      "localStorage persistence",
+      "runtime template record structure and fields"
     ],
     "scenarioIds": [
-      "JMAP-SCENARIO-ITEM8-REUSE"
+      "JMAP-SCENARIO-ITEM8-REUSE",
+      "JMAP-SCENARIO-DATA-MODEL"
     ]
   },
   "collector": {
@@ -123,6 +126,53 @@
       "stoppingCriteria": [
         "All individual, bulk and persistence browser assertions pass."
       ]
+    },
+    {
+      "scenarioId": "JMAP-SCENARIO-DATA-MODEL",
+      "title": "Inspect the actual persisted template record shape",
+      "purpose": "Capture the runtime fields of a saved template object in the pinned Zustand store and identify its persistence boundary.",
+      "facetIds": [
+        "data"
+      ],
+      "subject": "Persisted email-template record structure",
+      "preconditions": [
+        "Pinned JMAP Webmail source is checked out at fc7b22a74a50877c984b5e3427fe086a434d0ad0.",
+        "Actual TemplatePicker and Zustand template store are mounted in Chromium.",
+        "A synthetic template is created by the browser harness."
+      ],
+      "actor": {
+        "state": "observed",
+        "value": "Playwright Chromium browser automation"
+      },
+      "trigger": "Create a synthetic template and read the stored record from localStorage key template-storage.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Create the synthetic template through the actual template store."
+        },
+        {
+          "sequence": 2,
+          "action": "Read the template-storage localStorage record."
+        },
+        {
+          "sequence": 3,
+          "action": "Capture the persisted template object's fields and values."
+        }
+      ],
+      "inputs": {
+        "templateName": "Shared reuse template",
+        "subject": "Hello {{recipient_name}}",
+        "body": "A reusable message for {{recipient_name}} at {{company}}.",
+        "category": "Research"
+      },
+      "expectedOutcomes": [],
+      "observableQuestions": [
+        "Which fields are present on the actual stored template object?",
+        "Is the record stored in browser-local state or server-side storage?"
+      ],
+      "stoppingCriteria": [
+        "The stored object shape and persistence boundary are captured in the browser artifact."
+      ]
     }
   ],
   "executions": [
@@ -175,6 +225,49 @@
       },
       "limitations": [
         "The test demonstrates shared picker/store reuse in two consumers, not a native JMAP bulk feature or production Simple Mailer UI."
+      ]
+    },
+    {
+      "executionId": "JMAP-EXEC-DATA-MODEL-RUN3",
+      "scenarioId": "JMAP-SCENARIO-DATA-MODEL",
+      "targetId": "jmap-webmail-templates",
+      "startedAt": "2026-12-12T14:38:02Z",
+      "endedAt": "2026-12-12T14:38:04Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48986423952",
+        "artifact": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48986423952/artifacts/16621249330",
+        "runnerOs": "Ubuntu 24.04",
+        "node": "22",
+        "vite": "7.2.2",
+        "playwright": "1.57.0",
+        "browser": "Chromium",
+        "referenceRevision": "fc7b22a74a50877c984b5e3427fe086a434d0ad0"
+      },
+      "actualInputs": {
+        "templateName": "Shared reuse template",
+        "synthetic": true
+      },
+      "trigger": "Chromium harness created a template in the actual Zustand store and read the browser-local persisted record.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Create template through the store."
+        },
+        {
+          "sequence": 2,
+          "action": "Read localStorage template-storage and capture object fields."
+        }
+      ],
+      "deviations": [
+        "No full JMAP application, JMAP server, mailbox or SMTP send was connected."
+      ],
+      "collector": {
+        "name": "Reverse-Engineering Agent capture",
+        "version": "GitHub Actions run 48986423952"
+      },
+      "limitations": [
+        "The captured object is a synthetic template in browser-local Zustand persistence; no server-side or cross-device storage is established."
       ]
     }
   ],
@@ -352,6 +445,96 @@
       "limitations": [
         "Browser-local persistence only; no server-side or cross-device persistence is established."
       ]
+    },
+    {
+      "observationId": "JMAP-OBS-DATA-MODEL-001",
+      "targetId": "jmap-webmail-templates",
+      "executionId": "JMAP-EXEC-DATA-MODEL-RUN3",
+      "facet": "data",
+      "subject": "Persisted template record fields and values",
+      "observedAt": "2026-12-12T14:38:03Z",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Read the actual Zustand template-store record from localStorage after template creation in Chromium.",
+        "tool": "Playwright Chromium",
+        "interface": "Actual JMAP Webmail Zustand template-store persisted under browser localStorage key template-storage"
+      },
+      "conditions": {
+        "storageKey": "template-storage",
+        "recordCount": 1,
+        "syntheticRecord": true
+      },
+      "trigger": "Create one saved template and inspect the persisted store record.",
+      "payload": {
+        "facet": "data",
+        "kind": "state-operation",
+        "subject": "Template record schema observed at runtime",
+        "trigger": "Read persisted template object from browser-local store.",
+        "store": "Zustand template-store",
+        "operation": "read",
+        "selector": "template-storage.state.templates[0]",
+        "beforeState": {
+          "templateCount": 1
+        },
+        "afterState": {
+          "recordFields": [
+            "body",
+            "category",
+            "createdAt",
+            "id",
+            "isFavorite",
+            "name",
+            "subject",
+            "updatedAt"
+          ],
+          "record": {
+            "name": "Shared reuse template",
+            "subject": "Hello {{recipient_name}}",
+            "body": "A reusable message for {{recipient_name}} at {{company}}.",
+            "category": "Research",
+            "isFavorite": false,
+            "id": "9184530d-1ec1-41b0-9990-85a4d97c50c5",
+            "createdAt": "2026-12-12T14:38:02.244Z",
+            "updatedAt": "2026-12-12T14:38:02.244Z"
+          }
+        },
+        "commitResult": "The actual stored template object contains id, name, subject, body, category, isFavorite, createdAt and updatedAt.",
+        "retention": {
+          "scope": "browser-local",
+          "crossDevice": false,
+          "serverSide": false
+        }
+      },
+      "rawValue": {
+        "recordFields": [
+          "body",
+          "category",
+          "createdAt",
+          "id",
+          "isFavorite",
+          "name",
+          "subject",
+          "updatedAt"
+        ],
+        "record": {
+          "name": "Shared reuse template",
+          "subject": "Hello {{recipient_name}}",
+          "body": "A reusable message for {{recipient_name}} at {{company}}.",
+          "category": "Research",
+          "isFavorite": false,
+          "id": "9184530d-1ec1-41b0-9990-85a4d97c50c5",
+          "createdAt": "2026-12-12T14:38:02.244Z",
+          "updatedAt": "2026-12-12T14:38:02.244Z"
+        }
+      },
+      "evidenceRefs": [
+        "JMAP-EV-ITEM8-DATA"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Synthetic localStorage record only; no JMAP server-side persistence or production application data is represented."
+      ]
     }
   ],
   "runtimeRules": [
@@ -375,6 +558,24 @@
       ],
       "limitations": [
         "Bulk consumer is research-owned; no native JMAP bulk-send feature or real sending was tested."
+      ]
+    },
+    {
+      "ruleId": "JMAP-RULE-DATA-001",
+      "facet": "data",
+      "subject": "Saved template is stored as a structured record",
+      "proposition": "For the tested template-store flow, the pinned JMAP Webmail template store persists each template as a structured object containing id, name, subject, body, category, isFavorite, createdAt and updatedAt fields under the browser-local template-storage key.",
+      "trigger": "A template is created and persisted by the template store.",
+      "applicability": {
+        "referenceRevision": "fc7b22a74a50877c984b5e3427fe086a434d0ad0",
+        "storage": "browser localStorage via Zustand persist"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "JMAP-OBS-DATA-MODEL-001"
+      ],
+      "limitations": [
+        "The test is limited to the synthetic browser-local store record; it does not establish server-side persistence, cross-device sync, or a universal schema for all template consumers."
       ]
     }
   ],
@@ -405,6 +606,32 @@
       },
       "limitations": [
         "The browser artifact covers the isolated template-picker consumer harness only."
+      ]
+    },
+    {
+      "evidenceId": "JMAP-EV-ITEM8-DATA",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "jmap-webmail-templates",
+        "executionId": "JMAP-EXEC-DATA-MODEL-RUN3",
+        "collector": "GitHub Actions Chromium template-reuse workflow",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48986423952/artifacts/16621249330"
+      },
+      "capturedAt": "2026-12-12T14:38:04Z",
+      "locator": "Artifact 16621249330; observations.json includes dataModel.recordFields and sampleRecord.",
+      "digest": "ebada068c6bc3586c85884364fb681a44d0c2681997a319e287f3d3f13d25fbc",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "retained",
+        "access": "GitHub Actions artifact; synthetic template data only",
+        "expiresAt": "2027-01-11T14:38:03Z"
+      },
+      "limitations": [
+        "The record is synthetic and stored in browser localStorage; no server-side or cross-device persistence is claimed."
       ]
     }
   ],
@@ -447,6 +674,20 @@
       "limitations": [
         "No server-side/cross-device persistence claim."
       ]
+    },
+    {
+      "facet": "data",
+      "subject": "Persisted template record shape",
+      "status": "observed",
+      "scenarioIds": [
+        "JMAP-SCENARIO-DATA-MODEL"
+      ],
+      "executionIds": [
+        "JMAP-EXEC-DATA-MODEL-RUN3"
+      ],
+      "limitations": [
+        "Synthetic browser-local Zustand record only; no server-side persistence claim."
+      ]
     }
   ],
   "limitations": [
@@ -456,10 +697,11 @@
   ],
   "replicationScope": {
     "scopeId": "JMAP-TEMPLATE-REUSE-ITEM8",
-    "description": "Bounded replication inventory for selecting one saved subject/body template in individual and bulk composition contexts.",
+    "description": "Bounded replication inventory for selecting one saved subject/body template in individual and bulk composition contexts. The data property captures the runtime localStorage template record shape.",
     "facets": [
       "behavior",
-      "persistence"
+      "persistence",
+      "data"
     ],
     "propertyInventory": [
       {
@@ -506,13 +748,28 @@
           "JMAP-EV-ITEM8-BROWSER"
         ],
         "rationale": "The template remained in localStorage under template-storage and was present after a full browser reload."
+      },
+      {
+        "propertyId": "JMAP-PROP-DATA-TEMPLATE-RECORD",
+        "facet": "data",
+        "subject": "Persisted template record shape",
+        "dimension": "actual browser-local template object fields",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "JMAP-OBS-DATA-MODEL-001"
+        ],
+        "evidenceRefs": [
+          "JMAP-EV-ITEM8-DATA"
+        ],
+        "rationale": "The actual template-storage localStorage record was read after template creation. The record fields were captured directly from the pinned Zustand store; the result is limited to browser-local persistence."
       }
     ],
     "completeness": {
       "status": "complete",
-      "assessedAt": "2026-12-12T11:02:54Z",
-      "assessmentMethod": "Compare the three declared item 8 properties with the Chromium execution, observations and retained artifact.",
-      "rationale": "All properties in this deliberately bounded item 8 scope were observed. This does not imply the entire JMAP application or native bulk functionality is complete."
+      "assessedAt": "2026-12-12T14:38:04Z",
+      "assessmentMethod": "Compare the three declared item 8 properties with the Chromium execution, observations and retained artifact.; inspect the runtime template record fields under localStorage key template-storage.",
+      "rationale": "All properties in this deliberately bounded item 8 scope were observed. This does not imply the entire JMAP application or native bulk functionality is complete. The persisted template data structure is also captured at runtime, within the same browser-local boundary."
     }
   }
 }
