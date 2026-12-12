@@ -116,7 +116,7 @@ No horizontal overflow was observed at any tested viewport:
 
 The artifact retains the exact affected DOM targets and contrast ratios. The report does not classify these as cosmetic; the critical/serious findings require remediation or explicit acceptance.
 
-**Screen-reader limitation:** This run captured the browser accessibility tree and keyboard focus, but did not run Orca, NVDA, VoiceOver or another actual screen reader and did not capture auditory output. Screen-reader interaction therefore remains **not observed**, not passed.
+**Orca screen-reader probe:** A follow-up run launched Linux Orca 46.1 with AT-SPI2 2.52.0 and Speech Dispatcher, then sent 18 physical Tab events through X11. The artifact contains Orca's debug log, the focus sequence and the browser accessibility tree. Orca announced “Screen reader on” and the Chrome frame, but no Roundcube control announcements were captured. This is an inconclusive/negative automated assistive-technology result; it does not establish that a human user receives the expected announcements. Manual screen-reader verification remains required.
 
 **Item 14 status:** Performance/resource sample, responsive geometry, keyboard focus and automated accessibility checks are captured. Full screen-reader conformance remains partial.
 
@@ -124,3 +124,10 @@ The artifact retains the exact affected DOM targets and contrast ratios. The rep
 
 `Reverse Engineering Workspace/software-rules/roundcube-capture.json` now contains the cross-cutting scenario, execution, eight observations, runtime rules, artifact evidence and property-level inventory updates. The capture explicitly preserves limitations rather than converting untested properties into passes.
 
+
+
+### Follow-up Orca evidence
+
+- [Orca runtime workflow run 48971301718](https://github.com/REMAREMA6/simple-mailer/actions/runs/48971301718) · [artifact 16615920703](https://github.com/REMAREMA6/simple-mailer/actions/runs/48971301718/artifacts/16615920703).
+- Orca 46.1, AT-SPI2 2.52.0 and Speech Dispatcher 0.12.0-rc2 launched. Eighteen OS-level Tab events were recorded; the browser accessibility tree and focus sequence are retained.
+- The speech log contained startup and browser-frame announcements only; no Roundcube control utterances were captured. The screen-reader property is **partial**, not passed. A human assistive-technology session is still needed.
