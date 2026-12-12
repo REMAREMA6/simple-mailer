@@ -49,7 +49,7 @@ try{
  await page.locator("#srv_setup_stepper_imap_port").fill("3143");
  await page.locator("#imap_start_tls").check();
  await page.locator('input[name="srv_setup_stepper_profile_reply_to"]').fill(mailUser);
- await page.locator('textarea[name="srv_setup_stepper_profile_signature"]').fill("Cypht reference test");
+ await page.locator('[name="srv_setup_stepper_profile_signature"]').fill("Cypht reference test");
  await page.evaluate(() => {
    const original = Hm_Ajax_Request.prototype.format_xhr_data;
    Hm_Ajax_Request.prototype.format_xhr_data = function(data) {
