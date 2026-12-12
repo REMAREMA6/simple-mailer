@@ -13,6 +13,13 @@ The system SHALL support CSV import with a required email column and optional na
 - **WHEN** the user imports a CSV and supplies a group name
 - **THEN** the system SHALL persist the group and its parsed recipient records.
 
+### Requirement: Manually manage contacts
+The system SHALL allow the authenticated user to create, view, edit and delete individual contact records without requiring CSV import or a Brevo contact-list operation.
+
+#### Scenario: Maintain a contact manually
+- **WHEN** the user creates, edits or deletes a contact
+- **THEN** the persisted contact record SHALL reflect the explicit change and existing group membership/suppression rules SHALL remain consistent.
+
 ### Requirement: Compose groups without destroying source groups
 The system SHALL allow the user to create a new group from selected recipients or from a combination of existing groups without replacing the source groups.
 
@@ -29,4 +36,4 @@ The system SHALL present imported recipients and identify invalid and duplicate 
 
 ## Authority
 
-PM-SM-004 through PM-SM-009. Direct contact creation and full group/contact view-edit-delete scope remain an explicit owner decision.
+PM-SM-004 through PM-SM-009. Manual contact create, view, edit and delete are owner-approved. Group deletion/editing beyond existing group creation and derived-group behaviour remains unspecified.
