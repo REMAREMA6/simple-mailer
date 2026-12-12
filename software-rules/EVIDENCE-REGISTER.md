@@ -37,7 +37,8 @@ Totals: **46 runtime rules; 12 source-derived rules; 76 observations; 32 evidenc
 ### JMAP Webmail template components 1.7.3
 
 - Saved template reuse in individual and bulk composition consumers, edit isolation, recipient-list preservation and reload persistence: [run 48966278313](https://github.com/REMAREMA6/simple-mailer/actions/runs/48966278313); [report](../Reverse%20Engineering%20Workspace/captures/jmap-template-reuse-browser-report.md).
-- The bulk consumer was a research-owned harness. It is not evidence of native JMAP bulk-send functionality or a complete authenticated JMAP server workflow.
+- Runtime template data shape: [run 48986423952](https://github.com/REMAREMA6/simple-mailer/actions/runs/48986423952), [artifact 16621249330](https://github.com/REMAREMA6/simple-mailer/actions/runs/48986423952/artifacts/16621249330). The actual `template-storage` record fields were captured: id, name, subject, body, category, isFavorite, createdAt and updatedAt. Structured records: `JMAP-OBS-DATA-MODEL-001` / `JMAP-RULE-DATA-001`.
+- The bulk consumer was a research-owned harness. It is not evidence of native JMAP bulk-send functionality or a complete authenticated JMAP server workflow; template persistence remains browser-local.
 
 ## 3. Source-derived evidence — investigation stage two
 
