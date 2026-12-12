@@ -6,6 +6,13 @@ Defines per-recipient unsubscribe, persistent address-level suppression and enfo
 
 ## ADDED Requirements
 
+### Requirement: Complete unsubscribe after the initial sending test phase
+The unsubscribe and suppression capability SHALL be implemented and pass its acceptance evidence after the initial sending path has been tested using only owner-controlled addresses. Real-recipient sending SHALL remain disabled until this capability passes.
+
+#### Scenario: Sending tests pass but unsubscribe does not
+- **WHEN** initial sending tests pass and unsubscribe/suppression remains incomplete
+- **THEN** the system SHALL continue to block non-test recipients.
+
 ### Requirement: Include a unique unsubscribe link in every bulk recipient message
 The system SHALL include a distinct, opaque, single-purpose unsubscribe link for each recipient in every bulk message. The link SHALL work without login and SHALL use HTTPS in production.
 
