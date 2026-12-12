@@ -1,65 +1,52 @@
-# Simple Mailer — Software Rules Workspace
+# Reference Software Rules Library
 
-**Purpose:** Canonical workspace for the Software Rules captures and rule provenance assembled for Simple Mailer Issue #10.
+**Purpose:** Capture evidence-backed rules from existing email-client and bulk-mailing software. These records describe what the reference applications actually do and how their implementations are structured. They are inputs to later product/system design; they are not Simple Mailer product requirements.
 
-**Governing specification:** [REMAREMA6/software-rules](https://github.com/REMAREMA6/software-rules) — Software Rules 0.3.0 Draft; JSON Schema 0.2.0 Draft. This workspace uses that repository's capture model and facet payloads. It does not define a replacement prose-only rule format.
+**Assignment:** [Issue #10](https://github.com/REMAREMA6/simple-mailer/issues/10)
 
-## Required derivation order
+**Governing specification:** [REMAREMA6/software-rules](https://github.com/REMAREMA6/software-rules), currently Software Rules 0.3.0 Draft / schema 0.2.0 Draft.
 
-1. **Runtime rules first.** Capture behaviour from the executing reference system through documented scenarios, actual executions, atomic observations and retained runtime evidence.
-2. **Source-derived rules second.** Where runtime observation cannot establish a property, inspect pinned source artifacts. Record immutable revision, file/location, evidence, reasoning, assumptions, reachability/deployment/execution state and verification state. Never present source inference as runtime behaviour.
-3. **Inferred rules third.** Only fill remaining gaps using recognised standards, published specifications or authoritative industry guidance. Each inferred proposition must cite its issuing body, exact reference/version, relevant clause or section, and explain the derivation and applicability. Personal opinion is not a source. If no authoritative basis exists, retain the gap as unresolved.
+## Research method
 
-**Inferred-rule boundary:** The current main branch of the governing Software Rules repository defines runtime rules, source-derived rules and declared contracts, but no dedicated inferred-rule record class. With owner approval to use discretion for this third stage, this workspace now documents a separate interim format in [inferred/FORMAT.md](inferred/FORMAT.md), with its own [JSON Schema](inferred/rule-format.schema.json) and [standards-backed rule records](inferred/rules.json). This is a local bridge convention only; it does not modify or claim conformance to the upstream schema. It is documented so the owner can later incorporate or replace it in the canonical Software Rules repository.
+1. **Runtime first:** exercise the reference application with controlled scenarios and retain the actual observations and evidence.
+2. **Source second:** inspect pinned source code to establish implementation details or explain properties that runtime cannot expose. Keep source-derived findings explicitly separate from runtime rules.
+3. **Declared contracts separately:** record official protocol, API, framework and dependency contracts as contracts—not as evidence that an application implements them.
 
-## Captures
+Every rule remains attributed to its reference application, immutable revision, scenario or source location, and evidence. Differences between references are preserved. A reference rule is not automatically a Simple Mailer requirement.
 
-The following files are copies of the structured captures already completed in the research workspace. Their original copies remain in Reverse Engineering Workspace/software-rules/.
+**Out of scope:** designing Simple Mailer, selecting its provider, defining its business policies, deciding its architecture/data model/API, setting product targets, or writing inferred Simple Mailer rules. Those activities belong to later product/system design.
 
-| Capture | Target | Runtime rules | Source-derived rules | Observations | Scope status |
-|---|---|---:|---:|---:|---|
-| [Smart-Mass-Mailer](captures/smart-mass-mailer.capture.json) | Smart-Mass-Mailer pinned commit cd4a6e48eb314732bb20254fd77dd6ecc6c5369f | 11 | 2 | 14 | Incomplete |
-| [Roundcube](captures/roundcube.capture.json) | Roundcube 1.7.7 pinned commit 3b774bc6272db5eeb680a802d83eb75d86a6fbb6 | 35 | 15 | 60 | Incomplete |
-| [JMAP Webmail](captures/jmap-webmail.capture.json) | JMAP Webmail 1.7.3 pinned commit fc7b22a74a50877c984b5e3427fe086a434d0ad0 | 2 | 0 | 4 | Complete only for its narrow template-reuse and browser-local data-model scope |
+## Starting reference captures
 
-**Current imported totals:** 48 runtime rules, 17 source-derived rules, 5 inferred proposals, 78 observations, 21 scenarios, 26 executions and 33 evidence records. Counts are records in these three bounded captures, not claims of complete product coverage.
+| Reference | Pinned revision | Licence | Role | Current structured records |
+|---|---|---|---|---|
+| [Smart-Mass-Mailer](captures/smart-mass-mailer.capture.json) | `cd4a6e48eb314732bb20254fd77dd6ecc6c5369f` | MIT | Focused bulk-send reference | 11 runtime rules, 2 source rules, 14 observations |
+| [Roundcube Webmail](captures/roundcube.capture.json) | `3b774bc6272db5eeb680a802d83eb75d86a6fbb6` | GPL-3.0 | Ordinary webmail reference | 35 runtime rules, 15 source rules, 60 observations |
+| [JMAP Webmail](captures/jmap-webmail.capture.json) | `fc7b22a74a50877c984b5e3427fe086a434d0ad0` | MIT | Subject/body template reference | 2 runtime rules, 0 source rules, 4 observations |
 
-## Folder contents
+These are the initial references, not a declaration that the reference landscape has been exhausted. Additional suitable applications must be investigated where they add evidence or cover missing facets.
 
-- captures/ — schema-shaped Software Rules capture JSON files, preserving scenario, execution, observation, runtime-rule, source-rule, evidence, coverage and replication-scope records.
-- [EVIDENCE-REGISTER.md](EVIDENCE-REGISTER.md) — provenance index, source locations, workflow evidence, limitations and validation boundary.
-- [FACET-STAGE-COVERAGE.md](FACET-STAGE-COVERAGE.md) — human-readable 15-facet register with separate runtime, source-code and inferred-stage dispositions.
-- [facet-stage-coverage.json](facet-stage-coverage.json) — machine-readable status register; [validator](validate-facet-stage-coverage.mjs) requires all 15 facets, all three stage rationales, and valid stage-specific references to the correct capture/inference record class and facet. Open statuses remain open and are not treated as completion.
-- [OWNER-DECISIONS.md](OWNER-DECISIONS.md) — the 12 unresolved product/provider decisions that block full facet closure, ordered by dependency.
-- [inferred/FORMAT.md](inferred/FORMAT.md) — documented interim inferred-rule format for later upstream incorporation.
-- [inferred/rules.json](inferred/rules.json) — standards-backed inferred rules and explicitly unresolved gaps.
-- [inferred/rule-format.schema.json](inferred/rule-format.schema.json) — validation schema for this local inferred-rule format.
+## Coverage and research records
 
-## Canonical specification and facet requirements
+- [Reference capture coverage](REFERENCE-CAPTURE-COVERAGE.md) — facet-by-facet view across the current reference set.
+- [Reference inventory](../Reverse%20Engineering%20Workspace/research/software-inventory.md) — immutable revisions, licences, tools and runtime boundaries.
+- [Evidence register](EVIDENCE-REGISTER.md) — workflow runs, retained artifacts, observations and limitations.
+- [Research handoff](../Reverse%20Engineering%20Workspace/handoff.md) — reference findings and evidence boundary.
+- `captures/` — structured Software Rules JSON captures.
+- `../Reverse Engineering Workspace/research/` — source inspections, runtime plans, reports and comparison matrices.
 
-- [Project specification and navigation](https://github.com/REMAREMA6/software-rules)
-- [Core model](https://github.com/REMAREMA6/software-rules/blob/main/specification/CORE.md)
-- [Principles](https://github.com/REMAREMA6/software-rules/blob/main/specification/PRINCIPLES.md)
-- [Observation model](https://github.com/REMAREMA6/software-rules/blob/main/specification/OBSERVATION-MODEL.md)
-- [Rule classification](https://github.com/REMAREMA6/software-rules/blob/main/specification/RULE-CLASSIFICATION.md)
-- [Source-derived rules](https://github.com/REMAREMA6/software-rules/blob/main/specification/SOURCE-DERIVED-RULES.md)
-- [Evidence and provenance](https://github.com/REMAREMA6/software-rules/blob/main/specification/EVIDENCE-AND-PROVENANCE.md)
-- [Capture-agent guide](https://github.com/REMAREMA6/software-rules/blob/main/examples/CAPTURE-AGENT-GUIDE.md)
-- [Facet catalogue and boundary rules](https://github.com/REMAREMA6/software-rules/tree/main/facets)
-- [Draft schemas and fixtures](https://github.com/REMAREMA6/software-rules/tree/main/schemas/v1)
-- [Schema validation instructions](https://github.com/REMAREMA6/software-rules/tree/main/conformance/validation)
-- [Cross-record integrity validation](https://github.com/REMAREMA6/software-rules/tree/main/conformance/integrity)
+## The 15 facets
 
-The 15 facet specifications are Interface, Behaviour, Business Rules, Data, Persistence, API, Messaging, Identity and Authentication, Authorization and Permissions, Security Controls, Background Processing, Errors and Recovery, Integrations, Configuration, and Performance and Resource Behaviour. Every capture must use the relevant facet-specific inventory and payload schema; one scenario may produce linked observations across multiple facets.
+Interface; Behaviour; Business Rules; Data; Persistence; API; Messaging; Identity and Authentication; Authorization and Permissions; Security Controls; Background Processing; Errors and Recovery; Integrations; Configuration; Performance and Resource Behaviour.
 
-## Completeness and uncertainty
+Every facet is examined against the reference set. Coverage is based on the actual property inventories and evidence—not on forcing every reference to implement every property.
 
-- Runtime observations, source-derived rules, declared contracts and evidence artifacts remain distinct.
-- A rule is a proposition, not an observation. Each runtime rule must link to supporting observations; source-derived rules must link to source-artifact evidence.
-- Unknown, not observed, unavailable, partial, conflicting, not applicable and excluded are not interchangeable.
-- A source-derived rule does not close a runtime coverage gap. A successful schema check does not prove empirical completeness.
-- Capture completeness is assessed against the declared replication scope and property inventory, not by counting rules.
+## Important boundary
 
-## Change control
+A feature absent from one reference is recorded as absent or unavailable for that reference. It is not converted into a universal rule. Where references differ, preserve both rules and compare them later. Do not choose which behaviour Simple Mailer should adopt during this research.
 
-Preserve stable IDs and existing evidence. Add a new runtime observation only after an actual execution; add a source-derived rule only with pinned source provenance. Do not silently promote either class. Add inferred rules only in the separate inferred record set, following inferred/FORMAT.md. Every rule must have a named authoritative source and exact clause, remain labelled inferred, and start unverified/unapproved. This local convention may be revised when the owner updates the canonical Software Rules repository.
+The previous three-stage/inferred-product-rule register and owner-decision list are historical artifacts from an earlier, incorrectly scoped interpretation. They are not acceptance gates for this reference-capture assignment. See [the scope correction](REFERENCE-CAPTURE-COVERAGE.md#scope-correction).
+
+## Validation
+
+Structured captures are checked against the upstream Software Rules schema and cross-record integrity rules by [GitHub Actions](../.github/workflows/validate-capture.yml). Validation establishes record/schema integrity; it does not by itself prove that every reference property has been investigated.
