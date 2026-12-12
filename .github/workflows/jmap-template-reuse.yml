@@ -5,6 +5,7 @@ on:
     paths:
       - ".github/workflows/jmap-template-reuse.yml"
       - "Reverse Engineering Workspace/scripts/jmap-template-reuse-browser.*"
+      - "Reverse Engineering Workspace/scripts/jmap-template-reuse-browser.mjs"
   workflow_dispatch:
 permissions:
   contents: read
