@@ -1,0 +1,20 @@
+# Spec Delta
+
+## Purpose
+
+Defines durable operational history for send operations and their recipient-level outcomes.
+
+## ADDED Requirements
+
+### Requirement: Persist compact send history
+The system SHALL persist operation ID, timestamps, recipient, subject snapshot, outcome, provider/message reference when available, and concise failure or unknown reason.
+
+#### Scenario: Review a partial batch
+- **WHEN** the user opens send history for a partially completed operation
+- **THEN** the system SHALL show each recipient's outcome and preserve accepted results.
+
+### Requirement: Separate history from Sent-folder copies
+The system SHALL maintain operational history independently of any provider Sent-folder copy.
+
+### Requirement: State evidence limits
+The system SHALL distinguish accepted, failed, unknown and provider-confirmed delivered outcomes; absence of a delivery event SHALL NOT be presented as proof of delivery.
