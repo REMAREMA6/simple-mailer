@@ -245,3 +245,16 @@ See `Reverse Engineering Workspace/captures/roundcube/items-12-15-final-disposit
 - Item 15: all 15 facets and property inventory have evidence-backed states; Business Rules and Data source-derived rules added; all three captures pass schema and cross-record validation in [run 48979158521](https://github.com/REMAREMA6/simple-mailer/actions/runs/48979158521).
 
 **Overall Roundcube capture remains incomplete and is not implementation-ready.** The remaining partial security, authorization, screen-reader, performance and provider-specific properties are listed in the final disposition and coverage matrix.
+
+## Product-facing Software Rules deliverable — 2026-12-12
+
+The owner clarified that the required output is not limited to reference-software captures. The research must produce a complete Simple Mailer Software Rules deliverable using three explicitly separated bases: runtime-derived findings, source-derived findings, and reasoned inferred product rules where neither runtime nor source can establish the required behaviour.
+
+The canonical product-facing deliverable now lives at the repository root, outside this workspace:
+- `software-rules/README.md`
+- `software-rules/SOFTWARE-RULES.md` — 85 uniquely identified rules across all 15 facets, plus product boundary, state model, workflows, exclusions and completeness assessment.
+- `software-rules/EVIDENCE-REGISTER.md` — immutable reference revisions, runtime workflow links, source locations, declared contracts and unresolved evidence gaps.
+
+The workspace captures remain research evidence about Smart-Mass-Mailer, Roundcube and JMAP Webmail. Their partial/unknown statuses have not been rewritten as complete merely because an inferred Simple Mailer rule now fills the design gap. The product-facing rule set is complete as a baseline for the currently declared scope; provider-specific and owner-dependent decisions remain explicit.
+
+Validation performed on the root deliverable: all 15 facet headings present in order; 85 rule IDs found, all unique; runtime/source/contract/inferred classes present; no placeholder markers. This lightweight content check is not JSON Schema or Software Rules capture validation.
