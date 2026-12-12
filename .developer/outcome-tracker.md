@@ -7,7 +7,7 @@
 
 | Build order | Outcome | Issue | Status | Acceptance evidence |
 |---:|---|---:|---|---|
-| 1 | O-002 Neon persistence foundation | #13 | Blocked: confirm existing Neon secret name | Actions run failed before DB access; migration not applied |
+| 1 | O-002 Neon persistence foundation | #13 | In progress: provision project and verify schema via Actions | Workflow now uses repository secret `NEON` as an API key; creates/reuses `simple-mailer` in Frankfurt and applies the additive migration. Awaiting Actions result |
 | 2 | O-001 Authentication and single-account protection | #12 | Blocked by O-002 | Not run |
 | 3 | O-011 Render paid always-on deployment | #22 | Blocked by O-001/O-002 | Not run |
 | 4 | O-003 Sender identity and authenticated domain | #14 | Blocked by O-001/O-002 | Not run |
