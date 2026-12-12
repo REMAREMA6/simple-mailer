@@ -22,3 +22,7 @@ The system SHALL ask the user whether detected duplicates should be excluded; it
 
 ### Requirement: Block empty eligible sends
 The system SHALL block submission when no eligible recipients remain.
+
+#### Scenario: No eligible recipients remain
+- **WHEN** validation and suppression leave no eligible recipients
+- **THEN** the system SHALL block submission and explain why
