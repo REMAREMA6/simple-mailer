@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const base = process.env.TEMPLATE_URL || 'http://127.0.0.1:4173';
-const out = 'workspace/captures/jmap-webmail-templates';
+const out = 'Reverse Engineering Workspace/captures/jmap-webmail-templates';
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true});
 const context=await browser.newContext({viewport:{width:1440,height:1000},recordVideo:{dir:out}});

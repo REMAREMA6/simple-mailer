@@ -4,7 +4,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 const base = process.env.ROUNDCUBE_URL || 'http://127.0.0.1:8080';
-const out = 'workspace/captures/roundcube';
+const out = 'Reverse Engineering Workspace/captures/roundcube';
 await fs.mkdir(out, { recursive: true });
 const evidence = {
   target: 'Roundcube Webmail 1.7.7',

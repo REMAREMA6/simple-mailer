@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const base = process.env.ROUNDCUBE_URL || 'http://127.0.0.1:8080';
-const out = 'workspace/captures/roundcube/item-6-sent-open';
+const out = 'Reverse Engineering Workspace/captures/roundcube/item-6-sent-open';
 await fs.mkdir(out, { recursive: true });
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext({
