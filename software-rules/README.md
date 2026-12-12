@@ -10,7 +10,7 @@
 2. **Source-derived rules second.** Where runtime observation cannot establish a property, inspect pinned source artifacts. Record immutable revision, file/location, evidence, reasoning, assumptions, reachability/deployment/execution state and verification state. Never present source inference as runtime behaviour.
 3. **Inferred rules third.** Only fill remaining gaps using recognised standards, published specifications or authoritative industry guidance. Each inferred proposition must cite its issuing body, exact reference/version, relevant clause or section, and explain the derivation and applicability. Personal opinion is not a source. If no authoritative basis exists, retain the gap as unresolved.
 
-**Important specification boundary:** The current main branch of the governing Software Rules repository defines runtime rules, source-derived rules and declared contracts in its schema. It does not currently define a separate inferred-rule record class or inferred-rule specification. Therefore this workspace does not mislabel inferred rules as runtime, source-derived or declared-contract records. The inferred stage is explicitly pending the owner's identified inferred-rules specification or direction on its canonical representation.
+**Inferred-rule boundary:** The current main branch of the governing Software Rules repository defines runtime rules, source-derived rules and declared contracts, but no dedicated inferred-rule record class. With owner approval to use discretion for this third stage, this workspace now documents a separate interim format in [inferred/FORMAT.md](inferred/FORMAT.md), with its own [JSON Schema](inferred/rule-format.schema.json) and [standards-backed rule records](inferred/rules.json). This is a local bridge convention only; it does not modify or claim conformance to the upstream schema. It is documented so the owner can later incorporate or replace it in the canonical Software Rules repository.
 
 ## Captures
 
@@ -28,6 +28,9 @@ The following files are copies of the structured captures already completed in t
 
 - captures/ — schema-shaped Software Rules capture JSON files, preserving scenario, execution, observation, runtime-rule, source-rule, evidence, coverage and replication-scope records.
 - [EVIDENCE-REGISTER.md](EVIDENCE-REGISTER.md) — provenance index, source locations, workflow evidence, limitations and validation boundary.
+- [inferred/FORMAT.md](inferred/FORMAT.md) — documented interim inferred-rule format for later upstream incorporation.
+- [inferred/rules.json](inferred/rules.json) — standards-backed inferred rules and explicitly unresolved gaps.
+- [inferred/rule-format.schema.json](inferred/rule-format.schema.json) — validation schema for this local inferred-rule format.
 
 ## Canonical specification and facet requirements
 
@@ -56,4 +59,4 @@ The 15 facet specifications are Interface, Behaviour, Business Rules, Data, Pers
 
 ## Change control
 
-Preserve stable IDs and existing evidence. Add a new runtime observation only after an actual execution; add a source-derived rule only with pinned source provenance. Do not silently promote either class. Add inferred rules only after the applicable inferred-rules specification and provenance requirements are established.
+Preserve stable IDs and existing evidence. Add a new runtime observation only after an actual execution; add a source-derived rule only with pinned source provenance. Do not silently promote either class. Add inferred rules only in the separate inferred record set, following inferred/FORMAT.md. Every rule must have a named authoritative source and exact clause, remain labelled inferred, and start unverified/unapproved. This local convention may be revised when the owner updates the canonical Software Rules repository.
