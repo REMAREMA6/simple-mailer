@@ -54,11 +54,21 @@ These rules describe Simple Mailer's intended product behaviour and scope. They 
 - **Author:** Product Management Agent.
 - **Product:** Simple Mailer.
 
+## PM-SM-006 — Preview and flag recipient issues before bulk sending
+
+- **Status:** Approved
+- **Rule:** After CSV import, show the recipient list in a preview before sending. Identify invalid and duplicate email addresses in that preview so the user can review recipient issues before initiating the bulk send.
+- **Rationale:** The owner accepted the recommendation to preview imported recipients and flag invalid or duplicate addresses before sending.
+- **Source:** Direct owner decision accepting the recommendation, 2026-12-12.
+- **Author:** Product Management Agent.
+- **Product:** Simple Mailer.
+
 ## Interpretation and boundary
 
 - “Single user” is an explicit product-scope decision, not a temporary assumption.
 - “Bulk sending first” does not mean “bulk sending only.”
 - Individual sending and reply handling are required supporting workflows.
-- CSV is the agreed recipient-import format. Its required column is `email`; `name` is optional. Encoding, validation behaviour and file-size limits remain unspecified.
+- CSV is the agreed recipient-import format. Its required column is `email`; `name` is optional. Encoding and file-size limits remain unspecified.
+- Imported recipients must be previewed and invalid or duplicate addresses flagged before a bulk send. Exact validation rules and how the user resolves flagged rows remain unspecified.
 - Do not expand supporting capabilities into unrelated full-webmail, CRM, campaign-marketing or team-product requirements without a separate owner decision.
 - These approved rules do not by themselves settle detailed workflow behaviour, provider choice, retention, or implementation design. Those decisions require separate recommendations and owner responses.
