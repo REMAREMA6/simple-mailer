@@ -11,33 +11,37 @@ The owner-approved build sequence is: foundations and contact/sender setup; plai
 
 | Build order | Outcome | Depends on |
 |---|---|---|
-| 1 | O-001 Authentication and single-account protection | — |
-| 2 | O-002 Neon persistence foundation | O-001 |
-| 3 | O-003 Sender identity and authenticated domain | O-001, O-002 |
-| 3 | O-004 Contact and group management | O-001, O-002 |
-| 4 | O-005 Plain-text composition, drafts and templates | O-001–O-004 |
-| 5 | O-006 Brevo sending and provider submission (test-address phase) | O-001–O-005 |
-| 6 | O-007 Durable bulk execution and recovery | O-002, O-006 |
-| 7 | O-008 Unsubscribe and suppression enforcement | O-001, O-002, O-006, O-007 |
-| 8 | O-009 Brevo delivery and bounce event ingestion | O-006, O-007 |
-| 9 | O-010 Operational send history | O-002, O-006–O-009 |
-| 10 | O-011 Render paid always-on deployment | O-001, O-002, O-006, O-007 |
+| 1 | O-002 Neon persistence foundation | — |
+| 2 | O-001 Authentication and single-account protection | O-002 |
+| 3 | O-011 Render paid always-on deployment | O-001, O-002 |
+| 4 | O-003 Sender identity and authenticated domain | O-001–O-002 |
+| 4 | O-004 Contact and group management | O-001–O-002 |
+| 5 | O-005 Plain-text composition, drafts and templates | O-001–O-004 |
+| 6 | O-006 Brevo sending and provider submission (test-address phase) | O-001–O-005, O-011 |
+| 7 | O-007 Durable bulk execution and recovery | O-002, O-006, O-011 |
+| 8 | O-008 Unsubscribe and suppression enforcement | O-001, O-002, O-006, O-007, O-011 |
+| 9 | O-009 Brevo delivery and bounce event ingestion | O-006, O-007, O-011 |
+| 10 | O-010 Operational send history | O-002, O-006–O-009 |
 | 11 | O-012 Provider policy and production-send gate | O-003, O-006–O-011 |
 | 12 | O-013 Evidence provenance and operational verification | All outcomes |
 
 ## O-001 — Authentication and single-account protection
 
-The application provisions one account through a deployment-only, one-time bootstrap. Email/password login is required for every application page, API and send/recovery route. There is no public registration. Passwords are stored as adaptive hashes; failed attempts are rate-limited; sessions use Secure, HttpOnly, SameSite cookies and can be invalidated.
+The application provisions one account through a deployment-only, one-time bootstrap after Neon persistence is available. Neon is a prerequisite for storing the account record and authentication state. Email/password login is required for every application page, API and send/recovery route. There is no public registration. Passwords are stored as adaptive hashes; failed attempts are rate-limited; sessions use Secure, HttpOnly, SameSite cookies and can be invalidated.
 
 **Acceptance evidence:** Unauthenticated access is rejected across page/API/send routes; bootstrap cannot create a second account or run again after completion; password hashes are verified; rate limits and cookie attributes are tested; logout invalidates the session.
+
+**Depends on:** O-002.
 
 **Authority:** Owner decision dated 2026-12-12; single-user boundary PM-SM-001.
 
 ## O-002 — Neon persistence foundation
 
-Neon PostgreSQL is the durable source of truth for account, contacts, groups, templates, drafts, sender, operation, recipient attempt, suppression, unsubscribe and audit records. Critical uniqueness and state transitions are enforced transactionally.
+Neon PostgreSQL is the first implementation foundation and the durable source of truth for the account, contacts, groups, templates, drafts, sender, operation, recipient attempt, suppression, unsubscribe and audit records. Critical uniqueness and state transitions are enforced transactionally. This outcome must be completed before authentication so the account and session-related records have durable storage.
 
 **Acceptance evidence:** Persistence/restart tests and database constraints prove durable records, unique attempt identity and transactional state changes.
+
+**Depends on:** None; this is the first outcome.
 
 **Authority:** Owner decision dated 2026-12-12.
 
@@ -71,6 +75,8 @@ Brevo receives server-side submissions, one recipient per message request. The f
 
 **Acceptance evidence:** Test sends reach only owner-controlled addresses; any non-allowlisted recipient blocks the entire operation before the first provider request; request payloads contain one recipient only; provider acceptance/failure/unknown are represented truthfully; sender identity and Reply-To are correct.
 
+**Depends on:** O-001–O-005 and O-011.
+
 **Authority:** PM-SM-010, PM-SM-011; owner decisions dated 2026-12-12 (recipient-specific delivery and staged sending); SM-INF-PROVIDER-STATUS-001.
 
 ## O-007 — Durable bulk execution and recovery
@@ -78,6 +84,8 @@ Brevo receives server-side submissions, one recipient per message request. The f
 Each eligible recipient occurrence is tracked independently as queued, submitting, accepted, delivered, failed, not-attempted or unknown. Each occurrence is a separate provider submission and counts against the applicable sending limit. Aggregate progress derives from persisted recipient states. Cancellation stops future submissions without rewriting accepted/delivered results. Unknown attempts are reconciled; no blind retry or exactly-once claim.
 
 **Acceptance evidence:** Partial-batch, quota-exhaustion, cancellation, restart and aggregate-count tests cover state transitions; ambiguous submissions remain unknown until reconciled; concurrent resumes cannot claim the same attempt.
+
+**Depends on:** O-002, O-006 and O-011.
 
 **Authority:** SM-INF-BULK-OUTCOME-001; SM-INF-IDEMPOTENT-RECOVERY-001; owner decision dated 2026-12-12.
 
@@ -87,6 +95,8 @@ After the sending path has passed owner-address testing, implement unsubscribe a
 
 **Acceptance evidence:** Token uniqueness and non-disclosure tests; GET does not unsubscribe; confirmed POST is idempotent; suppression blocks all send paths and retries; re-import cannot clear it; audit events exist; recipient-specific test messages contain only their own valid unsubscribe link.
 
+**Depends on:** O-001, O-002, O-006, O-007 and O-011.
+
 **Authority:** Owner decision dated 2026-12-12 (unsubscribe link and build order); SM-INF-SUPPRESSION-001.
 
 ## O-009 — Brevo delivery and bounce event ingestion
@@ -94,6 +104,8 @@ After the sending path has passed owner-address testing, implement unsubscribe a
 Brevo is configured with a dedicated HTTPS webhook endpoint for supported delivery and bounce events. The endpoint is protected by a server-held secret and the provider-supported verification mechanism. Valid events are authenticated, validated, deduplicated and associated with the correct recipient attempt. This is a machine-to-machine webhook endpoint, not an inbound mailbox.
 
 **Acceptance evidence:** Valid authenticated events update only the matching recipient attempt; invalid events are rejected without state changes; duplicate event delivery is idempotent; delivery and bounce states match authoritative event meaning.
+
+**Depends on:** O-006, O-007 and O-011.
 
 **Authority:** Owner decision dated 2026-12-12; Brevo webhook contract/account behaviour must be verified.
 
@@ -107,9 +119,11 @@ Operation and recipient history persists independently of Sent-folder copies, in
 
 ## O-011 — Render paid always-on deployment
 
-Deploy the server-backed application to a paid Render service configured to remain always-on; do not use a free sleeping service for the sending runtime. The owner's approximate budget is US$7/month, subject to verification of the current plan price, resources and service capabilities. Neon remains the durable source of truth; process memory is not the job queue.
+Immediately after Neon persistence (O-002) and login (O-001), deploy the server-backed application to a paid Render service configured to remain always-on; do not use a free sleeping service for the sending runtime. This hosting outcome must be complete before sending, unsubscribe and Brevo event endpoint testing so the app is reachable for provider callbacks and end-to-end tests. The owner's approximate budget is US$7/month, subject to verification of the current plan price, resources and service capabilities. Neon remains the durable source of truth; process memory is not the job queue.
 
 **Acceptance evidence:** Deployed service uses a verified paid always-on plan; restart/recovery tests prove send state survives process restarts; secrets are configured outside source control; actual price and limits are recorded.
+
+**Depends on:** O-001 and O-002; scheduled immediately after login.
 
 **Authority:** Owner hosting decision dated 2026-12-12.
 
@@ -138,4 +152,4 @@ Each requirement cites its authority class. Runtime observations, source-derived
 5. Confirm suppression retention/deletion and jurisdiction-specific notices.
 6. Confirm Brevo's sender identity verification procedure.
 
-No real-recipient sending is permitted until O-006 and O-008 pass and O-012's provider/policy gates are satisfied.
+The implementation sequence is O-002 (database), O-001 (login), O-011 (hosting), then the remaining dependent outcomes. No real-recipient sending is permitted until O-006 and O-008 pass and O-012's provider/policy gates are satisfied.
