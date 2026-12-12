@@ -1561,7 +1561,9 @@
         "origin": "Manual process restart with unchanged workbook and startRow configuration.",
         "propagationBoundary": "The application begins at the configured startRow and does not consult a persisted checkpoint or acceptance ledger.",
         "recoveryActions": [
-          "Restart process from configured worksheet row 2."
+          {
+            "action": "Restart process from configured worksheet row 2."
+          }
         ],
         "recoveryState": "The first recipient was submitted a second time; the failed second recipient and later third recipient were then accepted.",
         "terminalOutcome": "Restart completed successfully but produced a duplicate accepted message for first@example.test.",
@@ -1620,8 +1622,12 @@
         "origin": "Operator edits appsettings.json startRow before restarting.",
         "propagationBoundary": "The reference begins processing at the configured row; no automatic checkpoint or per-recipient idempotency mechanism is involved.",
         "recoveryActions": [
-          "Set startRow to 3, the row containing second@example.test.",
-          "Restart the console application."
+          {
+            "action": "Set startRow to 3, the row containing second@example.test."
+          },
+          {
+            "action": "Restart the console application."
+          }
         ],
         "recoveryState": "Second and third recipients were accepted; the previously accepted first recipient was not resent.",
         "terminalOutcome": "Restart completed successfully with exactly one accepted message per recipient.",
@@ -2232,7 +2238,7 @@
       },
       "capturedAt": "2026-12-12T11:23:25Z",
       "locator": "Artifact contains synthetic workbook, appsettings, first/restart process logs, exit codes, SMTP acceptance ledger and recovery-result.json.",
-      "digest": "sha256:171144f5d10acc2481e94bd89da249bb62658e11f6740a83b2ccf9a9b6c5640a",
+      "digest": "171144f5d10acc2481e94bd89da249bb62658e11f6740a83b2ccf9a9b6c5640a",
       "redaction": {
         "status": "none"
       },
@@ -2258,7 +2264,7 @@
       },
       "capturedAt": "2026-12-12T11:23:43Z",
       "locator": "Artifact contains synthetic workbook, appsettings with adjusted startRow, first/restart process logs, exit codes, SMTP acceptance ledger and recovery-result.json.",
-      "digest": "sha256:b8587d3c7ae4fcf2f86641ba1fc33a63d622d203d3111da13f6af9721c45c7a0",
+      "digest": "b8587d3c7ae4fcf2f86641ba1fc33a63d622d203d3111da13f6af9721c45c7a0",
       "redaction": {
         "status": "none"
       },
