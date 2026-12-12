@@ -22,7 +22,7 @@ jobs:
           node-version: "22"
       - name: Install browser and accessibility tooling
         run: |
-          npm install --no-save playwright@1.57.0 @axe-core/playwright@4.10.3
+          npm install --no-save playwright@1.57.0 axe-core@4.10.3
           npx playwright install --with-deps chromium
       - name: Create isolated network
         run: docker network create roundcube-crosscutting
