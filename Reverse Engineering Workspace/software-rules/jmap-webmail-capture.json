@@ -468,42 +468,71 @@
       "trigger": "Create one saved template and inspect the persisted store record.",
       "payload": {
         "facet": "data",
-        "kind": "state-operation",
-        "subject": "Template record schema observed at runtime",
-        "trigger": "Read persisted template object from browser-local store.",
-        "store": "Zustand template-store",
-        "operation": "read",
-        "selector": "template-storage.state.templates[0]",
-        "beforeState": {
-          "templateCount": 1
+        "kind": "data-value",
+        "subject": "Persisted template object fields in browser-local store",
+        "dataSubject": "Zustand template-store record",
+        "fieldPath": "template-storage.state.templates[0]",
+        "observedValue": {
+          "name": "Shared reuse template",
+          "subject": "Hello {{recipient_name}}",
+          "body": "A reusable message for {{recipient_name}} at {{company}}.",
+          "category": "Research",
+          "isFavorite": false,
+          "id": "9184530d-1ec1-41b0-9990-85a4d97c50c5",
+          "createdAt": "2026-12-12T14:38:02.244Z",
+          "updatedAt": "2026-12-12T14:38:02.244Z"
         },
-        "afterState": {
-          "recordFields": [
-            "body",
-            "category",
-            "createdAt",
-            "id",
-            "isFavorite",
-            "name",
-            "subject",
-            "updatedAt"
-          ],
-          "record": {
-            "name": "Shared reuse template",
-            "subject": "Hello {{recipient_name}}",
-            "body": "A reusable message for {{recipient_name}} at {{company}}.",
-            "category": "Research",
-            "isFavorite": false,
-            "id": "9184530d-1ec1-41b0-9990-85a4d97c50c5",
-            "createdAt": "2026-12-12T14:38:02.244Z",
-            "updatedAt": "2026-12-12T14:38:02.244Z"
+        "observedType": "JSON object",
+        "nullability": "non-null",
+        "format": "JSON object serialized in browser localStorage under key template-storage",
+        "relationships": [],
+        "constraints": [
+          {
+            "field": "id",
+            "observed": "UUID-formatted identifier string"
+          },
+          {
+            "field": "name",
+            "observed": "string"
+          },
+          {
+            "field": "subject",
+            "observed": "string with unresolved placeholder token preserved"
+          },
+          {
+            "field": "body",
+            "observed": "string with unresolved placeholder token preserved"
+          },
+          {
+            "field": "category",
+            "observed": "string"
+          },
+          {
+            "field": "isFavorite",
+            "observed": "boolean"
+          },
+          {
+            "field": "createdAt",
+            "observed": "ISO-8601 timestamp string"
+          },
+          {
+            "field": "updatedAt",
+            "observed": "ISO-8601 timestamp string"
           }
+        ],
+        "transformations": [],
+        "validation": {
+          "method": "Read actual persisted localStorage record after creation in Chromium",
+          "result": "all eight fields present"
         },
-        "commitResult": "The actual stored template object contains id, name, subject, body, category, isFavorite, createdAt and updatedAt.",
-        "retention": {
-          "scope": "browser-local",
-          "crossDevice": false,
-          "serverSide": false
+        "serialization": {
+          "format": "JSON",
+          "storageKey": "template-storage",
+          "scope": "browser-local"
+        },
+        "redaction": {
+          "status": "none",
+          "reason": "synthetic template and placeholder content only"
         }
       },
       "rawValue": {
