@@ -1,0 +1,487 @@
+{
+  "format": "simple-mailer-facet-stage-coverage/1.0.0",
+  "purpose": "Auditable three-stage evidence disposition for all 15 Software Rules facets. Every partial runtime disposition cites facet-specific observation records; this is a gap register, not a completion declaration.",
+  "derivationOrder": [
+    "runtime",
+    "source",
+    "inference"
+  ],
+  "completionGate": "Each facet must have a justified outcome for runtime, source and inference. No-inference-recorded and not-captured are open states, not completion.",
+  "facets": [
+    {
+      "facetId": "interface",
+      "facetName": "Interface",
+      "stages": {
+        "runtime": {
+          "status": "partial",
+          "rationale": "Roundcube UI, responsive viewport, keyboard and accessibility-tree observations plus isolated JMAP picker/dialog harness; human assistive-technology verification remains open.",
+          "references": [
+            "captures/roundcube.capture.json#RC-OBS-INBOX",
+            "captures/roundcube.capture.json#RC-OBS-COMPOSE",
+            "captures/roundcube.capture.json#RC-OBS-ACCESSIBILITY-KEYBOARD-AXE-CROSSCUT-RUN1",
+            "captures/roundcube.capture.json",
+            "captures/jmap-webmail.capture.json",
+            "Actions 48978695866"
+          ]
+        },
+        "source": {
+          "status": "captured",
+          "rationale": "Pinned Roundcube source rule RC-SRC-RECIPIENT-001 covers recipient tokenization; source inspection also identifies compose controls. JMAP source notes are not represented as a formal sourceRule.",
+          "references": [
+            "captures/roundcube.capture.json#RC-SRC-RECIPIENT-001",
+            "Reverse Engineering Workspace/research/roundcube-source-inspection.md"
+          ]
+        },
+        "inference": {
+          "status": "inference-proposed",
+          "rationale": "INF-INTERFACE-001 and INF-INTERFACE-002 cite WCAG 2.2 SC 2.1.1 and SC 2.4.11; both unverified and awaiting owner decision.",
+          "references": [
+            "inferred/rules.json#INF-INTERFACE-001",
+            "inferred/rules.json#INF-INTERFACE-002"
+          ]
+        }
+      }
+    },
+    {
+      "facetId": "behavior",
+      "facetName": "Behaviour",
+      "stages": {
+        "runtime": {
+          "status": "partial",
+          "rationale": "Roundcube core mail flows, Smart-Mass-Mailer import/send/failure, and JMAP template reuse are observed only in bounded scenarios.",
+          "references": [
+            "captures/roundcube.capture.json#RC-OBS-MESSAGE-OPEN",
+            "captures/smart-mass-mailer.capture.json#SMM-OBS-001",
+            "captures/jmap-webmail.capture.json#JMAP-OBS-ITEM8-INDIVIDUAL",
+            "captures/jmap-webmail.capture.json#JMAP-OBS-ITEM8-BULK",
+            "captures/roundcube.capture.json",
+            "captures/smart-mass-mailer.capture.json",
+            "captures/jmap-webmail.capture.json"
+          ]
+        },
+        "source": {
+          "status": "captured",
+          "rationale": "Roundcube RC-SRC-READ-001 and Smart-Mass-Mailer SMM-SRC-001/SMM-SRC-002 are formal sourceRules; JMAP source inspection is documented without a formal sourceRule.",
+          "references": [
+            "captures/roundcube.capture.json#RC-SRC-READ-001",
+            "captures/smart-mass-mailer.capture.json#SMM-SRC-001",
+            "Reverse Engineering Workspace/research/jmap-webmail-templates-source-inspection.md"
+          ]
+        },
+        "inference": {
+          "status": "gap-retained",
+          "rationale": "GAP-BEHAVIOUR-001 retains product-specific workflow semantics not decided by reference observations; no generic standard defines the product's inbox, compose, draft, template and bulk workflows.",
+          "references": [
+            "inferred/rules.json#GAP-BEHAVIOUR-001"
+          ]
+        }
+      }
+    },
+    {
+      "facetId": "business-rules",
+      "facetName": "Business Rules",
+      "stages": {
+        "runtime": {
+          "status": "partial",
+          "rationale": "A dedicated Business Rules runtime observation RC-OBS-BUSINESS-RECIPIENT-REQUIRED-RUN10 now records the rule that an empty serialized recipient field blocks submission before SMTP. This captures one required-recipient rule only; recipient parsing, maximum-count boundary and import/duplicate policies remain incomplete.",
+          "references": [
+            "captures/roundcube.capture.json#RC-OBS-BUSINESS-RECIPIENT-REQUIRED-RUN10",
+            "Actions 48795443769"
+          ]
+        },
+        "source": {
+          "status": "captured",
+          "rationale": "Roundcube sourceRule RC-SRC-BUSINESS-001 records recipient parsing, validation and configured recipient cap.",
+          "references": [
+            "captures/roundcube.capture.json#RC-SRC-BUSINESS-001",
+            "Reverse Engineering Workspace/research/roundcube-source-inspection.md"
+          ]
+        },
+        "inference": {
+          "status": "gap-retained",
+          "rationale": "GAP-BUSINESS-001 retains import, duplicate, malformed-row and template business policy because the references differ and these are owner product decisions, not generic standards requirements. The related data-model gap is tracked separately under the Data facet.",
+          "references": [
+            "inferred/rules.json#GAP-BUSINESS-001"
+          ]
+        }
+      }
+    },
+    {
+      "facetId": "data",
+      "facetName": "Data",
+      "stages": {
+        "runtime": {
+          "status": "partial",
+          "rationale": "A new Chromium runtime capture reads the actual saved-template object from the pinned JMAP Zustand store under localStorage key template-storage. It records id, name, subject, body, category, isFavorite, createdAt and updatedAt. This is a browser-local template data record only; Roundcube SQL metadata and the broader product data model remain unobserved.",
+          "references": [
+            "captures/jmap-webmail.capture.json#JMAP-OBS-DATA-MODEL-001",
+            "Actions 48986423952 artifact 16621249330"
+          ]
+        },
+        "source": {
+          "status": "captured",
+          "rationale": "Roundcube sourceRules RC-SRC-RESP-001 and RC-SRC-DATA-002 cover saved-response record shape and sanitization; JMAP type/schema exists in source notes without a formal sourceRule.",
+          "references": [
+            "captures/roundcube.capture.json#RC-SRC-RESP-001",
+            "captures/roundcube.capture.json#RC-SRC-DATA-002",
+            "Reverse Engineering Workspace/research/jmap-webmail-templates-source-inspection.md"
+          ]
+        },
+        "inference": {
+          "status": "gap-retained",
+          "rationale": "GAP-DATA-001 retains duplicate, malformed-row and large-file import policy because references differ and product policy needs scope/owner decision.",
+          "references": [
+            "inferred/rules.json#GAP-DATA-001"
+          ]
+        }
+      }
+    },
+    {
+      "facetId": "persistence",
+      "facetName": "Persistence",
+      "stages": {
+        "runtime": {
+          "status": "partial",
+          "rationale": "Roundcube IMAP Drafts/Sent persistence and JMAP browser-local template persistence after reload observed; no JMAP server/cross-device persistence claim.",
+          "references": [
+            "captures/roundcube.capture.json#RC-OBS-DRAFT-EDIT-RELOAD-RUN6",
+            "captures/roundcube.capture.json#RC-OBS-SENT-OPEN-RUN1",
+            "captures/jmap-webmail.capture.json#JMAP-OBS-ITEM8-PERSISTENCE",
+            "captures/roundcube.capture.json",
+            "captures/jmap-webmail.capture.json",
+            "Actions 48960482481",
+            "Actions 48966278313"
+          ]
+        },
+        "source": {
+          "status": "captured",
+          "rationale": "Roundcube sourceRule RC-SRC-SENT-001 records Sent-folder persistence; source review distinguishes SQL metadata from IMAP message storage.",
+          "references": [
+            "captures/roundcube.capture.json#RC-SRC-SENT-001",
+            "Reverse Engineering Workspace/research/roundcube-source-inspection.md"
+          ]
+        },
+        "inference": {
+          "status": "gap-retained",
+          "rationale": "GAP-PERSISTENCE-001 retains durable send-progress/retry semantics after uncertain SMTP outcomes; SMTP does not prescribe the local job ledger.",
+          "references": [
+            "inferred/rules.json#GAP-PERSISTENCE-001"
+          ]
+        }
+      }
+    },
+    {
+      "facetId": "api",
+      "facetName": "API",
+      "stages": {
+        "runtime": {
+          "status": "partial",
+          "rationale": "Roundcube login POST/302 and authenticated Inbox list/getunread request-response metadata captured; request bodies and credentials redacted; other routes and mutations remain untested.",
+          "references": [
+            "captures/roundcube.capture.json#RC-OBS-LOGIN-HTTP",
+            "captures/roundcube.capture.json#RC-OBS-API-MAIL-LIST-CROSSCUT-RUN1",
+            "Actions 48969511142",
+            "captures/roundcube.capture.json"
+          ]
+        },
+        "source": {
+          "status": "captured",
+          "rationale": "The pinned mail/list AJAX handler has a formal sourceRule describing input handling, mailbox synchronization, header retrieval and response emission; this is a bounded route, not a complete API contract.",
+          "references": [
+            "captures/roundcube.capture.json#RC-SRC-API-001"
+          ]
+        },
+        "inference": {
+          "status": "gap-retained",
+          "rationale": "GAP-API-001 retains the API boundary/contract decision; selected Roundcube AJAX observations do not establish a Simple Mailer public API requirement.",
+          "references": [
+            "inferred/rules.json#GAP-API-001"
+          ]
+        }
+      }
+    },
+    {
+      "facetId": "messaging",
+      "facetName": "Messaging",
+      "stages": {
+        "runtime": {
+          "status": "partial",
+          "rationale": "Local SMTP/IMAP happy paths, rejection variants, timeout, ambiguous acceptance and IMAP interruption/recovery observed; no external provider delivery claim.",
+          "references": [
+            "captures/roundcube.capture.json#RC-OBS-INDIVIDUAL-SEND",
+            "captures/roundcube.capture.json#RC-OBS-SMTP-AMBIGUOUS-DUPLICATE-RUN7",
+            "captures/roundcube.capture.json#RC-OBS-INBOX-ARRIVAL-RUN46",
+            "captures/roundcube.capture.json",
+            "captures/smart-mass-mailer.capture.json",
+            "Actions 48835236582",
+            "Actions 48828579768"
+          ]
+        },
+        "source": {
+          "status": "captured",
+          "rationale": "Roundcube sourceRule RC-SRC-SEND-001 records individual-send validation and SMTP outcome paths.",
+          "references": [
+            "captures/roundcube.capture.json#RC-SRC-SEND-001",
+            "Reverse Engineering Workspace/research/roundcube-source-inspection.md"
+          ]
+        },
+        "inference": {
+          "status": "inference-proposed",
+          "rationale": "INF-MESSAGING-001 applies RFC 5321 §6.1 to distinguish SMTP acceptance/relay hand-off from final mailbox delivery; unverified.",
+          "references": [
+            "inferred/rules.json#INF-MESSAGING-001"
+          ]
+        }
+      }
+    },
+    {
+      "facetId": "identity-authentication",
+      "facetName": "Identity and Authentication",
+      "stages": {
+        "runtime": {
+          "status": "partial",
+          "rationale": "Valid login, invalid-password feedback, logout/relogin, session expiry and reauthentication observed; rate limiting, lockout and production default timeout remain untested.",
+          "references": [
+            "captures/roundcube.capture.json#RC-OBS-INVALID-CREDENTIALS-RUN38",
+            "captures/roundcube.capture.json#RC-OBS-SESSION-EXPIRY-RUN42",
+            "captures/roundcube.capture.json#RC-OBS-SESSION-REAUTH-RUN42",
+            "captures/roundcube.capture.json",
+            "Actions 48816525089",
+            "Actions 48819380755"
+          ]
+        },
+        "source": {
+          "status": "captured",
+          "rationale": "The pinned session factory/start path has a formal sourceRule for session storage selection and configured lifetime; credentials, rate limiting and lockout remain outside that narrow finding.",
+          "references": [
+            "captures/roundcube.capture.json#RC-SRC-IDENTITY-001"
+          ]
+        },
+        "inference": {
+          "status": "gap-retained",
+          "rationale": "GAP-IDENTITY-001 retains authentication ownership and failed-login policy until it is known whether Simple Mailer verifies credentials or delegates to a mailbox/provider verifier.",
+          "references": [
+            "inferred/rules.json#GAP-IDENTITY-001"
+          ]
+        }
+      }
+    },
+    {
+      "facetId": "authorization-permissions",
+      "facetName": "Authorization and Permissions",
+      "stages": {
+        "runtime": {
+          "status": "partial",
+          "rationale": "Two synthetic mailbox users saw only their own Inbox marker; full action/resource policy and direct-object checks remain untested.",
+          "references": [
+            "captures/roundcube.capture.json#RC-OBS-AUTH-MAILBOX-ISOLATION-CROSSCUT-RUN1",
+            "captures/roundcube.capture.json",
+            "Actions 48969511142"
+          ]
+        },
+        "source": {
+          "status": "captured",
+          "rationale": "The pinned storage initialization path has a formal sourceRule showing mailbox connection identity is populated from the authenticated session; it does not prove all resource/action authorization.",
+          "references": [
+            "captures/roundcube.capture.json#RC-SRC-AUTHZ-001"
+          ]
+        },
+        "inference": {
+          "status": "inference-proposed",
+          "rationale": "INF-AUTHORIZATION-001 applies OWASP ASVS 5.0.0 V8.2.1 and V8.2.2 to function- and data-specific access; remains unverified and awaiting owner decision.",
+          "references": [
+            "inferred/rules.json#INF-AUTHORIZATION-001"
+          ]
+        }
+      }
+    },
+    {
+      "facetId": "security-controls",
+      "facetName": "Security Controls",
+      "stages": {
+        "runtime": {
+          "status": "partial",
+          "rationale": "Unauthenticated route, HttpOnly/SameSite cookie attributes and CSRF field presence observed; CSRF rejection, HTTPS Secure, XSS, credential-at-rest and security-header checks remain open.",
+          "references": [
+            "captures/roundcube.capture.json#RC-OBS-SECURITY-SESSION-COOKIE-CSRF-CROSSCUT-RUN1",
+            "captures/roundcube.capture.json",
+            "Actions 48969511142"
+          ]
+        },
+        "source": {
+          "status": "captured",
+          "rationale": "Roundcube sourceRule RC-SRC-SESSION-001 records session-cookie and HTTPS defaults; source defaults do not establish deployed conformance.",
+          "references": [
+            "captures/roundcube.capture.json#RC-SRC-SESSION-001",
+            "Reverse Engineering Workspace/research/roundcube-source-inspection.md"
+          ]
+        },
+        "inference": {
+          "status": "inference-proposed",
+          "rationale": "INF-SECURITY-001 conditionally applies OWASP ASVS 5.0.0 V7.2.3 to server-side reference session tokens. GAP-SECURITY-001 remains for credential storage and secret lifecycle.",
+          "references": [
+            "inferred/rules.json#INF-SECURITY-001",
+            "inferred/rules.json#GAP-SECURITY-001"
+          ]
+        }
+      }
+    },
+    {
+      "facetId": "background-processing",
+      "facetName": "Background Processing",
+      "stages": {
+        "runtime": {
+          "status": "partial",
+          "rationale": "Sequential pacing, browser keep-alive/refresh and autosave timing observed; durable scheduling/recovery is not demonstrated.",
+          "references": [
+            "captures/roundcube.capture.json#RC-OBS-DRAFT-AUTOSAVE-RUN6",
+            "captures/roundcube.capture.json#RC-OBS-SESSION-KEEPALIVE-RUN42",
+            "captures/roundcube.capture.json#RC-OBS-BACKGROUND-REFRESH-CROSSCUT-RUN1",
+            "captures/roundcube.capture.json",
+            "captures/smart-mass-mailer.capture.json",
+            "Actions 48960482481",
+            "Actions 48969511142"
+          ]
+        },
+        "source": {
+          "status": "captured",
+          "rationale": "Roundcube RC-SRC-DRAFT-001 records autosave configuration and client exposure; it is source evidence, not proof of all background jobs.",
+          "references": [
+            "captures/roundcube.capture.json#RC-SRC-DRAFT-001"
+          ]
+        },
+        "inference": {
+          "status": "gap-retained",
+          "rationale": "GAP-BACKGROUND-001 retains durable queue, scheduling and restart semantics as product-scope/provider decisions; no generic rule can select those behaviours.",
+          "references": [
+            "inferred/rules.json#GAP-BACKGROUND-001"
+          ]
+        }
+      }
+    },
+    {
+      "facetId": "errors-recovery",
+      "facetName": "Errors and Recovery",
+      "stages": {
+        "runtime": {
+          "status": "partial",
+          "rationale": "SMTP rejection, timeout, ambiguous acceptance, IMAP outage/recovery, invalid login, draft discard and bulk import/restart cases captured; some recovery paths remain manual or untested.",
+          "references": [
+            "captures/roundcube.capture.json#RC-OBS-SMTP-MAIL-451-RUN7",
+            "captures/roundcube.capture.json#RC-OBS-SMTP-TIMEOUT-RUN7",
+            "captures/roundcube.capture.json#RC-OBS-IMAP-OUTAGE-RUN46",
+            "captures/roundcube.capture.json",
+            "captures/smart-mass-mailer.capture.json",
+            "Actions 48968269541",
+            "Actions 48835236582"
+          ]
+        },
+        "source": {
+          "status": "captured",
+          "rationale": "The pinned SMTP adapter has a formal sourceRule for command-stage error recording and false-return behaviour; other failure classes remain unverified.",
+          "references": [
+            "captures/roundcube.capture.json#RC-SRC-ERRORS-001"
+          ]
+        },
+        "inference": {
+          "status": "gap-retained",
+          "rationale": "GAP-ERRORS-001 retains the product's retry/reconciliation policy after ambiguous SMTP outcomes; protocol evidence does not define the local durable job ledger.",
+          "references": [
+            "inferred/rules.json#GAP-ERRORS-001"
+          ]
+        }
+      }
+    },
+    {
+      "facetId": "integrations",
+      "facetName": "Integrations",
+      "stages": {
+        "runtime": {
+          "status": "partial",
+          "rationale": "GreenMail, Mailpit, SMTP/IMAP sinks and isolated JMAP component harness observed; no full JMAP server session or real provider.",
+          "references": [
+            "captures/roundcube.capture.json#RC-OBS-IMAP-INTEGRATION",
+            "captures/roundcube.capture.json#RC-OBS-SMTP-ACCEPTANCE-LEDGER-RUN7",
+            "captures/roundcube.capture.json#RC-OBS-INTEGRATION-BOUNDARY-CROSSCUT-RUN1",
+            "captures/roundcube.capture.json",
+            "captures/smart-mass-mailer.capture.json",
+            "captures/jmap-webmail.capture.json"
+          ]
+        },
+        "source": {
+          "status": "captured",
+          "rationale": "Pinned installation documentation and framework initialization have a formal sourceRule for separate HTTP, IMAP, SMTP and metadata-database dependencies; only local test integrations were run.",
+          "references": [
+            "captures/roundcube.capture.json#RC-SRC-INTEGRATIONS-001"
+          ]
+        },
+        "inference": {
+          "status": "gap-retained",
+          "rationale": "GAP-INTEGRATIONS-001 retains provider quotas, rate limits, scheduling horizon and delivery events until the provider is selected.",
+          "references": [
+            "inferred/rules.json#GAP-INTEGRATIONS-001"
+          ]
+        }
+      }
+    },
+    {
+      "facetId": "configuration",
+      "facetName": "Configuration",
+      "stages": {
+        "runtime": {
+          "status": "partial",
+          "rationale": "Effective test endpoints and selected SQLite/environment settings inspected; full resolved configuration/preferences not captured.",
+          "references": [
+            "captures/roundcube.capture.json#RC-OBS-CONFIG-EFFECTIVE-CROSSCUT-RUN1",
+            "captures/roundcube.capture.json",
+            "Actions 48969511142"
+          ]
+        },
+        "source": {
+          "status": "captured",
+          "rationale": "Roundcube sourceRule RC-SRC-CONFIG-001 records default mail service settings and test override boundary.",
+          "references": [
+            "captures/roundcube.capture.json#RC-SRC-CONFIG-001",
+            "Reverse Engineering Workspace/research/roundcube-source-inspection.md"
+          ]
+        },
+        "inference": {
+          "status": "gap-retained",
+          "rationale": "GAP-CONFIGURATION-001 retains production hosting, environment separation and secret injection decisions; reference defaults are not product requirements.",
+          "references": [
+            "inferred/rules.json#GAP-CONFIGURATION-001"
+          ]
+        }
+      }
+    },
+    {
+      "facetId": "performance-resource-behaviour",
+      "facetName": "Performance and Resource Behaviour",
+      "stages": {
+        "runtime": {
+          "status": "partial",
+          "rationale": "One 22-message Inbox navigation/resource/heap sample and Docker CPU/memory snapshot captured; no distributions, concurrency, saturation or capacity benchmark.",
+          "references": [
+            "captures/roundcube.capture.json#RC-OBS-PERFORMANCE-22-MESSAGE-CROSSCUT-RUN1",
+            "Actions 48969511142",
+            "captures/roundcube.capture.json"
+          ]
+        },
+        "source": {
+          "status": "not-needed",
+          "rationale": "The current required performance properties are empirical latency/resource/capacity measurements. Source inspection cannot establish those runtime measurements, and no separate algorithmic complexity property has been selected for this facet; runtime profiling remains the valid evidence route.",
+          "references": [
+            "captures/roundcube.capture.json#RC-EV-CROSSCUTTING-RUN1"
+          ]
+        },
+        "inference": {
+          "status": "gap-retained",
+          "rationale": "GAP-PERFORMANCE-001 retains workload, concurrency, latency and resource objectives until the owner defines a product performance envelope.",
+          "references": [
+            "inferred/rules.json#GAP-PERFORMANCE-001"
+          ]
+        }
+      }
+    }
+  ]
+}
