@@ -108,6 +108,15 @@ These rules describe Simple Mailer's intended product behaviour and scope. They 
 - **Author:** Product Management Agent.
 - **Product:** Simple Mailer.
 
+## PM-SM-012 — Route recipient replies to the user's existing email address
+
+- **Status:** Approved
+- **Rule:** Emails sent through Simple Mailer using the owner's authenticated custom domain must use the user's existing personal email address (for example, Gmail or Yahoo) as the reply destination. Set the message's `Reply-To` header to the address supplied by the user. The custom domain is used as the sending identity; Simple Mailer does not require a separate incoming mailbox on that domain for this reply workflow. Replies are received in the user's existing email inbox.
+- **Rationale:** The owner explicitly clarified that the domain is only for sending. Recipients' replies should go to the user's own existing Gmail, Yahoo or other email address, avoiding a separate mailbox setup for the custom domain.
+- **Source:** Direct owner decision and clarification, 2026-12-12.
+- **Author:** Product Management Agent.
+- **Product:** Simple Mailer.
+
 ## Interpretation and boundary
 
 - “Single user” is an explicit product-scope decision, not a temporary assumption.
@@ -121,4 +130,5 @@ These rules describe Simple Mailer's intended product behaviour and scope. They 
 - Brevo is the selected sending platform. The owner intends to create a domain and authenticate it with Brevo; the exact domain name and domain registrar have not been specified.
 - Domain authentication depends on configuring the DNS records Brevo requires. The exact setup steps should be taken from the owner's Brevo account when implementation begins.
 - The selection of Brevo for bulk sending does not by itself settle how incoming replies are received or whether a separate mailbox/inbound-email setup is required. Preserve reply handling as a product requirement and resolve its technical setup during integration planning.
+- **Owner clarification recorded by PM-SM-012:** For the chosen reply workflow, use the user's existing email address as `Reply-To`. No separate incoming mailbox on the custom sending domain is required. This clarification resolves the earlier open implementation question about whether the custom domain needs its own incoming mailbox; the older note above is retained as historical context and must not override PM-SM-012.
 - These approved rules do not by themselves settle detailed workflow behaviour, retention, or implementation design. Those decisions require separate recommendations and owner responses.
