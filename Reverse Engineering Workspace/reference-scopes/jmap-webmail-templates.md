@@ -40,7 +40,7 @@ Do not infer that a JMAP implementation detail is required by Simple Mailer. Rec
 - Establish whether the repository's documented development/test setup provides a mock JMAP server or whether a compatible disposable JMAP server can be provisioned in GitHub Actions. This feasibility check must not connect to a real mailbox.
 - Run the app in GitHub Actions with synthetic accounts and synthetic message data.
 - Use browser automation to execute the scenarios above and capture screenshots, DOM/accessibility snapshots, network request metadata, application/server logs, and before/after template state where available.
-- Save raw artifacts under `workspace/captures/jmap-webmail-templates/`.
+- Save raw artifacts under `Reverse Engineering Workspace/captures/jmap-webmail-templates/`.
 - Produce observations and a property coverage matrix before writing Runtime Software Rules.
 - Source inspection has been completed for the template workflow; keep those source-derived findings explicitly separate from runtime observations.
 - Validate the resulting structured capture using the repository's Software Rules schema and integrity validator.

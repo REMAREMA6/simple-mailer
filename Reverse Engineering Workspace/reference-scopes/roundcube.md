@@ -55,7 +55,7 @@ Each scenario will be defined with stable IDs, preconditions, expected outcomes,
 - Pin and record the exact source revision, container image digests, dependency versions, runner OS, PHP/runtime, database, browser, and test mail-server version.
 - Run only in GitHub Actions. Use a local disposable IMAP/SMTP service (GreenMail candidate) and synthetic accounts.
 - Capture browser screenshots and video, DOM/accessibility snapshots, interaction traces, HTTP traffic, IMAP/SMTP protocol evidence or test-server state, database schema/snapshots, logs, timestamps, and correlation identifiers where available.
-- Save raw artifacts and readable observation reports under workspace/captures/roundcube/; upload artifacts with GitHub Actions and link each run.
+- Save raw artifacts and readable observation reports under Reverse Engineering Workspace/captures/roundcube/; upload artifacts with GitHub Actions and link each run.
 - Preserve actual raw evidence; redact credentials/session secrets before artifact upload.
 - Use one-variable-at-a-time scenario variants and include invalid/failure/recovery paths.
 - Review all 15 Software Rules facets and create a required-property inventory for this declared scope. Mark each property captured, partial, not observed, unknown, unavailable, conflicting, source-inferred, not applicable, or excluded. A source-inferred property does not count as runtime captured.

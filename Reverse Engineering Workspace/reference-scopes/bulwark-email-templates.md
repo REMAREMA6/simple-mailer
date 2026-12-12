@@ -64,7 +64,7 @@ Official feature documentation: https://bulwarkmail.org/docs/features/email/comp
 
 - Record exact Git commit, tag, package version, Node version, OS, environment variables and mock JMAP mode.
 - Capture Playwright screenshots, browser video, rendered DOM/control inventories, accessibility tree where available, HTTP requests/responses, mock JMAP request/state evidence, logs, timings and failure cases.
-- Preserve raw artifacts under workspace/captures/bulwark-templates/ and upload them as GitHub Actions artifacts.
+- Preserve raw artifacts under Reverse Engineering Workspace/captures/bulwark-templates/ and upload them as GitHub Actions artifacts.
 - Create separate runtime observations and runtime rules; keep source-derived rules and official documentation contracts distinct.
 - Review all 15 Software Rules facets that apply to this bounded scope, with property statuses and evidence references.
 - Validate the resulting capture against the Software Rules schemas and cross-record integrity validator.
