@@ -44,7 +44,7 @@ jobs:
         working-directory: reference/Smart-Mass-Mailer
         run: |
           python -m pip install openpyxl
-          python ../../simple-mailer/Reverse Engineering Workspace/scripts/prepare_reference.py
+          python ../../simple-mailer/"Reverse Engineering Workspace/scripts/prepare_reference.py"
       - name: Restore and run original source with .NET 8 compatibility target
         working-directory: reference/Smart-Mass-Mailer
         run: |
@@ -57,8 +57,8 @@ jobs:
             if curl -fsS http://127.0.0.1:8025/api/v1/messages -o /tmp/mailpit-messages.json; then
               COUNT=$(python -c 'import json; d=json.load(open("/tmp/mailpit-messages.json")); print(d.get("total", len(d.get("messages", []))))')
               if [ "$COUNT" -ge 2 ]; then
-                mkdir -p simple-mailer/Reverse Engineering Workspace/captures
-                cp /tmp/mailpit-messages.json simple-mailer/Reverse Engineering Workspace/captures/smart-mass-mailer-mailpit.json
+                mkdir -p simple-mailer/"Reverse Engineering Workspace/captures"
+                cp /tmp/mailpit-messages.json simple-mailer/"Reverse Engineering Workspace/captures/smart-mass-mailer-mailpit.json"
                 echo "Mailpit captured $COUNT messages."
                 exit 0
               fi
@@ -75,7 +75,7 @@ jobs:
           name: smart-mass-mailer-runtime-capture
           path: |
             reference/Smart-Mass-Mailer/
-            simple-mailer/Reverse Engineering Workspace/captures/
+            simple-mailer/"Reverse Engineering Workspace/captures/"
           if-no-files-found: warn
 
   smart-mass-mailer-smtp-failure:
@@ -103,11 +103,11 @@ jobs:
         run: |
           python -m pip install openpyxl==3.1.5
           sudo -n python -m pip install --break-system-packages aiosmtpd==1.4.6 atpublic==9.0.0
-          python ../../simple-mailer/Reverse Engineering Workspace/scripts/prepare_reference.py
+          python ../../simple-mailer/"Reverse Engineering Workspace/scripts/prepare_reference.py"
       - name: Start SMTP sink that rejects the second message
         working-directory: reference/Smart-Mass-Mailer
         run: |
-          cp ../../simple-mailer/Reverse Engineering Workspace/scripts/smtp_failure_sink.py .
+          cp ../../simple-mailer/"Reverse Engineering Workspace/scripts/smtp_failure_sink.py" .
           sudo -n nohup python smtp_failure_sink.py > smtp-failure-sink.log 2>&1 &
           echo $! > smtp-failure-sink.pid
           for attempt in $(seq 1 30); do
@@ -151,15 +151,15 @@ jobs:
         if: always()
         working-directory: reference/Smart-Mass-Mailer
         run: |
-          mkdir -p ../../simple-mailer/Reverse Engineering Workspace/captures/smart-mass-mailer-failure
-          cp smart-mass-mailer-failure.log smtp-failure-sink.log smtp-failure-state.json ../../simple-mailer/Reverse Engineering Workspace/captures/smart-mass-mailer-failure/ 2>/dev/null || true
-          cp appsettings.json ../../simple-mailer/Reverse Engineering Workspace/captures/smart-mass-mailer-failure/ 2>/dev/null || true
+          mkdir -p ../../simple-mailer/"Reverse Engineering Workspace/captures/smart-mass-mailer-failure"
+          cp smart-mass-mailer-failure.log smtp-failure-sink.log smtp-failure-state.json ../../simple-mailer/"Reverse Engineering Workspace/captures/smart-mass-mailer-failure/" 2>/dev/null || true
+          cp appsettings.json ../../simple-mailer/"Reverse Engineering Workspace/captures/smart-mass-mailer-failure/" 2>/dev/null || true
       - name: Upload controlled failure evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: smart-mass-mailer-controlled-smtp-failure
-          path: simple-mailer/Reverse Engineering Workspace/captures/smart-mass-mailer-failure/
+          path: simple-mailer/"Reverse Engineering Workspace/captures/smart-mass-mailer-failure/"
           if-no-files-found: warn
           retention-days: 30
 
@@ -201,7 +201,7 @@ jobs:
           IMPORT_CASE: ${{ matrix.import_case }}
         run: |
           python -m pip install openpyxl==3.1.5
-          python ../../simple-mailer/Reverse Engineering Workspace/scripts/prepare_import_case.py
+          python ../../simple-mailer/"Reverse Engineering Workspace/scripts/prepare_import_case.py"
       - name: Run the pinned reference and classify its outcome
         working-directory: reference/Smart-Mass-Mailer
         env:
@@ -256,13 +256,13 @@ jobs:
         if: always()
         working-directory: reference/Smart-Mass-Mailer
         run: |
-          mkdir -p ../../simple-mailer/Reverse Engineering Workspace/captures/smart-mass-mailer-import/${{ matrix.import_case }}
-          cp import-case.log process-exit-code.txt mailpit.json import-result.json appsettings.json recipients.xlsx ../../simple-mailer/Reverse Engineering Workspace/captures/smart-mass-mailer-import/${{ matrix.import_case }}/ 2>/dev/null || true
+          mkdir -p ../../simple-mailer/"Reverse Engineering Workspace/captures/smart-mass-mailer-import/${{" matrix.import_case }}
+          cp import-case.log process-exit-code.txt mailpit.json import-result.json appsettings.json recipients.xlsx ../../simple-mailer/"Reverse Engineering Workspace/captures/smart-mass-mailer-import/${{" matrix.import_case }}/ 2>/dev/null || true
       - name: Upload import edge-case evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: smart-mass-mailer-import-${{ matrix.import_case }}
-          path: simple-mailer/Reverse Engineering Workspace/captures/smart-mass-mailer-import/${{ matrix.import_case }}/
+          path: simple-mailer/"Reverse Engineering Workspace/captures/smart-mass-mailer-import/${{" matrix.import_case }}/
           if-no-files-found: warn
           retention-days: 30
