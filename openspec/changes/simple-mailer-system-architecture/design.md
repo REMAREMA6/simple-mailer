@@ -62,7 +62,9 @@ Each requirement cites its authority: PM rule, dated owner decision, accepted in
 
 ## Risks and trade-offs
 
-- Brevo's anti-spam policy may impose requirements beyond the product's intended use. Confirm current policy and account eligibility before the first real bulk send; no live sending until this gate passes.
+- Brevo's anti-spam policy may impose requirements beyond the product's intended use. Confirm current policy and account eligibility before the first real bulk send; no real-recipient sending until the sending path and unsubscribe/suppression have both passed their acceptance evidence and all provider gates pass.
+- A provider webhook is an external input surface; authenticate it with the configured secret, verify the provider's actual signing/header contract, reject invalid events and make valid event processing idempotent.
+- Render plan prices and resource limits can change; verify the current paid always-on plan and worker capabilities at deployment rather than treating the approximate US$7/month estimate as guaranteed.
 - Individual delivery provides a distinct unsubscribe link and recipient privacy by construction, but each recipient consumes a separate provider submission and counts toward the applicable account limit.
 - Provider ambiguity can produce duplicate risk; retain unknown and require reconciliation.
 - Database leases prevent concurrent local attempts but cannot guarantee exactly-once provider delivery.
