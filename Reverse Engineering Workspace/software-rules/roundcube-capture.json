@@ -2154,6 +2154,75 @@
         "Performance remains a bounded single-runner sample; no throughput or capacity claim is made.",
         "HTTPS Secure-cookie, invalid CSRF rejection, XSS and direct-object authorization matrices remain untested."
       ]
+    },
+    {
+      "executionId": "RC-EXEC-CROSSCUTTING-RUN4",
+      "scenarioId": "RC-SCENARIO-CROSSCUTTING-ITEM12-14",
+      "targetId": "roundcube-1.7.7",
+      "startedAt": "2026-12-12T13:18:00Z",
+      "endedAt": "2026-12-12T13:19:40Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48978695866",
+        "runnerOs": "Ubuntu 24.04",
+        "browser": "Firefox Nightly",
+        "playwright": "1.57.0",
+        "screenReader": "Orca 46.1",
+        "atSpi": "2.52.0",
+        "speechDispatcher": "0.12.0-rc2",
+        "roundcubeRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "greenmail": "2.1.15",
+        "dockerNetwork": "roundcube-crosscutting",
+        "roundcubeImage": "roundcube/roundcubemail:1.7.7-apache",
+        "windowManager": "Openbox",
+        "display": "Xvfb :99"
+      },
+      "actualInputs": {
+        "accountA": "test1",
+        "accountB": "test2",
+        "accountAMessageCount": 22,
+        "accountBMessageCount": 1,
+        "syntheticOnly": true,
+        "externalRelay": false,
+        "physicalTabEvents": 18,
+        "initialDomFocus": "rcmbtn103"
+      },
+      "trigger": "GitHub Actions cross-cutting workflow repeated runtime probes and exercised the authenticated Roundcube UI in Firefox Nightly with Orca 46.1/AT-SPI2.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Repeated API, two-account mailbox isolation, unauthenticated route, effective configuration, background refresh, responsive, performance and axe-core probes."
+        },
+        {
+          "sequence": 2,
+          "action": "Launched Firefox Nightly with Orca 46.1/AT-SPI2 and Speech Dispatcher in an X11/Openbox session."
+        },
+        {
+          "sequence": 3,
+          "action": "Set initial DOM focus to the visible Compose control and sent 18 physical X11 Tab events."
+        },
+        {
+          "sequence": 4,
+          "action": "Captured the browser accessibility tree and the 18-step DOM focus sequence through application controls."
+        },
+        {
+          "sequence": 5,
+          "action": "Orca speech output contained only 'Screen reader on' and 'Nightly frame'; no Roundcube control utterances were captured."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "Reverse-Engineering Agent runtime capture",
+        "version": "GitHub Actions run 48978695866; Firefox Nightly; Orca 46.1"
+      },
+      "correlationIds": [
+        "48978695866",
+        "16618229221"
+      ],
+      "limitations": [
+        "Firefox exposed the Roundcube document and the DOM focus sequence traversed 18 controls, but Orca did not announce application controls. This is a negative/inconclusive automated screen-reader observation; human assistive-technology verification remains outstanding.",
+        "Security and performance gaps remain partial as stated in the cross-cutting report."
+      ]
     }
   ],
   "observations": [
