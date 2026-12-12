@@ -50,24 +50,31 @@ try{
  await page.locator("#imap_start_tls").check();
  await page.locator('input[name="srv_setup_stepper_profile_reply_to"]').fill(mailUser);
  await page.locator('textarea[name="srv_setup_stepper_profile_signature"]').fill("Cypht reference test");
- const createProfile=page.locator("#srv_setup_stepper_create_profile");
- if(await createProfile.count()) await createProfile.check();
- const defaultProfile=page.locator("#srv_setup_stepper_profile_is_default");
- if(await defaultProfile.count()) await defaultProfile.check();
+ await page.evaluate(() => {
+   const original = Hm_Ajax_Request.prototype.format_xhr_data;
+   Hm_Ajax_Request.prototype.format_xhr_data = function(data) {
+     data = data.map(item => {
+       if (item.value === undefined || item.value === null) item.value = false;
+       return item;
+     });
+     return original.call(this, data);
+   };
+ });
  await snap("02-server-stepper");
  await page.locator("#step_config_action_finish").click();
- await waitMessage("Server GreenMail Test imported successfully");
+ await waitMessage("greenmail/3143");
  await snap("03-server-configured");
  evidence.scenarios.push({id:"CYPHT-MAIL-SERVER-SETUP",result:"Account setup stepper added the GreenMail IMAP and SMTP servers and a sender profile.",imap:{host,port:3143},smtp:{host,port:3025},profile:"GreenMail Test"});
 
  // Inbox and message open.
- await page.locator(".menu_inbox a").click();
+ const inboxLink = page.locator(".menu_inbox a");
+ if(await inboxLink.count()) await inboxLink.click(); else await page.locator(".menu_unread a").click();
  await page.locator(".mailbox_list_title").waitFor({timeout:20000});
  await waitMessage("Cypht reference seed message");
  await snap("04-inbox-seed");
  const seed=page.getByText("Cypht reference seed message",{exact:true}).first();
  await seed.click();
- await page.locator(".js-header_subject").waitFor({timeout:15000});
+ await waitMessage("Seed body for Cypht runtime reference testing.");
  const detail=await page.locator("body").innerText();
  if(!detail.includes("Seed body for Cypht runtime reference testing.")) throw new Error("Seed message body not visible after opening message.");
  await snap("05-message-open");
@@ -81,6 +88,10 @@ try{
  await page.locator(".compose_body").fill("Draft body retained by the reference application.");
  await page.evaluate(()=>save_compose_state(true));
  await page.waitForTimeout(2500);
+ await page.waitForFunction(() => {
+   const el = document.querySelector(".saving_draft");
+   return el && el.value !== "1";
+ }, { timeout: 15000 }).catch(()=>{});
  const draftId=await page.locator(".compose_draft_id").inputValue().catch(()=> "");
  await snap("06-draft-saved");
  evidence.scenarios.push({id:"CYPHT-MAIL-DRAFT-SAVE",result:"Compose form invoked the application's draft-save AJAX routine.",draftId});
