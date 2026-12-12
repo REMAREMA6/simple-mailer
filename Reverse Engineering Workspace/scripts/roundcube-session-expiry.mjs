@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const base = process.env.ROUNDCUBE_SESSION_TEST_URL || 'http://127.0.0.1:8081';
-const out = 'workspace/captures/roundcube/session-expiry';
+const out = 'Reverse Engineering Workspace/captures/roundcube/session-expiry';
 await fs.mkdir(out, { recursive: true });
 const observations = {
   target: 'Roundcube Webmail 1.7.7',

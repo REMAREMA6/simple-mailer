@@ -13,7 +13,7 @@ import { execFileSync } from 'node:child_process';
 const DEFAULT_URL = process.env.RC_DEFAULT_URL || 'http://127.0.0.1:8083';
 const SHORT_URL = process.env.RC_SHORT_URL || 'http://127.0.0.1:8084';
 const SHORT_INTERVAL = Number(process.env.RC_SHORT_INTERVAL || 20);
-const out = 'workspace/captures/roundcube/draft-lifecycle';
+const out = 'Reverse Engineering Workspace/captures/roundcube/draft-lifecycle';
 await fs.mkdir(out, { recursive: true });
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -109,7 +109,7 @@ const saveTime = saved => (saved ? (saved.post ? saved.post.t : saved.detectedAt
 const compact = row => row && { iso: row.iso, method: row.method, draft: row.draft, draftSaveId: row.draftSaveId, subject: row.subject, saveonly: row.saveonly, status: row.status, setDraftId: row.setDraftId, responseSnippet: row.responseSnippet };
 
 function imapState(user, password) {
-  return JSON.parse(execFileSync('python3', ['workspace/scripts/draft-imap-state.py', user, password], { encoding: 'utf8' }));
+  return JSON.parse(execFileSync('python3', ['Reverse Engineering Workspace/scripts/draft-imap-state.py', user, password], { encoding: 'utf8' }));
 }
 async function imapUntil(user, password, test, timeoutMs = 20000) {
   const end = Date.now() + timeoutMs;

@@ -73,8 +73,8 @@ results = {
     }
 }
 client.logout()
-os.makedirs("workspace/captures/roundcube", exist_ok=True)
-with open("workspace/captures/roundcube/mailbox-verification.json", "w") as handle:
+os.makedirs("Reverse Engineering Workspace/captures/roundcube", exist_ok=True)
+with open("Reverse Engineering Workspace/captures/roundcube/mailbox-verification.json", "w") as handle:
     json.dump(results, handle, indent=2)
 
 assert not results["checks"]["inboxSeed"]["found"], "Original seed message should have been removed when creating the empty Inbox state"
@@ -82,7 +82,7 @@ assert results["checks"]["inboxArrivalAfterRefresh"]["found"], "Newly arrived me
 assert not results["checks"]["inboxArrivalAfterRefresh"]["seen"], "Newly arrived message should remain unread after list refresh"
 assert results["checks"]["draft"]["found"], "Saved draft missing from Drafts folder"
 assert results["checks"]["sent"]["found"], "Individual sent message missing from Sent folder"
-observations_path = "workspace/captures/roundcube/observations.json"
+observations_path = "Reverse Engineering Workspace/captures/roundcube/observations.json"
 if os.path.exists(observations_path):
     with open(observations_path, encoding="utf-8") as handle:
         observed = json.load(handle)
