@@ -8,6 +8,6 @@ wb=Workbook();ws=wb.active;ws.title="Recipients";ws.append(["email","name"])
 for name,email in rows: ws.append([email,name])
 wb.save("recipients.xlsx")
 Path("email-template.html").write_text("<html><body>Hello [name]</body></html>",encoding="utf-8")
-settings={"fromName":"Synthetic Recovery Test","fromEmail":"sender@example.test","emailSubject":"Item 10 recovery probe","emailHtmlTemplate":"email-template.html","recipientsExcelFile":"recipients.xlsx","smtpSettings":{"host":"127.0.0.1","port":2525,"username":"","password":""},"delayBetweenEmailsMilliseconds":0,"startRow":2}
+settings={"fromName":"Synthetic Recovery Test","fromEmail":"sender@example.test","emailSubject":"Item 10 recovery probe","emailHtmlTemplate":"email-template.html","recipientsExcelFile":"recipients.xlsx","smtpSettings":{"host":"127.0.0.1","username":"","password":""},"delayBetweenEmailsMilliseconds":0,"startRow":2}
 Path("appsettings.json").write_text(json.dumps(settings,indent=2),encoding="utf-8")
 Path("fixture.json").write_text(json.dumps({"mode":mode,"rows":rows,"initialStartRow":2},indent=2),encoding="utf-8")
