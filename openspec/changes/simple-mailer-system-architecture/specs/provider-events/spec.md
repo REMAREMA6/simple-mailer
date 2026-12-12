@@ -14,7 +14,7 @@ The application SHALL expose a dedicated HTTPS endpoint for Brevo to report supp
 - **THEN** the application SHALL authenticate and validate the event before processing it.
 
 ### Requirement: Protect provider events with a secret
-The endpoint SHALL use a server-held secret and the authentication/verification mechanism supported by Brevo. Secrets SHALL NOT be committed to source control, exposed to clients, or written to logs.
+The endpoint SHALL be exempt from browser-session login, but SHALL use a server-held secret and the authentication/verification mechanism supported by Brevo. A valid event MUST be authenticated before it can read or mutate event or recipient state. Secrets SHALL NOT be committed to source control, exposed to clients, or written to logs.
 
 #### Scenario: Event has invalid authentication
 - **WHEN** an event is missing valid authentication
