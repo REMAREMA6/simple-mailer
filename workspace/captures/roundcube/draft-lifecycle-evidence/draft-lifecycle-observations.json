@@ -1,0 +1,1096 @@
+{
+  "target": "Roundcube Webmail 1.7.7",
+  "sourceCommit": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+  "environment": {
+    "defaultUrl": "http://127.0.0.1:8083",
+    "shortUrl": "http://127.0.0.1:8084",
+    "shortIntervalSeconds": 20,
+    "runner": "Linux"
+  },
+  "scenarios": [
+    {
+      "id": "DL-01",
+      "title": "Autosave timing with the unmodified default configuration",
+      "startedAt": "2026-12-12T07:19:14.974Z",
+      "status": "observed",
+      "checks": [
+        {
+          "name": "save detected",
+          "ok": true
+        },
+        {
+          "name": "send-action POST recorded",
+          "ok": false
+        },
+        {
+          "name": "draft present over IMAP",
+          "ok": true
+        }
+      ],
+      "details": {
+        "effectiveEnvIntervalSeconds": 300,
+        "settingsUiPreference": {
+          "present": true,
+          "value": "300",
+          "options": [
+            {
+              "value": "0",
+              "text": "never",
+              "selected": false
+            },
+            {
+              "value": "60",
+              "text": "every 1 minute(s)",
+              "selected": false
+            },
+            {
+              "value": "180",
+              "text": "every 3 minute(s)",
+              "selected": false
+            },
+            {
+              "value": "300",
+              "text": "every 5 minute(s)",
+              "selected": true
+            },
+            {
+              "value": "600",
+              "text": "every 10 minute(s)",
+              "selected": false
+            }
+          ]
+        },
+        "armedAtIso": "2026-12-12T07:19:15.509Z",
+        "detectedBy": "env.draft_id",
+        "secondsFromTimerArmedToSave": 300.379,
+        "secondsFromLastEditToSave": 297.931,
+        "post": null,
+        "longTimersAtInit": [
+          {
+            "delay": 300000,
+            "armedAt": 1797059955509
+          }
+        ],
+        "longTimersAfterSave": [
+          {
+            "delay": 300000,
+            "armedAt": 1797059955509
+          },
+          {
+            "delay": 180000,
+            "armedAt": 1797060015512
+          },
+          {
+            "delay": 180000,
+            "armedAt": 1797060015513
+          },
+          {
+            "delay": 180000,
+            "armedAt": 1797060075512
+          },
+          {
+            "delay": 180000,
+            "armedAt": 1797060075513
+          },
+          {
+            "delay": 180000,
+            "armedAt": 1797060135512
+          },
+          {
+            "delay": 180000,
+            "armedAt": 1797060135512
+          },
+          {
+            "delay": 180000,
+            "armedAt": 1797060195512
+          },
+          {
+            "delay": 180000,
+            "armedAt": 1797060195512
+          },
+          {
+            "delay": 180000,
+            "armedAt": 1797060255509
+          },
+          {
+            "delay": 180000,
+            "armedAt": 1797060255511
+          },
+          {
+            "delay": 10000,
+            "armedAt": 1797060255513
+          },
+          {
+            "delay": 300000,
+            "armedAt": 1797060255703
+          }
+        ],
+        "draftIdAfterSave": "1",
+        "mailbox": {
+          "Drafts": [
+            {
+              "uid": 1,
+              "subject": "RC-DL-DEFAULT-001",
+              "flags": [
+                "\\Recent",
+                "\\Seen"
+              ],
+              "body": "Synthetic body for default autosave timing."
+            }
+          ],
+          "Trash": [],
+          "Sent": [],
+          "folders": [
+            "INBOX",
+            "Drafts",
+            "Sent",
+            "Trash"
+          ]
+        },
+        "dialogs": []
+      },
+      "durationMs": 303393
+    },
+    {
+      "id": "DL-02",
+      "title": "Autosave timing with a 20-second configured interval and a fixed-timer check",
+      "startedAt": "2026-12-12T07:19:15.113Z",
+      "status": "observed",
+      "checks": [
+        {
+          "name": "save detected",
+          "ok": true
+        },
+        {
+          "name": "send-action POST recorded",
+          "ok": false
+        },
+        {
+          "name": "draft present over IMAP",
+          "ok": true
+        },
+        {
+          "name": "IMAP UID matches rcmail.env.draft_id",
+          "ok": true,
+          "extra": {
+            "uid": 1,
+            "envDraftId": "1",
+            "setDraftIdFromResponse": null
+          }
+        }
+      ],
+      "details": {
+        "effectiveEnvIntervalSeconds": 20,
+        "settingsUiPreference": {
+          "present": true,
+          "value": "0",
+          "options": [
+            {
+              "value": "0",
+              "text": "never",
+              "selected": true
+            },
+            {
+              "value": "60",
+              "text": "every 1 minute(s)",
+              "selected": false
+            },
+            {
+              "value": "180",
+              "text": "every 3 minute(s)",
+              "selected": false
+            },
+            {
+              "value": "300",
+              "text": "every 5 minute(s)",
+              "selected": false
+            },
+            {
+              "value": "600",
+              "text": "every 10 minute(s)",
+              "selected": false
+            }
+          ]
+        },
+        "detectedBy": "env.draft_id",
+        "secondsFromTimerArmedToSave": 20.27,
+        "secondsFromLastEditToSave": 17.845,
+        "post": null,
+        "longTimersAtInit": [
+          {
+            "delay": 20000,
+            "armedAt": 1797059955600
+          }
+        ],
+        "longTimersAfterSave": [
+          {
+            "delay": 20000,
+            "armedAt": 1797059955600
+          },
+          {
+            "delay": 180000,
+            "armedAt": 1797059975601
+          },
+          {
+            "delay": 180000,
+            "armedAt": 1797059975602
+          },
+          {
+            "delay": 20000,
+            "armedAt": 1797059975813
+          }
+        ],
+        "draftIdAfterSave": "1",
+        "mailbox": {
+          "Drafts": [
+            {
+              "uid": 1,
+              "subject": "RC-DL-LIFECYCLE-001",
+              "flags": [
+                "\\Recent",
+                "\\Seen"
+              ],
+              "body": "Synthetic draft body one."
+            }
+          ],
+          "Trash": [],
+          "Sent": [],
+          "folders": [
+            "INBOX",
+            "Drafts",
+            "Sent",
+            "Trash"
+          ]
+        }
+      },
+      "durationMs": 25701
+    },
+    {
+      "id": "DL-03",
+      "title": "Unchanged form after a save: manual Save and subsequent autosave ticks",
+      "startedAt": "2026-12-12T07:19:40.814Z",
+      "status": "observed",
+      "checks": [
+        {
+          "name": "rcmail.env.draft_id unchanged",
+          "ok": true,
+          "extra": {
+            "draftIdBefore": "1",
+            "draftIdAfter": "1"
+          }
+        },
+        {
+          "name": "manual Save on unchanged saved form sent no draft POST",
+          "ok": true,
+          "extra": 0
+        },
+        {
+          "name": "no autosave POST over two more intervals",
+          "ok": true,
+          "extra": 0
+        },
+        {
+          "name": "IMAP still has exactly one draft with the original UID",
+          "ok": true
+        }
+      ],
+      "details": {
+        "manualDraftPosts": [],
+        "draftPostsOverWindow": [],
+        "waitedSeconds": 45,
+        "draftIdBefore": "1",
+        "draftIdAfter": "1",
+        "mailbox": {
+          "Drafts": [
+            {
+              "uid": 1,
+              "subject": "RC-DL-LIFECYCLE-001",
+              "flags": [
+                "\\Recent",
+                "\\Seen"
+              ],
+              "body": "Synthetic draft body one."
+            }
+          ],
+          "Trash": [],
+          "Sent": [],
+          "folders": [
+            "INBOX",
+            "Drafts",
+            "Sent",
+            "Trash"
+          ]
+        }
+      },
+      "durationMs": 45537
+    },
+    {
+      "id": "DL-04",
+      "title": "Body edit then autosave re-save replaces the Drafts item",
+      "startedAt": "2026-12-12T07:20:26.351Z",
+      "status": "observed",
+      "checks": [
+        {
+          "name": "save detected after body edit",
+          "ok": true
+        },
+        {
+          "name": "send-action POST recorded",
+          "ok": false
+        },
+        {
+          "name": "exactly one draft remains with a new UID",
+          "ok": true
+        },
+        {
+          "name": "old UID is gone",
+          "ok": true
+        },
+        {
+          "name": "stored body is the edited body",
+          "ok": true
+        },
+        {
+          "name": "POST carried the previous UID as _draft_saveid (only when multipart body is exposed)",
+          "ok": true,
+          "extra": null
+        }
+      ],
+      "details": {
+        "detectedBy": "env.draft_id",
+        "secondsFromEditToSave": 14.851,
+        "post": null,
+        "previousUid": 1,
+        "newUid": 2,
+        "mailbox": {
+          "Drafts": [
+            {
+              "uid": 2,
+              "subject": "RC-DL-LIFECYCLE-001",
+              "flags": [
+                "\\Seen"
+              ],
+              "body": "Synthetic draft body two (edited, autosaved)."
+            }
+          ],
+          "Trash": [],
+          "Sent": [],
+          "folders": [
+            "INBOX",
+            "Drafts",
+            "Sent",
+            "Trash"
+          ]
+        }
+      },
+      "durationMs": 15390
+    },
+    {
+      "id": "DL-05",
+      "title": "Subject edit then manual Save Draft re-saves immediately",
+      "startedAt": "2026-12-12T07:20:41.741Z",
+      "status": "observed",
+      "checks": [
+        {
+          "name": "manual Save produced a save",
+          "ok": true
+        },
+        {
+          "name": "send-action POST recorded",
+          "ok": false
+        },
+        {
+          "name": "exactly one draft with the edited subject",
+          "ok": true
+        },
+        {
+          "name": "previous UID is gone",
+          "ok": true
+        }
+      ],
+      "details": {
+        "detectedBy": "env.draft_id",
+        "secondsFromClickToSave": 0.536,
+        "post": null,
+        "previousUid": 2,
+        "newUid": 3,
+        "mailbox": {
+          "Drafts": [
+            {
+              "uid": 3,
+              "subject": "RC-DL-LIFECYCLE-001-EDITED",
+              "flags": [
+                "\\Seen"
+              ],
+              "body": "Synthetic draft body two (edited, autosaved)."
+            }
+          ],
+          "Trash": [],
+          "Sent": [],
+          "folders": [
+            "INBOX",
+            "Drafts",
+            "Sent",
+            "Trash"
+          ]
+        }
+      },
+      "durationMs": 1021
+    },
+    {
+      "id": "DL-06",
+      "title": "Browser reload of the compose page when the last edit is saved",
+      "startedAt": "2026-12-12T07:20:42.762Z",
+      "status": "observed",
+      "checks": [
+        {
+          "name": "same URL after reload",
+          "ok": true
+        },
+        {
+          "name": "subject restored after reload",
+          "ok": true,
+          "extra": "RC-DL-LIFECYCLE-001-EDITED"
+        },
+        {
+          "name": "body restored after reload",
+          "ok": true,
+          "extra": "Synthetic draft body two (edited, autosaved)."
+        }
+      ],
+      "details": {
+        "url": "http://127.0.0.1:8084/?_task=mail&_action=compose&_id=13071681896b1cf57336041",
+        "dialogsDuringReload": [],
+        "restored": {
+          "to": "recipient@example.test,",
+          "subject": "RC-DL-LIFECYCLE-001-EDITED",
+          "body": "Synthetic draft body two (edited, autosaved)."
+        },
+        "env": {
+          "draft_autosave": 20,
+          "save_localstorage": true,
+          "drafts_mailbox": "Drafts",
+          "draft_id": "3",
+          "compose_id": "13071681896b1cf57336041"
+        }
+      },
+      "durationMs": 1452
+    },
+    {
+      "id": "DL-07",
+      "title": "Browser reload of the compose page with an unsaved edit",
+      "startedAt": "2026-12-12T07:20:44.214Z",
+      "status": "observed",
+      "checks": [
+        {
+          "name": "unsaved text did not reach IMAP",
+          "ok": true
+        }
+      ],
+      "details": {
+        "dialogsDuringReload": [
+          {
+            "iso": "2026-12-12T07:20:45.748Z",
+            "type": "beforeunload",
+            "message": ""
+          }
+        ],
+        "restored": {
+          "to": "recipient@example.test,",
+          "subject": "RC-DL-LIFECYCLE-001-EDITED",
+          "body": "Synthetic draft body two (edited, autosaved)."
+        },
+        "unsavedTextSurvivedReload": false,
+        "env": {
+          "draft_autosave": 20,
+          "save_localstorage": true,
+          "drafts_mailbox": "Drafts",
+          "draft_id": "3",
+          "compose_id": "13071681896b1cf57336041"
+        },
+        "mailbox": {
+          "Drafts": [
+            {
+              "uid": 3,
+              "subject": "RC-DL-LIFECYCLE-001-EDITED",
+              "flags": [
+                "\\Seen"
+              ],
+              "body": "Synthetic draft body two (edited, autosaved)."
+            }
+          ],
+          "Trash": [],
+          "Sent": [],
+          "folders": [
+            "INBOX",
+            "Drafts",
+            "Sent",
+            "Trash"
+          ]
+        }
+      },
+      "durationMs": 3885
+    },
+    {
+      "id": "DL-08",
+      "title": "Reload of the Drafts list and reopening the saved draft",
+      "startedAt": "2026-12-12T07:20:48.099Z",
+      "status": "observed",
+      "checks": [
+        {
+          "name": "draft listed after list reload",
+          "ok": true,
+          "extra": [
+            "recipient@example.test\nToday 07:20\nRC-DL-LIFECYCLE-001-EDITED"
+          ]
+        },
+        {
+          "name": "reopened subject is the last saved subject",
+          "ok": true,
+          "extra": "RC-DL-LIFECYCLE-001-EDITED"
+        },
+        {
+          "name": "reopened body is the last saved body, not the unsaved text",
+          "ok": true,
+          "extra": "Synthetic draft body two (edited, autosaved)."
+        }
+      ],
+      "details": {
+        "listBefore": [
+          "recipient@example.test\nToday 07:20\nRC-DL-LIFECYCLE-001-EDITED"
+        ],
+        "listAfter": [
+          "recipient@example.test\nToday 07:20\nRC-DL-LIFECYCLE-001-EDITED"
+        ],
+        "href": "/?_task=mail&_mbox=Drafts&_draft_uid=3&_action=compose",
+        "reopened": {
+          "to": "recipient@example.test,",
+          "subject": "RC-DL-LIFECYCLE-001-EDITED",
+          "body": "Synthetic draft body two (edited, autosaved).",
+          "draftId": "3"
+        }
+      },
+      "durationMs": 3695
+    },
+    {
+      "id": "DL-09",
+      "title": "Leaving an opened draft with an unsaved edit: Discard leaves the saved draft unchanged",
+      "startedAt": "2026-12-12T07:20:51.794Z",
+      "status": "observed",
+      "checks": [
+        {
+          "name": "still exactly one draft",
+          "ok": true
+        },
+        {
+          "name": "draft UID unchanged by Discard",
+          "ok": true
+        },
+        {
+          "name": "discarded text not stored",
+          "ok": true
+        }
+      ],
+      "details": {
+        "promptText": "The message has not been sent and has unsaved changes. Do you want to discard your changes?",
+        "urlAfter": "http://127.0.0.1:8084/?_task=mail&_mbox=Drafts",
+        "mailbox": {
+          "Drafts": [
+            {
+              "uid": 3,
+              "subject": "RC-DL-LIFECYCLE-001-EDITED",
+              "flags": [
+                "\\Seen"
+              ],
+              "body": "Synthetic draft body two (edited, autosaved)."
+            }
+          ],
+          "Trash": [],
+          "Sent": [],
+          "folders": [
+            "INBOX",
+            "Drafts",
+            "Sent",
+            "Trash"
+          ]
+        }
+      },
+      "durationMs": 1853
+    },
+    {
+      "id": "DL-10",
+      "title": "Deleting a saved draft from the Drafts list",
+      "startedAt": "2026-12-12T07:20:53.647Z",
+      "status": "observed",
+      "checks": [
+        {
+          "name": "Drafts folder empty over IMAP",
+          "ok": true
+        },
+        {
+          "name": "draft gone from list after reload",
+          "ok": true,
+          "extra": []
+        }
+      ],
+      "details": {
+        "method": "toolbar-button",
+        "listBefore": [
+          "recipient@example.test\nToday 07:20\nRC-DL-LIFECYCLE-001-EDITED"
+        ],
+        "listAfterReload": [],
+        "confirmationDialogs": [],
+        "trashContainsSubject": true,
+        "mailbox": {
+          "Drafts": [],
+          "Trash": [
+            {
+              "uid": 1,
+              "subject": "RC-DL-LIFECYCLE-001-EDITED",
+              "flags": [
+                "\\Recent",
+                "\\Seen"
+              ],
+              "body": "Synthetic draft body two (edited, autosaved)."
+            }
+          ],
+          "Sent": [],
+          "folders": [
+            "INBOX",
+            "Drafts",
+            "Sent",
+            "Trash"
+          ]
+        }
+      },
+      "durationMs": 5977
+    },
+    {
+      "id": "DL-11",
+      "title": "Autosave of a brand-new compose form that was never edited",
+      "startedAt": "2026-12-12T07:21:00.285Z",
+      "status": "observed",
+      "checks": [
+        {
+          "name": "observation recorded",
+          "ok": true
+        }
+      ],
+      "details": {
+        "waitedSeconds": 65,
+        "formAtOpen": {
+          "to": "",
+          "subject": "",
+          "body": ""
+        },
+        "draftPosts": [],
+        "draftIdAfterWait": "1",
+        "longTimersAfterWait": [
+          {
+            "delay": 20000,
+            "armedAt": 1797060060641
+          },
+          {
+            "delay": 180000,
+            "armedAt": 1797060080643
+          },
+          {
+            "delay": 180000,
+            "armedAt": 1797060080644
+          },
+          {
+            "delay": 20000,
+            "armedAt": 1797060080825
+          },
+          {
+            "delay": 20000,
+            "armedAt": 1797060100826
+          },
+          {
+            "delay": 180000,
+            "armedAt": 1797060120645
+          },
+          {
+            "delay": 180000,
+            "armedAt": 1797060120645
+          },
+          {
+            "delay": 20000,
+            "armedAt": 1797060120827
+          }
+        ],
+        "mailbox": {
+          "Drafts": [
+            {
+              "uid": 1,
+              "subject": "",
+              "flags": [
+                "\\Recent",
+                "\\Seen"
+              ],
+              "body": ""
+            }
+          ],
+          "Trash": [],
+          "Sent": [],
+          "folders": [
+            "INBOX",
+            "Drafts",
+            "Sent",
+            "Trash"
+          ]
+        },
+        "dialogs": [],
+        "draftCount": 1
+      },
+      "durationMs": 66165
+    }
+  ],
+  "requestLogs": {
+    "short": {
+      "sendRows": [],
+      "mailRequests": [
+        {
+          "iso": "2026-12-12T07:19:14.837Z",
+          "method": "GET",
+          "action": null,
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:19:15.107Z",
+          "method": "GET",
+          "action": "list",
+          "framed": null,
+          "unlock": "loading1797059955088"
+        },
+        {
+          "iso": "2026-12-12T07:19:15.107Z",
+          "method": "GET",
+          "action": "getunread",
+          "framed": null,
+          "unlock": "0"
+        },
+        {
+          "iso": "2026-12-12T07:19:15.214Z",
+          "method": "GET",
+          "action": "compose",
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:19:15.313Z",
+          "method": "GET",
+          "action": "compose",
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:19:35.606Z",
+          "method": "POST",
+          "action": null,
+          "framed": "1",
+          "unlock": "loading1797059975600"
+        },
+        {
+          "iso": "2026-12-12T07:20:15.605Z",
+          "method": "POST",
+          "action": "refresh",
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:20:40.858Z",
+          "method": "POST",
+          "action": null,
+          "framed": "1",
+          "unlock": "loading1797060040853"
+        },
+        {
+          "iso": "2026-12-12T07:20:41.788Z",
+          "method": "POST",
+          "action": null,
+          "framed": "1",
+          "unlock": "loading1797060041775"
+        },
+        {
+          "iso": "2026-12-12T07:20:42.765Z",
+          "method": "GET",
+          "action": "compose",
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:20:45.749Z",
+          "method": "GET",
+          "action": "compose",
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:20:48.104Z",
+          "method": "GET",
+          "action": null,
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:20:48.360Z",
+          "method": "GET",
+          "action": "list",
+          "framed": null,
+          "unlock": "loading1797060048354"
+        },
+        {
+          "iso": "2026-12-12T07:20:48.361Z",
+          "method": "GET",
+          "action": "getunread",
+          "framed": null,
+          "unlock": "0"
+        },
+        {
+          "iso": "2026-12-12T07:20:49.180Z",
+          "method": "GET",
+          "action": null,
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:20:49.438Z",
+          "method": "GET",
+          "action": "list",
+          "framed": null,
+          "unlock": "loading1797060049430"
+        },
+        {
+          "iso": "2026-12-12T07:20:49.438Z",
+          "method": "GET",
+          "action": "getunread",
+          "framed": null,
+          "unlock": "0"
+        },
+        {
+          "iso": "2026-12-12T07:20:50.259Z",
+          "method": "GET",
+          "action": "compose",
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:20:50.390Z",
+          "method": "GET",
+          "action": "compose",
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:20:52.945Z",
+          "method": "GET",
+          "action": null,
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:20:53.219Z",
+          "method": "GET",
+          "action": "list",
+          "framed": null,
+          "unlock": "loading1797060053212"
+        },
+        {
+          "iso": "2026-12-12T07:20:53.222Z",
+          "method": "GET",
+          "action": "getunread",
+          "framed": null,
+          "unlock": "0"
+        },
+        {
+          "iso": "2026-12-12T07:20:53.650Z",
+          "method": "GET",
+          "action": null,
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:20:53.907Z",
+          "method": "GET",
+          "action": "list",
+          "framed": null,
+          "unlock": "loading1797060053901"
+        },
+        {
+          "iso": "2026-12-12T07:20:53.908Z",
+          "method": "GET",
+          "action": "getunread",
+          "framed": null,
+          "unlock": "0"
+        },
+        {
+          "iso": "2026-12-12T07:20:54.804Z",
+          "method": "GET",
+          "action": "preview",
+          "framed": "1",
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:20:55.759Z",
+          "method": "POST",
+          "action": "move",
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:20:59.270Z",
+          "method": "GET",
+          "action": null,
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:20:59.534Z",
+          "method": "GET",
+          "action": "list",
+          "framed": null,
+          "unlock": "loading1797060059527"
+        },
+        {
+          "iso": "2026-12-12T07:20:59.535Z",
+          "method": "GET",
+          "action": "getunread",
+          "framed": null,
+          "unlock": "0"
+        }
+      ]
+    },
+    "empty": {
+      "sendRows": [],
+      "mailRequests": [
+        {
+          "iso": "2026-12-12T07:21:00.070Z",
+          "method": "GET",
+          "action": null,
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:21:00.277Z",
+          "method": "GET",
+          "action": "list",
+          "framed": null,
+          "unlock": "loading1797060060263"
+        },
+        {
+          "iso": "2026-12-12T07:21:00.277Z",
+          "method": "GET",
+          "action": "getunread",
+          "framed": null,
+          "unlock": "0"
+        },
+        {
+          "iso": "2026-12-12T07:21:00.287Z",
+          "method": "GET",
+          "action": "compose",
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:21:00.377Z",
+          "method": "GET",
+          "action": "compose",
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:21:20.647Z",
+          "method": "POST",
+          "action": null,
+          "framed": "1",
+          "unlock": "loading1797060080642"
+        },
+        {
+          "iso": "2026-12-12T07:22:00.647Z",
+          "method": "POST",
+          "action": "refresh",
+          "framed": null,
+          "unlock": null
+        }
+      ]
+    },
+    "default": {
+      "sendRows": [],
+      "mailRequests": [
+        {
+          "iso": "2026-12-12T07:19:14.732Z",
+          "method": "GET",
+          "action": null,
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:19:14.972Z",
+          "method": "GET",
+          "action": "list",
+          "framed": null,
+          "unlock": "loading1797059954961"
+        },
+        {
+          "iso": "2026-12-12T07:19:14.972Z",
+          "method": "GET",
+          "action": "getunread",
+          "framed": null,
+          "unlock": "0"
+        },
+        {
+          "iso": "2026-12-12T07:19:15.130Z",
+          "method": "GET",
+          "action": "compose",
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:19:15.239Z",
+          "method": "GET",
+          "action": "compose",
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:20:15.514Z",
+          "method": "POST",
+          "action": "refresh",
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:21:15.514Z",
+          "method": "POST",
+          "action": "refresh",
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:22:15.514Z",
+          "method": "POST",
+          "action": "refresh",
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:23:15.514Z",
+          "method": "POST",
+          "action": "refresh",
+          "framed": null,
+          "unlock": null
+        },
+        {
+          "iso": "2026-12-12T07:24:15.514Z",
+          "method": "POST",
+          "action": null,
+          "framed": "1",
+          "unlock": "loading1797060255509"
+        }
+      ]
+    }
+  },
+  "finishedAt": "2026-12-12T07:24:18.431Z"
+}
