@@ -19,6 +19,8 @@ try{
  execFileSync('xdotool',['windowfocus','--sync',windowId]);
  execFileSync('xdotool',['mousemove','--sync','150','75','click','1']);
  await page.waitForTimeout(1000);
+ await page.locator('#rcmbtn103').focus();
+ await page.waitForTimeout(1500);
  execFileSync('xdotool',['key','Escape']);
  for(let i=0;i<18;i++){
   execFileSync('xdotool',['key','Tab']);
