@@ -21,7 +21,7 @@ Counts are capture records, not a claim that every property of every facet is co
 | [Roundcube Webmail 1.7.7](captures/roundcube.capture.json) | `3b774bc6272db5eeb680a802d83eb75d86a6fbb6` | 35 | 15 | 60 | 33 | Main webmail runtime reference; inbox, compose, send, drafts, sent, SMTP/IMAP failures, auth/session, security, accessibility and cross-cutting probes. |
 | [JMAP Webmail 1.7.3](captures/jmap-webmail.capture.json) | `fc7b22a74a50877c984b5e3427fe086a434d0ad0` | 2 | 0 | 4 | 2 | Bounded subject/body template component and browser-local persistence reference; no full JMAP server session claimed. |
 | [Cypht](captures/cypht.capture.json) | `3020c01d54dd27d6ed7518d1579dad18ea6294a2` | 5 | 9 | 9 | 9 | Login/logout and responsive Home runtime captured. Separate GreenMail mailbox/SMTP workflow is being exercised. |
-| [Iris](captures/iris.capture.json) | `fd7ddb3f1ba735887be0a403aaea7df7769ddd58` | 10 | 11 | 7 | 7 | Full 384-test suite passed, including five local SMTP integration tests and GUI smoke/screenshot tests. |
+| [Iris](captures/iris.capture.json) | `fd7ddb3f1ba735887be0a403aaea7df7769ddd58` | 11 | 11 | 8 | 8 | Full 384-test suite passed, including five local SMTP integration tests and GUI smoke/screenshot tests. |
 | [SnappyMail](captures/snappymail.capture.json) | `0e1f52677e54c3caed7ca70120a22a8e058808d3` | 0 | 10 | 0 | 4 | Source-derived SMTP/IMAP/account/message-action rules captured; GreenMail runtime workflow is being exercised. |
 
 ## Runtime evidence
@@ -43,6 +43,7 @@ Counts are capture records, not a claim that every property of every facet is co
 - Five local socket-level SMTP integration tests cover end-to-end send, Bcc envelope handling, attachment transmission, reconnect after dropped connection and unreachable server.
 - GUI smoke tests and Processing/Configuration/Log screenshots were retained in artifact [16624042671](https://github.com/REMAREMA6/simple-mailer/actions/runs/48991344243#artifacts).
 - A separate [performance profile #48993229443](https://github.com/REMAREMA6/simple-mailer/actions/runs/48993229443) measured 1–5,000 message batches over one local SMTP session; at 5,000 messages it recorded 22.984s, 217.54 messages/s, 110.45 MB traced peak and 150,020 KiB process peak RSS.
+- A [DOCX parser probe #48993889002](https://github.com/REMAREMA6/simple-mailer/actions/runs/48993889002) additionally verified table-cell extraction, invalid-address exclusion and duplicate removal.
 - No external mail provider or real recipient was used.
 
 ### Cypht
