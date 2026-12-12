@@ -40,4 +40,4 @@
 
 ## Capture integrity
 
-The run's artifact contains `observations.json`, screenshots/HTML/control snapshots for the pre-wait and post-wait states, browser video, container inspection, and `mailbox-verification.json`. The Software Rules record is `workspace/software-rules/roundcube-capture.json`, observation `RC-OBS-AUTOSAVE-RUN28`.
+The run's artifact contains `observations.json`, screenshots/HTML/control snapshots for the pre-wait and post-wait states, browser video, container inspection, and `mailbox-verification.json`. The Software Rules record is `Reverse Engineering Workspace/software-rules/roundcube-capture.json`, observation `RC-OBS-AUTOSAVE-RUN28`.

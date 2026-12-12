@@ -88,8 +88,8 @@ These were harness-calibration failures, not successful product observations; th
 
 ## Research records updated
 
-- `workspace/software-rules/roundcube-capture.json`: two runtime evidence records, two scenarios, two executions, four observations, three runtime rules, and property inventory/coverage updates.
-- `workspace/research/feature-coverage-matrix.md`: authentication feature and facet coverage updated.
+- `Reverse Engineering Workspace/software-rules/roundcube-capture.json`: two runtime evidence records, two scenarios, two executions, four observations, three runtime rules, and property inventory/coverage updates.
+- `Reverse Engineering Workspace/research/feature-coverage-matrix.md`: authentication feature and facet coverage updated.
 - GitHub issue #10: calibration failures and source findings documented.
 
 **Item 1 is complete. Item 2 remains untouched.**
