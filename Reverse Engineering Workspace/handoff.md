@@ -165,3 +165,23 @@ Do not claim that a source review or a passing utility test is equivalent to a c
 **Integrated validation:** all three structured captures (Smart-Mass-Mailer, Roundcube and JMAP Webmail) passed JSON Schema validation and cross-record integrity in [Actions run 48967168547](https://github.com/REMAREMA6/simple-mailer/actions/runs/48967168547).
 
 **Next ordered item:** 10 — bulk recovery: later-recipient continuation, restart, resume, and duplicate-send prevention.
+
+
+## Ordered work queue items 10–11 — completed
+
+**Item 10 — bulk recovery: later-recipient continuation, restart, resume and duplicate-send prevention: complete.**
+- Isolated Smart-Mass-Mailer runtime matrix passed in [Actions run 48968269541](https://github.com/REMAREMA6/simple-mailer/actions/runs/48968269541).
+- The first recipient was accepted; the second recipient's MAIL FROM received a controlled 451; the process exited non-zero and the third recipient was not attempted.
+- Restarting from the original row produced accepted counts of first=2, second=1, third=1: the already accepted first recipient was duplicated.
+- Restarting after manually changing `startRow` to the failed recipient row produced first=1, second=1, third=1. This is operator-managed resume, not automatic or durable checkpointing.
+- Artifacts: [restart-from-start 16614600561](https://github.com/REMAREMA6/simple-mailer/actions/runs/48968269541/artifacts/16614600561) · [manual resume 16614158533](https://github.com/REMAREMA6/simple-mailer/actions/runs/48968269541/artifacts/16614158533).
+- Report: `Reverse Engineering Workspace/captures/smart-mass-mailer-item-10-bulk-recovery-report.md`.
+- Structured observations, evidence and runtime rules were added to `Reverse Engineering Workspace/software-rules/capture.json`.
+- Compatibility boundary remains: the pinned reference declares .NET Core 2.0 but the runner used the documented net8.0 override.
+
+**Item 11 — provider-neutral limits and scheduling rules: complete at provider-neutral level.**
+- Added `Reverse Engineering Workspace/research/provider-neutral-bulk-limits-scheduling.md`.
+- The document distinguishes recipient/message-envelope caps, request-rate limits, account quotas, payload size and scheduling horizon; defines sequential batch handling, transient retry boundaries, ambiguous-acceptance safeguards, accepted-versus-delivered status, timezone-aware UTC scheduling and a restart-safe local scheduler fallback.
+- No numeric provider limits were invented. The provider remains unselected; SendGrid is an illustrative contract example only. Final provider-specific values and response semantics remain a dependency for the later provider-selection decision.
+
+**Next ordered item:** 12 — complete API, authorization, mailbox-isolation and security evidence. Items 12–15 remain open.
