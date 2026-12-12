@@ -79,3 +79,6 @@ The JMAP Webmail template reference tests passed in [run #8](https://github.com/
 ## Ordered work queue item 15 — final coverage disposition
 
 The Roundcube replication inventory and feature coverage matrix now assign explicit property-level statuses, evidence references and rationales to the remaining gaps. The capture completeness status remains `incomplete` because untested properties are not treated as passes. See `../research/feature-coverage-matrix.md` and `../captures/roundcube/items-12-14-crosscutting-report.md`.
+
+
+**Final integrated validation after ordered items 12–15:** all three Software Rules captures passed JSON Schema validation and cross-record integrity in [run 48970156442](https://github.com/REMAREMA6/simple-mailer/actions/runs/48970156442). The Roundcube capture remains `incomplete` because screen-reader output and broader security/API/configuration/performance properties are explicitly unobserved or partial; see its property inventory and the final feature-coverage matrix.
