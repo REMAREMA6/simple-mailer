@@ -126,7 +126,8 @@ async function main() {
 
   const pool = new Pool({ connectionString: databaseUrl, max: 10, ssl: { rejectUnauthorized: true } });
   const auth = new AuthService(new PostgresAuthRepository(pool), pepper);
-  const app = buildServer({ auth, webhookToken: process.env.BREVO_WEBHOOK_BEARER_TOKEN });
+  const webhookToken = process.env.BREVO_WEBHOOK_BEARER_TOKEN;
+  const app = buildServer({ auth, ...(webhookToken ? { webhookToken } : {}) });
 
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? "0.0.0.0";
