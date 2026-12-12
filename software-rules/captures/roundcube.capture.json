@@ -1085,6 +1085,80 @@
       "stoppingCriteria": [
         "Both mailbox isolation assertions pass; unauthenticated access returns the login form; all cross-cutting measurements and raw evidence are retained; no secret values or external mail delivery are used."
       ]
+    },
+    {
+      "scenarioId": "RC-SCENARIO-EXPANDED-RUN24",
+      "title": "Expanded 29-scenario Roundcube runtime regression",
+      "purpose": "Repeat and integrate authentication, mailbox, compose, draft, saved-response, SMTP/IMAP failure, responsive and cross-cutting checks against the pinned Roundcube release.",
+      "facetIds": [
+        "interface",
+        "behavior",
+        "business-rules",
+        "persistence",
+        "api",
+        "messaging",
+        "identity-authentication",
+        "security-controls",
+        "background-processing",
+        "errors-recovery",
+        "integrations",
+        "configuration"
+      ],
+      "subject": "Roundcube 1.7.7 full reference regression",
+      "preconditions": [
+        "Pinned Roundcube 1.7.7 image and source revision verified.",
+        "Disposable GreenMail IMAP/SMTP and synthetic mailbox.",
+        "No external mailbox or recipient."
+      ],
+      "actor": {
+        "type": "automated-browser",
+        "identity": "Playwright Chromium 143"
+      },
+      "trigger": "Execute the 29-step runtime regression and independent GreenMail IMAP verification.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Exercise login, Inbox, message open, compose, draft, saved response, individual send and Sent."
+        },
+        {
+          "sequence": 2,
+          "action": "Exercise invalid credentials, missing-recipient validation, unsaved-compose discard, draft and saved-response persistence after relogin."
+        },
+        {
+          "sequence": 3,
+          "action": "Exercise mobile/tablet viewport, SMTP outage/manual retry, delayed draft persistence, empty Inbox, new arrival/refresh and IMAP interruption/recovery."
+        },
+        {
+          "sequence": 4,
+          "action": "Run a dedicated short-session instance and verify server-side expiry and reauthentication."
+        },
+        {
+          "sequence": 5,
+          "action": "Independently inspect Inbox, Drafts and Sent state over IMAP."
+        }
+      ],
+      "inputs": {
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "roundcubeImage": "roundcube/roundcubemail:1.7.7-apache",
+        "greenmailImage": "greenmail/standalone:2.1.15",
+        "mailbox": "test1@localhost",
+        "runner": "Ubuntu 24.04",
+        "browser": "Chromium 143 / Playwright 1.57.0"
+      },
+      "expectedOutcomes": [
+        "All 29 browser scenarios complete.",
+        "Session expiry returns to login and valid reauthentication succeeds.",
+        "Drafts and Sent are independently verified over IMAP.",
+        "No external delivery occurs."
+      ],
+      "observableQuestions": [
+        "How does the reference behave across authentication, mailbox, compose, persistence, send and failure states?",
+        "What HTTP status and UI feedback accompany authentication and error paths?",
+        "What responsive and background activity is observable?"
+      ],
+      "stoppingCriteria": [
+        "Browser scenarios and independent IMAP checks pass and the evidence artifact is retained."
+      ]
     }
   ],
   "executions": [
@@ -2223,6 +2297,66 @@
       "limitations": [
         "Firefox exposed the Roundcube document and the DOM focus sequence traversed 18 controls, but Orca did not announce application controls. This is a negative/inconclusive automated screen-reader observation; human assistive-technology verification remains outstanding.",
         "Security and performance gaps remain partial as stated in the cross-cutting report."
+      ]
+    },
+    {
+      "executionId": "RC-EXEC-RUN24",
+      "scenarioId": "RC-SCENARIO-EXPANDED-RUN24",
+      "targetId": "roundcube-1.7.7",
+      "startedAt": "2026-12-12T15:48:00Z",
+      "endedAt": "2026-12-12T15:58:15Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48993595185",
+        "sourceCommit": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "roundcubeImageDigest": "sha256:78658af19b96e0e82071f83e2de2ca5c398bb2157d342a7869fcd64a18c0515a",
+        "greenmailVersion": "2.1.15",
+        "runner": "Ubuntu 24.04",
+        "browser": "Chromium 143 / Playwright 1.57.0",
+        "viewport": "1440x1000"
+      },
+      "actualInputs": {
+        "mailbox": "test1@localhost",
+        "recipients": "synthetic test addresses",
+        "mailTransport": "isolated GreenMail only",
+        "externalDelivery": false
+      },
+      "trigger": "GitHub Actions workflow #48993595185.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Executed 29 browser scenarios covering authentication, Inbox, read, compose, draft, saved responses, send, Sent, validation, logout discard, responsive layout, SMTP/IMAP outages and recovery."
+        },
+        {
+          "sequence": 2,
+          "action": "Verified invalid credentials return to login; valid login redirects into mail task."
+        },
+        {
+          "sequence": 3,
+          "action": "Verified server-side session expiry after 180002ms without successful keep-alive/refresh and successful reauthentication."
+        },
+        {
+          "sequence": 4,
+          "action": "Verified draft, Sent and Inbox state independently over IMAP."
+        },
+        {
+          "sequence": 5,
+          "action": "Verified autosaved draft after 315079ms idle and re-opened it with recipient, subject and body intact."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "Roundcube reference runtime regression",
+        "version": "Playwright 1.57.0 / Chromium 143"
+      },
+      "correlationIds": [
+        "48993595185",
+        "16624867329"
+      ],
+      "limitations": [
+        "All mail remained in local GreenMail; no external provider delivery.",
+        "The 22-message performance sample and assistive-technology results are prior cross-cutting captures included in the artifact, not measurements from this specific run.",
+        "Autosave persistence is observed after the idle interval; the exact effective autosave interval and scheduler request were not established."
       ]
     }
   ],
@@ -6343,6 +6477,521 @@
         "The run used automation that populated the hidden serialized recipient field rather than committing a visible recipient chip; the empty-field validation itself is directly observed.",
         "Other recipient parsing, duplicate, maximum-count and To/Cc fallback rules are not covered by this observation."
       ]
+    },
+    {
+      "observationId": "RC-OBS-RUN24-AUTH",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN24",
+      "facet": "identity-authentication",
+      "subject": "Invalid credentials, session expiry and reauthentication",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Submit invalid mailbox credentials, then valid credentials; separately allow a short-configured session to expire while intercepting successful keep-alive/refresh requests.",
+        "tool": "Playwright and independent IMAP client",
+        "toolVersion": "Playwright 1.57.0 / Chromium 143",
+        "interface": "Browser UI, HTTP request/response listeners and GreenMail IMAP"
+      },
+      "conditions": {
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runner": "Ubuntu 24.04",
+        "mailbox": "test1@localhost",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Expanded Roundcube workflow #48993595185.",
+      "payload": {
+        "kind": "authentication-results",
+        "invalidCredential": {
+          "loginFormRemainedVisible": true,
+          "inboxLoaded": false,
+          "httpStatus": 401
+        },
+        "validCredential": {
+          "httpStatus": 302,
+          "followedBy": "GET /",
+          "result": "Inbox loaded"
+        },
+        "sessionExpiry": {
+          "idleMilliseconds": 180002,
+          "keepAliveRequestsIntercepted": 12,
+          "refreshRequestsIntercepted": 3,
+          "result": "next mailbox request returned to login",
+          "feedback": "Your session is invalid or expired.",
+          "reauthentication": "valid credentials established a fresh session."
+        }
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN24"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The one-minute configured lifetime is clamped by Roundcube source to at least 120 seconds; the test waited beyond that minimum."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-RUN24-API",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN24",
+      "facet": "api",
+      "subject": "Authentication HTTP exchange statuses",
+      "sequence": 2,
+      "method": {
+        "class": "external",
+        "procedure": "Record HTTP request and response events during invalid and valid login.",
+        "tool": "Playwright and independent IMAP client",
+        "toolVersion": "Playwright 1.57.0 / Chromium 143",
+        "interface": "Browser UI, HTTP request/response listeners and GreenMail IMAP"
+      },
+      "conditions": {
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runner": "Ubuntu 24.04",
+        "mailbox": "test1@localhost",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Expanded Roundcube workflow #48993595185.",
+      "payload": {
+        "kind": "http-exchanges",
+        "invalidLogin": {
+          "method": "POST",
+          "path": "/",
+          "status": 401
+        },
+        "validLogin": {
+          "method": "POST",
+          "path": "/",
+          "status": 302
+        },
+        "mailTask": {
+          "method": "GET",
+          "path": "/",
+          "task": "mail",
+          "status": 200
+        },
+        "result": "Invalid and valid authentication use distinct HTTP response paths."
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN24"
+      ],
+      "status": "observed",
+      "limitations": []
+    },
+    {
+      "observationId": "RC-OBS-RUN24-WORKFLOWS",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN24",
+      "facet": "behavior",
+      "subject": "Core mail workflow regression",
+      "sequence": 3,
+      "method": {
+        "class": "external",
+        "procedure": "Exercise Inbox, message open/read, compose, draft, saved response insertion, individual send, Sent, discard confirmation and post-relogin states.",
+        "tool": "Playwright and independent IMAP client",
+        "toolVersion": "Playwright 1.57.0 / Chromium 143",
+        "interface": "Browser UI, HTTP request/response listeners and GreenMail IMAP"
+      },
+      "conditions": {
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runner": "Ubuntu 24.04",
+        "mailbox": "test1@localhost",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Expanded Roundcube workflow #48993595185.",
+      "payload": {
+        "kind": "workflow-results",
+        "scenarios": [
+          "Inbox and message list",
+          "message open/read",
+          "draft save and reopen",
+          "saved response create/insert/reopen",
+          "individual send and Sent list",
+          "missing-recipient validation",
+          "unsaved-compose discard confirmation",
+          "draft and saved-response persistence after relogin"
+        ],
+        "result": "All browser assertions passed."
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN24"
+      ],
+      "status": "observed",
+      "limitations": []
+    },
+    {
+      "observationId": "RC-OBS-RUN24-PERSISTENCE",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN24",
+      "facet": "persistence",
+      "subject": "Draft and Sent persistence including delayed draft save",
+      "sequence": 4,
+      "method": {
+        "class": "external",
+        "procedure": "Verify draft and Sent items independently over GreenMail IMAP after browser interactions and relogin.",
+        "tool": "Playwright and independent IMAP client",
+        "toolVersion": "Playwright 1.57.0 / Chromium 143",
+        "interface": "Browser UI, HTTP request/response listeners and GreenMail IMAP"
+      },
+      "conditions": {
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runner": "Ubuntu 24.04",
+        "mailbox": "test1@localhost",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Expanded Roundcube workflow #48993595185.",
+      "payload": {
+        "kind": "imap-verification",
+        "folders": {
+          "INBOX": {
+            "seedFound": false,
+            "arrivalFound": true,
+            "arrivalFlags": []
+          },
+          "Drafts": {
+            "savedDraftFound": true,
+            "autosavedDraftFound": true,
+            "flags": [
+              "\\\\Seen"
+            ]
+          },
+          "Sent": {
+            "initialSentFound": true,
+            "recoveredSendFound": true,
+            "flags": [
+              "\\\\Seen"
+            ]
+          }
+        },
+        "autosave": {
+          "idleMilliseconds": 315079,
+          "explicitSaveClicked": false,
+          "reopenedRecipient": true,
+          "reopenedSubject": true,
+          "reopenedBody": true
+        },
+        "result": "Draft, autosaved draft and Sent copies were found independently."
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN24"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The effective autosave interval was not independently read; only delayed persistence after the measured idle interval was observed."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-RUN24-MESSAGING",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN24",
+      "facet": "messaging",
+      "subject": "SMTP send and local Sent copy",
+      "sequence": 5,
+      "method": {
+        "class": "external",
+        "procedure": "Send one synthetic message, simulate SMTP outage, restore GreenMail and retry; verify Sent over IMAP.",
+        "tool": "Playwright and independent IMAP client",
+        "toolVersion": "Playwright 1.57.0 / Chromium 143",
+        "interface": "Browser UI, HTTP request/response listeners and GreenMail IMAP"
+      },
+      "conditions": {
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runner": "Ubuntu 24.04",
+        "mailbox": "test1@localhost",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Expanded Roundcube workflow #48993595185.",
+      "payload": {
+        "kind": "smtp-results",
+        "individualSend": "successful",
+        "outage": "SMTP Error (): Connection to server failed.",
+        "composeRetained": {
+          "recipient": true,
+          "subject": true,
+          "body": true
+        },
+        "manualRetryAfterReconnect": "successful",
+        "sentCopyVerifiedOverImap": true
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN24"
+      ],
+      "status": "observed",
+      "limitations": [
+        "GreenMail is a local SMTP sink; this does not prove external mailbox delivery."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-RUN24-INTERFACE",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN24",
+      "facet": "interface",
+      "subject": "Mobile and tablet viewport geometry",
+      "sequence": 6,
+      "method": {
+        "class": "external",
+        "procedure": "Capture the authenticated Roundcube UI at 390x844 and 768x1024 and measure document/body scroll widths.",
+        "tool": "Playwright and independent IMAP client",
+        "toolVersion": "Playwright 1.57.0 / Chromium 143",
+        "interface": "Browser UI, HTTP request/response listeners and GreenMail IMAP"
+      },
+      "conditions": {
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runner": "Ubuntu 24.04",
+        "mailbox": "test1@localhost",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Expanded Roundcube workflow #48993595185.",
+      "payload": {
+        "kind": "responsive-results",
+        "viewports": [
+          {
+            "width": 390,
+            "height": 844,
+            "documentScrollWidth": 390,
+            "bodyScrollWidth": 390
+          },
+          {
+            "width": 768,
+            "height": 1024,
+            "documentScrollWidth": 768,
+            "bodyScrollWidth": 768
+          }
+        ],
+        "result": "No horizontal overflow at the two tested viewports."
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN24"
+      ],
+      "status": "observed",
+      "limitations": []
+    },
+    {
+      "observationId": "RC-OBS-RUN24-ERRORS",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN24",
+      "facet": "errors-recovery",
+      "subject": "SMTP and IMAP interruption and recovery",
+      "sequence": 7,
+      "method": {
+        "class": "external",
+        "procedure": "Disconnect GreenMail during send and during manual Inbox refresh, then restore service and retry/reload.",
+        "tool": "Playwright and independent IMAP client",
+        "toolVersion": "Playwright 1.57.0 / Chromium 143",
+        "interface": "Browser UI, HTTP request/response listeners and GreenMail IMAP"
+      },
+      "conditions": {
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runner": "Ubuntu 24.04",
+        "mailbox": "test1@localhost",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Expanded Roundcube workflow #48993595185.",
+      "payload": {
+        "kind": "recovery-results",
+        "smtp": {
+          "visibleError": "SMTP Error (): Connection to server failed.",
+          "composeRetained": true,
+          "manualRetryAfterReconnect": "success"
+        },
+        "imap": {
+          "refreshHttpStatus": 200,
+          "applicationError": "Could not connect to greenmail:3143",
+          "afterReconnect": "Inbox loaded and arrival message visible"
+        },
+        "result": "The UI surfaced transport failures and recovered after service reconnection."
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN24"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The IMAP error response used HTTP 200 with an application-level error payload; status alone is not success."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-RUN24-BUSINESS",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN24",
+      "facet": "business-rules",
+      "subject": "Recipient-required send validation",
+      "sequence": 8,
+      "method": {
+        "class": "external",
+        "procedure": "Activate Send with an empty recipient control.",
+        "tool": "Playwright and independent IMAP client",
+        "toolVersion": "Playwright 1.57.0 / Chromium 143",
+        "interface": "Browser UI, HTTP request/response listeners and GreenMail IMAP"
+      },
+      "conditions": {
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runner": "Ubuntu 24.04",
+        "mailbox": "test1@localhost",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Expanded Roundcube workflow #48993595185.",
+      "payload": {
+        "kind": "validation-result",
+        "message": "Please enter at least one recipient.",
+        "composeFormRemainedOpen": true,
+        "messageSubmitted": false
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN24"
+      ],
+      "status": "observed",
+      "limitations": []
+    },
+    {
+      "observationId": "RC-OBS-RUN24-BACKGROUND",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN24",
+      "facet": "background-processing",
+      "subject": "Periodic session activity and delayed draft persistence",
+      "sequence": 9,
+      "method": {
+        "class": "external",
+        "procedure": "Observe background keep-alive/refresh activity during idle session and inspect a populated compose form after 315079ms.",
+        "tool": "Playwright and independent IMAP client",
+        "toolVersion": "Playwright 1.57.0 / Chromium 143",
+        "interface": "Browser UI, HTTP request/response listeners and GreenMail IMAP"
+      },
+      "conditions": {
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runner": "Ubuntu 24.04",
+        "mailbox": "test1@localhost",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Expanded Roundcube workflow #48993595185.",
+      "payload": {
+        "kind": "background-results",
+        "sessionExpiryInterval": {
+          "durationMilliseconds": 180002,
+          "keepAliveRequests": 12,
+          "refreshRequests": 3
+        },
+        "draftAutosave": {
+          "idleMilliseconds": 315079,
+          "draftPresentAfterWait": true,
+          "explicitSave": false
+        }
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN24"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The autosave request/scheduler was not captured; do not infer an exact timer value."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-RUN24-SECURITY",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN24",
+      "facet": "security-controls",
+      "subject": "Session cookie and CSRF field observations",
+      "sequence": 10,
+      "method": {
+        "class": "external",
+        "procedure": "Inspect browser cookie metadata and login form controls in the authenticated and unauthenticated states.",
+        "tool": "Playwright and independent IMAP client",
+        "toolVersion": "Playwright 1.57.0 / Chromium 143",
+        "interface": "Browser UI, HTTP request/response listeners and GreenMail IMAP"
+      },
+      "conditions": {
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runner": "Ubuntu 24.04",
+        "mailbox": "test1@localhost",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Expanded Roundcube workflow #48993595185.",
+      "payload": {
+        "kind": "security-metadata",
+        "sessionCookies": {
+          "httpOnly": true,
+          "sameSite": "Lax",
+          "sessionOnly": true
+        },
+        "csrfFieldPresent": true,
+        "csrfTokenValueRecorded": false
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN24"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Invalid-CSRF rejection, Secure-cookie behaviour over HTTPS, XSS and complete security headers were not tested in this run."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-RUN24-CONFIG",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN24",
+      "facet": "configuration",
+      "subject": "Effective runtime configuration context",
+      "sequence": 11,
+      "method": {
+        "class": "external",
+        "procedure": "Inspect the runtime container configuration and selected environment overrides.",
+        "tool": "Playwright and independent IMAP client",
+        "toolVersion": "Playwright 1.57.0 / Chromium 143",
+        "interface": "Browser UI, HTTP request/response listeners and GreenMail IMAP"
+      },
+      "conditions": {
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runner": "Ubuntu 24.04",
+        "mailbox": "test1@localhost",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Expanded Roundcube workflow #48993595185.",
+      "payload": {
+        "kind": "configuration-context",
+        "mailTransport": "GreenMail IMAP/SMTP",
+        "applicationMetadata": "SQLite",
+        "sessionLifetimeOverrideMinutes": 1,
+        "sourceMinimumSessionLifetimeSeconds": 120
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN24"
+      ],
+      "status": "observed",
+      "limitations": [
+        "This is the isolated test configuration, not a production configuration recommendation."
+      ]
+    },
+    {
+      "observationId": "RC-OBS-RUN24-INTEGRATION",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-RUN24",
+      "facet": "integrations",
+      "subject": "Local GreenMail IMAP/SMTP integration boundary",
+      "sequence": 12,
+      "method": {
+        "class": "external",
+        "procedure": "Exercise Roundcube against the disposable GreenMail server and independently inspect mailbox folders.",
+        "tool": "Playwright and independent IMAP client",
+        "toolVersion": "Playwright 1.57.0 / Chromium 143",
+        "interface": "Browser UI, HTTP request/response listeners and GreenMail IMAP"
+      },
+      "conditions": {
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "runner": "Ubuntu 24.04",
+        "mailbox": "test1@localhost",
+        "syntheticDataOnly": true
+      },
+      "trigger": "Expanded Roundcube workflow #48993595185.",
+      "payload": {
+        "kind": "integration-boundary",
+        "imapHost": "127.0.0.1",
+        "imapPort": 3143,
+        "smtpHost": "127.0.0.1",
+        "smtpPort": 3025,
+        "syntheticMailbox": "test1@localhost",
+        "externalProvider": false,
+        "result": "All test mail traffic remained inside the isolated Actions network."
+      },
+      "evidenceRefs": [
+        "RC-EV-RUN24"
+      ],
+      "status": "observed",
+      "limitations": []
     }
   ],
   "runtimeRules": [
@@ -6359,7 +7008,8 @@
       },
       "status": "supported",
       "supportingObservationIds": [
-        "RC-OBS-LOGIN"
+        "RC-OBS-LOGIN",
+        "RC-OBS-RUN24-API"
       ],
       "limitations": [
         "Only the successful login path was tested."
@@ -6528,7 +7178,8 @@
       "status": "supported",
       "supportingObservationIds": [
         "RC-OBS-INDIVIDUAL-SEND",
-        "RC-OBS-IMAP-MAILBOX-VERIFY"
+        "RC-OBS-IMAP-MAILBOX-VERIFY",
+        "RC-OBS-RUN24-MESSAGING"
       ],
       "limitations": [
         "Local SMTP acceptance and Sent storage only; no external delivery or provider-specific deliverability is established."
@@ -6566,7 +7217,8 @@
       },
       "status": "supported",
       "supportingObservationIds": [
-        "RC-OBS-INVALID-RECIPIENT-RUN26"
+        "RC-OBS-INVALID-RECIPIENT-RUN26",
+        "RC-OBS-RUN24-BUSINESS"
       ],
       "limitations": [
         "Only the empty-recipient case was tested."
@@ -6585,7 +7237,8 @@
       },
       "status": "supported",
       "supportingObservationIds": [
-        "RC-OBS-DISCARD-PROMPT-RUN26"
+        "RC-OBS-DISCARD-PROMPT-RUN26",
+        "RC-OBS-RUN24-WORKFLOWS"
       ],
       "limitations": [
         "Cancel branch was not tested."
@@ -6604,7 +7257,8 @@
       },
       "status": "supported",
       "supportingObservationIds": [
-        "RC-OBS-SESSION-PERSISTENCE-RUN26"
+        "RC-OBS-SESSION-PERSISTENCE-RUN26",
+        "RC-OBS-RUN24-PERSISTENCE"
       ],
       "limitations": [
         "This does not establish database durability beyond the tested session; browser reload was not separately tested."
@@ -6623,7 +7277,8 @@
       },
       "status": "supported",
       "supportingObservationIds": [
-        "RC-OBS-SMTP-OUTAGE-RECOVERY-RUN27"
+        "RC-OBS-SMTP-OUTAGE-RECOVERY-RUN27",
+        "RC-OBS-RUN24-MESSAGING"
       ],
       "limitations": [
         "Bounded to a connection-unreachable condition and manual retry; automatic retry, SMTP rejection responses and ambiguous acceptance were not tested."
@@ -6642,7 +7297,8 @@
       },
       "status": "supported",
       "supportingObservationIds": [
-        "RC-OBS-AUTOSAVE-RUN28"
+        "RC-OBS-AUTOSAVE-RUN28",
+        "RC-OBS-RUN24-BACKGROUND"
       ],
       "limitations": [
         "Effective user preference not read.",
@@ -6664,7 +7320,8 @@
       },
       "status": "supported",
       "supportingObservationIds": [
-        "RC-OBS-INVALID-CREDENTIALS-RUN38"
+        "RC-OBS-INVALID-CREDENTIALS-RUN38",
+        "RC-OBS-RUN24-AUTH"
       ],
       "limitations": [
         "Only one invalid-password attempt was tested; rate limiting and lockout behavior remain untested."
@@ -6687,7 +7344,8 @@
       "status": "supported",
       "supportingObservationIds": [
         "RC-OBS-SESSION-EXPIRY-RUN42",
-        "RC-OBS-SESSION-REAUTH-RUN42"
+        "RC-OBS-SESSION-REAUTH-RUN42",
+        "RC-OBS-RUN24-AUTH"
       ],
       "limitations": [
         "The production default 10-minute timeout was not waited out; test used a shortened setting. Session expiry was tested with background keep-alive/refresh requests blocked, not with an open connected tab continuing to send them."
@@ -6706,7 +7364,8 @@
       },
       "status": "supported",
       "supportingObservationIds": [
-        "RC-OBS-SESSION-KEEPALIVE-RUN42"
+        "RC-OBS-SESSION-KEEPALIVE-RUN42",
+        "RC-OBS-RUN24-AUTH"
       ],
       "limitations": [
         "The test did not run a parallel control allowing these requests to reach the server; their session-refresh semantics are supported by pinned source inspection, not this intercepted-request run alone."
@@ -6767,7 +7426,8 @@
       "status": "supported",
       "supportingObservationIds": [
         "RC-OBS-IMAP-OUTAGE-RUN46",
-        "RC-OBS-INBOX-ARRIVAL-IMAP-RUN46"
+        "RC-OBS-INBOX-ARRIVAL-IMAP-RUN46",
+        "RC-OBS-RUN24-ERRORS"
       ],
       "limitations": [
         "Only network/DNS unreachability was tested; timeouts, IMAP protocol rejection, authentication failure, and recovery without page reload remain untested."
@@ -6929,7 +7589,8 @@
       },
       "status": "supported",
       "supportingObservationIds": [
-        "RC-OBS-SECURITY-SESSION-COOKIE-CSRF-CROSSCUT-RUN1"
+        "RC-OBS-SECURITY-SESSION-COOKIE-CSRF-CROSSCUT-RUN1",
+        "RC-OBS-RUN24-SECURITY"
       ],
       "limitations": [
         "Production HTTPS Secure-cookie behaviour was not exercised."
@@ -6965,7 +7626,8 @@
       },
       "status": "supported",
       "supportingObservationIds": [
-        "RC-OBS-BACKGROUND-REFRESH-CROSSCUT-RUN1"
+        "RC-OBS-BACKGROUND-REFRESH-CROSSCUT-RUN1",
+        "RC-OBS-RUN24-BACKGROUND"
       ],
       "limitations": [
         "One observation does not establish exact steady-state refresh cadence."
@@ -7823,6 +8485,33 @@
       "limitations": [
         "Orca spoke only startup and Firefox frame; no Roundcube controls. Human screen-reader verification remains outstanding."
       ]
+    },
+    {
+      "evidenceId": "RC-EV-RUN24",
+      "evidenceClass": "runtime-artifact",
+      "evidenceType": "github-actions-roundcube-expanded-runtime-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "roundcube-1.7.7",
+        "collector": "GitHub Actions run #48993595185",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48993595185",
+        "sourceRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "location": "roundcube-1.7.7-runtime-capture; artifact ID 16624867329"
+      },
+      "capturedAt": "2026-12-12T15:58:15Z",
+      "locator": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48993595185#artifacts",
+      "sizeBytes": 5508346,
+      "redaction": {
+        "status": "synthetic-only"
+      },
+      "retention": {
+        "status": "external",
+        "access": "GitHub Actions artifact; 30-day retention."
+      },
+      "limitations": [
+        "Synthetic mailbox, messages and recipients only; no external mail delivery.",
+        "The artifact bundles prior cross-cutting reports and screenshots as well as this run's new evidence."
+      ]
     }
   ],
   "coverage": [
@@ -7835,7 +8524,8 @@
         "RC-SCENARIO-INDIVIDUAL-SEND",
         "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE",
         "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
-        "RC-SCENARIO-CROSSCUTTING-ITEM12-14"
+        "RC-SCENARIO-CROSSCUTTING-ITEM12-14",
+        "RC-SCENARIO-EXPANDED-RUN24"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
@@ -7843,7 +8533,8 @@
         "RC-EXEC-RUN26",
         "RC-EXEC-INBOX-IMAP-RUN46",
         "RC-EXEC-CROSSCUTTING-RUN1",
-        "RC-EXEC-CROSSCUTTING-RUN3"
+        "RC-EXEC-CROSSCUTTING-RUN3",
+        "RC-EXEC-RUN24"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -7859,7 +8550,8 @@
         "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
         "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE",
         "RC-SCENARIO-UNSAVED-COMPOSE-CANCEL-RUN6",
-        "RC-SCENARIO-SENT-OPEN-RUN1"
+        "RC-SCENARIO-SENT-OPEN-RUN1",
+        "RC-SCENARIO-EXPANDED-RUN24"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
@@ -7867,7 +8559,8 @@
         "RC-EXEC-INBOX-IMAP-RUN46",
         "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
         "RC-EXEC-UNSAVED-CANCEL-RUN6",
-        "RC-EXEC-SENT-OPEN-RUN1"
+        "RC-EXEC-SENT-OPEN-RUN1",
+        "RC-EXEC-RUN24"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -7879,13 +8572,15 @@
       "reason": "Runtime recipient-required validation is now explicitly attributed to Business Rules through RC-OBS-BUSINESS-RECIPIENT-REQUIRED-RUN10; source inspection adds recipient parsing, invalid-address handling, conditional max_recipients enforcement and To/Cc fallback rules. Configurable recipient-cap boundary tests and other import/duplicate policies remain open.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
-        "RC-SCENARIO-DRAFT-RESPONSE"
+        "RC-SCENARIO-DRAFT-RESPONSE",
+        "RC-SCENARIO-EXPANDED-RUN24"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-CROSSCUTTING-RUN1",
         "RC-EXEC-CROSSCUTTING-RUN3",
-        "RC-EXEC-RUN10"
+        "RC-EXEC-RUN10",
+        "RC-EXEC-RUN24"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -7918,7 +8613,8 @@
         "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
         "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE",
         "RC-SCENARIO-DRAFT-LIFECYCLE-RUN6",
-        "RC-SCENARIO-SENT-OPEN-RUN1"
+        "RC-SCENARIO-SENT-OPEN-RUN1",
+        "RC-SCENARIO-EXPANDED-RUN24"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
@@ -7927,7 +8623,8 @@
         "RC-EXEC-INBOX-IMAP-RUN46",
         "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
         "RC-EXEC-DRAFT-LIFECYCLE-RUN6",
-        "RC-EXEC-SENT-OPEN-RUN1"
+        "RC-EXEC-SENT-OPEN-RUN1",
+        "RC-EXEC-RUN24"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -7939,12 +8636,14 @@
       "reason": "Login POST/302, authenticated mail/list and getunread request/response metadata are runtime-observed. Request bodies and credentials are redacted; other routes and mutation APIs remain untested.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
-        "RC-SCENARIO-CROSSCUTTING-ITEM12-14"
+        "RC-SCENARIO-CROSSCUTTING-ITEM12-14",
+        "RC-SCENARIO-EXPANDED-RUN24"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-CROSSCUTTING-RUN1",
-        "RC-EXEC-CROSSCUTTING-RUN3"
+        "RC-EXEC-CROSSCUTTING-RUN3",
+        "RC-EXEC-RUN24"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -7959,14 +8658,16 @@
         "RC-SCENARIO-INDIVIDUAL-SEND",
         "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
         "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE",
-        "RC-SCENARIO-SENT-OPEN-RUN1"
+        "RC-SCENARIO-SENT-OPEN-RUN1",
+        "RC-SCENARIO-EXPANDED-RUN24"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-RUN21",
         "RC-EXEC-INBOX-IMAP-RUN46",
         "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
-        "RC-EXEC-SENT-OPEN-RUN1"
+        "RC-EXEC-SENT-OPEN-RUN1",
+        "RC-EXEC-RUN24"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -7980,13 +8681,15 @@
         "RC-SCENARIO-CORE-UI",
         "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE",
         "RC-SCENARIO-INVALID-CREDENTIALS",
-        "RC-SCENARIO-SESSION-EXPIRY"
+        "RC-SCENARIO-SESSION-EXPIRY",
+        "RC-SCENARIO-EXPANDED-RUN24"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-RUN26",
         "RC-EXEC-AUTH-INVALID-RUN38",
-        "RC-EXEC-SESSION-EXPIRY-RUN42"
+        "RC-EXEC-SESSION-EXPIRY-RUN42",
+        "RC-EXEC-RUN24"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status.",
@@ -8017,12 +8720,14 @@
       "reason": "Unauthenticated route handling, HttpOnly/SameSite cookies and CSRF field presence are runtime-observed. HTTPS Secure behaviour, CSRF rejection, XSS, credential-at-rest and security headers remain untested.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
-        "RC-SCENARIO-CROSSCUTTING-ITEM12-14"
+        "RC-SCENARIO-CROSSCUTTING-ITEM12-14",
+        "RC-SCENARIO-EXPANDED-RUN24"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-CROSSCUTTING-RUN1",
-        "RC-EXEC-CROSSCUTTING-RUN3"
+        "RC-EXEC-CROSSCUTTING-RUN3",
+        "RC-EXEC-RUN24"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -8036,14 +8741,16 @@
         "RC-SCENARIO-CORE-UI",
         "RC-SCENARIO-SESSION-EXPIRY",
         "RC-SCENARIO-DRAFT-LIFECYCLE-RUN6",
-        "RC-SCENARIO-CROSSCUTTING-ITEM12-14"
+        "RC-SCENARIO-CROSSCUTTING-ITEM12-14",
+        "RC-SCENARIO-EXPANDED-RUN24"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-SESSION-EXPIRY-RUN42",
         "RC-EXEC-DRAFT-LIFECYCLE-RUN6",
         "RC-EXEC-CROSSCUTTING-RUN1",
-        "RC-EXEC-CROSSCUTTING-RUN3"
+        "RC-EXEC-CROSSCUTTING-RUN3",
+        "RC-EXEC-RUN24"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -8058,14 +8765,16 @@
         "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE",
         "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
         "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE",
-        "RC-SCENARIO-UNSAVED-COMPOSE-CANCEL-RUN6"
+        "RC-SCENARIO-UNSAVED-COMPOSE-CANCEL-RUN6",
+        "RC-SCENARIO-EXPANDED-RUN24"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-RUN26",
         "RC-EXEC-INBOX-IMAP-RUN46",
         "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
-        "RC-EXEC-UNSAVED-CANCEL-RUN6"
+        "RC-EXEC-UNSAVED-CANCEL-RUN6",
+        "RC-EXEC-RUN24"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -8081,7 +8790,8 @@
         "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
         "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE",
         "RC-SCENARIO-SENT-OPEN-RUN1",
-        "RC-SCENARIO-CROSSCUTTING-ITEM12-14"
+        "RC-SCENARIO-CROSSCUTTING-ITEM12-14",
+        "RC-SCENARIO-EXPANDED-RUN24"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
@@ -8090,7 +8800,8 @@
         "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
         "RC-EXEC-SENT-OPEN-RUN1",
         "RC-EXEC-CROSSCUTTING-RUN1",
-        "RC-EXEC-CROSSCUTTING-RUN3"
+        "RC-EXEC-CROSSCUTTING-RUN3",
+        "RC-EXEC-RUN24"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -8102,12 +8813,14 @@
       "reason": "Effective IMAP/SMTP host/port, SQLite and running dependency values are runtime-observed; all resolved config keys and effective preferences remain incomplete.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
-        "RC-SCENARIO-CROSSCUTTING-ITEM12-14"
+        "RC-SCENARIO-CROSSCUTTING-ITEM12-14",
+        "RC-SCENARIO-EXPANDED-RUN24"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-CROSSCUTTING-RUN1",
-        "RC-EXEC-CROSSCUTTING-RUN3"
+        "RC-EXEC-CROSSCUTTING-RUN3",
+        "RC-EXEC-RUN24"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -8876,9 +9589,9 @@
     ],
     "completeness": {
       "status": "incomplete",
-      "assessedAt": "2026-12-12T13:19:40Z",
-      "assessmentMethod": "Review every required property in the Roundcube replication inventory against runtime scenarios, source-derived findings, declared contracts, retained evidence and the 15-facet catalogue.",
-      "rationale": "Items 12–14 now have cross-cutting runtime evidence: two-account mailbox isolation, unauthenticated route handling, HTTP/API request-response metadata, HttpOnly/SameSite cookies and CSRF field presence, effective container configuration, background refresh, IMAP/SMTP integration boundaries, a bounded 22-message performance/resource sample, keyboard focus, browser accessibility tree, axe-core WCAG 2.1 A/AA results and four viewport overflow checks. The capture remains incomplete because actual screen-reader output, HTTPS Secure-cookie behaviour, CSRF rejection, XSS/credential-at-rest/security-header tests, full resolved configuration, broad API/authorization matrices, repeated performance distributions and provider-specific delivery contracts remain unobserved or partial. Automated schema validity does not convert these gaps into captured properties. A Linux Orca 46.1 session was added: it launched under AT-SPI2 and received 18 physical Tab events, but its captured speech output contained only startup and browser-frame announcements and no Roundcube control announcements. The screen-reader property is therefore partial, not passed. A second Orca 46.1/AT-SPI2 run (48977693527) physically clicked the Inbox area and sent 18 Tab events. Orca spoke the reader startup, Chrome frame and browser address bar but no Roundcube controls; the screen-reader property remains partial. Item 15 now has source-derived Business Rules and Data facet records at the pinned Roundcube revision, and the item 12–14 execution records are cross-linked in the facet coverage. Overall capture remains incomplete because explicit partial/unobserved security, authorization, screen-reader and performance properties are still open. A Firefox Nightly + Orca 46.1 run (48978695866) exposed the Roundcube web document and captured 18 DOM focus targets after initial focus on Compose, but Orca speech still announced only startup and the browser frame, not Roundcube controls. Screen-reader conformance remains partial."
+      "assessedAt": "2026-12-12T15:58:15Z",
+      "assessmentMethod": "Expanded 29-scenario Playwright regression, independent IMAP verification, dedicated session-expiry instance and retained browser/network/container artifacts.",
+      "rationale": "The run consolidates runtime evidence for authentication, API response statuses, Inbox/read, compose/drafts/saved responses, recipient validation, send/Sent, logout discard, delayed draft persistence, responsive layout, SMTP/IMAP interruption/recovery, session expiry and cookie/CSRF metadata. Existing partial limitations for screen-reader conformance, CSRF rejection, production TLS/security, direct-object authorization and capacity performance remain explicitly recorded."
     }
   }
 }
