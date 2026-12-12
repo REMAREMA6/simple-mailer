@@ -20,6 +20,10 @@ The system SHALL persist send operations and recipient attempt state in Neon and
 - **WHEN** the application process restarts during a send operation
 - **THEN** persisted state SHALL allow recovery and ambiguous in-flight submissions SHALL be reconciled as unknown rather than blindly resubmitted.
 
+### Dependencies and build position
+
+This outcome follows O-002 (Neon persistence) and O-001 (login), in that order, and SHALL be completed immediately after login. It precedes end-to-end sending, unsubscribe and Brevo provider-event testing so those tests can reach the deployed application.
+
 ## Authority
 
 Owner hosting decision dated 2026-12-12; Render plan details require current deployment verification.
