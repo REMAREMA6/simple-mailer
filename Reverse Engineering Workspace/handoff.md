@@ -204,7 +204,7 @@ Do not claim that a source review or a passing utility test is equivalent to a c
 - One 22-message sample: DOMContentLoaded 178.2ms; load event end 197.9ms; 21 resource entries; JS heap 17.1MB; Roundcube 0.01% CPU/61.38MiB and GreenMail 1.06% CPU/114.6MiB in one Docker stats snapshot. This is not a capacity benchmark.
 - No horizontal overflow at 390/768/1440/1920 CSS-pixel widths.
 - 30 keyboard Tab steps and Chromium accessibility tree captured. axe-core WCAG 2.1 A/AA found six violation categories: aria-command-name, aria-required-parent, color-contrast, link-name, list and meta-viewport.
-- No actual Orca/NVDA/VoiceOver auditory session was performed; screen-reader output is explicitly `not-observed`.
+- A Linux Orca 46.1/AT-SPI2 session and 18 physical Tab events were captured in run 48971301718. The speech log announced Orca startup and the Chrome frame but no Roundcube controls; the screen-reader property is `partial` and manual assistive-technology verification remains required.
 
 **Item 15 — coverage-matrix gaps and final Reference Software Rules integration: disposition recorded.**
 - Updated `Reverse Engineering Workspace/software-rules/roundcube-capture.json` with the item 12–14 scenario, execution, eight observations, runtime rules, artifact evidence and property-level inventory.
@@ -214,3 +214,10 @@ Do not claim that a source review or a passing utility test is equivalent to a c
 - Runtime artifact: [16614713315](https://github.com/REMAREMA6/simple-mailer/actions/runs/48969511142/artifacts/16614713315).
 
 **Final validation passed:** [run 48970156442](https://github.com/REMAREMA6/simple-mailer/actions/runs/48970156442) passed both Software Rules JSON Schema validation and cross-record integrity for the Smart-Mass-Mailer, Roundcube and JMAP Webmail captures. The earlier digest-format and cross-facet reference errors were corrected before this passing run.
+
+
+### Item 14 — Orca follow-up
+
+- [Orca runtime run 48971301718](https://github.com/REMAREMA6/simple-mailer/actions/runs/48971301718) · [artifact 16615920703](https://github.com/REMAREMA6/simple-mailer/actions/runs/48971301718/artifacts/16615920703).
+- Orca 46.1/AT-SPI2 2.52.0 launched with Speech Dispatcher. Eighteen OS-level Tab events, browser accessibility tree, focus sequence and speech debug log were retained.
+- The recorded speech output announced reader startup and the Chrome frame, but did not announce Roundcube controls. This is an inconclusive/negative automated assistive-technology result; human screen-reader verification remains open.
