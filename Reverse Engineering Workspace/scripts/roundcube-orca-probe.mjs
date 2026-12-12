@@ -13,10 +13,11 @@ try{
  await page.locator('#rcmloginsubmit').click();
  await page.locator('#messagelist').waitFor({state:'attached',timeout:30000});
  const focus=[];
- const windowId=execFileSync('xdotool',['search','--name','Roundcube Webmail']).toString().trim().split('\\n').at(-1);
+ const windowIds=execFileSync('xdotool',['search','--onlyvisible','--name','Roundcube Webmail']).toString().trim().split('\\n');
+ const windowId=windowIds[0];
  execFileSync('xdotool',['windowactivate','--sync',windowId]);
  execFileSync('xdotool',['windowfocus','--sync',windowId]);
- execFileSync('xdotool',['mousemove','--window',windowId,'700','500','click','1']);
+ execFileSync('xdotool',['mousemove','--sync','150','75','click','1']);
  await page.waitForTimeout(1000);
  execFileSync('xdotool',['key','Escape']);
  for(let i=0;i<18;i++){
