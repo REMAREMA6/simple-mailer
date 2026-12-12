@@ -152,3 +152,6 @@ The capture completeness status therefore remains `incomplete` with an explicit 
 
 
 - **Orca follow-up:** [run 48971301718](https://github.com/REMAREMA6/simple-mailer/actions/runs/48971301718) · [artifact 16615920703](https://github.com/REMAREMA6/simple-mailer/actions/runs/48971301718/artifacts/16615920703). Orca 46.1 launched with AT-SPI2 and Speech Dispatcher; 18 OS-level Tab events and the browser accessibility tree were retained. The speech log announced the reader startup and Chrome frame, but no Roundcube control utterances. This is a negative/inconclusive automated screen-reader observation; manual assistive-technology verification remains open.
+
+
+- **Second Orca capture:** [run 48977693527](https://github.com/REMAREMA6/simple-mailer/actions/runs/48977693527), [artifact 16617989143](https://github.com/REMAREMA6/simple-mailer/actions/runs/48977693527/artifacts/16617989143). Orca 46.1/AT-SPI2 processed 18 physical Tab events. It announced startup, the Chrome frame and browser address bar; no Roundcube control utterances were captured. The property remains partial and human screen-reader verification is unresolved.
