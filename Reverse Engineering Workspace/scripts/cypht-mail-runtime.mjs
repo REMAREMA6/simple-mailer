@@ -27,7 +27,8 @@ try{
  await page.locator('input[value="Login"]').click();
  await page.locator(".content_title").waitFor({timeout:30000});
  await snap("01-app-home");
- evidence.scenarios.push({id:"CYPHT-MAIL-APP-LOGIN",result:"Synthetic Cypht application account authenticated."});
+ evidence.cookieAttributes = (await context.cookies()).map(c => ({name:c.name,httpOnly:c.httpOnly,secure:c.secure,sameSite:c.sameSite,path:c.path}));
+ evidence.scenarios.push({id:"CYPHT-MAIL-APP-LOGIN",result:"Synthetic Cypht application account authenticated.",cookieAttributes:evidence.cookieAttributes});
 
  // Open Settings > Servers and use the reference's account setup stepper.
  await page.locator('[data-bs-target=".settings"]').click();
@@ -117,6 +118,7 @@ try{
  // Independently verify Inbox and Sent over IMAP.
  const verify=await page.evaluate(async()=>{return {url:location.href,body:document.body.innerText.slice(0,2000)};});
  evidence.finalPage=verify;
+ evidence.cookiesAfterSend=(await context.cookies()).map(c => ({name:c.name,httpOnly:c.httpOnly,secure:c.secure,sameSite:c.sameSite,path:c.path}));
  await fs.writeFile(path.join(out,"runtime-evidence.json"),JSON.stringify(evidence,null,2));
  console.log(JSON.stringify(evidence.scenarios));
 }catch(error){
