@@ -169,7 +169,7 @@ jobs:
           docker logs snappymail > "simple-mailer/Reverse Engineering Workspace/captures/snappymail-app.log" 2>&1 || true
           docker logs greenmail > "simple-mailer/Reverse Engineering Workspace/captures/snappymail-greenmail.log" 2>&1 || true
           docker exec snappymail sh -c 'find /var/lib/snappymail/_data_/_default_/logs -maxdepth 2 -type f -print 2>/dev/null | xargs -r cat' > "simple-mailer/Reverse Engineering Workspace/captures/snappymail-internal.log" 2>&1 || true
-          docker exec snappymail sh -c 'cat /var/lib/snappymail/_data_/_default_/configs/application.ini' > "simple-mailer/Reverse Engineering Workspace/captures/snappymail-effective-config.ini" 2>/dev/null || true
+          docker cp snappymail:/var/lib/snappymail/_data_/_default_/domains/example.test.json "simple-mailer/Reverse Engineering Workspace/captures/snappymail-domain-config.json" 2>/dev/null || true
           rm -f "simple-mailer/Reverse Engineering Workspace/captures/snappymail-admin-password.txt"
 
       - name: Upload SnappyMail runtime evidence
@@ -182,6 +182,6 @@ jobs:
             simple-mailer/Reverse Engineering Workspace/captures/snappymail-app.log
             simple-mailer/Reverse Engineering Workspace/captures/snappymail-greenmail.log
             simple-mailer/Reverse Engineering Workspace/captures/snappymail-internal.log
-            simple-mailer/Reverse Engineering Workspace/captures/snappymail-effective-config.ini
+            simple-mailer/Reverse Engineering Workspace/captures/snappymail-domain-config.json
           if-no-files-found: warn
           retention-days: 30
