@@ -2,41 +2,34 @@
 
 ## Why
 
-Simple Mailer has an approved product boundary and a completed 14-capability evidence map, but it lacks a coherent system architecture that turns those decisions into durable system contracts. The architecture must establish safe outbound sending, recipient management, provider integration, recoverable batch execution and operational visibility without expanding the product into webmail or campaign automation.
+Simple Mailer needs a coherent, reviewable architecture before implementation. The architecture must support safe outbound bulk and individual email, authenticated single-user access, durable recipient data, reliable partial-batch recovery, suppression and unsubscribe handling, and honest provider status reporting.
+
+## Owner decisions incorporated (2026-12-12)
+
+- Application-owned email/password login for one account; no public sign-up.
+- Neon is the database.
+- Include a per-recipient unsubscribe link in bulk messages. This supersedes the earlier deferral recorded in issue #11; issue #11 is closed because the requirement is now specified in this architecture. This is an architecture decision, not a claim that the feature is implemented.
+- Duplicate addresses trigger an Allow/Reject prompt. Allow preserves each occurrence as a separate intended email; Reject removes duplicate occurrences.
+- Brevo remains the outbound provider; the product remains single-user and outbound-only.
 
 ## What Changes
 
-- Establish the architecture and boundaries for a single-user, outbound-only email application.
-- Define system contracts for the 13 in-scope capabilities, keeping observed evidence, product requirements and accepted inferences distinct.
-- Establish durable recipient/group, template, send-operation, per-recipient outcome, suppression and provider-reference concepts.
-- Define Brevo as the selected outbound provider and preserve per-send Reply-To.
-- Define privacy-safe individual delivery and user-selected BCC delivery.
-- Define safe partial-batch recovery and suppression enforcement.
-- Create an architecture outcome register using **Implementation Outcomes** terminology. This register states architectural outcomes, not developer task checklists.
-- Exclude inbox, inbound processing, in-app reply viewing, reply tracking, CRM, campaign automation and analytics expansion.
+- Define authentication, session protection and one-account provisioning.
+- Define Neon-backed durable data and server-side send orchestration.
+- Define per-recipient unsubscribe tokens, public unsubscribe handling and suppression enforcement.
+- Resolve duplicate semantics, recipient attempt identity and crash recovery.
+- Specify drafts, sent items, individual sending, sender identity/domain authentication and pre-send preview.
+- Define consistent recipient states, source provenance, outcome dependencies and open decisions.
+- Keep unapproved implementation suggestions explicitly open.
 
 ## Capabilities
 
-### New Capabilities
+The architecture covers authentication, individual composition, recipient/group management, bulk composition, templates and reuse, drafts, sent items, provider submission, recipient validation, bulk execution, recovery, suppression/unsubscribe and send history.
 
-- `individual-composition`: Compose and submit one message.
-- `recipient-management`: Import, validate, organize and reuse recipient groups.
-- `bulk-composition`: Prepare one shared composition for a selected recipient set.
-- `email-templates`: Create and maintain named reusable subject/body templates.
-- `template-reuse`: Apply templates to individual and bulk composition without mutating saved templates.
-- `drafts`: Save and restore unfinished compositions.
-- `sent-items`: Preserve provider-accepted individual sent copies where supported by the selected architecture.
-- `provider-submission`: Submit outbound messages through Brevo and distinguish acceptance from delivery.
-- `recipient-validation`: Validate and report invalid/duplicate recipients before sending.
-- `bulk-execution`: Track per-recipient progress, partial outcomes and cancellation.
-- `send-recovery`: Resume safely without blindly resubmitting ambiguous attempts.
-- `suppression`: Enforce a persistent address-level suppression set before every send.
-- `send-history`: Persist compact operation and recipient outcome history.
+## Out of scope
 
-### Modified Capabilities
-
-None. The OpenSpec capability directory is currently empty.
+Inbox, inbound processing, in-app replies, reply tracking, CRM, campaign automation, newsletter management, multi-user access, public registration and analytics expansion.
 
 ## Impact
 
-Architecture and planning records under `openspec/` only. Existing product-management rules, frozen reference evidence, inference records and research artifacts remain authoritative and unchanged. No application code, provider credentials, live sending configuration or production data is changed.
+Architecture and planning records under `openspec/` only. No application code, credentials, production data or live sending configuration is changed. Product rules and frozen reference evidence remain unchanged; owner decisions in this change are recorded as dated architecture decisions pending any corresponding PM-rule update.
