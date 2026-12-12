@@ -149,6 +149,7 @@ jobs:
       - name: Independently inspect GreenMail Inbox, Drafts and Sent
         if: always()
         run: |
+          mkdir -p "simple-mailer/Reverse Engineering Workspace/captures/cypht-mail"
           python - <<'PY'
           import imaplib, json
           result={"mailbox":"user@example.test","folders":{}}
