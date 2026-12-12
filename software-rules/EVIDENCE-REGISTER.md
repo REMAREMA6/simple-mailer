@@ -106,7 +106,7 @@ The local record format is documented in [inferred/FORMAT.md](inferred/FORMAT.md
 
 All five rules remain `not-verified` and `not-requested` for owner decision. Standards are the basis for proposed design rules; they do not prove implementation conformance.
 
-The inferred register also retains unresolved properties where a sufficiently specific authoritative basis or product decision is not yet available, including credential storage/provider secret lifecycle, provider-specific quotas and delivery events, import policy, and durable retry semantics for ambiguous SMTP outcomes. See the `unresolved` array in [inferred/rules.json](inferred/rules.json).
+The inferred register retains 12 unresolved properties where a sufficiently specific authoritative basis or product decision is not yet available. See the `unresolved` array in [inferred/rules.json](inferred/rules.json) and the dependency-ordered [owner decision register](OWNER-DECISIONS.md). These gaps are not converted into inferred rules without an applicable authority or owner decision.
 
 ## 6. Evidence limitations and unresolved properties
 
