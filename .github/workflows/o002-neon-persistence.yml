@@ -80,9 +80,18 @@ jobs:
             echo "::error::Neon did not return a database connection URI."
             exit 1
           fi
+
+          endpoints="$(curl --silent --show-error --fail "${api}/projects/${project_id}/endpoints" "${headers[@]}")"
+          endpoint_id="$(jq -r '[.endpoints[]? | select(.type == "read_write")][0].id // empty' <<< "$endpoints")"
+          if [[ -z "$endpoint_id" ]]; then
+            echo "::error::Could not identify the Neon read-write compute endpoint."
+            exit 1
+          fi
+
           echo "::add-mask::$connection_uri"
           echo "NEON_DATABASE_URL=$connection_uri" >> "$GITHUB_ENV"
           echo "project_id=$project_id" >> "$GITHUB_OUTPUT"
+          echo "endpoint_id=$endpoint_id" >> "$GITHUB_OUTPUT"
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
