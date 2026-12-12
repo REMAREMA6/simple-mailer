@@ -39,12 +39,19 @@ jobs:
           api="https://console.neon.tech/api/v2"
           headers=(-H "Authorization: Bearer $NEON_API_KEY" -H "Accept: application/json" -H "Content-Type: application/json")
 
-          projects="$(curl --silent --show-error --fail "${api}/projects" "${headers[@]}")"
+          organizations="$(curl --silent --show-error --fail "${api}/users/me/organizations" "${headers[@]}")"
+          org_id="$(jq -r '.organizations[0].id // empty' <<< "$organizations")"
+          if [[ -z "$org_id" ]]; then
+            echo "::error::The Neon API key has no accessible organization in which to create a project."
+            exit 1
+          fi
+
+          projects="$(curl --silent --show-error --fail --get "${api}/projects" "${headers[@]}" --data-urlencode "org_id=${org_id}" --data-urlencode "limit=400")"
           project_id="$(jq -r '[.projects[]? | select(.name == "simple-mailer")][0].id // empty' <<< "$projects")"
 
           if [[ -z "$project_id" ]]; then
             created="$(curl --silent --show-error --fail --request POST "${api}/projects" "${headers[@]}" \
-              --data '{"project":{"name":"simple-mailer","region_id":"aws-eu-central-1","pg_version":17}}')"
+              --data "$(jq -nc --arg org "$org_id" '{project:{name:"simple-mailer",region_id:"aws-eu-central-1",pg_version:17,org_id:$org}}')")"
             project_id="$(jq -r '.project.id // empty' <<< "$created")"
             connection_uri="$(jq -r '.connection_uris[0].connection_uri // empty' <<< "$created")"
             if [[ -z "$project_id" ]]; then
