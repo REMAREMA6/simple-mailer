@@ -295,8 +295,8 @@
       "ruleId": "IRIS-SRC-OFFLINE-EXPORT-001",
       "facet": "persistence",
       "subject": "Generate local message files without SMTP submission",
-      "proposition": "The message writer can generate per-recipient .eml files and a Windows-specific .msg representation without using the SMTP sending path; the GUI's create-only operation delegates to this writer.",
-      "reasoning": "The writer module constructs RFC-style message files on disk and the GUI invokes it as a separate operation from send_bulk. Exact OS-specific availability is documented in the reference.",
+      "proposition": "The message writer can generate per-recipient .eml files and a Windows-specific .msg representation without using the SMTP sending path. It uses Outlook COM when available, otherwise falls back to .eml, generates unique filenames when a path already exists, and limits cleanup to .msg/.eml files in the output directory.",
+      "reasoning": "save_message selects Outlook COM only when prefer_msg is true and outlook_available returns true, catches Outlook failures and falls back to save_eml. save_eml and save_msg_via_outlook call unique_path. clean_output_directory removes only files with .msg or .eml extensions.",
       "sourceEvidenceRefs": [
         "IRIS-EV-SRC-WRITER"
       ],
@@ -310,7 +310,7 @@
       "verificationState": "unverified",
       "linkedRuntimeRuleIds": [],
       "limitations": [
-        "Source-derived only; not evidence of a Simple Mailer requirement."
+        "Source-derived only; runtime tests and OS-specific Outlook behaviour are separate."
       ]
     }
   ],
@@ -426,7 +426,7 @@
         "collector": "Reverse-Engineering Agent source inspection",
         "sourceUri": "https://github.com/MarcoLombardoDev/Iris/blob/fd7ddb3f1ba735887be0a403aaea7df7769ddd58/iris/msgwriter.py",
         "sourceRevision": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
-        "location": "write_eml; write_msg; create_emails_only"
+        "location": "safe_filename; unique_path; outlook_available; save_eml; save_msg_via_outlook; save_message; clean_output_directory"
       },
       "capturedAt": "2026-12-12T16:00:00Z",
       "locator": "https://github.com/MarcoLombardoDev/Iris/blob/fd7ddb3f1ba735887be0a403aaea7df7769ddd58/iris/msgwriter.py",
