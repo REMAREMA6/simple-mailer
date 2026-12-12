@@ -34,15 +34,15 @@ No newsletter platform, subscriptions, marketing automation, CRM, segmentation, 
 - Runtime environment: `roundcube/roundcubemail:1.7.7-apache` + GreenMail 2.1.15 + Playwright 1.57.0 + Chromium on GitHub Actions Ubuntu 24.04.
 - Runtime evidence: [run #21](https://github.com/REMAREMA6/simple-mailer/actions/runs/48798843190), artifact [16529970178](https://github.com/REMAREMA6/simple-mailer/actions/runs/48798843190/artifacts/16529970178).
 - Expanded run #25 (missing-recipient dialog, logout/login persistence, mobile/tablet layout) is pending: [Actions run #25](https://github.com/REMAREMA6/simple-mailer/actions/runs/48803607590).
-- Source inspection: `workspace/research/roundcube-source-inspection.md`; coverage: `workspace/research/roundcube-coverage.md`.
+- Source inspection: `Reverse Engineering Workspace/research/roundcube-source-inspection.md`; coverage: `Reverse Engineering Workspace/research/roundcube-coverage.md`.
 
 **JMAP Webmail 1.7.3** — complete reusable email-template reference.
 - Source commit: `fc7b22a74a50877c984b5e3427fe086a434d0ad0`; licence MIT.
-- Source inspection: `workspace/research/jmap-webmail-templates-source-inspection.md`.
-- 48 template utility tests passed in [Actions run #1](https://github.com/REMAREMA6/simple-mailer/actions/runs/48802966339); report: `workspace/captures/jmap-webmail-template-tests-run-1.md`.
+- Source inspection: `Reverse Engineering Workspace/research/jmap-webmail-templates-source-inspection.md`.
+- 48 template utility tests passed in [Actions run #1](https://github.com/REMAREMA6/simple-mailer/actions/runs/48802966339); report: `Reverse Engineering Workspace/captures/jmap-webmail-template-tests-run-1.md`.
 - Source shows complete subject/body templates, editable composer application, placeholder handling, and browser-local persistence. These remain source-derived until UI/runtime capture.
 
-**Software inventory:** `workspace/research/software-inventory.md` lists reference applications, test services, dependencies, browsers, runtimes, licences, pins, and evidence.
+**Software inventory:** `Reverse Engineering Workspace/research/software-inventory.md` lists reference applications, test services, dependencies, browsers, runtimes, licences, pins, and evidence.
 
 ## 3. Evidence-backed reference behaviour
 
@@ -79,7 +79,7 @@ This demonstrates why the batch size cannot be assumed to be 200 or any other un
 
 Important status distinction: provider acceptance is not proof of delivery. The minimal UI should say “accepted/submitted” unless actual delivery confirmation is integrated.
 
-See `workspace/research/provider-contracts/sendgrid-example.md` for the exact contract notes and official links.
+See `Reverse Engineering Workspace/research/provider-contracts/sendgrid-example.md` for the exact contract notes and official links.
 
 ## 5. Minimal implementation guidance
 
@@ -103,14 +103,14 @@ CSV versus Excel import is also not explicitly confirmed by the owner. CSV is th
 
 ## 7. Workspace index and validation
 
-- `workspace/research/initial-findings.md` — scope and candidate screening.
-- `workspace/research/source-inspection.md` — source-derived candidate findings.
-- `workspace/research/runtime-plan.md` — runtime scenario and safety plan.
-- `workspace/research/provider-contracts/sendgrid-example.md` — provider contract example.
-- `workspace/captures/smart-mass-mailer-mailpit.json` — raw runtime evidence.
-- `workspace/captures/smart-mass-mailer-run-7.md` — runtime capture report.
-- `workspace/software-rules/capture.json` — structured Software Rules capture.
-- `workspace/software-rules/README.md` — capture index.
+- `Reverse Engineering Workspace/research/initial-findings.md` — scope and candidate screening.
+- `Reverse Engineering Workspace/research/source-inspection.md` — source-derived candidate findings.
+- `Reverse Engineering Workspace/research/runtime-plan.md` — runtime scenario and safety plan.
+- `Reverse Engineering Workspace/research/provider-contracts/sendgrid-example.md` — provider contract example.
+- `Reverse Engineering Workspace/captures/smart-mass-mailer-mailpit.json` — raw runtime evidence.
+- `Reverse Engineering Workspace/captures/smart-mass-mailer-run-7.md` — runtime capture report.
+- `Reverse Engineering Workspace/software-rules/capture.json` — structured Software Rules capture.
+- `Reverse Engineering Workspace/software-rules/README.md` — capture index.
 
 The capture passed Software Rules schema validation and cross-record integrity validation in [validation workflow run #1](https://github.com/REMAREMA6/simple-mailer/actions/runs/48790887319). Its coverage remains explicitly incomplete for unsupported or untested behaviours; validation confirms structure and reference integrity, not exhaustive behavioural coverage.
 
@@ -130,9 +130,9 @@ Do not claim that a source review or a passing utility test is equivalent to a c
 
 ## 7. Ordered work queue progress — items 4 and 5 completed
 
-**Item 4 — draft autosave timing, edit/re-save, deletion and browser-reload persistence: complete.** The pinned Roundcube 1.7.7 default preference and effective runtime value were both 300 seconds; the framed autosave POST occurred 300.006 seconds after timer arming and was independently verified over IMAP without navigating away. The accelerated lifecycle tests verified no redundant save for an unchanged draft, body autosave re-save, immediate manual subject re-save, browser reload/reopen restoration, non-persistence of a later unsaved edit, and deletion from Drafts into Trash. Evidence: [Actions run #6](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481), [artifact 16610584709](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481/artifacts/16610584709), report `workspace/captures/roundcube/item-4-draft-lifecycle-report.md`.
+**Item 4 — draft autosave timing, edit/re-save, deletion and browser-reload persistence: complete.** The pinned Roundcube 1.7.7 default preference and effective runtime value were both 300 seconds; the framed autosave POST occurred 300.006 seconds after timer arming and was independently verified over IMAP without navigating away. The accelerated lifecycle tests verified no redundant save for an unchanged draft, body autosave re-save, immediate manual subject re-save, browser reload/reopen restoration, non-persistence of a later unsaved edit, and deletion from Drafts into Trash. Evidence: [Actions run #6](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481), [artifact 16610584709](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481/artifacts/16610584709), report `Reverse Engineering Workspace/captures/roundcube/item-4-draft-lifecycle-report.md`.
 
-**Item 5 — cancel the unsaved-compose discard prompt: complete.** The Cancel control dismissed the prompt while keeping the compose form active and preserving recipient, subject and body. Independent IMAP confirmed no new draft was created and the pre-existing saved draft remained unchanged. Evidence: the same [Actions run #6](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481) and [artifact 16610584709](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481/artifacts/16610584709), report `workspace/captures/roundcube/item-5-discard-cancel-report.md`.
+**Item 5 — cancel the unsaved-compose discard prompt: complete.** The Cancel control dismissed the prompt while keeping the compose form active and preserving recipient, subject and body. Independent IMAP confirmed no new draft was created and the pre-existing saved draft remained unchanged. Evidence: the same [Actions run #6](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481) and [artifact 16610584709](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481/artifacts/16610584709), report `Reverse Engineering Workspace/captures/roundcube/item-5-discard-cancel-report.md`.
 
 **Next ordered item: 6 — open sent messages and verify their contents.**
 
@@ -143,13 +143,13 @@ Do not claim that a source review or a passing utility test is equivalent to a c
 - Browser workflow [48964459502](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964459502) passed.
 - Evidence [artifact 16612441939](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964459502/artifacts/16612441939); SHA-256 `efd05cf52393a971dead7a98688a524f6627d1b28d11e67cf87aec4e105a8eb4`.
 - Opened `RC-SENT-OPEN-001` from Sent and verified subject, recipient and full body in Roundcube; independent GreenMail IMAP RFC822 fetch confirmed From, To, Subject, Message-ID and body.
-- Report: `workspace/captures/roundcube/item-6-sent-open-report.md`.
+- Report: `Reverse Engineering Workspace/captures/roundcube/item-6-sent-open-report.md`.
 
 **Item 7 — template browser verification**
 - Browser workflow [48964530344](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964530344) passed.
 - Evidence [artifact 16612427142](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964530344/artifacts/16612427142); SHA-256 `d134c61360b9586f0ada4c68fae6413ed4f13136fb988aaf6eb5002d8cf808f3`.
 - Chromium exercised the pinned JMAP template picker and placeholder modal: Skip preserves unresolved tokens; confirming blank fields replaces those values with empty strings; partial input substitutes supplied values; a full page reload preserves the template in `localStorage` (`template-storage`) and keeps it selectable.
-- The test used the actual reference components in an isolated browser harness, not a full authenticated JMAP server session. This limitation is explicit in the report: `workspace/captures/jmap-webmail-template-browser-report.md`.
+- The test used the actual reference components in an isolated browser harness, not a full authenticated JMAP server session. This limitation is explicit in the report: `Reverse Engineering Workspace/captures/jmap-webmail-template-browser-report.md`.
 
 **Integrated validation:** both Software Rules capture JSON Schemas and cross-record integrity passed in [validation run 48965117913](https://github.com/REMAREMA6/simple-mailer/actions/runs/48965117913).
 

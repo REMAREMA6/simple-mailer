@@ -91,7 +91,7 @@ The matrix is complete only when each required row has evidence-backed status an
 
 - [GitHub Actions run #6](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481) passed all draft lifecycle assertions.
 - [Evidence artifact 16610584709](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481/artifacts/16610584709) — SHA-256: `cf00e1d52bedef19ceb0eaeae3ef13bc08b57e3d4246477292d47a4a97f6ec27`.
-- Run-specific structured observations and independent mailbox snapshots: `workspace/captures/roundcube/draft-lifecycle-evidence/run-6/`.
+- Run-specific structured observations and independent mailbox snapshots: `Reverse Engineering Workspace/captures/roundcube/draft-lifecycle-evidence/run-6/`.
 - The effective user autosave preference and `rcmail.env.draft_autosave` were both 300 seconds. The actual framed save POST occurred 300.006 seconds after the timer was armed, returned HTTP 200 and assigned draft UID 1. Independent IMAP confirmed the saved item without navigating away from Compose.
 - The accelerated 20-second test instance verified the timer independently. An unchanged saved form generated no redundant save over two further intervals.
 - Editing the body autosaved and replaced the prior Drafts UID; editing the subject and activating Save Draft re-saved immediately and again replaced the UID. Exactly one current Drafts item remained.
