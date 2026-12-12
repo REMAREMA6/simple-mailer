@@ -43,7 +43,7 @@ jobs:
           <!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JMAP template browser capture</title></head><body><div id="root"></div><script type="module" src="/workspace-template-browser.tsx"></script></body></html>
           HTML
           cd reference/jmap-webmail
-          npm install --no-save vite@$(node -p "require('./node_modules/vitest/package.json').dependencies.vite.replace('^','')") @vitejs/plugin-react@$(node -p "require('./node_modules/@vitejs/plugin-react/package.json').version")
+          npm install --no-save vite@7.2.2 @vitejs/plugin-react@5.1.2
       - name: Start isolated reference component browser
         working-directory: reference/jmap-webmail
         run: |
