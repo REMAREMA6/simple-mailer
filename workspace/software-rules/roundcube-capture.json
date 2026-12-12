@@ -906,6 +906,70 @@
       "stoppingCriteria": [
         "All Cancel-branch assertions pass and independent IMAP state confirms no new draft."
       ]
+    },
+    {
+      "scenarioId": "RC-SCENARIO-SENT-OPEN-RUN1",
+      "title": "Open a sent message and verify its complete contents",
+      "purpose": "Verify that a message appears in Sent, opens in the message view, and renders its subject, recipient and complete body consistently with the independently stored IMAP copy.",
+      "facetIds": [
+        "interface",
+        "behavior",
+        "persistence",
+        "messaging",
+        "integrations"
+      ],
+      "subject": "Open sent message and inspect full content",
+      "preconditions": [
+        "Pinned Roundcube 1.7.7 and GreenMail 2.1.15 are running on a private isolated Docker network.",
+        "A disposable synthetic mailbox is configured; no external SMTP relay or real recipient is used."
+      ],
+      "actor": {
+        "state": "observed",
+        "value": "Synthetic mailbox user sentbox authenticated in Playwright Chromium."
+      },
+      "trigger": "Authenticate, send a synthetic plain-text message through the visible compose form, open Sent and select the new message.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Authenticate through the Roundcube login form using the disposable synthetic mailbox."
+        },
+        {
+          "sequence": 2,
+          "action": "Open the compose route, enter a synthetic recipient, subject and two-line body, then activate the visible Send control."
+        },
+        {
+          "sequence": 3,
+          "action": "Open the Sent folder and locate the newly sent subject."
+        },
+        {
+          "sequence": 4,
+          "action": "Open the Sent row and inspect the message preview, subject, recipient and complete body."
+        },
+        {
+          "sequence": 5,
+          "action": "Fetch the complete RFC822 message independently over GreenMail IMAP and compare headers and body."
+        }
+      ],
+      "inputs": {
+        "mailbox": "sentbox@greenmail",
+        "recipient": "recipient@example.test",
+        "subject": "RC-SENT-OPEN-001",
+        "body": "First line: sent-message content verification.\nSecond line: synthetic body remains intact."
+      },
+      "expectedOutcomes": [
+        "Sent folder contains RC-SENT-OPEN-001.",
+        "Opened message renders subject, recipient and both body lines.",
+        "Independent IMAP RFC822 fetch returns matching From, To, Subject, Message-ID and body."
+      ],
+      "observableQuestions": [
+        "Does the sent message appear in the Sent folder?",
+        "Can the user open the sent copy from the folder?",
+        "Does the opened view render the complete body and recipient?",
+        "Does independent IMAP state agree with the browser view?"
+      ],
+      "stoppingCriteria": [
+        "All browser assertions and independent IMAP RFC822 assertions pass."
+      ]
     }
   ],
   "executions": [
@@ -1744,6 +1808,70 @@
       ],
       "limitations": [
         "One Cancel branch was exercised against the pinned Roundcube version using synthetic data only."
+      ]
+    },
+    {
+      "executionId": "RC-EXEC-SENT-OPEN-RUN1",
+      "scenarioId": "RC-SCENARIO-SENT-OPEN-RUN1",
+      "targetId": "roundcube-1.7.7",
+      "startedAt": "2026-12-12T10:41:25Z",
+      "endedAt": "2026-12-12T10:41:54Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48964459502",
+        "roundcubeSourceCommit": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "roundcubeImageDigest": "sha256:78658af19b96e0e82071f83e2de2ca5c398bb2157d342a7869fcd64a18c0515a",
+        "greenmailVersion": "2.1.15",
+        "greenmailImageDigest": "sha256:309ba544ea482e5d4265d09921cdab07c8dad2cc4481d715c9b8ff5d3f0a149f",
+        "runner": "GitHub Actions Ubuntu 24.04",
+        "browser": "Chromium 143 / Playwright 1.57.0",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        }
+      },
+      "actualInputs": {
+        "mailbox": "sentbox@greenmail",
+        "recipient": "recipient@example.test",
+        "subject": "RC-SENT-OPEN-001",
+        "body": "First line: sent-message content verification.\nSecond line: synthetic body remains intact.",
+        "externalDelivery": false
+      },
+      "trigger": "Playwright execution against the pinned Roundcube container; after UI send, the Sent message was opened in the live message preview and independently fetched via IMAP RFC822.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Synthetic login POST returned HTTP 302 and Roundcube mail task loaded."
+        },
+        {
+          "sequence": 2,
+          "action": "Visible Send control submitted RC-SENT-OPEN-001 to recipient@example.test; compose closed after send."
+        },
+        {
+          "sequence": 3,
+          "action": "Sent folder displayed a row for RC-SENT-OPEN-001."
+        },
+        {
+          "sequence": 4,
+          "action": "Opening the row displayed the subject, To recipient@example.test and both exact body lines in the message preview iframe."
+        },
+        {
+          "sequence": 5,
+          "action": "Independent IMAP RFC822 fetch from Sent UID 1 confirmed From sentbox <sentbox@greenmail>, To recipient@example.test, subject, Message-ID and exact two-line body."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "GitHub Actions Roundcube sent-message open workflow",
+        "version": "Playwright 1.57.0; GreenMail 2.1.15"
+      },
+      "correlationIds": [
+        "48964459502",
+        "16612441939"
+      ],
+      "limitations": [
+        "One plain-text message and one synthetic mailbox were tested; HTML MIME and attachments were not exercised.",
+        "GreenMail is a local acceptance/test service; no external delivery was attempted or established."
       ]
     }
   ],
@@ -4542,6 +4670,70 @@
       "limitations": [
         "One synthetic Cancel path was tested; the dialog's other dismissal affordances were not exhaustively probed."
       ]
+    },
+    {
+      "observationId": "RC-OBS-SENT-OPEN-RUN1",
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-SENT-OPEN-RUN1",
+      "facet": "behavior",
+      "subject": "Opened Sent message renders complete content matching the stored IMAP message",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Send a synthetic message through Roundcube, open the Sent item in the browser, then independently fetch the full RFC822 message over IMAP and compare its headers/body.",
+        "tool": "Playwright and Python imaplib RFC822 verifier",
+        "toolVersion": "Playwright 1.57.0 / Chromium 143; Python 3.12; GreenMail 2.1.15",
+        "interface": "Roundcube browser UI and GreenMail IMAP"
+      },
+      "conditions": {
+        "mailbox": "sentbox@greenmail",
+        "syntheticDataOnly": true,
+        "externalSmtpRelay": false
+      },
+      "trigger": "Open RC-SENT-OPEN-001 from the Sent folder after a successful UI send.",
+      "payload": {
+        "facet": "behavior",
+        "kind": "state-operation",
+        "subject": "Read/open sent message",
+        "store": "Roundcube Sent folder and GreenMail IMAP Sent mailbox",
+        "operation": "read",
+        "selector": {
+          "folder": "Sent",
+          "subject": "RC-SENT-OPEN-001",
+          "uid": "1"
+        },
+        "afterState": {
+          "sentRowVisible": true,
+          "messageOpened": true,
+          "subject": "RC-SENT-OPEN-001",
+          "recipient": "recipient@example.test",
+          "body": "First line: sent-message content verification.\nSecond line: synthetic body remains intact.",
+          "imapFrom": "sentbox <sentbox@greenmail>",
+          "imapTo": "recipient@example.test",
+          "imapSubject": "RC-SENT-OPEN-001",
+          "imapMessageId": "<efffd42e16ace7445b4fc9c483f97631@greenmail>",
+          "imapBodyMatches": true
+        },
+        "commitResult": "Roundcube displayed the Sent row and opened-message content. Independent IMAP RFC822 fetch from Sent UID 1 confirmed matching From, To, Subject, Message-ID and exact body."
+      },
+      "rawValue": {
+        "status": "passed",
+        "sentFolderRowFound": true,
+        "messageOpened": true,
+        "subjectVisible": true,
+        "recipientVisible": true,
+        "bodyVisible": true,
+        "imapRfc822Found": true,
+        "imapBodyMatches": true
+      },
+      "evidenceRefs": [
+        "RC-EV-SENT-OPEN-RUN1"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Only a plain-text message was tested; HTML body rendering and attachments remain untested.",
+        "Local GreenMail acceptance does not establish external delivery."
+      ]
     }
   ],
   "runtimeRules": [
@@ -5584,6 +5776,36 @@
         "GreenMail is a disposable local mailbox service; no real mailbox or external recipient was used.",
         "Artifact is retained by GitHub Actions for 30 days; run-specific observations and final mailbox snapshots are also committed to the repository."
       ]
+    },
+    {
+      "evidenceId": "RC-EV-SENT-OPEN-RUN1",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-runtime-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "roundcube-1.7.7",
+        "collector": "GitHub Actions Roundcube sent-message open workflow",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48964459502"
+      },
+      "capturedAt": "2026-12-12T10:41:54Z",
+      "locator": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48964459502/artifacts/16612441939",
+      "digest": "efd05cf52393a971dead7a98688a524f6627d1b28d11e67cf87aec4e105a8eb4",
+      "sizeBytes": 322926,
+      "redaction": {
+        "status": "partial",
+        "description": "Browser request event capture stores method, path, Roundcube task/action and response status without query values; service logs are retained only as research evidence.",
+        "paths": [
+          "session and CSRF query values are omitted from browser event metadata"
+        ]
+      },
+      "retention": {
+        "status": "external",
+        "access": "GitHub Actions artifact; available until 2027-01-11",
+        "expiresAt": "2027-01-11T10:41:54Z"
+      },
+      "limitations": [
+        "Artifact retention is time-limited; preserve the report and key observations in the repository before expiry."
+      ]
     }
   ],
   "coverage": [
@@ -5610,20 +5832,22 @@
     {
       "facet": "behavior",
       "status": "partial",
-      "reason": "Core mailbox workflows, compose/draft/sent interactions, SMTP error-state retention, and both branches of the unsaved-compose prompt (Discard and Cancel) are runtime-observed. Additional keyboard/accessibility and untested failure paths remain incomplete.",
+      "reason": "Core mailbox workflows, compose/draft/sent interactions, SMTP error-state retention, and both branches of the unsaved-compose prompt (Discard and Cancel) are runtime-observed. Additional keyboard/accessibility and untested failure paths remain incomplete. Sent-message open and complete content verification is runtime-observed in run 48964459502.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
         "RC-SCENARIO-INDIVIDUAL-SEND",
         "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
         "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE",
-        "RC-SCENARIO-UNSAVED-COMPOSE-CANCEL-RUN6"
+        "RC-SCENARIO-UNSAVED-COMPOSE-CANCEL-RUN6",
+        "RC-SCENARIO-SENT-OPEN-RUN1"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-RUN21",
         "RC-EXEC-INBOX-IMAP-RUN46",
         "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
-        "RC-EXEC-UNSAVED-CANCEL-RUN6"
+        "RC-EXEC-UNSAVED-CANCEL-RUN6",
+        "RC-EXEC-SENT-OPEN-RUN1"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -5660,14 +5884,15 @@
     {
       "facet": "persistence",
       "status": "partial",
-      "reason": "IMAP Inbox/Drafts/Sent state, new-arrival unread state, draft/saved-response relogin persistence, default timer autosave, draft edit/re-save, browser reload/reopen, and move-to-Trash deletion are runtime-observed. Broader database internals and other persistence boundaries remain incomplete.",
+      "reason": "IMAP Inbox/Drafts/Sent state, new-arrival unread state, draft/saved-response relogin persistence, default timer autosave, draft edit/re-save, browser reload/reopen, and move-to-Trash deletion are runtime-observed. Broader database internals and other persistence boundaries remain incomplete. Sent copy and full message content were independently confirmed in the IMAP Sent mailbox in run 48964459502.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
         "RC-SCENARIO-INDIVIDUAL-SEND",
         "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE",
         "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
         "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE",
-        "RC-SCENARIO-DRAFT-LIFECYCLE-RUN6"
+        "RC-SCENARIO-DRAFT-LIFECYCLE-RUN6",
+        "RC-SCENARIO-SENT-OPEN-RUN1"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
@@ -5675,7 +5900,8 @@
         "RC-EXEC-RUN26",
         "RC-EXEC-INBOX-IMAP-RUN46",
         "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
-        "RC-EXEC-DRAFT-LIFECYCLE-RUN6"
+        "RC-EXEC-DRAFT-LIFECYCLE-RUN6",
+        "RC-EXEC-SENT-OPEN-RUN1"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -5698,18 +5924,20 @@
     {
       "facet": "messaging",
       "status": "partial",
-      "reason": "Inbox receive/list/read, new arrival/manual refresh, individual SMTP submission, local mailbox persistence, and ambiguous SMTP acceptance followed by a manual retry producing two accepted copies with the same Message-ID are runtime-observed. Automatic arrival polling, real-provider delivery events and other protocol failure classes remain incomplete.",
+      "reason": "Inbox receive/list/read, new arrival/manual refresh, individual SMTP submission, local mailbox persistence, and ambiguous SMTP acceptance followed by a manual retry producing two accepted copies with the same Message-ID are runtime-observed. Automatic arrival polling, real-provider delivery events and other protocol failure classes remain incomplete. A sent message was opened and its complete body independently compared with the stored IMAP RFC822 copy in run 48964459502.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
         "RC-SCENARIO-INDIVIDUAL-SEND",
         "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
-        "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE"
+        "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE",
+        "RC-SCENARIO-SENT-OPEN-RUN1"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-RUN21",
         "RC-EXEC-INBOX-IMAP-RUN46",
-        "RC-EXEC-SMTP-FAULT-MATRIX-RUN7"
+        "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
+        "RC-EXEC-SENT-OPEN-RUN1"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -5808,18 +6036,20 @@
     {
       "facet": "integrations",
       "status": "partial",
-      "reason": "GreenMail IMAP/SMTP success, IMAP host-unreachable refresh failure/recovery, and a deterministic SMTP fault matrix covering MAIL/RCPT 4xx/5xx, DATA 554, final-response timeout and lost-250 ambiguous acceptance are runtime-observed. Real-provider behaviour, TLS/authentication failures and delivery events remain untested.",
+      "reason": "GreenMail IMAP/SMTP success, IMAP host-unreachable refresh failure/recovery, and a deterministic SMTP fault matrix covering MAIL/RCPT 4xx/5xx, DATA 554, final-response timeout and lost-250 ambiguous acceptance are runtime-observed. Real-provider behaviour, TLS/authentication failures and delivery events remain untested. Independent GreenMail IMAP RFC822 retrieval verified the Sent message headers and body in run 48964459502.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
         "RC-SCENARIO-INDIVIDUAL-SEND",
         "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
-        "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE"
+        "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE",
+        "RC-SCENARIO-SENT-OPEN-RUN1"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-RUN21",
         "RC-EXEC-INBOX-IMAP-RUN46",
-        "RC-EXEC-SMTP-FAULT-MATRIX-RUN7"
+        "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
+        "RC-EXEC-SENT-OPEN-RUN1"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -5883,7 +6113,7 @@
   ],
   "replicationScope": {
     "scopeId": "roundcube-webmail-core-v1",
-    "description": "Declared reference scope includes login, invalid credentials, session expiry/reauthentication, inbox/receive/read, individual compose/send, drafts, sent, saved responses, UI state, persistence, protocols, authentication, security, errors/recovery, configuration and performance. Runtime evidence now covers invalid credentials and server-side expiry when background refresh requests stop; other cross-cutting gaps remain.",
+    "description": "Declared reference scope includes login, invalid credentials, session expiry/reauthentication, inbox/receive/read, individual compose/send, drafts, sent, saved responses, UI state, persistence, protocols, authentication, security, errors/recovery, configuration and performance. Runtime evidence now covers invalid credentials and server-side expiry when background refresh requests stop; other cross-cutting gaps remain. Item 6 is now runtime-captured: a sent item was opened in Roundcube and its subject, recipient and full body were matched against an independent IMAP RFC822 fetch.",
     "facets": [
       "interface",
       "behavior",
@@ -6041,12 +6271,14 @@
         "dimension": "Sent folder copy after SMTP send",
         "requirement": "required",
         "status": "captured",
-        "rationale": "Sent list UI showed RC-SENT-001 and independent IMAP search found it in Sent.",
+        "rationale": "Sent list UI showed RC-SENT-001 and independent IMAP search found it in Sent. The opened sent copy's full subject, recipient and body were rendered in the browser and independently matched against an RFC822 IMAP fetch in run 48964459502.",
         "evidenceRefs": [
-          "RC-EV-RUN21"
+          "RC-EV-RUN21",
+          "RC-EV-SENT-OPEN-RUN1"
         ],
         "observationRefs": [
-          "RC-OBS-IMAP-MAILBOX-VERIFY"
+          "RC-OBS-IMAP-MAILBOX-VERIFY",
+          "RC-OBS-SENT-OPEN-RUN1"
         ]
       },
       {
@@ -6478,13 +6710,28 @@
           "RC-EV-DRAFT-LIFECYCLE-RUN6"
         ],
         "rationale": "Cancel closed the warning, retained recipient/subject/body in the composer, did not create a new Drafts item and left the pre-existing saved draft unchanged."
+      },
+      {
+        "propertyId": "RC-PROP-SENT-OPEN-CONTENT",
+        "facet": "behavior",
+        "subject": "Open sent copy and inspect subject, recipient and complete body",
+        "dimension": "message-view content consistency with independent IMAP RFC822 state",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-SENT-OPEN-RUN1"
+        ],
+        "evidenceRefs": [
+          "RC-EV-SENT-OPEN-RUN1"
+        ],
+        "rationale": "Roundcube opened RC-SENT-OPEN-001 from Sent and rendered the subject, recipient and complete two-line body; GreenMail IMAP independently confirmed matching From, To, Subject, Message-ID and body."
       }
     ],
     "completeness": {
       "status": "incomplete",
-      "assessedAt": "2026-12-12T10:03:28Z",
+      "assessedAt": "2026-12-12T10:41:54Z",
       "assessmentMethod": "Compare runtime scenarios, source-derived findings and all 15 facet properties against the Roundcube replication inventory.",
-      "rationale": "Core mailbox workflows, empty Inbox, new arrival/manual refresh, IMAP interruption/recovery, invalid login/session expiry, SMTP connection outage/manual retry, MAIL FROM 451/550, RCPT TO 450/550, DATA 554, a five-second final-response timeout and ambiguous acceptance followed by a manual retry that created two accepted copies with the same Message-ID are runtime-observed. Real-provider behaviour, TLS/authentication failures, other timeout positions, automatic retry/idempotency contracts, draft delete/re-save and complete cross-cutting accessibility/security/API/performance coverage remain partial or untested. Draft lifecycle item 4 is now runtime-captured: the default 300-second autosave timer, edit/re-save, browser reload/reopen and deletion-to-Trash were verified in run #6. Item 5 is also runtime-captured: Cancel preserves the compose form and does not persist a draft. The broader Roundcube capture remains incomplete for unrelated cross-cutting facets."
+      "rationale": "Core mailbox workflows, empty Inbox, new arrival/manual refresh, IMAP interruption/recovery, invalid login/session expiry, SMTP connection outage/manual retry, MAIL FROM 451/550, RCPT TO 450/550, DATA 554, a five-second final-response timeout and ambiguous acceptance followed by a manual retry that created two accepted copies with the same Message-ID are runtime-observed. Real-provider behaviour, TLS/authentication failures, other timeout positions, automatic retry/idempotency contracts, draft delete/re-save and complete cross-cutting accessibility/security/API/performance coverage remain partial or untested. Draft lifecycle item 4 is now runtime-captured: the default 300-second autosave timer, edit/re-save, browser reload/reopen and deletion-to-Trash were verified in run #6. Item 5 is also runtime-captured: Cancel preserves the compose form and does not persist a draft. The broader Roundcube capture remains incomplete for unrelated cross-cutting facets. Ordered queue item 6 is now complete: the sent copy was opened and full content was independently verified through IMAP in run 48964459502. The overall Roundcube capture remains incomplete for unrelated cross-cutting facets and untested MIME/provider cases."
     }
   }
 }
