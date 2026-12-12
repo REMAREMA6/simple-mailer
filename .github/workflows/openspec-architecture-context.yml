@@ -29,6 +29,7 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p /tmp/openspec-validation
+          openspec schema validate simple-mailer-architecture 2>&1 | tee /tmp/openspec-validation/schema.txt
           openspec status --change simple-mailer-system-architecture | tee /tmp/openspec-validation/status.txt
           openspec validate --all 2>&1 | tee /tmp/openspec-validation/validate.txt
           openspec doctor 2>&1 | tee /tmp/openspec-validation/doctor.txt
