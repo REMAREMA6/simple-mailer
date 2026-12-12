@@ -39,9 +39,10 @@ try {
   await page.locator('#rcmloginsubmit').click();
   await page.locator('#messagelist').waitFor({ state: 'attached', timeout: 30000 });
 
-  const compose = page.locator('a.button.compose, a[title*="Compose"], a[aria-label*="Compose"], button[title*="Compose"]').first();
-  if (await compose.count()) await compose.click();
+  const compose = page.locator('a.compose:not(.hidden)').first();
+  if (await compose.count() && await compose.isVisible()) await compose.click();
   else await page.getByText('Compose', { exact: true }).first().click();
+  await page.locator('#_to').waitFor({ timeout: 20000 });
   await page.locator('#compose-subject').waitFor({ timeout: 20000 });
 
   const recipient = page.locator('#compose_to .recipient-input li.input input');
