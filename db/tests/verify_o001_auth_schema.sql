@@ -19,6 +19,14 @@ BEGIN
 
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.app_account'::regclass
+      AND conname = 'app_account_singleton' AND contype = 'u'
+  ) THEN
+    RAISE EXCEPTION 'O-001 single-account uniqueness must be enforced by the database';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
     WHERE conrelid = 'public.auth_sessions'::regclass
       AND conname = 'auth_sessions_token_hash_key' AND contype = 'u'
   ) THEN
