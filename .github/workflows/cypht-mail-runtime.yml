@@ -52,7 +52,8 @@ jobs:
         run: |
           docker run -d --name greenmail --network cypht-mail-reference \
             -p 3025:3025 -p 3143:3143 \
-            -e GREENMAIL_OPTS="-Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0 -Dgreenmail.users=user:secret@example.test" \
+            -e GREENMAIL_OPTS="-Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0" \
+            -e GREENMAIL_USERS="user:secret@example.test" \
             greenmail/standalone:2.1.3
           for attempt in $(seq 1 60); do
             if python - <<'PY'
