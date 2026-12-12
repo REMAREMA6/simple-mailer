@@ -2418,12 +2418,11 @@
     }
   ],
   "limitations": [
-    "Reference target framework is netcoreapp2.0, but the runtime capture used a net8.0 compatibility override because legacy .NET Core 2.0 container images were unavailable.",
+    "Reference target framework is netcoreapp2.0, but runtime captures used a net8.0 compatibility override because legacy .NET Core 2.0 container images were unavailable.",
     "EPPlus 4.1.0 emitted a package compatibility warning under net8.0.",
-    "Only one happy-path run with two valid synthetic contacts was executed.",
-    "No invalid address, duplicate, SMTP failure, restart, or large-list scenario was executed.",
+    "The executed scenarios cover two- and three-recipient synthetic workbooks and selected blank, malformed, duplicate, mixed-row, SMTP-failure and restart/resume cases; they do not establish behaviour for large recipient lists.",
     "The reference does not establish provider HTTP batch limits or durable scheduling.",
-    "Item 10 recovery evidence uses a net8.0 compatibility override for the pinned netcoreapp2.0 reference. The manual resume path depends on operator editing startRow and is not an automatic checkpoint/idempotency feature."
+    "Manual resume depends on an operator editing startRow and is not an automatic checkpoint/idempotency feature."
   ],
   "replicationScope": {
     "scopeId": "SMM-IMPORT-AND-SEND-SCOPE",
