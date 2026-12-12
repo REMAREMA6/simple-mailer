@@ -153,3 +153,8 @@ Each requirement cites its authority class. Runtime observations, source-derived
 6. Confirm Brevo's sender identity verification procedure.
 
 The implementation sequence is O-002 (database), O-001 (login), O-011 (hosting), then the remaining dependent outcomes. No real-recipient sending is permitted until O-006 and O-008 pass and O-012's provider/policy gates are satisfied.
+
+
+## Mandatory GitHub Actions verification for every outcome
+
+For each outcome O-001 through O-013, every Acceptance evidence item in its outcome document is a required verification obligation and must map to an executable outcome-specific check. Implementation pull requests must run the relevant checks. **At the end of implementing an outcome, GitHub Actions MUST run a final outcome-acceptance workflow against the exact implementation commit.** That run must exercise actual application/runtime behaviour and applicable external service behaviour; lint, type checks, source inspection, OpenSpec validation or architecture-document validation alone do not qualify. The workflow must fail if the outcome ID, tested commit, required checks or required evidence is missing or any required check fails. It must retain test results and supporting runtime evidence as workflow artifacts. Record the successful workflow run URL, commit SHA and evidence artifact against the outcome. Do not mark the outcome complete or close its issue until this final GitHub Actions run succeeds. This is an implementation requirement; the existing OpenSpec validation workflow is not, by itself, an application acceptance workflow.
