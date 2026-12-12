@@ -28,6 +28,7 @@ The following files are copies of the structured captures already completed in t
 
 - captures/ — schema-shaped Software Rules capture JSON files, preserving scenario, execution, observation, runtime-rule, source-rule, evidence, coverage and replication-scope records.
 - [EVIDENCE-REGISTER.md](EVIDENCE-REGISTER.md) — provenance index, source locations, workflow evidence, limitations and validation boundary.
+- [FACET-STAGE-COVERAGE.md](FACET-STAGE-COVERAGE.md) — auditable 15-facet register with separate runtime, source-code and inferred-stage dispositions; current gaps are explicit and are not represented as complete.
 - [inferred/FORMAT.md](inferred/FORMAT.md) — documented interim inferred-rule format for later upstream incorporation.
 - [inferred/rules.json](inferred/rules.json) — standards-backed inferred rules and explicitly unresolved gaps.
 - [inferred/rule-format.schema.json](inferred/rule-format.schema.json) — validation schema for this local inferred-rule format.
