@@ -7,6 +7,9 @@ on:
       - "Reverse Engineering Workspace/software-rules/**"
       - "software-rules/captures/**"
       - "software-rules/README.md"
+      - "software-rules/FACET-STAGE-COVERAGE.md"
+      - "software-rules/facet-stage-coverage.json"
+      - "software-rules/validate-facet-stage-coverage.mjs"
       - "software-rules/inferred/**"
       - ".github/workflows/validate-capture.yml"
   workflow_dispatch:
@@ -67,6 +70,8 @@ jobs:
           }
           console.log("PASS interim inferred-rule schema, unique IDs, provenance and initial status");
           EOF
+      - name: Validate all 15 facets have three explicit stage dispositions
+        run: node software-rules/validate-facet-stage-coverage.mjs
       - name: Validate cross-record integrity and replication inventories
         run: |
           node --input-type=module <<'EOF'
