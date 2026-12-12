@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Sign in · Simple Mailer</title>
+  <style>
+    :root { font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #17211f; background: #f3f5f3; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; }
+    main { width: min(100%, 420px); background: #fff; border: 1px solid #e1e7e2; border-radius: 18px; padding: 36px; box-shadow: 0 18px 50px #17211f12; }
+    h1 { margin: 0 0 8px; font-size: 1.8rem; letter-spacing: -.04em; }
+    p { margin: 0 0 28px; color: #58645e; line-height: 1.55; }
+    label { display: block; margin: 18px 0 7px; font-weight: 650; font-size: .92rem; }
+    input { width: 100%; min-height: 48px; border: 1px solid #cbd5ce; border-radius: 9px; padding: 0 13px; font: inherit; }
+    input:focus { outline: 3px solid #9ac8ad66; border-color: #32764f; }
+    button { width: 100%; min-height: 48px; margin-top: 24px; border: 0; border-radius: 9px; background: #1f6843; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .65; cursor: wait; }
+    #message { min-height: 1.5em; margin: 14px 0 0; color: #9a302b; font-size: .92rem; }
+    .brand { color: #28734a; font-weight: 800; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 18px; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand">Simple Mailer</div>
+    <h1>Welcome back</h1>
+    <p>Sign in to manage your contacts and email operations.</p>
+    <form id="login-form">
+      <label for="email">Email address</label>
+      <input id="email" name="email" type="email" autocomplete="username" required maxlength="320">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="1024">
+      <button id="submit" type="submit">Sign in</button>
+      <p id="message" role="alert" aria-live="polite"></p>
+    </form>
+  </main>
+  <script>
+    const form = document.getElementById("login-form");
+    const button = document.getElementById("submit");
+    const message = document.getElementById("message");
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      message.textContent = "";
+      try {
+        const response = await fetch("/auth/login", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            email: form.email.value,
+            password: form.password.value
+          })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Unable to sign in.");
+        location.assign("/");
+      } catch (error) {
+        message.textContent = error instanceof Error ? error.message : "Unable to sign in.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
