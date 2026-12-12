@@ -21,7 +21,8 @@ try{
   focus.push(await page.evaluate(()=>{const e=document.activeElement;return {tag:e?.tagName,id:e?.id||null,role:e?.getAttribute?.('role')||null,name:e?.getAttribute?.('aria-label')||e?.getAttribute?.('title')||e?.innerText?.trim()?.slice(0,80)||null};}));
   await page.waitForTimeout(500);
  }
- await page.waitForTimeout(5000);
+ execFileSync('xdotool',['key','KP_Add']);
+ await page.waitForTimeout(10000);
  await page.screenshot({path:out+'/orca-keyboard-screen.png',fullPage:true});
  const tree=await page.locator('body').ariaSnapshot();
  await fs.writeFile(out+'/orca-browser-accessibility-tree.txt',tree);
