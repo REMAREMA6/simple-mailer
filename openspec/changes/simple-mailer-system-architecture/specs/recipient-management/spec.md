@@ -22,3 +22,7 @@ The system SHALL allow the user to create a new group from selected recipients o
 
 ### Requirement: Preview import results
 The system SHALL present imported recipients and identify invalid and duplicate entries before the group is finalized.
+
+#### Scenario: Review parsed recipients
+- **WHEN** an import is parsed
+- **THEN** the preview SHALL show parsed recipients and flag invalid and duplicate entries before finalization
