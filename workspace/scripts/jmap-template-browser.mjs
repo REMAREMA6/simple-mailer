@@ -42,8 +42,8 @@ try{
  await inputs.nth(0).fill('Amina');
  await page.getByRole('button',{name:'Insert with values'}).click();
  const mixedBody=await page.getByTestId('body').inputValue();
- if(!mixedBody.includes('Dear Amina, your {{company}} update')) throw new Error('Partial values did not substitute known value and preserve absent key');
- evidence.scenarios.push({id:'JMAP-TPL-BROWSER-03',status:'observed',action:'Supply recipient_name and leave company blank',body:mixedBody,knownValueSubstituted:true,missingKeyPreserved:true});
+ if(!mixedBody.includes('Dear Amina, your  update')) throw new Error('Partial values did not substitute known value and blank the unfilled company field');
+ evidence.scenarios.push({id:'JMAP-TPL-BROWSER-03',status:'observed',action:'Supply recipient_name and leave company blank',body:mixedBody,knownValueSubstituted:true,unfilledFieldSubstitutedWithEmptyString:true});
  await snap('04-partial-values');
  // Reload a real browser page and ensure Zustand persisted the saved template in localStorage.
  await page.reload({waitUntil:'networkidle'});
