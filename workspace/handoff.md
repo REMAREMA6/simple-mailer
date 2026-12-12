@@ -1,7 +1,7 @@
 # Simple Mailer — reverse-engineering research handoff
 
 **Issue:** [#10](https://github.com/REMAREMA6/simple-mailer/issues/10)
-**Research status:** In progress. Items 1–5 of the ordered work queue are complete. This handoff must not be treated as implementation-ready until the complete webmail, template and bulk-send coverage matrix is evidence-backed and the integrated Software Rules capture validates.
+**Research status:** In progress. Items 1–7 of the ordered work queue are complete. This handoff must not be treated as implementation-ready until the complete webmail, template and bulk-send coverage matrix is evidence-backed and the integrated Software Rules capture validates.
 
 ## 1. Product boundary confirmed
 
@@ -135,3 +135,20 @@ Do not claim that a source review or a passing utility test is equivalent to a c
 **Item 5 — cancel the unsaved-compose discard prompt: complete.** The Cancel control dismissed the prompt while keeping the compose form active and preserving recipient, subject and body. Independent IMAP confirmed no new draft was created and the pre-existing saved draft remained unchanged. Evidence: the same [Actions run #6](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481) and [artifact 16610584709](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481/artifacts/16610584709), report `workspace/captures/roundcube/item-5-discard-cancel-report.md`.
 
 **Next ordered item: 6 — open sent messages and verify their contents.**
+
+
+## Ordered work queue items 6–7 — completed
+
+**Item 6 — open sent messages and verify contents**
+- Browser workflow [48964459502](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964459502) passed.
+- Evidence [artifact 16612441939](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964459502/artifacts/16612441939); SHA-256 `efd05cf52393a971dead7a98688a524f6627d1b28d11e67cf87aec4e105a8eb4`.
+- Opened `RC-SENT-OPEN-001` from Sent and verified subject, recipient and full body in Roundcube; independent GreenMail IMAP RFC822 fetch confirmed From, To, Subject, Message-ID and body.
+- Report: `workspace/captures/roundcube/item-6-sent-open-report.md`.
+
+**Item 7 — template browser verification**
+- Browser workflow [48964530344](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964530344) passed.
+- Evidence [artifact 16612427142](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964530344/artifacts/16612427142); SHA-256 `d134c61360b9586f0ada4c68fae6413ed4f13136fb988aaf6eb5002d8cf808f3`.
+- Chromium exercised the pinned JMAP template picker and placeholder modal: Skip preserves unresolved tokens; confirming blank fields replaces those values with empty strings; partial input substitutes supplied values; a full page reload preserves the template in `localStorage` (`template-storage`) and keeps it selectable.
+- The test used the actual reference components in an isolated browser harness, not a full authenticated JMAP server session. This limitation is explicit in the report: `workspace/captures/jmap-webmail-template-browser-report.md`.
+
+**Next ordered item:** 8 — template reuse across individual and bulk composition. Items 1–7 are complete; item 8 has not been started.
