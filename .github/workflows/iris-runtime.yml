@@ -1,0 +1,87 @@
+name: Iris reference runtime capture
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/iris-runtime.yml"
+      - "Reverse Engineering Workspace/reference-scopes/iris.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  iris-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the pinned Iris reference
+        uses: actions/checkout@v4
+        with:
+          repository: MarcoLombardoDev/Iris
+          ref: fd7ddb3f1ba735887be0a403aaea7df7769ddd58
+          path: reference/iris
+
+      - name: Check out research scripts and evidence destination
+        uses: actions/checkout@v4
+        with:
+          repository: REMAREMA6/simple-mailer
+          ref: main
+          path: simple-mailer
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: reference/iris/requirements-dev.txt
+
+      - name: Install Tk and virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-tk xvfb
+
+      - name: Install the pinned reference dependencies
+        working-directory: reference/iris
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Verify pinned revision and run reference tests
+        working-directory: reference/iris
+        run: |
+          test "$(git rev-parse HEAD)" = "fd7ddb3f1ba735887be0a403aaea7df7769ddd58"
+          git rev-parse HEAD | tee ../../simple-mailer/"Reverse Engineering Workspace/captures/iris-source-commit.txt"
+          python -m pytest tests -v --junitxml=../../simple-mailer/"Reverse Engineering Workspace/captures/iris-pytest.xml" 2>&1 | tee ../../simple-mailer/"Reverse Engineering Workspace/captures/iris-pytest.log"
+
+      - name: Run the real GUI with controlled in-memory sample data
+        working-directory: reference/iris
+        env:
+          SHOTDIR: ../../simple-mailer/Reverse Engineering Workspace/captures/iris/screenshots
+          LANG_CODE: en
+        run: xvfb-run -a python docs/generate_screenshots.py
+
+      - name: Preserve source and environment metadata
+        if: always()
+        working-directory: reference/iris
+        run: |
+          python --version > ../../simple-mailer/"Reverse Engineering Workspace/captures/iris-python-version.txt"
+          pip freeze > ../../simple-mailer/"Reverse Engineering Workspace/captures/iris-python-dependencies.txt"
+          sha256sum requirements.txt requirements-dev.txt > ../../simple-mailer/"Reverse Engineering Workspace/captures/iris-dependency-files.sha256"
+
+      - name: Upload Iris runtime evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iris-reference-runtime
+          path: |
+            simple-mailer/Reverse Engineering Workspace/captures/iris-source-commit.txt
+            simple-mailer/Reverse Engineering Workspace/captures/iris-pytest.xml
+            simple-mailer/Reverse Engineering Workspace/captures/iris-pytest.log
+            simple-mailer/Reverse Engineering Workspace/captures/iris-python-version.txt
+            simple-mailer/Reverse Engineering Workspace/captures/iris-python-dependencies.txt
+            simple-mailer/Reverse Engineering Workspace/captures/iris-dependency-files.sha256
+            simple-mailer/Reverse Engineering Workspace/captures/iris/screenshots/
+          if-no-files-found: warn
+          retention-days: 30
