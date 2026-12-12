@@ -213,4 +213,4 @@ Do not claim that a source review or a passing utility test is equivalent to a c
 - Readable report: `Reverse Engineering Workspace/captures/roundcube/items-12-14-crosscutting-report.md`.
 - Runtime artifact: [16614713315](https://github.com/REMAREMA6/simple-mailer/actions/runs/48969511142/artifacts/16614713315).
 
-**Final validation:** awaiting integrated JSON Schema and cross-record integrity validation after the cross-cutting capture update. The last validation failure was a formatting-only evidence digest prefix; the digest has been corrected to the schema's hexadecimal form and the corrected validation run is pending.
+**Final validation passed:** [run 48970156442](https://github.com/REMAREMA6/simple-mailer/actions/runs/48970156442) passed both Software Rules JSON Schema validation and cross-record integrity for the Smart-Mass-Mailer, Roundcube and JMAP Webmail captures. The earlier digest-format and cross-facet reference errors were corrected before this passing run.
