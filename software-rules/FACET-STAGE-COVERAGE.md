@@ -14,7 +14,8 @@ Status meanings:
 - **Not captured:** no qualifying record has been found in the current capture set.
 - **Inference proposed:** one or more standards-backed product rules exist; they remain unverified and awaiting owner decision.
 - **Gap retained:** the property is explicitly unresolved because there is no sufficiently specific authoritative basis or a product decision is needed.
-- **No inference recorded:** no product rule is justified in the current register. This is not a claim that the stage has been exhaustively assessed.
+- **Not needed:** the stage was assessed and adds no valid evidence for the named property; the rationale must explain why.
+- **No inference recorded:** an interim status that means the inference assessment is unfinished; it is an open state, not a completion disposition.
 
 | # | Software Rules facet | Stage 1 — runtime capture | Stage 2 — source-code capture | Stage 3 — inferred rules | Current facet disposition |
 |---:|---|---|---|---|---|
