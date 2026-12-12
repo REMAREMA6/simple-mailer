@@ -2,15 +2,15 @@
 
 ## Context and authority
 
-This is a proposed architecture, not a description of running software. PM-SM-015 defines the single-user, outbound-only boundary. PM-SM-010/011 select Brevo and an owner-authenticated sending domain; PM-SM-012/013 define per-send Reply-To; PM-SM-014 requires the user to choose BCC or individual delivery. Dated owner decisions in the handoff (2026-12-12) select application-owned email/password login, Neon, a per-recipient unsubscribe link, and Allow/Reject duplicate handling.
+This is a proposed architecture, not a description of running software. PM-SM-015 defines the single-user, outbound-only boundary. PM-SM-010/011 select Brevo and an owner-authenticated sending domain; PM-SM-012/013 define per-send Reply-To. The earlier PM-SM-014 delivery-mode choice is superseded by the owner's decision dated 2026-12-12: bulk composition remains shared, but delivery is always one separate message per recipient; there is no BCC option. Other dated owner decisions select application-owned email/password login, Neon, per-recipient unsubscribe links, and Allow/Reject duplicate handling.
 
-The unsubscribe decision supersedes the previous deferral in issue #11. Issue closure records that the requirement is architecturally specified; it does not mean application behaviour exists or that Brevo policy compliance has been verified.
+The unsubscribe decision supersedes the previous deferral in issue #11. Issue closure records that the requirement is architecturally specified; it does not mean application behaviour exists or that Brevo policy compliance has been verified. The no-BCC decision removes the technical conflict between a shared message payload and recipient-specific unsubscribe links.
 
 ## Goals and non-goals
 
 Goals: authenticated single-user access; durable recipient and composition data; safe individual and bulk sending; suppression and unsubscribe enforcement; auditable recipient-level outcomes; recovery without blind resubmission.
 
-Non-goals: inbox/inbound processing, reply tracking, multiple accounts, public registration, CRM, campaigns, newsletter tooling, scheduling, analytics, and exactly-once delivery claims.
+Non-goals: inbox/inbound processing, reply tracking, multiple accounts, public registration, CRM, campaigns, newsletter tooling, scheduling, analytics, BCC delivery, and exactly-once delivery claims.
 
 ## Architecture decisions
 
@@ -28,21 +28,21 @@ Use Neon (PostgreSQL) as the durable system of record. Persist the single accoun
 
 ### 4. Recipient groups and duplicate semantics
 
-CSV imports require email and optionally name. Preview invalid and duplicate rows. For duplicate addresses, prompt Allow or Reject. Reject removes later duplicate occurrences; Allow preserves every occurrence. Each allowed occurrence receives a stable occurrence identifier and a separate recipient attempt. Individual delivery always submits one message per occurrence. In BCC mode, duplicate occurrences cannot safely be represented as duplicate BCC entries because providers may collapse them; preserve the user-visible intent by issuing separate submissions for duplicate occurrences, while grouping non-duplicate recipients only where provider behaviour and privacy are verified. Do not claim two BCC copies from one request.
+CSV imports require email and optionally name. Preview invalid and duplicate rows. For duplicate addresses, prompt Allow or Reject. Reject removes later duplicate occurrences; Allow preserves every occurrence. Each allowed occurrence receives a stable occurrence identifier and a separate recipient attempt. Because all bulk delivery is recipient-specific, every retained occurrence produces its own distinct message submission, including allowed duplicate occurrences. No provider request combines recipients into a shared To/CC/BCC envelope.
 
 ### 5. Composition and sender identity
 
-Support individual and shared bulk composition, per-send Reply-To, subject/body preview before submission, drafts and saved templates. Sender display name and authenticated sender address are explicit configuration values. Sending is blocked until the sender domain is authenticated in Brevo and the selected sender address is verified/authorized. Support for plain text versus HTML body and attachments remains an owner decision; do not infer attachment support. The preview must show final sender, Reply-To, subject, body, delivery mode, recipients/counts, exclusions and unsubscribe footer/link before confirmation.
+Support individual composition and shared bulk composition. For a bulk send, the user writes the subject and body once, selects one or more groups, reviews recipients and exclusions, confirms the send, and the system creates a separate recipient-specific message for every eligible occurrence. There is no delivery-mode selector and no BCC option in the interface, API contract or provider adapter. Per-send Reply-To, subject/body preview before submission, drafts and saved templates are supported. Sender display name and authenticated sender address are explicit configuration values. Sending is blocked until the sender domain is authenticated in Brevo and the selected sender address is verified/authorized. Support for plain text versus HTML body and attachments remains an owner decision; do not infer attachment support. The preview shows final sender, Reply-To, subject, body, recipient count and exclusions, and the per-recipient unsubscribe footer/link before confirmation. It makes clear that each eligible recipient occurrence is a separate send and counts toward the applicable provider sending limit.
 
 ### 6. Unsubscribe and suppression
 
-Every bulk recipient receives a distinct, opaque, cryptographically random unsubscribe token. Store only a hash of the token, associate it with the normalized recipient address and sending context, and make it single-purpose and non-guessable. The link must work without login, use HTTPS in production, perform no state change on GET, and apply the unsubscribe only after an explicit confirmation action (POST). The confirmation page must identify the action without revealing other recipient information. Successful unsubscribe creates a durable suppression record and audit event; repeated requests are idempotent. Do not expose the token in logs or analytics. Tokens must not permit account access or other actions.
+Every bulk recipient occurrence receives a distinct, opaque, cryptographically random unsubscribe token and URL. Store only a hash of the token, associate it with the normalized recipient address and sending context, and make it single-purpose and non-guessable. The link must work without login, use HTTPS in production, perform no state change on GET, and apply the unsubscribe only after an explicit confirmation action (POST). The confirmation page must identify the action without revealing other recipient information. Successful unsubscribe creates a durable suppression record and audit event; repeated requests are idempotent. Do not expose the token in logs or analytics. Tokens must not permit account access or other actions.
 
-The central suppression gate applies to individual, bulk, resumed and retried sends. A suppressed address is excluded even if re-imported or pasted. The user can manually add an address to suppression from the suppression management view; removal requires an explicit, auditable action. Bulk import never clears suppression. An unsubscribe link is included in every recipient-specific bulk message. For BCC delivery, a shared message cannot safely contain distinct recipient tokens: therefore the system must either send recipient-specific messages for this mode or block BCC until a provider-supported per-recipient templating mechanism is verified. The architecture selects recipient-specific submissions for bulk messages that carry individualized unsubscribe tokens; the UI may retain BCC only if the provider contract can prove per-recipient unique links without exposing recipients. This provider capability is an implementation gate, not an assumption.
+The central suppression gate applies to individual, bulk, resumed and retried sends. A suppressed address is excluded even if re-imported or pasted. The user can manually add an address to suppression from the suppression management view; removal requires an explicit, auditable action. Bulk import never clears suppression. Since every bulk occurrence is sent as its own message, each message can contain the unsubscribe URL for that exact recipient. There is no shared BCC payload and no dependency on provider-side per-recipient template substitution.
 
 ### 7. Provider integration and delivery states
 
-Brevo is the provider. Keep credentials server-side. Validate sender/domain authentication and provider account capability before enabling real sends. Normalize provider responses into queued, submitting, accepted, delivered, failed, not-attempted and unknown. Accepted means provider accepted the submission; delivered requires authoritative delivery evidence. A recipient left submitting after a process crash is reconciled to unknown, never assumed failed or accepted.
+Brevo is the provider. Keep credentials server-side. Validate sender/domain authentication and provider account capability before enabling real sends. The provider adapter submits exactly one recipient per message request; it must reject or prevent multi-recipient BCC/CC delivery. Normalize provider responses into queued, submitting, accepted, delivered, failed, not-attempted and unknown. Accepted means provider accepted the submission; delivered requires authoritative delivery evidence. A recipient left submitting after a process crash is reconciled to unknown, never assumed failed or accepted.
 
 ### 8. Durable execution, concurrency and recovery
 
@@ -50,9 +50,9 @@ Create the send operation and immutable composition/recipient snapshot before su
 
 Unknown resolution uses provider message references, provider events/logs and a bounded reconciliation lookup where available. If authoritative evidence confirms acceptance/delivery, update the record accordingly. If authoritative evidence confirms rejection/not-accepted, mark failed and permit an explicit retry. If the provider cannot establish the outcome, retain unknown and require the owner/operator to choose whether to risk a possible duplicate; the UI must disclose that risk and record the decision. No silent retry and no exactly-once external guarantee.
 
-### 9. Send execution and history
+### 9. Send execution, quotas and history
 
-Execute long batches server-side and persist each recipient outcome independently. Cancellation stops future claims but does not rewrite accepted/delivered results. Retry is limited to known failed or not-attempted recipients; unknown requires the reconciliation decision above. Keep compact operation and recipient history independent of provider Sent-folder copies. Sent items show individually accepted messages with available provider references; they do not imply delivery.
+Execute long batches server-side and persist each recipient outcome independently. One bulk operation fans out into one provider message submission per eligible recipient occurrence; the shared composition is reused as message content, while recipient address and unsubscribe URL are specific to each occurrence. Every separate submission, including each occurrence retained by the Allow duplicate decision, counts against the applicable Brevo daily or plan limit. The system must track provider quota responses and must not promise a fixed numeric allowance until the actual account plan and current provider limits are verified. When a provider limit prevents further submissions, preserve completed outcomes and leave remaining recipients not-attempted/queued for a later explicit continuation; do not silently switch to BCC or bypass limits. Cancellation stops future claims but does not rewrite accepted/delivered results. Retry is limited to known failed or not-attempted recipients; unknown requires the reconciliation decision above. Keep compact operation and recipient history independent of provider Sent-folder copies. Sent items show individually accepted messages with available provider references; they do not imply delivery.
 
 ### 10. Evidence provenance
 
@@ -61,7 +61,7 @@ Each requirement cites its authority: PM rule, dated owner decision, accepted in
 ## Risks and trade-offs
 
 - Brevo's anti-spam policy may impose requirements beyond the product's intended use. Confirm current policy and account eligibility before the first real bulk send; no live sending until this gate passes.
-- Distinct unsubscribe links conflict with a single shared BCC payload unless Brevo supports per-recipient link substitution. Do not ship a generic shared link that cannot identify the recipient.
+- Individual delivery provides a distinct unsubscribe link and recipient privacy by construction, but each recipient consumes a separate provider submission and counts toward the applicable account limit.
 - Provider ambiguity can produce duplicate risk; retain unknown and require reconciliation.
 - Database leases prevent concurrent local attempts but cannot guarantee exactly-once provider delivery.
 - Unsubscribe token leakage is mitigated by opaque tokens, hash-at-rest, HTTPS, log redaction and no state-changing GET.
@@ -77,5 +77,5 @@ Greenfield. Build persistence/authentication and policy gates before enabling ex
 - Whether message body supports plain text only or both plain text and HTML; whether attachments are supported.
 - Whether users can directly add contacts and view/edit/delete contacts and groups beyond existing subset/combined group creation.
 - CSV encoding and size limits; suppression retention/deletion and jurisdiction-specific notices.
-- Brevo account-specific support for per-recipient unsubscribe substitution, event lookup, idempotency and allowed bulk/transactional sending.
-- Whether BCC remains available if per-recipient unsubscribe links cannot be safely produced in that mode.
+- Brevo account-specific support for event lookup, idempotency, quotas, pacing and allowed individual/transactional sending.
+- Provider-supported method for configuring/verifying sender name and address.
