@@ -1,9 +1,9 @@
-import { chromium } from 'playwright';
+import { firefox } from 'playwright';
 import fs from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 const base=process.env.ROUNDCUBE_URL||'http://127.0.0.1:8080';
 const out='Reverse Engineering Workspace/captures/roundcube/crosscutting';
-const browser=await chromium.launch({headless:false,args:['--force-renderer-accessibility','--enable-accessibility']});
+const browser=await firefox.launch({headless:false});
 try{
  const context=await browser.newContext({viewport:{width:1440,height:1000}});
  const page=await context.newPage();
