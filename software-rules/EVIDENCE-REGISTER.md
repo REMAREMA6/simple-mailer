@@ -6,10 +6,10 @@
 
 Across the six pinned reference captures currently registered:
 
-- **62 runtime rules**
+- **64 runtime rules**
 - **47 source-derived rules**
-- **93 observations**
-- **52 evidence records**
+- **107 observations**
+- **55 evidence records**
 
 Counts are capture records, not a claim that every property of every facet is complete. See the [15-facet coverage matrix](REFERENCE-CAPTURE-COVERAGE.md) for the current evidence boundaries.
 
