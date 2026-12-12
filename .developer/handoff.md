@@ -1,17 +1,17 @@
 # Developer Handoff
 
 **Current branch:** `developer/simple-mailer-workspace`  
-**Current phase:** O-002 migration and Actions verification scaffold committed; Neon execution blocked until the existing repository secret name is confirmed.  
-**Next outcome:** O-002 — Neon persistence foundation (GitHub issue #13).
+**Current phase:** O-002 complete; O-001 authentication implementation is next.  
+**Next outcome:** O-001 — Authentication and single-account protection (GitHub issue #12).
 
 ## Continue from here
 1. Read `.developer/README.md`, `.developer/outcome-tracker.md` and `.developer/verification.md`.
 2. Read the O-002 architecture and issue #13.
 3. The additive O-002 schema migration, structural checks and Actions workflow are committed.
-4. The previous workflow incorrectly expected a database URL. The owner confirmed the existing repository secret is `NEON`, containing a Neon API key, and authorized creating the project because none exists yet.
-5. The updated workflow reads `secrets.NEON`, creates or reuses a project named `simple-mailer` in `aws-eu-central-1`, obtains the database URI without printing it, applies the additive migration and runs structural plus persistence checks.
-6. Inspect the Actions run. If provisioning fails, diagnose from sanitized logs and update the workflow; never request or print the key value.
-7. Update issue #13 and the tracker with the workflow run, acceptance results and evidence. Do not begin O-001 until O-002 acceptance evidence passes.
+4. O-002 migration `0001_initial_persistence` is applied to the Neon `simple-mailer` project. Workflow run [49042152681](https://github.com/REMAREMA6/simple-mailer/actions/runs/49042152681) passed schema constraints, unique attempt identity, committed state transition, fresh-connection durability, compute restart persistence and test-data cleanup.
+5. O-002 is complete. Continue with O-001 by reading issue #12, the authentication spec and the design decisions. Implement application-owned single-account authentication with Argon2id hashes, server-side opaque sessions, rate limiting, deployment-only one-time bootstrap and route protection.
+6. Add O-001 tests and GitHub Actions checks alongside implementation. Cover all acceptance scenarios in issue #12, including the two session-authentication exceptions and webhook authentication.
+7. Update issue #12 and the tracker throughout implementation. Never request or print secret values; keep all Neon operations inside GitHub Actions.
 
 ## Safety boundaries
 - No real-recipient email sending.
