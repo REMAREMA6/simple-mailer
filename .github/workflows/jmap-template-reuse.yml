@@ -1,0 +1,58 @@
+name: Item 8 template reuse across individual and bulk composition
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/jmap-template-reuse.yml"
+      - "Reverse Engineering Workspace/scripts/jmap-template-reuse-browser.*"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-reuse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: root-fr/jmap-webmail
+          ref: fc7b22a74a50877c984b5e3427fe086a434d0ad0
+          path: reference/jmap-webmail
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install pinned reference dependencies
+        working-directory: reference/jmap-webmail
+        run: npm ci
+      - name: Install browser harness dependencies
+        run: |
+          npm install --no-save playwright@1.57.0
+          npx playwright install --with-deps chromium
+      - name: Prepare actual reference picker harness
+        run: |
+          cp "Reverse Engineering Workspace/scripts/jmap-template-reuse-browser.tsx" reference/jmap-webmail/workspace-template-reuse.tsx
+          cp "Reverse Engineering Workspace/scripts/jmap-template-vite.config.ts" reference/jmap-webmail/workspace-template-reuse-vite.config.ts
+          cat > reference/jmap-webmail/workspace-template-reuse.html <<'HTML'
+          <!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Template reuse capture</title></head><body><div id="root"></div><script type="module" src="/workspace-template-reuse.tsx"></script></body></html>
+          HTML
+          cd reference/jmap-webmail
+          npm install --no-save vite@7.2.2 @vitejs/plugin-react@5.1.2
+      - name: Start browser harness
+        working-directory: reference/jmap-webmail
+        run: |
+          npx vite --config workspace-template-reuse-vite.config.ts > /tmp/item8-vite.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:4173/workspace-template-reuse.html >/dev/null && exit 0; sleep 2; done
+          cat /tmp/item8-vite.log; exit 1
+      - name: Run Chromium composition reuse checks
+        env:
+          TEMPLATE_URL: http://127.0.0.1:4173/workspace-template-reuse.html
+        run: node "Reverse Engineering Workspace/scripts/jmap-template-reuse-browser.mjs"
+      - name: Upload item 8 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: item-8-template-reuse-evidence
+          path: Reverse Engineering Workspace/captures/jmap-template-reuse/
+          if-no-files-found: warn
+          retention-days: 30

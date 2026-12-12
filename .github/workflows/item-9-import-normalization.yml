@@ -1,0 +1,104 @@
+name: Item 9 mixed import and address normalization
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/item-9-import-normalization.yml"
+      - "Reverse Engineering Workspace/scripts/prepare_import_matrix.py"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  import-matrix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        import_case: [mixed-invalid-middle, leading-trailing-whitespace, mixed-case, display-name]
+    services:
+      mailpit:
+        image: axllent/mailpit@sha256:e8e223dffcee725fc0e54371980e4c640a8994bcc38426a381f71988ef0749ec
+        env:
+          MP_SMTP_BIND_ADDR: 0.0.0.0:25
+        ports:
+          - 25:25
+          - 8025:8025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: nakov/Smart-Mass-Mailer
+          ref: cd4a6e48eb314732bb20254fd77dd6ecc6c5369f
+          path: reference/Smart-Mass-Mailer
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prepare isolated workbook
+        working-directory: reference/Smart-Mass-Mailer
+        env:
+          IMPORT_CASE: ${{ matrix.import_case }}
+        run: |
+          python -m pip install openpyxl==3.1.5
+          python "../../Reverse Engineering Workspace/scripts/prepare_import_matrix.py"
+      - name: Run pinned reference and verify SMTP observations
+        working-directory: reference/Smart-Mass-Mailer
+        env:
+          IMPORT_CASE: ${{ matrix.import_case }}
+        run: |
+          dotnet restore Smart-Mass-Mailer.csproj -p:TargetFramework=net8.0
+          set +e
+          dotnet run --no-restore --project Smart-Mass-Mailer.csproj -p:TargetFramework=net8.0 > import-case.log 2>&1
+          status=$?
+          set -e
+          echo "$status" > process-exit-code.txt
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8025/api/v1/messages -o mailpit.json && break; sleep 1; done
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          case=os.environ["IMPORT_CASE"];status=int(Path("process-exit-code.txt").read_text())
+          data=json.loads(Path("mailpit.json").read_text());messages=data.get("messages",[])
+          log=Path("import-case.log").read_text(errors="replace")
+          recipients=[r for m in messages for r in (m.get("To") or [])]
+          if case=="mixed-invalid-middle":
+              assert status!=0, status
+              assert len(messages)==1, messages
+              assert [r["Address"].lower() for r in recipients]==["first@example.test"], recipients
+              assert "later@example.test" not in log, log
+              finding="First valid row accepted; malformed second row terminated process; later valid row was not attempted."
+          elif case=="leading-trailing-whitespace":
+              assert status==0, (status,log)
+              assert len(messages)==1, messages
+              assert len(recipients)==1 and recipients[0]["Address"].strip().lower()=="spaced@example.test", recipients
+              finding="Surrounding whitespace was accepted and the SMTP recipient address was parsed without surrounding whitespace."
+          elif case=="mixed-case":
+              assert status==0, (status,log)
+              assert len(messages)==1 and len(recipients)==1, messages
+              assert recipients[0]["Address"].lower()=="mixed.case@example.test", recipients
+              finding="Mixed-case address was accepted; exact emitted casing is recorded in result.json."
+          else:
+              assert status==0, (status,log)
+              assert len(messages)==1 and len(recipients)==1, messages
+              assert recipients[0]["Address"].lower()=="display@example.test", recipients
+              finding="Display-name address was accepted; parsed display name and address are recorded in result.json."
+          result={"case":case,"processExitCode":status,"messageCount":len(messages),"recipientHeaders":recipients,"finding":finding,"inputLog":log}
+          Path("result.json").write_text(json.dumps(result,indent=2))
+          print(json.dumps(result,indent=2))
+          PY
+      - name: Preserve raw item 9 evidence
+        if: always()
+        working-directory: reference/Smart-Mass-Mailer
+        run: |
+          mkdir -p "../../Reverse Engineering Workspace/captures/smart-mass-mailer-item-9/${{ matrix.import_case }}"
+          cp fixture.json recipients.xlsx appsettings.json import-case.log process-exit-code.txt mailpit.json result.json "../../Reverse Engineering Workspace/captures/smart-mass-mailer-item-9/${{ matrix.import_case }}/" 2>/dev/null || true
+      - name: Upload item 9 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: item-9-import-${{ matrix.import_case }}
+          path: Reverse Engineering Workspace/captures/smart-mass-mailer-item-9/${{ matrix.import_case }}/
+          if-no-files-found: warn
+          retention-days: 30
