@@ -8,7 +8,7 @@
 | Build order | Outcome | Issue | Status | Acceptance evidence |
 |---:|---|---:|---|---|
 | 1 | O-002 Neon persistence foundation | #13 | Complete | Migration `0001_initial_persistence` applied. Actions run [49042152681](https://github.com/REMAREMA6/simple-mailer/actions/runs/49042152681) passed schema/constraint checks, unique attempt identity, committed transactional state transition, fresh-connection durability, Neon compute restart persistence and cleanup. |
-| 2 | O-001 Authentication and single-account protection | #12 | In progress | O-002 dependency passed. Reviewing authentication contract; implementation and security acceptance checks now underway. |
+| 2 | O-001 Authentication and single-account protection | #12 | In progress | Migration `0002_authentication` applied via Actions. Fastify/TypeScript auth service, Argon2id hashing, one-time bootstrap, hashed server-side sessions, DB-backed throttling, login UI and default-deny route guard implemented. Baseline Actions run [49042495832](https://github.com/REMAREMA6/simple-mailer/actions/runs/49042495832) passed typecheck/build and 15 tests; expanded bootstrap/route/global-throttle tests are in the latest queued run. Remaining: verify latest run, tighten bootstrap evidence, deployment secret configuration and final acceptance review. |
 | 3 | O-011 Render paid always-on deployment | #22 | Blocked by O-001/O-002 | Not run |
 | 4 | O-003 Sender identity and authenticated domain | #14 | Blocked by O-001/O-002 | Not run |
 | 4 | O-004 Contact and group management | #15 | Blocked by O-001/O-002 | Not run |
