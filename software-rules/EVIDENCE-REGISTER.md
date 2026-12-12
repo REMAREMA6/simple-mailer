@@ -10,9 +10,10 @@ This register indexes the structured captures in this workspace. The capture JSO
 | [Roundcube Webmail](captures/roundcube.capture.json) | 3b774bc6272db5eeb680a802d83eb75d86a6fbb6 | 35 | 15 | 60 | 17 | Incomplete |
 | [JMAP Webmail](captures/jmap-webmail.capture.json) | fc7b22a74a50877c984b5e3427fe086a434d0ad0 | 2 | 0 | 4 | 2 | Complete for bounded template-reuse and browser-local data-model scope only |
 | [Cypht](captures/cypht.capture.json) | 3020c01d54dd27d6ed7518d1579dad18ea6294a2 | 0 | 9 | 0 | 7 | Source inspection only; runtime workflow #48990999355 in progress |
-| [Iris](captures/iris.capture.json) | fd7ddb3f1ba735887be0a403aaea7df7769ddd58 | 0 | 11 | 0 | 5 | Source inspection; pinned pytest suite passed, GUI screenshot capture workflow #48991213647 in progress |
+| [Iris](captures/iris.capture.json) | fd7ddb3f1ba735887be0a403aaea7df7769ddd58 | 0 | 11 | 0 | 5 | Source inspection; workflow #48991344243 passed (341 passed, 43 skipped on initial no-display test pass; GUI screenshots captured) |
+| [SnappyMail](captures/snappymail.capture.json) | 0e1f52677e54c3caed7ca70120a22a8e058808d3 | 0 | 10 | 0 | 4 | Source inspection only; runtime not yet captured |
 
-Totals across the five imported captures: **48 runtime rules; 37 source-derived rules; 78 observations; 45 evidence records.** Cypht adds nine source-derived rules and seven source-file evidence records. Iris adds eleven source-derived rules and five source-file evidence records. Their runtime workflows are tracked separately; their test artifacts are not yet represented as formal runtimeRules/observations.
+Totals across the six imported captures: **48 runtime rules; 47 source-derived rules; 78 observations; 49 evidence records.** Cypht adds nine source-derived rules and seven source-file evidence records; Iris adds eleven and five; SnappyMail adds ten and four. Runtime artifacts from the Cypht/Iris workflows are being incorporated into formal runtime records separately.
 
 ## 2. Runtime evidence — investigation stage one
 
@@ -48,6 +49,13 @@ Totals across the five imported captures: **48 runtime rules; 37 source-derived 
 - Eleven source-derived rules are recorded in [Iris capture](captures/iris.capture.json) and the [source inspection report](../Reverse%20Engineering%20Workspace/research/iris-source-inspection.md).
 - Covered source paths include recipient parsing, validation/deduplication, config load/save and password handling, MIME construction, SMTP session reuse/reconnect, batch error/stop behaviour, GUI background worker/progress and .eml/.msg generation.
 - Pinned upstream test suite passed in workflow [#48991213647](https://github.com/REMAREMA6/simple-mailer/actions/runs/48991213647); the real GUI screenshot step is still running. The suite uses fake SMTP objects and synthetic fixtures, not a live SMTP server.
+
+### SnappyMail source inspection
+
+- Pinned revision: `the-djmaze/snappymail@0e1f52677e54c3caed7ca70120a22a8e058808d3` (AGPL-3.0).
+- Ten source-derived rules are recorded in [SnappyMail capture](captures/snappymail.capture.json) and the [source inspection report](../Reverse%20Engineering%20Workspace/research/snappymail-source-inspection.md).
+- Covered paths include SMTP/IMAP connection, authentication and transaction handling; message-list API; draft APPEND; send/Sent copy; account credential wrappers and account initialization.
+- Runtime capture has not yet been performed.
 
 ### Cypht source inspection
 
