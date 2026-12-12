@@ -77,8 +77,10 @@ jobs:
         run: |
           psql "$DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file db/migrations/0002_authentication.sql
       - name: Verify authentication schema
+        shell: bash
         run: |
-          psql "$DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file db/tests/verify_o001_auth_schema.sql
+          set -o pipefail
+          psql "$DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file db/tests/verify_o001_auth_schema.sql 2>&1 | tee o001-schema-verification.txt
       - name: Install Node dependencies
         run: npm install --no-audit --no-fund
       - name: Type-check
@@ -86,4 +88,17 @@ jobs:
       - name: Build
         run: npm run build
       - name: Run authentication and route-security tests
-        run: npm test
+        shell: bash
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee o001-test-results.txt
+      - name: Retain O-001 acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: o001-authentication-evidence
+          path: |
+            o001-schema-verification.txt
+            o001-test-results.txt
+          if-no-files-found: ignore
+          retention-days: 30
