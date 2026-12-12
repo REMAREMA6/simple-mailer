@@ -90,6 +90,24 @@ These rules describe Simple Mailer's intended product behaviour and scope. They 
 - **Author:** Product Management Agent.
 - **Product:** Simple Mailer.
 
+## PM-SM-010 — Brevo is the selected email-sending platform
+
+- **Status:** Approved
+- **Rule:** Simple Mailer must use Brevo as its email-sending platform for the planned bulk-email workflow. Treat Brevo as the owner's selected provider, not as an open provider recommendation.
+- **Rationale:** The owner explicitly selected Brevo as the platform through which Simple Mailer will send mass emails.
+- **Source:** Direct owner decision, 2026-12-12.
+- **Author:** Product Management Agent.
+- **Product:** Simple Mailer.
+
+## PM-SM-011 — Use an owner-created domain with Brevo
+
+- **Status:** Approved
+- **Rule:** The owner intends to create a domain and use that domain as the sending identity for emails sent through Brevo. Simple Mailer must support the setup needed to connect and authenticate that domain with Brevo before sending from it. Domain authentication must follow the DNS records and instructions provided by Brevo.
+- **Rationale:** The owner described the intended sending setup as creating a domain, connecting it to Brevo, and using that combination to send mass emails.
+- **Source:** Direct owner decision and stated plan, 2026-12-12.
+- **Author:** Product Management Agent.
+- **Product:** Simple Mailer.
+
 ## Interpretation and boundary
 
 - “Single user” is an explicit product-scope decision, not a temporary assumption.
@@ -100,4 +118,7 @@ These rules describe Simple Mailer's intended product behaviour and scope. They 
 - Imported recipients must be previewed and invalid or duplicate addresses flagged before a bulk send. Duplicate exclusion requires an explicit user confirmation; declining leaves duplicates in the group.
 - The user has not yet specified how invalid email addresses are resolved or whether they can be retained in a group.
 - Do not expand supporting capabilities into unrelated full-webmail, CRM, campaign-marketing or team-product requirements without a separate owner decision.
-- These approved rules do not by themselves settle detailed workflow behaviour, provider choice, retention, or implementation design. Those decisions require separate recommendations and owner responses.
+- Brevo is the selected sending platform. The owner intends to create a domain and authenticate it with Brevo; the exact domain name and domain registrar have not been specified.
+- Domain authentication depends on configuring the DNS records Brevo requires. The exact setup steps should be taken from the owner's Brevo account when implementation begins.
+- The selection of Brevo for bulk sending does not by itself settle how incoming replies are received or whether a separate mailbox/inbound-email setup is required. Preserve reply handling as a product requirement and resolve its technical setup during integration planning.
+- These approved rules do not by themselves settle detailed workflow behaviour, retention, or implementation design. Those decisions require separate recommendations and owner responses.
