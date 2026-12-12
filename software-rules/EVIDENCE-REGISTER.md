@@ -89,6 +89,9 @@ The local record format is documented in [inferred/FORMAT.md](inferred/FORMAT.md
 
 | Rule | Facet | Authority | Rule intent | Verification |
 |---|---|---|---|---|
+| INF-AUTHORIZATION-001 | Authorization and Permissions | OWASP ASVS 5.0.0 V8.2.1/V8.2.2 | Enforce function-level and data-specific access checks. | Not verified |
+| INF-SECURITY-001 | Security Controls | OWASP ASVS 5.0.0 V7.2.3 | Use unique CSPRNG reference session tokens with at least 128 bits entropy when that token model is used. | Not verified |
+|---|---|---|---|---|
 | INF-MESSAGING-001 | Messaging | IETF RFC 5321 §6.1 | Distinguish SMTP server acceptance/relay handoff from final recipient mailbox delivery. | Not verified |
 | INF-INTERFACE-001 | Interface | W3C WCAG 2.2 SC 2.1.1 (Level A) | Make all product functionality keyboard operable. | Not verified |
 | INF-INTERFACE-002 | Interface | W3C WCAG 2.2 SC 2.4.11 (Level AA) | Do not allow author-created content to entirely obscure a keyboard-focused component. | Not verified |
