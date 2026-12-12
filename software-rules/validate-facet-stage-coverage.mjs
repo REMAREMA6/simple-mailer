@@ -28,6 +28,7 @@ const runtimeIndex = new Map();
 const sourceIndex = new Map();
 const inferredIndex = new Map();
 const gapIndex = new Map();
+const evidenceIndex = new Map();
 function add(index, record, idField) {
   if (record?.[idField]) index.set(record[idField], record);
 }
@@ -36,6 +37,7 @@ for (const file of captureFiles) {
   for (const record of capture.observations ?? []) add(runtimeIndex, record, "observationId");
   for (const record of capture.runtimeRules ?? []) add(runtimeIndex, record, "ruleId");
   for (const record of capture.sourceRules ?? []) add(sourceIndex, record, "ruleId");
+  for (const record of capture.evidence ?? []) add(evidenceIndex, record, "evidenceId");
 }
 const inferred = JSON.parse(fs.readFileSync(root + "inferred/rules.json", "utf8"));
 for (const record of inferred.rules ?? []) add(inferredIndex, record, "id");
@@ -62,7 +64,7 @@ for (const facet of doc.facets) {
       if (!match) continue;
       anchoredReferences++;
       const id = match[1];
-      const index = stage === "inference" && record.status === "gap-retained" ? gapIndex : stageIndexes[stage];
+      const index = stage === "inference" && record.status === "gap-retained" ? gapIndex : (stage === "source" && record.status === "not-needed" ? evidenceIndex : stageIndexes[stage]);
       const found = index.get(id);
       if (!found) throw new Error("Broken or wrong-stage reference " + ref + " for " + facet.facetId + "/" + stage);
       if (found.facet && found.facet !== facet.facetId) {
