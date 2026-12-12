@@ -1,4 +1,4 @@
-# Simple Mailer — Architecture Outcomes Register
+# Simple Mailer — Implementation Outcomes Register
 
 **Status:** Architecture proposal for owner review  
 **Owner:** Product owner  
