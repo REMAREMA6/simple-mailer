@@ -91,3 +91,14 @@ The Roundcube replication inventory and feature coverage matrix now assign expli
 
 
 - **Final ordered items 12–15 disposition:** `../captures/roundcube/items-12-15-final-disposition.md`. All three Software Rules capture files passed JSON Schema and cross-record integrity validation in [run 48979158521](https://github.com/REMAREMA6/simple-mailer/actions/runs/48979158521). The Roundcube capture remains incomplete where properties are explicitly partial.
+
+## Product-facing Simple Mailer Software Rules
+
+The files in this directory remain **reference captures** for Smart-Mass-Mailer, Roundcube and JMAP Webmail. They do not, by themselves, constitute the product's complete requirements.
+
+The owner-requested product-facing deliverable is maintained separately at the repository root:
+- [Simple Mailer Software Rules](../../software-rules/SOFTWARE-RULES.md)
+- [Deliverable index](../../software-rules/README.md)
+- [Evidence and decision register](../../software-rules/EVIDENCE-REGISTER.md)
+
+The product rules distinguish runtime-derived, source-derived, declared-contract and inferred rules. Inferred rules fill design gaps without being misrepresented as reference observations. The research capture statuses above remain unchanged.
