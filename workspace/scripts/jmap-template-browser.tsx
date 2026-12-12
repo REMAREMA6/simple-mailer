@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import '@/app/globals.css';
 import { createRoot } from 'react-dom/client';
 import { NextIntlClientProvider } from 'next-intl';
 import { TemplatePicker } from '@/components/templates/template-picker';
