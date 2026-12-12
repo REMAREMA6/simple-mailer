@@ -62,10 +62,10 @@
           ]
         },
         "inference": {
-          "status": "no-inference-recorded",
-          "rationale": "No standards-backed product rule has yet been justified for this broad facet; property-specific gaps must be assessed before marking this stage not-needed.",
+          "status": "gap-retained",
+          "rationale": "GAP-BEHAVIOUR-001 retains product-specific workflow semantics not decided by reference observations; no generic standard defines the product's inbox, compose, draft, template and bulk workflows.",
           "references": [
-            "inferred/rules.json"
+            "inferred/rules.json#GAP-BEHAVIOUR-001"
           ]
         }
       }
@@ -91,10 +91,11 @@
           ]
         },
         "inference": {
-          "status": "no-inference-recorded",
-          "rationale": "No additional authoritative product rule is recorded; import and template policy differences remain product decisions rather than inferred standards.",
+          "status": "gap-retained",
+          "rationale": "GAP-BUSINESS-001 and GAP-DATA-001 retain import, duplicate, malformed-row and template policy because the references differ and these are owner product decisions, not generic standards requirements.",
           "references": [
-            "inferred/rules.json#unresolved.GAP-DATA-001"
+            "inferred/rules.json#GAP-BUSINESS-001",
+            "inferred/rules.json#GAP-DATA-001"
           ]
         }
       }
@@ -179,10 +180,10 @@
           ]
         },
         "inference": {
-          "status": "no-inference-recorded",
-          "rationale": "No API-specific inferred rule has been justified from an exact applicable authority; API property inventory and applicable contract need assessment.",
+          "status": "gap-retained",
+          "rationale": "GAP-API-001 retains the API boundary/contract decision; selected Roundcube AJAX observations do not establish a Simple Mailer public API requirement.",
           "references": [
-            "inferred/rules.json"
+            "inferred/rules.json#GAP-API-001"
           ]
         }
       }
@@ -239,10 +240,10 @@
           ]
         },
         "inference": {
-          "status": "no-inference-recorded",
-          "rationale": "Credential/secret lifecycle is retained as GAP-SECURITY-001 pending a concrete auth/provider model; no separate identity inference is justified yet.",
+          "status": "gap-retained",
+          "rationale": "GAP-IDENTITY-001 retains authentication ownership and failed-login policy until it is known whether Simple Mailer verifies credentials or delegates to a mailbox/provider verifier.",
           "references": [
-            "inferred/rules.json#GAP-SECURITY-001"
+            "inferred/rules.json#GAP-IDENTITY-001"
           ]
         }
       }
@@ -267,10 +268,10 @@
           ]
         },
         "inference": {
-          "status": "no-inference-recorded",
-          "rationale": "A scoped authorization model and applicable authority are not yet established; do not invent a generic product rule.",
+          "status": "inference-proposed",
+          "rationale": "INF-AUTHORIZATION-001 applies OWASP ASVS 5.0.0 V8.2.1 and V8.2.2 to function- and data-specific access; remains unverified and awaiting owner decision.",
           "references": [
-            "inferred/rules.json"
+            "inferred/rules.json#INF-AUTHORIZATION-001"
           ]
         }
       }
@@ -296,9 +297,10 @@
           ]
         },
         "inference": {
-          "status": "gap-retained",
-          "rationale": "GAP-SECURITY-001 retains credential storage and secret lifecycle pending a concrete product auth/provider model and applicable security-control basis.",
+          "status": "inference-proposed",
+          "rationale": "INF-SECURITY-001 conditionally applies OWASP ASVS 5.0.0 V7.2.3 to server-side reference session tokens. GAP-SECURITY-001 remains for credential storage and secret lifecycle.",
           "references": [
+            "inferred/rules.json#INF-SECURITY-001",
             "inferred/rules.json#GAP-SECURITY-001"
           ]
         }
@@ -326,10 +328,10 @@
           ]
         },
         "inference": {
-          "status": "no-inference-recorded",
-          "rationale": "No additional standard-backed product rule is justified yet; durable scheduling requirements depend on product scope/provider contract.",
+          "status": "gap-retained",
+          "rationale": "GAP-BACKGROUND-001 retains durable queue, scheduling and restart semantics as product-scope/provider decisions; no generic rule can select those behaviours.",
           "references": [
-            "inferred/rules.json"
+            "inferred/rules.json#GAP-BACKGROUND-001"
           ]
         }
       }
@@ -356,10 +358,10 @@
           ]
         },
         "inference": {
-          "status": "no-inference-recorded",
-          "rationale": "Retry/idempotency policy remains unresolved; SMTP does not determine a safe local retry policy, and no other exact authority is currently registered.",
+          "status": "gap-retained",
+          "rationale": "GAP-ERRORS-001 retains the product's retry/reconciliation policy after ambiguous SMTP outcomes; protocol evidence does not define the local durable job ledger.",
           "references": [
-            "inferred/rules.json#GAP-PERSISTENCE-001"
+            "inferred/rules.json#GAP-ERRORS-001"
           ]
         }
       }
@@ -386,7 +388,7 @@
         },
         "inference": {
           "status": "gap-retained",
-          "rationale": "GAP-INTEGRATIONS-001 retains provider quotas, rate limits, scheduling horizon and delivery events until provider selection.",
+          "rationale": "GAP-INTEGRATIONS-001 retains provider quotas, rate limits, scheduling horizon and delivery events until the provider is selected.",
           "references": [
             "inferred/rules.json#GAP-INTEGRATIONS-001"
           ]
@@ -414,10 +416,10 @@
           ]
         },
         "inference": {
-          "status": "no-inference-recorded",
-          "rationale": "No additional inferred rule is recorded; remaining configuration choices depend on deployment/provider decisions and need an explicit no-rule rationale.",
+          "status": "gap-retained",
+          "rationale": "GAP-CONFIGURATION-001 retains production hosting, environment separation and secret injection decisions; reference defaults are not product requirements.",
           "references": [
-            "inferred/rules.json"
+            "inferred/rules.json#GAP-CONFIGURATION-001"
           ]
         }
       }
@@ -442,10 +444,10 @@
           ]
         },
         "inference": {
-          "status": "no-inference-recorded",
-          "rationale": "No product SLO or authoritative quantitative target has been selected; the stage needs an explicit assessment before it can be closed.",
+          "status": "gap-retained",
+          "rationale": "GAP-PERFORMANCE-001 retains workload, concurrency, latency and resource objectives until the owner defines a product performance envelope.",
           "references": [
-            "inferred/rules.json"
+            "inferred/rules.json#GAP-PERFORMANCE-001"
           ]
         }
       }
