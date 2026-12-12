@@ -24,7 +24,7 @@ jobs:
       - name: Install browser and accessibility tooling
         run: |
           npm install --no-save playwright@1.57.0 axe-core@4.10.3
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium firefox
       - name: Create isolated network
         run: docker network create roundcube-crosscutting
       - name: Start disposable two-account GreenMail
