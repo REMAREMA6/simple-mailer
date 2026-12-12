@@ -304,6 +304,72 @@
       "stoppingCriteria": [
         "All four isolated matrix cases have process outcomes and independent Mailpit recipient observations."
       ]
+    },
+    {
+      "scenarioId": "SMM-SCENARIO-BULK-RECOVERY-RUN1",
+      "title": "Bulk recovery: later-recipient failure, full restart and manual resume",
+      "purpose": "Observe whether the pinned bulk sender continues after a temporary SMTP rejection, how a process restart treats previously accepted recipients, and whether an operator-managed resume can avoid duplicate acceptance.",
+      "facetIds": [
+        "behavior",
+        "errors-recovery",
+        "messaging"
+      ],
+      "subject": "Three synthetic recipients with a one-time second-recipient SMTP 451",
+      "preconditions": [
+        "Pinned Smart-Mass-Mailer commit is executed with the documented net8.0 compatibility override.",
+        "A local deterministic SMTP sink accepts the first message, rejects the second MAIL FROM once with 451, and records every accepted message in an independent ledger.",
+        "A three-row workbook contains first@example.test, second@example.test and third@example.test in that order.",
+        "Two isolated matrix modes use the same initial failure: restart from row 2, or manually set startRow to row 3 before restarting."
+      ],
+      "actor": {
+        "state": "observed",
+        "value": "GitHub Actions Ubuntu 24.04 runner executing the pinned Smart-Mass-Mailer console application."
+      },
+      "trigger": "Start the bulk sender, inject one temporary SMTP 451 on the second recipient, then restart either from the original start row or from the failed recipient row.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Run from worksheet row 2; accept first@example.test and inject SMTP 451 for second@example.test."
+        },
+        {
+          "sequence": 2,
+          "action": "Verify the process exits non-zero and third@example.test was not attempted."
+        },
+        {
+          "sequence": 3,
+          "action": "Restart mode A from worksheet row 2 and inspect the independent SMTP acceptance ledger."
+        },
+        {
+          "sequence": 4,
+          "action": "Restart mode B after changing configured startRow to worksheet row 3; inspect the independent SMTP acceptance ledger."
+        }
+      ],
+      "inputs": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48968269541",
+        "referenceRevision": "cd4a6e48eb314732bb20254fd77dd6ecc6c5369f",
+        "recipientRows": [
+          "first@example.test",
+          "second@example.test",
+          "third@example.test"
+        ],
+        "failureInjection": "One-time 451 4.3.0 response to the second MAIL FROM",
+        "smtpSink": "Local aiosmtpd 1.4.6 sink on 127.0.0.1:25",
+        "modes": [
+          "restart-from-start",
+          "resume-from-next-row"
+        ],
+        "syntheticRecipientsOnly": true
+      },
+      "expectedOutcomes": [],
+      "observableQuestions": [
+        "Does the process continue to the third recipient after a temporary rejection for the second?",
+        "Does a full restart resend a recipient already accepted before the failure?",
+        "Can an operator resume at the failed row without resending the previously accepted row?",
+        "Does the reference persist an automatic checkpoint or idempotency key?"
+      ],
+      "stoppingCriteria": [
+        "Both restart modes complete with an independently asserted per-recipient acceptance ledger and retained logs."
+      ]
     }
   ],
   "executions": [
@@ -690,6 +756,73 @@
       "limitations": [
         "Address parsing results are from .NET MailAddress and Mailpit; they do not prove a separate application-level normalization pass.",
         "No CSV import behaviour or internationalized address behaviour was tested."
+      ]
+    },
+    {
+      "executionId": "SMM-EXEC-BULK-RECOVERY-RUN1",
+      "scenarioId": "SMM-SCENARIO-BULK-RECOVERY-RUN1",
+      "targetId": "smart-mass-mailer",
+      "startedAt": "2026-12-12T11:22:54Z",
+      "endedAt": "2026-12-12T11:23:47Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48968269541",
+        "runnerOs": "Ubuntu 24.04",
+        "sdk": "8.0.x",
+        "targetFrameworkOverride": "net8.0",
+        "referenceRevision": "cd4a6e48eb314732bb20254fd77dd6ecc6c5369f",
+        "smtpSink": "aiosmtpd 1.4.6 deterministic local sink",
+        "compatibilityNote": "Reference declares netcoreapp2.0; the runtime used the documented net8.0 override without modifying reference source. EPPlus 4.1.0 emitted its existing compatibility warning."
+      },
+      "actualInputs": {
+        "recipientCount": 3,
+        "recipients": [
+          "first@example.test",
+          "second@example.test",
+          "third@example.test"
+        ],
+        "failureInjection": "First run accepts first recipient then returns 451 4.3.0 for second recipient's MAIL FROM; rejection is one-time.",
+        "restartModes": {
+          "restartFromStart": {
+            "startRow": 2
+          },
+          "manualResume": {
+            "startRow": 3
+          }
+        },
+        "artifactIds": {
+          "restartFromStart": 16614600561,
+          "resumeFromNextRow": 16614158533
+        },
+        "syntheticRecipientsOnly": true
+      },
+      "trigger": "GitHub Actions matrix executed two isolated process-restart modes against the same pinned reference revision.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Initial process in both modes accepted first@example.test, received 451 for second@example.test, exited non-zero and did not attempt third@example.test."
+        },
+        {
+          "sequence": 2,
+          "action": "Full restart from row 2 completed; the acceptance ledger contained first@example.test twice, second@example.test once and third@example.test once."
+        },
+        {
+          "sequence": 3,
+          "action": "Manual resume from row 3 completed; the acceptance ledger contained each of the three recipients exactly once."
+        }
+      ],
+      "deviations": [
+        "No source code was modified.",
+        "Manual resume used the existing startRow configuration; the reference did not persist a checkpoint or idempotency token."
+      ],
+      "collector": {
+        "name": "Reverse-Engineering Agent capture",
+        "version": "GitHub Actions run 48968269541"
+      },
+      "limitations": [
+        "The tested resume is operator-managed by changing startRow; it is not automatic durable resume.",
+        "The experiment injects a clear 451 rejection before message DATA for the second recipient; ambiguous acceptance after DATA is covered separately by the Roundcube SMTP fault matrix, not this Smart-Mass-Mailer run.",
+        "The net8.0 compatibility override remains a runtime fidelity limitation."
       ]
     }
   ],
@@ -1340,6 +1473,178 @@
       "limitations": [
         "Reference runtime used .NET 8 compatibility override; address parsing may vary by framework version."
       ]
+    },
+    {
+      "observationId": "SMM-OBS-RECOVERY-INITIAL-FAILURE",
+      "targetId": "smart-mass-mailer",
+      "executionId": "SMM-EXEC-BULK-RECOVERY-RUN1",
+      "facet": "errors-recovery",
+      "subject": "Temporary rejection stops later-recipient processing",
+      "observedAt": "2026-12-12T11:23:10Z",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Run the pinned console application against a deterministic local SMTP sink; inspect process logs and the sink's independent accepted-message ledger.",
+        "tool": "GitHub Actions + aiosmtpd 1.4.6 JSON acceptance ledger",
+        "interface": "SMTP on 127.0.0.1:25 and console stdout/stderr"
+      },
+      "conditions": {
+        "recipientCount": 3,
+        "failureRecipient": "second@example.test",
+        "failureResponse": "451 4.3.0",
+        "syntheticRecipientsOnly": true
+      },
+      "trigger": "The application attempts to send to the second recipient after the first message has been accepted.",
+      "payload": {
+        "facet": "errors-recovery",
+        "kind": "failure-recovery-event",
+        "subject": "Second-recipient temporary SMTP rejection",
+        "trigger": "The SMTP sink returns 451 to the second recipient's MAIL FROM command.",
+        "operationRef": "Smart-Mass-Mailer synchronous per-recipient SMTP send loop",
+        "error": {
+          "category": "smtp-temporary-rejection",
+          "message": "451 4.3.0 injected temporary failure for second recipient"
+        },
+        "origin": "Deterministic local SMTP sink; one-time rejection before DATA acceptance.",
+        "propagationBoundary": "SmtpClient.Send exception propagated out of the sequential loop and terminated the process.",
+        "recoveryActions": [],
+        "recoveryState": "First recipient accepted; second rejected; third recipient not attempted.",
+        "terminalOutcome": "Process exited non-zero; no continuation to the later recipient was observed.",
+        "expectedRejection": true
+      },
+      "rawValue": {
+        "firstRecipientAccepted": true,
+        "secondRecipientRejected": true,
+        "thirdRecipientAttempted": false,
+        "processExitCode": "non-zero"
+      },
+      "evidenceRefs": [
+        "SMM-EV-BULK-RECOVERY-RESTART-ARTIFACT",
+        "SMM-EV-BULK-RECOVERY-RESUME-ARTIFACT"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The failure is an explicit MAIL FROM rejection, not an ambiguous post-DATA timeout."
+      ]
+    },
+    {
+      "observationId": "SMM-OBS-RECOVERY-FULL-RESTART-DUPLICATE",
+      "targetId": "smart-mass-mailer",
+      "executionId": "SMM-EXEC-BULK-RECOVERY-RUN1",
+      "facet": "errors-recovery",
+      "subject": "Full restart resends previously accepted recipients",
+      "observedAt": "2026-12-12T11:23:30Z",
+      "sequence": 2,
+      "method": {
+        "class": "external",
+        "procedure": "Run the pinned console application against a deterministic local SMTP sink; inspect process logs and the sink's independent accepted-message ledger.",
+        "tool": "GitHub Actions + aiosmtpd 1.4.6 JSON acceptance ledger",
+        "interface": "SMTP on 127.0.0.1:25 and console stdout/stderr"
+      },
+      "conditions": {
+        "mode": "restart-from-start",
+        "configuredStartRow": 2,
+        "initialAcceptedRecipient": "first@example.test",
+        "syntheticRecipientsOnly": true
+      },
+      "trigger": "The operator restarts the console application from the original configured startRow after the earlier process terminated.",
+      "payload": {
+        "facet": "errors-recovery",
+        "kind": "failure-recovery-event",
+        "subject": "Full restart repeats the accepted first recipient",
+        "trigger": "Application is restarted from worksheet row 2 after partial success.",
+        "operationRef": "Smart-Mass-Mailer startup and sequential recipient loop",
+        "error": {
+          "category": "prior-partial-success",
+          "message": "Previous run terminated after first recipient acceptance."
+        },
+        "origin": "Manual process restart with unchanged workbook and startRow configuration.",
+        "propagationBoundary": "The application begins at the configured startRow and does not consult a persisted checkpoint or acceptance ledger.",
+        "recoveryActions": [
+          "Restart process from configured worksheet row 2."
+        ],
+        "recoveryState": "The first recipient was submitted a second time; the failed second recipient and later third recipient were then accepted.",
+        "terminalOutcome": "Restart completed successfully but produced a duplicate accepted message for first@example.test.",
+        "expectedRejection": false
+      },
+      "rawValue": {
+        "processExitCode": 0,
+        "acceptedRecipientCounts": {
+          "first@example.test": 2,
+          "second@example.test": 1,
+          "third@example.test": 1
+        },
+        "acceptedMessageCount": 4,
+        "duplicateAcceptedRecipient": "first@example.test"
+      },
+      "evidenceRefs": [
+        "SMM-EV-BULK-RECOVERY-RESTART-ARTIFACT"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The local sink ledger measures SMTP acceptance; it does not establish final mailbox delivery."
+      ]
+    },
+    {
+      "observationId": "SMM-OBS-RECOVERY-MANUAL-RESUME",
+      "targetId": "smart-mass-mailer",
+      "executionId": "SMM-EXEC-BULK-RECOVERY-RUN1",
+      "facet": "errors-recovery",
+      "subject": "Operator-managed resume from failed recipient avoids replay of prior success",
+      "observedAt": "2026-12-12T11:23:40Z",
+      "sequence": 3,
+      "method": {
+        "class": "external",
+        "procedure": "Run the pinned console application against a deterministic local SMTP sink; inspect process logs and the sink's independent accepted-message ledger.",
+        "tool": "GitHub Actions + aiosmtpd 1.4.6 JSON acceptance ledger",
+        "interface": "SMTP on 127.0.0.1:25 and console stdout/stderr"
+      },
+      "conditions": {
+        "mode": "resume-from-next-row",
+        "configuredStartRow": 3,
+        "initialAcceptedRecipient": "first@example.test",
+        "failedRecipient": "second@example.test",
+        "syntheticRecipientsOnly": true
+      },
+      "trigger": "The operator changes startRow to the worksheet row for the failed second recipient and restarts the process.",
+      "payload": {
+        "facet": "errors-recovery",
+        "kind": "failure-recovery-event",
+        "subject": "Manual resume from the failed recipient row",
+        "trigger": "Application is restarted with startRow set to worksheet row 3.",
+        "operationRef": "Smart-Mass-Mailer configured startRow and sequential recipient loop",
+        "error": {
+          "category": "prior-partial-success",
+          "message": "Previous run accepted first recipient and failed on second."
+        },
+        "origin": "Operator edits appsettings.json startRow before restarting.",
+        "propagationBoundary": "The reference begins processing at the configured row; no automatic checkpoint or per-recipient idempotency mechanism is involved.",
+        "recoveryActions": [
+          "Set startRow to 3, the row containing second@example.test.",
+          "Restart the console application."
+        ],
+        "recoveryState": "Second and third recipients were accepted; the previously accepted first recipient was not resent.",
+        "terminalOutcome": "Restart completed successfully with exactly one accepted message per recipient.",
+        "expectedRejection": false
+      },
+      "rawValue": {
+        "processExitCode": 0,
+        "configuredStartRow": 3,
+        "acceptedRecipientCounts": {
+          "first@example.test": 1,
+          "second@example.test": 1,
+          "third@example.test": 1
+        },
+        "acceptedMessageCount": 3,
+        "duplicateAcceptedRecipients": []
+      },
+      "evidenceRefs": [
+        "SMM-EV-BULK-RECOVERY-RESUME-ARTIFACT"
+      ],
+      "status": "observed",
+      "limitations": [
+        "This is a manual cursor adjustment, not built-in automatic or durable resume."
+      ]
     }
   ],
   "runtimeRules": [
@@ -1496,6 +1801,60 @@
       ],
       "limitations": [
         "Observed parser behaviour, not an application-level normalization routine; exact framework behaviour may differ on original .NET Core 2.0."
+      ]
+    },
+    {
+      "ruleId": "SMM-RULE-BULK-RECOVERY-FAILFAST",
+      "facet": "errors-recovery",
+      "subject": "Temporary SMTP rejection aborts later-recipient processing",
+      "proposition": "When the second recipient's MAIL FROM receives an injected 451 response, the pinned reference terminates the process after the first recipient was accepted; the third recipient is not attempted.",
+      "trigger": "A synchronous SMTP send receives a temporary rejection during a later recipient row.",
+      "applicability": {
+        "referenceRevision": "cd4a6e48eb314732bb20254fd77dd6ecc6c5369f",
+        "scenario": "three synthetic recipients; second MAIL FROM returns 451"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "SMM-OBS-RECOVERY-INITIAL-FAILURE"
+      ],
+      "limitations": [
+        "Bounded to an explicit MAIL FROM 451 response; does not establish behaviour for all SMTP failure stages."
+      ]
+    },
+    {
+      "ruleId": "SMM-RULE-BULK-RECOVERY-RESTART-DUPLICATE",
+      "facet": "errors-recovery",
+      "subject": "Restart from the original row can duplicate prior accepted messages",
+      "proposition": "After a partial run accepted the first recipient and failed on the second, restarting with the original startRow re-sent the first recipient; the sink recorded two accepted messages for first@example.test.",
+      "trigger": "The operator restarts the process from the original configured startRow after partial success.",
+      "applicability": {
+        "referenceRevision": "cd4a6e48eb314732bb20254fd77dd6ecc6c5369f",
+        "configuredStartRow": 2
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "SMM-OBS-RECOVERY-FULL-RESTART-DUPLICATE"
+      ],
+      "limitations": [
+        "No provider idempotency feature was available in this SMTP reference; local sink acceptance is not final delivery."
+      ]
+    },
+    {
+      "ruleId": "SMM-RULE-BULK-RECOVERY-MANUAL-RESUME",
+      "facet": "errors-recovery",
+      "subject": "Configured startRow permits operator-managed resume",
+      "proposition": "Changing startRow to the failed recipient's worksheet row before restarting allowed the reference to process the failed and later recipients without resending the earlier accepted recipient. The reference did not persist this cursor automatically.",
+      "trigger": "The operator changes startRow to the row of the failed recipient and restarts the process.",
+      "applicability": {
+        "referenceRevision": "cd4a6e48eb314732bb20254fd77dd6ecc6c5369f",
+        "configuredStartRow": 3
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "SMM-OBS-RECOVERY-MANUAL-RESUME"
+      ],
+      "limitations": [
+        "Manual configuration edit only; no durable checkpoint, automatic resume, or idempotency key was observed."
       ]
     }
   ],
@@ -1859,6 +2218,58 @@
       "limitations": [
         "The artifact captures one isolated matrix case and does not establish behaviour of other mail servers."
       ]
+    },
+    {
+      "evidenceId": "SMM-EV-BULK-RECOVERY-RESTART-ARTIFACT",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "smart-mass-mailer",
+        "executionId": "SMM-EXEC-BULK-RECOVERY-RUN1",
+        "collector": "GitHub Actions item 10 restart-from-start matrix job",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48968269541/artifacts/16614600561"
+      },
+      "capturedAt": "2026-12-12T11:23:25Z",
+      "locator": "Artifact contains synthetic workbook, appsettings, first/restart process logs, exit codes, SMTP acceptance ledger and recovery-result.json.",
+      "digest": "sha256:171144f5d10acc2481e94bd89da249bb62658e11f6740a83b2ccf9a9b6c5640a",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "retained",
+        "access": "GitHub Actions artifact; synthetic .test addresses only",
+        "expiresAt": "2027-01-11T11:23:25Z"
+      },
+      "limitations": [
+        "Records restart-from-start mode only."
+      ]
+    },
+    {
+      "evidenceId": "SMM-EV-BULK-RECOVERY-RESUME-ARTIFACT",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "smart-mass-mailer",
+        "executionId": "SMM-EXEC-BULK-RECOVERY-RUN1",
+        "collector": "GitHub Actions item 10 manual-resume matrix job",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48968269541/artifacts/16614158533"
+      },
+      "capturedAt": "2026-12-12T11:23:43Z",
+      "locator": "Artifact contains synthetic workbook, appsettings with adjusted startRow, first/restart process logs, exit codes, SMTP acceptance ledger and recovery-result.json.",
+      "digest": "sha256:b8587d3c7ae4fcf2f86641ba1fc33a63d622d203d3111da13f6af9721c45c7a0",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "retained",
+        "access": "GitHub Actions artifact; synthetic .test addresses only",
+        "expiresAt": "2027-01-11T11:23:41Z"
+      },
+      "limitations": [
+        "Records operator-managed resume only; no automatic durable checkpoint."
+      ]
     }
   ],
   "coverage": [
@@ -1942,8 +2353,17 @@
     {
       "facet": "behavior",
       "subject": "Failure retry and resume",
-      "status": "not-observed",
-      "reason": "No failure scenario was executed."
+      "status": "observed",
+      "reason": "No failure scenario was executed.",
+      "scenarioIds": [
+        "SMM-SCENARIO-BULK-RECOVERY-RUN1"
+      ],
+      "executionIds": [
+        "SMM-EXEC-BULK-RECOVERY-RUN1"
+      ],
+      "limitations": [
+        "The reference aborts on the second-recipient 451. Restart from the original row duplicates the first accepted message; manually changing startRow to the failed row avoids replay but is not automatic or durable resume."
+      ]
     },
     {
       "facet": "errors-recovery",
@@ -1996,7 +2416,8 @@
     "EPPlus 4.1.0 emitted a package compatibility warning under net8.0.",
     "Only one happy-path run with two valid synthetic contacts was executed.",
     "No invalid address, duplicate, SMTP failure, restart, or large-list scenario was executed.",
-    "The reference does not establish provider HTTP batch limits or durable scheduling."
+    "The reference does not establish provider HTTP batch limits or durable scheduling.",
+    "Item 10 recovery evidence uses a net8.0 compatibility override for the pinned netcoreapp2.0 reference. The manual resume path depends on operator editing startRow and is not an automatic checkpoint/idempotency feature."
   ],
   "replicationScope": {
     "scopeId": "SMM-IMPORT-AND-SEND-SCOPE",
