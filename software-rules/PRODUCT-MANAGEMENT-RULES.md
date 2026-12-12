@@ -36,10 +36,20 @@ These rules describe Simple Mailer's intended product behaviour and scope. They 
 - **Author:** Product Management Agent.
 - **Product:** Simple Mailer.
 
+## PM-SM-004 — CSV is the bulk-recipient import format
+
+- **Status:** Approved
+- **Rule:** Simple Mailer must support importing bulk recipient lists from CSV files.
+- **Rationale:** CSV was recommended as the simple starting format for bulk-recipient import, and the owner explicitly accepted that recommendation.
+- **Source:** Direct owner decision accepting the CSV recommendation, 2026-12-12.
+- **Author:** Product Management Agent.
+- **Product:** Simple Mailer.
+
 ## Interpretation and boundary
 
 - “Single user” is an explicit product-scope decision, not a temporary assumption.
 - “Bulk sending first” does not mean “bulk sending only.”
 - Individual sending and reply handling are required supporting workflows.
+- CSV is the agreed recipient-import format. This decision does not yet specify column names, optional fields, encoding, validation behaviour or file-size limits.
 - Do not expand supporting capabilities into unrelated full-webmail, CRM, campaign-marketing or team-product requirements without a separate owner decision.
-- These approved rules do not by themselves settle detailed workflow behaviour, provider choice, import formats, retention, or implementation design. Those decisions require separate recommendations and owner responses.
+- These approved rules do not by themselves settle detailed workflow behaviour, provider choice, retention, or implementation design. Those decisions require separate recommendations and owner responses.
