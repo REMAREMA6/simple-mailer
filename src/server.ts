@@ -1,0 +1,149 @@
+import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
+import cookie from "@fastify/cookie";
+import fastifyStatic from "@fastify/static";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { AuthError, AuthService, SESSION_COOKIE, sessionCookieOptions, safeEqual } from "./auth.js";
+import { PostgresAuthRepository } from "./auth-repository.js";
+import { Pool } from "pg";
+
+declare module "fastify" {
+  interface FastifyRequest {
+    authSession?: { id: string; account_id: string; email: string };
+  }
+}
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+
+export function buildServer(options: {
+  auth: Pick<AuthService, "login" | "authenticate" | "logout">;
+  webhookToken?: string;
+  production?: boolean;
+  publicDir?: string;
+}) {
+  const isProduction = options.production ?? process.env.NODE_ENV === "production";
+  const app = Fastify({ logger: false, trustProxy: false });
+
+  app.register(cookie);
+  app.register(fastifyStatic, {
+    root: options.publicDir ?? path.resolve(process.cwd(), "public"),
+    prefix: "/static/"
+  });
+
+  app.addHook("preHandler", async (request: FastifyRequest, reply: FastifyReply) => {
+    const pathname = request.url.split("?")[0] ?? request.url;
+
+    if (pathname === "/health" || pathname === "/login" || pathname === "/auth/login") return;
+
+    if (/^\/unsubscribe\/[^/]+$/.test(pathname)) return;
+
+    if (pathname === "/webhooks/brevo") {
+      if (!options.webhookToken) {
+        return reply.code(503).send({ error: "Webhook authentication is not configured." });
+      }
+      const authorization = request.headers.authorization ?? "";
+      const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      if (!safeEqual(supplied, options.webhookToken)) {
+        return reply.code(401).send({ error: "Unauthorized webhook request." });
+      }
+      return;
+    }
+
+    const token = request.cookies[SESSION_COOKIE];
+    const session = await options.auth.authenticate(token);
+    if (!session) {
+      reply.clearCookie(SESSION_COOKIE, { path: "/" });
+      return reply.code(401).send({ error: "Authentication required." });
+    }
+    request.authSession = session;
+  });
+
+  app.get("/health", async () => ({ status: "ok" }));
+
+  app.get("/login", async (_request, reply) => reply.sendFile("login.html"));
+
+  app.post<{ Body: { email?: string; password?: string } }>("/auth/login", async (request, reply) => {
+    const email = typeof request.body?.email === "string" ? request.body.email : "";
+    const password = typeof request.body?.password === "string" ? request.body.password : "";
+    if (!email || email.length > 320 || !password || password.length > 1024) {
+      return reply.code(400).send({ error: "Enter a valid email and password." });
+    }
+    try {
+      const result = await options.auth.login({
+        email,
+        password,
+        ip: request.ip,
+        userAgent: request.headers["user-agent"] ?? null
+      });
+      reply.setCookie(SESSION_COOKIE, result.token, sessionCookieOptions(isProduction));
+      return reply.send({ authenticated: true, email: result.email });
+    } catch (error) {
+      if (error instanceof AuthError) {
+        return reply.code(error.statusCode).send({ error: error.message });
+      }
+      request.log.error({ err: error }, "Authentication failed.");
+      return reply.code(500).send({ error: "Unable to sign in right now." });
+    }
+  });
+
+  app.get("/auth/session", async (request) => ({
+    authenticated: true,
+    email: request.authSession?.email
+  }));
+
+  app.post("/auth/logout", async (request, reply) => {
+    await options.auth.logout(request.cookies[SESSION_COOKIE]);
+    reply.clearCookie(SESSION_COOKIE, { path: "/" });
+    return reply.code(204).send();
+  });
+
+  app.get("/unsubscribe/:token", async (_request, reply) => {
+    reply.type("text/html; charset=utf-8");
+    return reply.send("<main><h1>Unsubscribe confirmation</h1><p>Unsubscribe processing is implemented in the unsubscribe outcome.</p></main>");
+  });
+
+  app.post("/webhooks/brevo", async () => ({ accepted: true }));
+
+  app.get("/", async (request, reply) => {
+    reply.type("text/html; charset=utf-8");
+    return reply.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><body><main><h1>Simple Mailer</h1><p>Signed in as ${escapeHtml(request.authSession?.email ?? "")}</p><button id="logout">Sign out</button></main><script>document.getElementById("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.href="/login";});</script></body></html>`);
+  });
+
+  return app;
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char] ?? char);
+}
+
+async function main() {
+  const databaseUrl = process.env.DATABASE_URL;
+  const pepper = process.env.RATE_LIMIT_PEPPER;
+  if (!databaseUrl) throw new Error("DATABASE_URL is required.");
+  if (!pepper || pepper.length < 32) throw new Error("RATE_LIMIT_PEPPER must contain at least 32 characters.");
+
+  const pool = new Pool({ connectionString: databaseUrl, max: 10, ssl: { rejectUnauthorized: true } });
+  const auth = new AuthService(new PostgresAuthRepository(pool), pepper);
+  const app = buildServer({ auth, webhookToken: process.env.BREVO_WEBHOOK_BEARER_TOKEN });
+
+  const port = Number(process.env.PORT ?? 3000);
+  const host = process.env.HOST ?? "0.0.0.0";
+  await app.listen({ port, host });
+
+  const shutdown = async () => {
+    await app.close();
+    await pool.end();
+    process.exit(0);
+  };
+  process.once("SIGTERM", shutdown);
+  process.once("SIGINT", shutdown);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error("Server startup failed.", error instanceof Error ? error.message : "Unknown error");
+    process.exit(1);
+  });
+}
