@@ -81,7 +81,29 @@ The research register identifies relevant protocol sources, but a protocol docum
 
 Provider-specific quotas, batch/request limits, rate limits, scheduling horizons, delivery events and authentication requirements remain provider-selection dependencies. The SendGrid research is illustrative only: [provider-neutral bulk limits and scheduling](../Reverse%20Engineering%20Workspace/research/provider-neutral-bulk-limits-scheduling.md) and [SendGrid example](../Reverse%20Engineering%20Workspace/research/provider-contracts/sendgrid-example.md).
 
-## 5. Evidence limitations and unresolved properties
+## 5. Standards-backed inferred rules — investigation stage three
+
+These are product-level proposals for properties not established by the current runtime/source captures. They are **not** observations of Smart-Mass-Mailer, Roundcube or JMAP Webmail. Each rule records its derivation, applicability, assumptions, authoritative source and exact clause in [inferred/rules.json](inferred/rules.json).
+
+The local record format is documented in [inferred/FORMAT.md](inferred/FORMAT.md) and checked against [inferred/rule-format.schema.json](inferred/rule-format.schema.json). It is an owner-authorised interim workspace convention, not an upstream Software Rules schema amendment.
+
+| Rule | Facet | Authority | Rule intent | Verification |
+|---|---|---|---|---|
+| INF-MESSAGING-001 | Messaging | IETF RFC 5321 §6.1 and §4.2.5 | Distinguish SMTP server acceptance/relay handoff from final recipient mailbox delivery. | Not verified |
+| INF-INTERFACE-001 | Interface | W3C WCAG 2.2 SC 2.1.1 (Level A) | Make all product functionality keyboard operable. | Not verified |
+| INF-INTERFACE-002 | Interface | W3C WCAG 2.2 SC 2.4.11 (Level AA) | Do not allow author-created content to entirely obscure a keyboard-focused component. | Not verified |
+
+### Authority notes
+
+- [IETF RFC 5321 — Simple Mail Transfer Protocol](https://www.rfc-editor.org/rfc/rfc5321.html), §6.1: after successful completion of DATA, the receiving SMTP server accepts responsibility for delivering or relaying the message. This supports an accurate SMTP handoff status, not a claim of final mailbox delivery. [Source](https://www.rfc-editor.org/rfc/rfc5321.html).
+- [W3C WCAG 2.2](https://www.w3.org/TR/WCAG22/), SC 2.1.1 (Level A): keyboard operability of functionality. The application-specific keyboard test inventory is the product-level application of the criterion.
+- [W3C WCAG 2.2](https://www.w3.org/TR/WCAG22/), SC 2.4.11 (Level AA): focused components must not be entirely hidden by author-created content. The record deliberately does not claim the stronger AAA requirement in SC 2.4.12.
+
+All three rules remain `not-verified` and `not-requested` for owner decision. Standards are the basis for proposed design rules; they do not prove implementation conformance.
+
+The inferred register also retains unresolved properties where a sufficiently specific authoritative basis or product decision is not yet available, including credential storage/provider secret lifecycle, provider-specific quotas and delivery events, import policy, and durable retry semantics for ambiguous SMTP outcomes. See the `unresolved` array in [inferred/rules.json](inferred/rules.json).
+
+## 6. Evidence limitations and unresolved properties
 
 | Area | Current evidence | Remaining gap |
 |---|---|---|
@@ -96,8 +118,8 @@ Provider-specific quotas, batch/request limits, rate limits, scheduling horizons
 
 These gaps remain gaps. They must not be converted into successful observations or inferred product requirements without the appropriate evidence or authoritative standards basis.
 
-## 6. Validation boundary
+## 7. Validation boundary
 
-The original capture files in Reverse Engineering Workspace/software-rules/ were previously validated against the Software Rules 0.2.0 schemas and cross-record integrity checks; the historical validation runs are recorded in that workspace README and Issue #10. The copies in this folder preserve those exact capture contents. A new validation run against these destination paths is still required before treating the imported workspace as newly validated.
+The original capture files in Reverse Engineering Workspace/software-rules/ were previously validated against the Software Rules 0.2.0 schemas and cross-record integrity checks; the historical validation runs are recorded in that workspace README and Issue #10. The copies in this folder preserve those exact capture contents. A new validation run against these destination paths passed in [run 48983178505](https://github.com/REMAREMA6/simple-mailer/actions/runs/48983178505). The interim inferred-rule JSON/schema pair is maintained separately and is not part of the upstream capture schema; its dedicated validation is tracked by the current workspace workflow.
 
 The governing Software Rules capture model separates scenarios, executions, observations, rules, evidence, coverage and replication scope. JSON Schema validates record shape; cross-record integrity validates references; neither alone establishes complete replication scope.
