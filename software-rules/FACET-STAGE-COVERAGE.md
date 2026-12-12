@@ -1,0 +1,65 @@
+# Simple Mailer — 15-facet, three-stage evidence register
+
+**Purpose:** auditable acceptance register for the owner's requirement that every Software Rules facet be assessed through all three evidence stages: runtime first, source code second, standards-backed inference third.
+
+**Current disposition:** this register is an honest baseline, not a completion declaration. It records evidence already present in the pinned captures and research notes. A stage with no formal evidence is marked as a gap; a facet is not considered complete merely because another stage has evidence.
+
+## The 15 facets and stage-by-stage status
+
+Status meanings:
+
+- **Captured (bounded):** a formal record exists, but only for the named tested properties and scope. It does not mean the whole facet is complete.
+- **Partial:** some evidence exists, with named properties still open.
+- **Source notes only:** source was inspected and described in research notes, but no corresponding formal source-rule record exists for that facet.
+- **Not captured:** no qualifying record has been found in the current capture set.
+- **Inference proposed:** one or more standards-backed product rules exist; they remain unverified and awaiting owner decision.
+- **Gap retained:** the property is explicitly unresolved because there is no sufficiently specific authoritative basis or a product decision is needed.
+- **No inference recorded:** no product rule is justified in the current register. This is not a claim that the stage has been exhaustively assessed.
+
+| # | Software Rules facet | Stage 1 — runtime capture | Stage 2 — source-code capture | Stage 3 — inferred rules | Current facet disposition |
+|---:|---|---|---|---|---|
+| 1 | Interface | **Partial.** Roundcube UI, responsive viewport, keyboard traversal and accessibility-tree evidence; JMAP picker/dialog component harness. Human assistive-technology verification remains open. | **Captured (bounded).** Roundcube source rule `RC-SRC-…` is registered for interface; pinned source review identifies compose/recipient controls. JMAP source review exists but has no source-rule record. | **Inference proposed.** `INF-INTERFACE-001` (WCAG 2.2 SC 2.1.1) and `INF-INTERFACE-002` (SC 2.4.11); both unverified. | Partial across all stages; accessibility verification and formal JMAP source record remain open. |
+| 2 | Behaviour | **Partial.** Roundcube core mail flows, Smart-Mass-Mailer import/send/failure, and JMAP template reuse captured. Each remains bounded to named scenarios. | **Captured (bounded).** Roundcube and Smart-Mass-Mailer sourceRules exist; JMAP source inspection is documented without formal sourceRules. | **No inference recorded.** Existing runtime/source findings cover some behaviour; remaining product policies must be assessed before deciding whether a standards-backed rule is needed. | Partial; property-level gaps remain. |
+| 3 | Business Rules | **Partial / attribution gap.** Roundcube coverage entry is partial; recipient validation is described in the matrix/report, but there is no dedicated business-rules observation in the current observation facet counts. | **Captured (bounded).** Roundcube has a business-rules sourceRule. | **No inference recorded.** No sufficiently specific additional authority is registered. | Partial; runtime evidence should be linked to an explicit business-rules observation or accurately reclassified. |
+| 4 | Data | **Not captured as a dedicated runtime facet.** Actual runtime data shape/record semantics are not adequately registered; do not treat a successful mailbox operation as a data-model capture. | **Captured (bounded).** Roundcube has two data sourceRules; JMAP template type/schema is described in source inspection but has no formal sourceRule. | **Gap retained.** `GAP-DATA-001`: import duplicate, malformed-row and large-file policy requires product scope/owner decision. | Incomplete; runtime data capture and inference disposition need work. |
+| 5 | Persistence | **Partial.** Roundcube IMAP Drafts/Sent persistence and JMAP browser-local template persistence after reload observed. No server/cross-device JMAP persistence claim. | **Captured (bounded).** Roundcube has a persistence sourceRule; source notes distinguish SQL metadata from IMAP message storage. | **Gap retained.** `GAP-PERSISTENCE-001`: durable progress/retry semantics after uncertain SMTP outcomes are not prescribed by SMTP alone. | Partial; storage boundaries and durable job-state policy remain open. |
+| 6 | API | **Partial.** Roundcube login and authenticated Inbox list/getunread request-response metadata observed; request bodies/credentials redacted. Other routes/mutations remain untested. | **Not captured as a facet rule.** Current formal sourceRules have no API facet record. | **No inference recorded.** No API-specific product rule has been justified from an exact applicable authority. | Partial; source-stage disposition and API surface coverage remain open. |
+| 7 | Messaging | **Partial.** Local SMTP/IMAP happy paths, rejection variants, timeout, ambiguous acceptance and IMAP interruption/recovery observed. No external provider delivery claim. | **Captured (bounded).** Roundcube has a messaging sourceRule; protocol and SMTP implementation paths are described in source review. | **Inference proposed.** `INF-MESSAGING-001` (RFC 5321 §6.1) distinguishes SMTP acceptance/relay hand-off from final mailbox delivery; unverified. | Partial; provider contract and delivery-event semantics await provider selection. |
+| 8 | Identity and Authentication | **Partial.** Valid login, invalid-password feedback, logout/relogin, session expiry and reauthentication observed. Rate limiting, lockout and production default timeout not fully tested. | **Source notes only.** Session construction/configuration is discussed in the pinned Roundcube source review, but no identity/authentication sourceRule is registered. | **No inference recorded.** Credential/secret lifecycle is retained as a security gap pending the actual auth/provider model. | Partial; formal source rule and credential lifecycle decision remain open. |
+| 9 | Authorization and Permissions | **Partial.** Two synthetic mailbox users saw only their own Inbox marker; full action/resource policy and direct-object checks remain untested. | **Not captured.** No authorization-permissions sourceRule is registered. | **No inference recorded.** Need a scoped authorization model and applicable authority before proposing a rule. | Partial; source and inferred stages need explicit assessment. |
+| 10 | Security Controls | **Partial.** Unauthenticated route, HttpOnly/SameSite cookie attributes and CSRF field presence observed; rejection, HTTPS Secure, XSS, credential-at-rest and security headers remain open. | **Captured (bounded).** Roundcube has one security-controls sourceRule; source review records session and security defaults, not production conformance. | **Gap retained.** `GAP-SECURITY-001`: credential storage and secret lifecycle need a concrete product authentication/provider model and applicable controls. | Partial; security verification and inference basis remain open. |
+| 11 | Background Processing | **Partial.** Sequential pacing, browser keep-alive/refresh and autosave timing observed. Durable scheduling/recovery is not demonstrated. | **Captured (bounded).** Roundcube and Smart-Mass-Mailer sourceRules include background/pacing-related findings. | **No inference recorded.** Durable scheduling requirements depend on product scope/provider contract; do not invent them. | Partial; durable job/schedule policy remains open. |
+| 12 | Errors and Recovery | **Partial.** SMTP rejection, timeout, ambiguous acceptance, IMAP outage/recovery, invalid login, draft discard and bulk import/restart cases captured. Several recovery paths remain manual or untested. | **Not captured as a facet rule.** No formal errors-recovery sourceRule is registered, although source notes discuss exception/recovery paths. | **No inference recorded.** Retry/idempotency policy is unresolved; SMTP alone does not determine a safe local retry strategy. | Partial; formal source disposition and product recovery policy remain open. |
+| 13 | Integrations | **Partial.** GreenMail, Mailpit, SMTP/IMAP sinks and isolated JMAP component harness observed; no full JMAP server session or real provider. | **Not captured.** No integrations sourceRule is registered. | **Gap retained.** `GAP-INTEGRATIONS-001`: provider quotas, rate limits, scheduling horizon and delivery events depend on provider selection. | Partial; provider decision and formal source/inference review remain open. |
+| 14 | Configuration | **Partial.** Effective test endpoints and selected SQLite/environment settings inspected; full resolved configuration/preferences not captured. | **Captured (bounded).** Roundcube has one configuration sourceRule; defaults and test overrides are documented. | **No inference recorded.** Remaining configuration policy depends on selected deployment and provider; no extra normative rule is justified yet. | Partial; complete effective configuration inventory remains open. |
+| 15 | Performance and Resource Behaviour | **Partial.** One 22-message Inbox navigation/resource/heap sample and Docker CPU/memory snapshot captured; no distributions, concurrency, saturation or capacity benchmark. | **Not captured.** No performance-resource-behaviour sourceRule is registered. | **No inference recorded.** No product SLO or authoritative quantitative target has been selected; do not invent one. | Partial; repeatable performance envelope and any applicable target remain open. |
+
+## Evidence references
+
+- Structured captures:
+  - [Smart-Mass-Mailer capture](captures/smart-mass-mailer.capture.json) — 11 runtimeRules, 2 sourceRules, 14 observations; its declared capture scope is Behaviour.
+  - [Roundcube capture](captures/roundcube.capture.json) — 34 runtimeRules, 10 sourceRules, 59 observations; declared scope lists all 15 facets.
+  - [JMAP Webmail capture](captures/jmap-webmail.capture.json) — 1 runtimeRule, 0 sourceRules, 3 observations; bounded to Behaviour and Persistence.
+- Source reviews:
+  - [Roundcube source inspection](../Reverse%20Engineering%20Workspace/research/roundcube-source-inspection.md).
+  - [Smart-Mass-Mailer source inspection](../Reverse%20Engineering%20Workspace/research/source-inspection.md).
+  - [JMAP template source inspection](../Reverse%20Engineering%20Workspace/research/jmap-webmail-templates-source-inspection.md).
+- Inferred register: [inferred/rules.json](inferred/rules.json) and [format](inferred/FORMAT.md).
+- Prior cross-reference matrix: [feature-coverage-matrix.md](../Reverse%20Engineering%20Workspace/research/feature-coverage-matrix.md).
+- Detailed runtime evidence and run links: [EVIDENCE-REGISTER.md](EVIDENCE-REGISTER.md).
+
+## Important interpretation
+
+1. The 15 facets are the numbered Software Rules facet list. They are **not** the separate 15-item ordered research work queue.
+2. The three stages are sequential evidence methods, not a requirement to fabricate three separate rules for every facet.
+3. A facet may have no inferred rule only after the inference stage has been explicitly assessed and the reason recorded (for example, runtime/source evidence already establishes the property, no applicable authority exists, or the matter is an owner decision). The current "No inference recorded" entries are **not yet accepted as completed dispositions**.
+4. A declared standard or protocol is not evidence that a reference application implements it. Inferred rules remain proposals and must retain exact authority, clause, applicability, assumptions, verification status and owner decision.
+5. A facet is complete only when its runtime, source and inference stages each have a recorded evidence-backed outcome or a justified not-needed/not-applicable disposition, all material partial/unknown states are resolved or explicitly retained as owner decisions, and the integrated validation passes.
+6. The existing 46 runtime rules, 12 sourceRules and 3 inferred proposals are totals across captures/registers, not proof that all 15 facets have complete three-stage coverage.
+
+## Next work required
+
+- Convert the "No inference recorded" entries into explicit per-facet inference assessments: cite an applicable authority and create a testable inferred rule only when justified; otherwise record why no inference is needed or why the property remains an owner decision.
+- Add formal source-stage dispositions/rules or explicit reviewed-no-rule rationales for facets currently marked "Source notes only" or "Not captured".
+- Add missing direct runtime observations, especially the Data facet and Business Rules attribution, and close remaining property-level gaps without promoting source/standard claims to runtime evidence.
+- Extend validation so the 15 facet IDs are all present exactly once in this register and every stage has an allowed, non-empty disposition with a rationale/evidence reference. The validator must fail if a facet is omitted or silently treated as complete.
