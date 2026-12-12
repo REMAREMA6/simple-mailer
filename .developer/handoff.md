@@ -1,7 +1,7 @@
 # Developer Handoff
 
 **Current branch:** `developer/simple-mailer-workspace`  
-**Current phase:** Workspace established; application implementation not started.  
+**Current phase:** O-002 migration and Actions verification scaffold committed; Neon execution blocked until the existing repository secret name is confirmed.  
 **Next outcome:** O-002 — Neon persistence foundation (GitHub issue #13).
 
 ## Continue from here
