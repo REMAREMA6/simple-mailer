@@ -126,6 +126,64 @@
       "stoppingCriteria": [
         "Login, error, home, viewport and logout-prompt evidence are retained."
       ]
+    },
+    {
+      "scenarioId": "CYPHT-SCENARIO-AUTH-UI-R2",
+      "title": "Completed Cypht application login, logout and responsive UI capture",
+      "purpose": "Repeat the pinned Cypht application session scenario and complete logout confirmation.",
+      "facetIds": [
+        "interface",
+        "behavior",
+        "api",
+        "identity-authentication"
+      ],
+      "subject": "Application authentication and responsive UI",
+      "preconditions": [
+        "Pinned source commit deployed in isolated Docker network.",
+        "Synthetic app account; no mailbox sources configured."
+      ],
+      "actor": {
+        "type": "automated-browser",
+        "identity": "Playwright Chromium"
+      },
+      "trigger": "Playwright interaction against Cypht root route.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Capture login form and submit invalid credentials."
+        },
+        {
+          "sequence": 2,
+          "action": "Submit valid synthetic credentials and inspect Home."
+        },
+        {
+          "sequence": 3,
+          "action": "Measure layout at 390, 768 and 1440 pixel widths."
+        },
+        {
+          "sequence": 4,
+          "action": "Open Logout confirmation and confirm logout."
+        }
+      ],
+      "inputs": {
+        "sourceRevision": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "mailboxSources": 0
+      },
+      "expectedOutcomes": [
+        "Invalid and valid login outcomes recorded.",
+        "Home state and request/response metadata retained.",
+        "Responsive width metrics retained.",
+        "Confirming logout returns to login form."
+      ],
+      "observableQuestions": [
+        "What are the visible authentication states?",
+        "What request/response sequence is used?",
+        "What layout overflow appears at tested widths?",
+        "Does logout require explicit confirmation?"
+      ],
+      "stoppingCriteria": [
+        "All scenario screenshots and runtime-evidence JSON retained."
+      ]
     }
   ],
   "executions": [
@@ -191,6 +249,61 @@
         "No IMAP or SMTP source was configured; no mailbox, compose or send behaviour was exercised.",
         "Logout confirmation was observed but not confirmed in this run.",
         "390px viewport has horizontal overflow; exact UI impact is visible in retained screenshot."
+      ]
+    },
+    {
+      "executionId": "CYPHT-EXEC-48991613192",
+      "scenarioId": "CYPHT-SCENARIO-AUTH-UI-R2",
+      "targetId": "cypht-current",
+      "startedAt": "2026-12-12T15:31:10Z",
+      "endedAt": "2026-12-12T15:31:21Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48991613192",
+        "sourceCommit": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "runner": "Ubuntu 24.04",
+        "browser": "Chromium via Playwright 1.57.0",
+        "viewports": [
+          390,
+          768,
+          1440
+        ]
+      },
+      "actualInputs": {
+        "applicationUser": "researcher",
+        "mailboxSources": 0
+      },
+      "trigger": "GitHub Actions Cypht runtime workflow #48991613192.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Invalid application credentials displayed 'Invalid username or password' and kept login form available."
+        },
+        {
+          "sequence": 2,
+          "action": "Valid credentials opened Home with no configured IMAP/JMAP/EWS/SMTP sources."
+        },
+        {
+          "sequence": 3,
+          "action": "At 390px viewport, document/body scroll width was 700px; at 768px and 1440px there was no horizontal overflow."
+        },
+        {
+          "sequence": 4,
+          "action": "Logout opened a confirmation dialog with 'No, go back' and 'Yes, log me out'; confirming returned to login form."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "Cypht Playwright runtime collector",
+        "version": "workflow run #48991613192"
+      },
+      "correlationIds": [
+        "48991613192",
+        "16624276511"
+      ],
+      "limitations": [
+        "No IMAP or SMTP source was configured; mailbox, draft, compose and send behaviour remain untested.",
+        "Responsive measurements apply to the authenticated Home state only."
       ]
     }
   ],
@@ -368,6 +481,209 @@
       "limitations": [
         "Logout was not confirmed in this partial run."
       ]
+    },
+    {
+      "observationId": "CYPHT-OBS-LOGIN-ERROR-R2",
+      "targetId": "cypht-current",
+      "executionId": "CYPHT-EXEC-48991613192",
+      "facet": "identity-authentication",
+      "subject": "Invalid application credentials response",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Submit invalid username and password in the rendered login form.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Chromium browser UI and network listeners"
+      },
+      "conditions": {
+        "sourceCommit": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "syntheticAccount": true
+      },
+      "trigger": "Playwright browser run #48991613192.",
+      "payload": {
+        "kind": "login-result",
+        "request": "POST /",
+        "responseStatus": 303,
+        "message": "Invalid username or password",
+        "loginFormRemainedVisible": true
+      },
+      "evidenceRefs": [
+        "CYPHT-EV-RUN-48991613192"
+      ],
+      "status": "observed",
+      "limitations": []
+    },
+    {
+      "observationId": "CYPHT-OBS-HOME-LOGIN-R2",
+      "targetId": "cypht-current",
+      "executionId": "CYPHT-EXEC-48991613192",
+      "facet": "behavior",
+      "subject": "Successful application login and Home view",
+      "sequence": 2,
+      "method": {
+        "class": "external",
+        "procedure": "Submit synthetic application credentials and inspect the authenticated page.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Chromium browser UI and network listeners"
+      },
+      "conditions": {
+        "sourceCommit": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "syntheticAccount": true
+      },
+      "trigger": "Playwright browser run #48991613192.",
+      "payload": {
+        "kind": "authenticated-home",
+        "contentTitle": "Home",
+        "visibleNavigation": [
+          "Calendar",
+          "Compose",
+          "Contacts",
+          "Drafts",
+          "Flagged",
+          "History",
+          "Junk",
+          "Scheduled",
+          "Sent",
+          "Trash",
+          "Unread",
+          "Feeds",
+          "Tags",
+          "Settings",
+          "Logout",
+          "Reload"
+        ],
+        "mailSources": {
+          "imap": 0,
+          "jmap": 0,
+          "ews": 0,
+          "smtp": 0
+        },
+        "welcomeText": "Welcome to Cypht"
+      },
+      "evidenceRefs": [
+        "CYPHT-EV-RUN-48991613192"
+      ],
+      "status": "observed",
+      "limitations": []
+    },
+    {
+      "observationId": "CYPHT-OBS-HTTP-LOGIN-R2",
+      "targetId": "cypht-current",
+      "executionId": "CYPHT-EXEC-48991613192",
+      "facet": "api",
+      "subject": "Login HTTP request and response",
+      "sequence": 3,
+      "method": {
+        "class": "external",
+        "procedure": "Record browser request/response events during invalid and valid form submission.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Chromium browser UI and network listeners"
+      },
+      "conditions": {
+        "sourceCommit": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "syntheticAccount": true
+      },
+      "trigger": "Playwright browser run #48991613192.",
+      "payload": {
+        "kind": "http-exchange",
+        "path": "/",
+        "method": "POST",
+        "responseStatus": 303,
+        "followedBy": "GET / (200)",
+        "result": "Form-based login uses POST / followed by a redirect to GET /."
+      },
+      "evidenceRefs": [
+        "CYPHT-EV-RUN-48991613192"
+      ],
+      "status": "observed",
+      "limitations": []
+    },
+    {
+      "observationId": "CYPHT-OBS-RESPONSIVE-R2",
+      "targetId": "cypht-current",
+      "executionId": "CYPHT-EXEC-48991613192",
+      "facet": "interface",
+      "subject": "Responsive viewport geometry",
+      "sequence": 4,
+      "method": {
+        "class": "external",
+        "procedure": "Measure document/body scroll width at 390, 768 and 1440 CSS pixels.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Chromium browser UI and network listeners"
+      },
+      "conditions": {
+        "sourceCommit": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "syntheticAccount": true
+      },
+      "trigger": "Playwright browser run #48991613192.",
+      "payload": {
+        "kind": "viewport-metrics",
+        "viewports": [
+          {
+            "width": 390,
+            "height": 844,
+            "documentScrollWidth": 700,
+            "bodyScrollWidth": 700
+          },
+          {
+            "width": 768,
+            "height": 1000,
+            "documentScrollWidth": 768,
+            "bodyScrollWidth": 768
+          },
+          {
+            "width": 1440,
+            "height": 1000,
+            "documentScrollWidth": 1440,
+            "bodyScrollWidth": 1440
+          }
+        ],
+        "result": "390px viewport overflows horizontally to 700px; larger tested widths do not overflow."
+      },
+      "evidenceRefs": [
+        "CYPHT-EV-RUN-48991613192"
+      ],
+      "status": "observed",
+      "limitations": []
+    },
+    {
+      "observationId": "CYPHT-OBS-LOGOUT-R2",
+      "targetId": "cypht-current",
+      "executionId": "CYPHT-EXEC-48991613192",
+      "facet": "identity-authentication",
+      "subject": "Logout confirmation and session termination",
+      "sequence": 5,
+      "method": {
+        "class": "external",
+        "procedure": "Select Logout, inspect confirmation, then select Yes, log me out.",
+        "tool": "Playwright",
+        "toolVersion": "1.57.0",
+        "interface": "Chromium browser UI and network listeners"
+      },
+      "conditions": {
+        "sourceCommit": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "syntheticAccount": true
+      },
+      "trigger": "Playwright browser run #48991613192.",
+      "payload": {
+        "kind": "logout-result",
+        "confirmationActions": [
+          "No, go back",
+          "Yes, log me out"
+        ],
+        "passwordFieldPresent": true,
+        "confirmed": true,
+        "afterConfirmation": "Login form rendered again."
+      },
+      "evidenceRefs": [
+        "CYPHT-EV-RUN-48991613192"
+      ],
+      "status": "observed",
+      "limitations": []
     }
   ],
   "runtimeRules": [
@@ -380,7 +696,8 @@
       "applicability": "Observed in Cypht at pinned commit 3020c01d54dd27d6ed7518d1579dad18ea6294a2.",
       "status": "supported",
       "supportingObservationIds": [
-        "CYPHT-OBS-LOGIN-ERROR"
+        "CYPHT-OBS-LOGIN-ERROR",
+        "CYPHT-OBS-LOGIN-ERROR-R2"
       ],
       "limitations": [
         "Only the application DB authentication path and tested credentials are covered."
@@ -395,7 +712,8 @@
       "applicability": "Observed in the isolated Cypht deployment.",
       "status": "supported",
       "supportingObservationIds": [
-        "CYPHT-OBS-HOME-LOGIN"
+        "CYPHT-OBS-HOME-LOGIN",
+        "CYPHT-OBS-HOME-LOGIN-R2"
       ],
       "limitations": [
         "This captures the no-source setup state, not mailbox behaviour."
@@ -410,7 +728,8 @@
       "applicability": "Observed on the initial authenticated Home view with no mail source configured.",
       "status": "supported",
       "supportingObservationIds": [
-        "CYPHT-OBS-RESPONSIVE-390"
+        "CYPHT-OBS-RESPONSIVE-390",
+        "CYPHT-OBS-RESPONSIVE-R2"
       ],
       "limitations": [
         "Only the Home view and exact tested widths are covered."
@@ -425,10 +744,26 @@
       "applicability": "Observed in the pinned Cypht runtime.",
       "status": "supported",
       "supportingObservationIds": [
-        "CYPHT-OBS-LOGOUT-PROMPT"
+        "CYPHT-OBS-LOGOUT-PROMPT",
+        "CYPHT-OBS-LOGOUT-R2"
       ],
       "limitations": [
         "The confirm action was not selected in this partial run."
+      ]
+    },
+    {
+      "ruleId": "CYPHT-RT-LOGOUT-COMPLETE-001",
+      "facet": "identity-authentication",
+      "subject": "Logout confirmation ends the authenticated session",
+      "proposition": "After selecting Logout, Cypht presents an explicit confirmation with 'No, go back' and 'Yes, log me out'. Selecting the confirmation action returns the browser to the unauthenticated login form.",
+      "trigger": "Select Logout and then confirm the action.",
+      "applicability": "Observed in Cypht at pinned commit 3020c01d54dd27d6ed7518d1579dad18ea6294a2.",
+      "status": "supported",
+      "supportingObservationIds": [
+        "CYPHT-OBS-LOGOUT-R2"
+      ],
+      "limitations": [
+        "Only the synthetic application account session was tested."
       ]
     }
   ],
@@ -834,18 +1169,44 @@
       "limitations": [
         "Synthetic application account only; no mailbox credentials or real email data."
       ]
+    },
+    {
+      "evidenceId": "CYPHT-EV-RUN-48991613192",
+      "evidenceClass": "runtime-artifact",
+      "evidenceType": "github-actions-playwright-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "cypht-current",
+        "collector": "GitHub Actions run #48991613192",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48991613192",
+        "sourceRevision": "3020c01d54dd27d6ed7518d1579dad18ea6294a2",
+        "location": "cypht-reference-runtime-final.zip; artifact ID 16624276511"
+      },
+      "capturedAt": "2026-12-12T15:31:21Z",
+      "locator": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48991613192#artifacts",
+      "sizeBytes": 1926868,
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "external",
+        "access": "GitHub Actions artifact with 30-day retention."
+      },
+      "limitations": [
+        "Synthetic application account only; no real mailbox or message data."
+      ]
     }
   ],
   "coverage": [
     {
       "facet": "interface",
       "status": "partial",
-      "reason": "Initial application login, UI and responsive states captured; mailbox source is not configured yet.",
+      "reason": "Login, HTTP redirect, authenticated Home, logout and responsive states captured; no mail source is configured, so mail workflows remain open.",
       "scenarioIds": [
-        "CYPHT-SCENARIO-AUTH-UI"
+        "CYPHT-SCENARIO-AUTH-UI-R2"
       ],
       "executionIds": [
-        "CYPHT-EXEC-48990999355"
+        "CYPHT-EXEC-48991613192"
       ],
       "limitations": [
         "Source-derived findings, where present, are listed separately and do not count as runtime observations."
@@ -854,12 +1215,12 @@
     {
       "facet": "behavior",
       "status": "partial",
-      "reason": "Initial application login, UI and responsive states captured; mailbox source is not configured yet.",
+      "reason": "Login, HTTP redirect, authenticated Home, logout and responsive states captured; no mail source is configured, so mail workflows remain open.",
       "scenarioIds": [
-        "CYPHT-SCENARIO-AUTH-UI"
+        "CYPHT-SCENARIO-AUTH-UI-R2"
       ],
       "executionIds": [
-        "CYPHT-EXEC-48990999355"
+        "CYPHT-EXEC-48991613192"
       ],
       "limitations": [
         "Source-derived findings, where present, are listed separately and do not count as runtime observations."
@@ -898,9 +1259,13 @@
     {
       "facet": "api",
       "status": "partial",
-      "reason": "Initial application login, UI and responsive states captured; mailbox source is not configured yet.",
-      "scenarioIds": [],
-      "executionIds": [],
+      "reason": "Login, HTTP redirect, authenticated Home, logout and responsive states captured; no mail source is configured, so mail workflows remain open.",
+      "scenarioIds": [
+        "CYPHT-SCENARIO-AUTH-UI-R2"
+      ],
+      "executionIds": [
+        "CYPHT-EXEC-48991613192"
+      ],
       "limitations": [
         "Source-derived findings, where present, are listed separately and do not count as runtime observations."
       ]
@@ -918,12 +1283,12 @@
     {
       "facet": "identity-authentication",
       "status": "partial",
-      "reason": "Initial application login, UI and responsive states captured; mailbox source is not configured yet.",
+      "reason": "Login, HTTP redirect, authenticated Home, logout and responsive states captured; no mail source is configured, so mail workflows remain open.",
       "scenarioIds": [
-        "CYPHT-SCENARIO-AUTH-UI"
+        "CYPHT-SCENARIO-AUTH-UI-R2"
       ],
       "executionIds": [
-        "CYPHT-EXEC-48990999355"
+        "CYPHT-EXEC-48991613192"
       ],
       "limitations": [
         "Source-derived findings, where present, are listed separately and do not count as runtime observations."
@@ -1165,9 +1530,9 @@
     ],
     "completeness": {
       "status": "incomplete",
-      "assessedAt": "2026-12-12T15:26:12Z",
-      "assessmentMethod": "Pinned source inspection plus isolated Docker deployment and Playwright browser run.",
-      "rationale": "The application was built from the pinned source and the login, invalid-credential, authenticated-home, responsive and logout-prompt states were captured. The collector timed out after opening the logout confirmation. No IMAP/SMTP source was configured, so mailbox and send behaviour remain untested."
+      "assessedAt": "2026-12-12T15:31:21Z",
+      "assessmentMethod": "Pinned source inspection plus successful isolated Docker build and Playwright UI/session capture.",
+      "rationale": "Cypht has a successful runtime capture for invalid/valid application login, HTTP POST/303 redirect, Home navigation, logout confirmation/termination and viewport geometry. Mailbox, compose, draft, SMTP send, API mutations, authorization and performance scenarios remain to be exercised."
     }
   }
 }
