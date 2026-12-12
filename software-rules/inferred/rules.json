@@ -93,6 +93,63 @@
         "status": "not-verified"
       },
       "ownerDecision": "not-requested"
+    },
+    {
+      "id": "INF-AUTHORIZATION-001",
+      "facet": "authorization-permissions",
+      "title": "Enforce function- and object-level authorization",
+      "classification": "inferred",
+      "rule": "The product MUST restrict each protected function to principals with explicit permission and MUST authorize access to each mailbox, message, draft, template, contact and bulk-job object against the authenticated principal, regardless of any client-supplied object identifier.",
+      "gap": "The Roundcube runtime run observed two-account Inbox isolation, and source inspection shows session-bound mailbox storage identity. The current evidence does not test direct-object access, every protected function, field-level access, or cross-account access to drafts/templates/jobs. These are required authorization properties for a multi-account mail application.",
+      "derivation": "OWASP ASVS 5.0.0 V8.2.1 calls for function-level access to be restricted to consumers with explicit permissions. V8.2.2 calls for data-specific access to be restricted to consumers with explicit permissions to the specific data items, addressing IDOR/BOLA. Applying both verification requirements to Simple Mailer yields per-action and per-object authorization checks. The object categories are the application's product-level application of the ASVS requirements, not additional categories mandated verbatim by OWASP.",
+      "references": [
+        {
+          "authority": "OWASP Foundation",
+          "title": "OWASP Application Security Verification Standard",
+          "version": "5.0.0 (2025)",
+          "url": "https://github.com/OWASP/ASVS/tree/master/5.0",
+          "clause": "V8.2.1 — Function-Level Access Control; V8.2.2 — Data-Specific Access Control",
+          "principle": "Protected functions require explicit permissions, and access to specific data items must be restricted to consumers explicitly permitted to access those items."
+        }
+      ],
+      "applicability": "Applies if Simple Mailer supports authenticated users or multiple mailbox identities. It covers mailbox data and every user-owned object or operation exposed through the UI/API. It does not assume a particular role model or require a public API.",
+      "assumptions": [
+        "The product has authenticated principals and user-owned mailbox or workflow objects.",
+        "The owner intends to prevent cross-account data access."
+      ],
+      "verification": {
+        "method": "Create at least two synthetic principals. For every protected action and object type, test allowed owner access and denied cross-account access using both normal UI navigation and direct identifier substitution. Include list, read, update, delete, send, draft, template, import and bulk-job operations. Verify denial server-side and preserve request/response evidence.",
+        "status": "not-verified"
+      },
+      "ownerDecision": "not-requested"
+    },
+    {
+      "id": "INF-SECURITY-001",
+      "facet": "security-controls",
+      "title": "Generate strong reference session tokens",
+      "classification": "inferred",
+      "rule": "If Simple Mailer uses server-side reference tokens to represent user sessions, each token MUST be unique and generated using a cryptographically secure pseudo-random number generator with at least 128 bits of entropy.",
+      "gap": "Roundcube runtime evidence confirms selected cookie attributes and session expiry in a local HTTP test; source inspection records session handling. The current captures do not establish the entropy, uniqueness properties or generation method of the Simple Mailer session token.",
+      "derivation": "OWASP ASVS 5.0.0 V7.2.3 specifically requires reference tokens used for sessions to be unique, generated with a CSPRNG and contain at least 128 bits of entropy. The proposed rule is conditional on Simple Mailer choosing reference-token sessions; it does not prescribe a token architecture if the product uses another session mechanism.",
+      "references": [
+        {
+          "authority": "OWASP Foundation",
+          "title": "OWASP Application Security Verification Standard",
+          "version": "5.0.0 (2025)",
+          "url": "https://github.com/OWASP/ASVS/tree/master/5.0",
+          "clause": "V7.2.3 — Fundamental Session Management Security",
+          "principle": "Reference tokens representing user sessions are unique, generated using a cryptographically secure pseudo-random number generator, and possess at least 128 bits of entropy."
+        }
+      ],
+      "applicability": "Applies only if the product uses server-side reference tokens (for example, opaque session identifiers in cookies). The rule is not evidence that Roundcube or Simple Mailer currently meets the requirement.",
+      "assumptions": [
+        "Simple Mailer uses a server-side session identifier or another reference-token session design."
+      ],
+      "verification": {
+        "method": "Inspect the implemented session-token generation path and its cryptographic source. Use an approved test approach to establish token length/entropy properties and uniqueness across sessions; verify no static or predictable token is reused. Review cookie transport and invalidation separately against applicable ASVS requirements.",
+        "status": "not-verified"
+      },
+      "ownerDecision": "not-requested"
     }
   ],
   "unresolved": {
@@ -121,6 +178,54 @@
         "facet": "persistence",
         "property": "Durable send-progress and retry semantics after uncertain SMTP outcomes",
         "reason": "SMTP acceptance semantics alone do not prescribe the application's local job ledger or retry policy; retrying an ambiguous result can create duplicates."
+      },
+      {
+        "id": "GAP-BEHAVIOUR-001",
+        "facet": "behavior",
+        "property": "Product-specific workflow semantics outside the bounded reference scenarios",
+        "reason": "Reference runtime/source evidence describes the tested applications, but does not decide every Simple Mailer workflow choice. No single external standard defines the product's inbox, compose, draft, template and bulk workflow semantics; any remaining choices must be scoped as product requirements."
+      },
+      {
+        "id": "GAP-BUSINESS-001",
+        "facet": "business-rules",
+        "property": "Recipient import and template business policy",
+        "reason": "The references differ on malformed rows, duplicates and template semantics. These are product policy choices, not matters an unrelated standard can settle; the owner must define the desired import and template behaviour."
+      },
+      {
+        "id": "GAP-API-001",
+        "facet": "api",
+        "property": "Simple Mailer's API boundary and contract",
+        "reason": "The current evidence covers selected internal Roundcube AJAX requests, not a Simple Mailer API requirement. Whether a public/partner API exists, and its resource/mutation contract, must be established before selecting API-specific normative rules."
+      },
+      {
+        "id": "GAP-IDENTITY-001",
+        "facet": "identity-authentication",
+        "property": "Authentication ownership, failed-login throttling and account recovery",
+        "reason": "It is not yet decided whether Simple Mailer verifies credentials itself or delegates mailbox authentication to a provider. Verifier-specific rules cannot be applied blindly to a delegated IMAP/provider login; define the authentication boundary first."
+      },
+      {
+        "id": "GAP-BACKGROUND-001",
+        "facet": "background-processing",
+        "property": "Durable scheduling, queue ownership and restart semantics",
+        "reason": "The reference evidence shows in-process pacing and browser autosave but does not decide whether Simple Mailer needs a durable job queue, scheduled sends or restart recovery. These are product scope and provider decisions."
+      },
+      {
+        "id": "GAP-ERRORS-001",
+        "facet": "errors-recovery",
+        "property": "Safe retry and reconciliation policy after ambiguous SMTP outcomes",
+        "reason": "The runtime evidence demonstrates that retry after lost final acknowledgement can duplicate an accepted message. SMTP protocol guidance does not define the product's durable local job ledger or safe user-facing retry workflow; a product policy is required."
+      },
+      {
+        "id": "GAP-CONFIGURATION-001",
+        "facet": "configuration",
+        "property": "Production deployment and secret configuration policy",
+        "reason": "The references use different deployment models and test-only overrides. Simple Mailer's hosting, secret injection, environment separation and operational configuration are not yet selected; avoid inferring deployment details from reference defaults."
+      },
+      {
+        "id": "GAP-PERFORMANCE-001",
+        "facet": "performance-resource-behaviour",
+        "property": "Product performance envelope and service objectives",
+        "reason": "One bounded reference sample cannot define Simple Mailer's expected message volume, concurrency, latency or resource budget. The owner must set workload assumptions and service objectives before quantitative inferred rules can be justified."
       }
     ]
   }
