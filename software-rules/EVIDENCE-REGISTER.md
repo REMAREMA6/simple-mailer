@@ -9,11 +9,11 @@ This register indexes the structured captures in this workspace. The capture JSO
 | [Smart-Mass-Mailer](captures/smart-mass-mailer.capture.json) | cd4a6e48eb314732bb20254fd77dd6ecc6c5369f | 11 | 2 | 14 | 14 | Incomplete |
 | [Roundcube Webmail](captures/roundcube.capture.json) | 3b774bc6272db5eeb680a802d83eb75d86a6fbb6 | 35 | 15 | 60 | 17 | Incomplete |
 | [JMAP Webmail](captures/jmap-webmail.capture.json) | fc7b22a74a50877c984b5e3427fe086a434d0ad0 | 2 | 0 | 4 | 2 | Complete for bounded template-reuse and browser-local data-model scope only |
-| [Cypht](captures/cypht.capture.json) | 3020c01d54dd27d6ed7518d1579dad18ea6294a2 | 0 | 9 | 0 | 7 | Source inspection only; runtime workflow #48990999355 in progress |
+| [Cypht](captures/cypht.capture.json) | 3020c01d54dd27d6ed7518d1579dad18ea6294a2 | 5 | 9 | 9 | 9 | Login/logout and responsive runtime capture passed in workflow #48991613192; mail source not configured |
 | [Iris](captures/iris.capture.json) | fd7ddb3f1ba735887be0a403aaea7df7769ddd58 | 0 | 11 | 0 | 5 | Source inspection; workflow #48991344243 passed (341 passed, 43 skipped on initial no-display test pass; GUI screenshots captured) |
 | [SnappyMail](captures/snappymail.capture.json) | 0e1f52677e54c3caed7ca70120a22a8e058808d3 | 0 | 10 | 0 | 4 | Source inspection only; runtime not yet captured |
 
-Totals across the six imported captures: **57 runtime rules; 47 source-derived rules; 84 observations; 50 evidence records.** Cypht adds nine source-derived rules and seven source-file evidence records; Iris adds nine runtime rules, eleven source-derived rules, six observations and six evidence records; SnappyMail adds ten source-derived rules and four source-file evidence records.
+Totals across the six imported captures: **62 runtime rules; 47 source-derived rules; 93 observations; 52 evidence records.** Cypht adds five runtime rules, nine source-derived rules, nine observations and nine evidence records; Iris adds nine runtime rules, eleven source-derived rules, six observations and six evidence records; SnappyMail adds ten source-derived rules and four source-file evidence records.
 
 ## 2. Runtime evidence — investigation stage one
 
