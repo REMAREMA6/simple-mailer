@@ -33,11 +33,13 @@ export function buildServer(options: {
   app.addHook("preHandler", async (request: FastifyRequest, reply: FastifyReply) => {
     const pathname = request.url.split("?")[0] ?? request.url;
 
-    if (pathname === "/health" || pathname === "/login" || pathname === "/auth/login") return;
+    if ((pathname === "/health" && request.method === "GET")
+      || (pathname === "/login" && request.method === "GET")
+      || (pathname === "/auth/login" && request.method === "POST")) return;
 
-    if (/^\/unsubscribe\/[^/]+$/.test(pathname)) return;
+    if (request.method === "GET" && /^\\/unsubscribe\\/[^/]+$/.test(pathname)) return;
 
-    if (pathname === "/webhooks/brevo") {
+    if (pathname === "/webhooks/brevo" && request.method === "POST") {
       if (!options.webhookToken) {
         return reply.code(503).send({ error: "Webhook authentication is not configured." });
       }
