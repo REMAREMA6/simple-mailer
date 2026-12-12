@@ -1,0 +1,520 @@
+{
+  "schemaVersion": "0.2.0",
+  "captureId": "JMAP-TEMPLATE-ITEM8",
+  "createdAt": "2026-12-12T11:02:54Z",
+  "purpose": "Bounded runtime capture of reusing one saved subject/body template in individual and bulk composition contexts.",
+  "target": {
+    "targetId": "jmap-webmail-templates",
+    "systemName": "JMAP Webmail template components",
+    "systemVersion": "1.7.3",
+    "build": {
+      "revision": "fc7b22a74a50877c984b5e3427fe086a434d0ad0"
+    },
+    "boundary": {
+      "description": "Pinned JMAP Webmail template picker and Zustand template store; research-owned individual and bulk composition consumer forms. No complete JMAP server or sending workflow.",
+      "included": [
+        "Actual TemplatePicker React component",
+        "Actual Zustand template-store with localStorage persistence",
+        "Research-owned individual composition consumer",
+        "Research-owned bulk composition consumer"
+      ],
+      "excluded": [
+        "JMAP server and mailbox",
+        "Native bulk-send feature (not provided by JMAP Webmail)",
+        "SMTP/provider delivery",
+        "Production Simple Mailer application"
+      ]
+    },
+    "environment": {
+      "platform": "GitHub Actions hosted runner",
+      "os": "Ubuntu 24.04",
+      "runtime": "Node.js 22; Vite 7.2.2; Playwright 1.57.0; Chromium",
+      "configuration": {
+        "state": "observed",
+        "value": {
+          "sourceCommit": "fc7b22a74a50877c984b5e3427fe086a434d0ad0",
+          "workflowRun": 48966278313,
+          "artifactId": 16613074914,
+          "viewport": "1440x1000",
+          "templateStorageKey": "template-storage"
+        }
+      }
+    }
+  },
+  "scope": {
+    "description": "Use the same saved template in an individual-message consumer and a bulk-message consumer; verify editable subject/body, unchanged saved template, recipient-list preservation and browser reload persistence.",
+    "facetIds": [
+      "behavior",
+      "persistence"
+    ],
+    "subjects": [
+      "template reuse in individual composition",
+      "template reuse in bulk composition",
+      "edit isolation from saved template",
+      "localStorage persistence"
+    ],
+    "scenarioIds": [
+      "JMAP-SCENARIO-ITEM8-REUSE"
+    ]
+  },
+  "collector": {
+    "name": "Reverse-Engineering Agent capture",
+    "version": "GitHub Actions run 48966278313"
+  },
+  "scenarios": [
+    {
+      "scenarioId": "JMAP-SCENARIO-ITEM8-REUSE",
+      "title": "Reuse one saved template in individual and bulk composition",
+      "purpose": "Determine whether a saved subject/body template can be applied independently to both composition contexts without mutating the saved template or bulk recipients.",
+      "facetIds": [
+        "behavior",
+        "persistence"
+      ],
+      "subject": "Template reuse across composition contexts",
+      "preconditions": [
+        "Pinned JMAP Webmail source is checked out at the immutable revision.",
+        "Actual TemplatePicker and Zustand template store are mounted in Chromium.",
+        "The harness contains separate individual and bulk consumers and one saved synthetic template."
+      ],
+      "actor": {
+        "state": "observed",
+        "value": "Playwright Chromium browser automation"
+      },
+      "trigger": "Select the saved template from each composition context.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Select the template in individual composition and inspect subject/body."
+        },
+        {
+          "sequence": 2,
+          "action": "Edit individual message fields and inspect persisted template state."
+        },
+        {
+          "sequence": 3,
+          "action": "Select the same template in bulk composition and inspect subject/body and recipient list."
+        },
+        {
+          "sequence": 4,
+          "action": "Edit bulk message fields and inspect persisted template state."
+        },
+        {
+          "sequence": 5,
+          "action": "Reload the browser and inspect template persistence."
+        }
+      ],
+      "inputs": {
+        "templateName": "Shared reuse template",
+        "subject": "Hello {{recipient_name}}",
+        "body": "A reusable message for {{recipient_name}} at {{company}}.",
+        "bulkRecipients": [
+          "one@example.test",
+          "two@example.test"
+        ]
+      },
+      "expectedOutcomes": [],
+      "observableQuestions": [
+        "Does the same saved template populate subject/body in both composition contexts?",
+        "Are the loaded fields editable independently?",
+        "Do edits leave the saved template unchanged?",
+        "Does bulk template selection leave the recipient list unchanged?",
+        "Does the saved template remain available after reload?"
+      ],
+      "stoppingCriteria": [
+        "All individual, bulk and persistence browser assertions pass."
+      ]
+    }
+  ],
+  "executions": [
+    {
+      "executionId": "JMAP-EXEC-ITEM8-RUN1",
+      "scenarioId": "JMAP-SCENARIO-ITEM8-REUSE",
+      "targetId": "jmap-webmail-templates",
+      "startedAt": "2026-12-12T11:02:40Z",
+      "endedAt": "2026-12-12T11:02:54Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48966278313",
+        "runnerOs": "Ubuntu 24.04",
+        "node": "22",
+        "vite": "7.2.2",
+        "playwright": "1.57.0",
+        "browser": "Chromium",
+        "referenceRevision": "fc7b22a74a50877c984b5e3427fe086a434d0ad0"
+      },
+      "actualInputs": {
+        "templateName": "Shared reuse template",
+        "individualRecipient": "single@example.test",
+        "bulkRecipients": [
+          "one@example.test",
+          "two@example.test"
+        ]
+      },
+      "trigger": "Chromium browser workflow launched the isolated reference component harness.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Individual template selection and edit assertions passed."
+        },
+        {
+          "sequence": 2,
+          "action": "Bulk template selection, recipient preservation and edit assertions passed."
+        },
+        {
+          "sequence": 3,
+          "action": "Full page reload and localStorage persistence assertion passed."
+        }
+      ],
+      "deviations": [
+        "The bulk consumer is a research-owned harness because JMAP Webmail does not provide native bulk sending.",
+        "No JMAP server, mailbox, SMTP service or actual send was connected."
+      ],
+      "collector": {
+        "name": "Reverse-Engineering Agent capture",
+        "version": "GitHub Actions run 48966278313"
+      },
+      "limitations": [
+        "The test demonstrates shared picker/store reuse in two consumers, not a native JMAP bulk feature or production Simple Mailer UI."
+      ]
+    }
+  ],
+  "observations": [
+    {
+      "observationId": "JMAP-OBS-ITEM8-INDIVIDUAL",
+      "targetId": "jmap-webmail-templates",
+      "executionId": "JMAP-EXEC-ITEM8-RUN1",
+      "facet": "behavior",
+      "subject": "Saved template prefills editable individual message",
+      "observedAt": "2026-12-12T11:02:52Z",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Select template in Chromium and inspect controlled subject/body fields and localStorage state.",
+        "tool": "Playwright Chromium",
+        "interface": "Actual TemplatePicker component with research-owned individual consumer"
+      },
+      "conditions": {
+        "mode": "individual",
+        "templateName": "Shared reuse template"
+      },
+      "trigger": "Choose saved template in individual composition.",
+      "payload": {
+        "facet": "behavior",
+        "kind": "triggered-operation",
+        "subject": "Subject and body inserted into individual composer",
+        "trigger": "Template selection callback in individual consumer.",
+        "actions": [
+          {
+            "sequence": 1,
+            "action": "Select saved template and insert without filling placeholders."
+          },
+          {
+            "sequence": 2,
+            "action": "Edit the active individual subject."
+          }
+        ],
+        "outputs": [
+          {
+            "subjectPrefilled": true,
+            "bodyPrefilled": true,
+            "fieldsEditable": true,
+            "savedTemplateUnchanged": true
+          }
+        ],
+        "sideEffects": [
+          "Current message state changed; persisted template record remained unchanged."
+        ]
+      },
+      "rawValue": {
+        "result": "pass"
+      },
+      "evidenceRefs": [
+        "JMAP-EV-ITEM8-BROWSER"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Consumer form is a research harness; no send action is included."
+      ]
+    },
+    {
+      "observationId": "JMAP-OBS-ITEM8-BULK",
+      "targetId": "jmap-webmail-templates",
+      "executionId": "JMAP-EXEC-ITEM8-RUN1",
+      "facet": "behavior",
+      "subject": "Same saved template prefills editable bulk message without changing recipients",
+      "observedAt": "2026-12-12T11:02:53Z",
+      "sequence": 2,
+      "method": {
+        "class": "external",
+        "procedure": "Select same template in Chromium bulk consumer and inspect subject/body, recipient textarea and persisted store.",
+        "tool": "Playwright Chromium",
+        "interface": "Actual TemplatePicker component with research-owned bulk consumer"
+      },
+      "conditions": {
+        "mode": "bulk",
+        "templateName": "Shared reuse template",
+        "bulkRecipientCount": 2
+      },
+      "trigger": "Choose saved template in bulk composition.",
+      "payload": {
+        "facet": "behavior",
+        "kind": "triggered-operation",
+        "subject": "Subject/body insertion preserves bulk recipients",
+        "trigger": "Template selection callback in bulk consumer.",
+        "actions": [
+          {
+            "sequence": 1,
+            "action": "Select the same saved template in bulk mode."
+          },
+          {
+            "sequence": 2,
+            "action": "Edit active bulk subject."
+          }
+        ],
+        "outputs": [
+          {
+            "subjectPrefilled": true,
+            "bodyPrefilled": true,
+            "fieldsEditable": true,
+            "recipientListUnchanged": true,
+            "savedTemplateUnchanged": true
+          }
+        ],
+        "sideEffects": [
+          "Only current bulk message state changed; recipient list and saved template remained unchanged."
+        ]
+      },
+      "rawValue": {
+        "result": "pass",
+        "bulkRecipients": [
+          "one@example.test",
+          "two@example.test"
+        ]
+      },
+      "evidenceRefs": [
+        "JMAP-EV-ITEM8-BROWSER"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Bulk form is a research-owned consumer, not a native JMAP Webmail bulk feature."
+      ]
+    },
+    {
+      "observationId": "JMAP-OBS-ITEM8-PERSISTENCE",
+      "targetId": "jmap-webmail-templates",
+      "executionId": "JMAP-EXEC-ITEM8-RUN1",
+      "facet": "persistence",
+      "subject": "Saved template remains available after browser reload",
+      "observedAt": "2026-12-12T11:02:54Z",
+      "sequence": 3,
+      "method": {
+        "class": "external",
+        "procedure": "Reload Chromium page and inspect Zustand localStorage rehydration.",
+        "tool": "Playwright Chromium",
+        "interface": "Browser localStorage key template-storage"
+      },
+      "conditions": {
+        "storageKey": "template-storage",
+        "fullPageReload": true
+      },
+      "trigger": "Reload the browser page after using the template in both consumers.",
+      "payload": {
+        "facet": "persistence",
+        "kind": "state-transition",
+        "subject": "Template survives browser reload",
+        "trigger": "Full page reload.",
+        "actions": [
+          {
+            "sequence": 1,
+            "action": "Reload the page."
+          },
+          {
+            "sequence": 2,
+            "action": "Read the persisted template store."
+          }
+        ],
+        "outputs": [
+          {
+            "templatePresent": true,
+            "templateCount": 1
+          }
+        ],
+        "sideEffects": [
+          "Zustand rehydrated the saved template from localStorage."
+        ]
+      },
+      "rawValue": {
+        "result": "pass",
+        "storageKey": "template-storage"
+      },
+      "evidenceRefs": [
+        "JMAP-EV-ITEM8-BROWSER"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Browser-local persistence only; no server-side or cross-device persistence is established."
+      ]
+    }
+  ],
+  "runtimeRules": [
+    {
+      "ruleId": "JMAP-RULE-ITEM8-REUSE",
+      "facet": "behavior",
+      "subject": "Saved subject/body template can be reused across composition contexts",
+      "proposition": "The pinned template picker/store can populate both an individual composition consumer and a bulk composition consumer from the same saved template; current-message edits do not mutate the saved template, and template selection does not alter the bulk recipient list.",
+      "trigger": "User selects the saved template from either composition context.",
+      "applicability": {
+        "referenceRevision": "fc7b22a74a50877c984b5e3427fe086a434d0ad0",
+        "contexts": [
+          "individual",
+          "bulk harness"
+        ]
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "JMAP-OBS-ITEM8-INDIVIDUAL",
+        "JMAP-OBS-ITEM8-BULK"
+      ],
+      "limitations": [
+        "Bulk consumer is research-owned; no native JMAP bulk-send feature or real sending was tested."
+      ]
+    }
+  ],
+  "sourceRules": [],
+  "declaredContracts": [],
+  "evidence": [
+    {
+      "evidenceId": "JMAP-EV-ITEM8-BROWSER",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "jmap-webmail-templates",
+        "executionId": "JMAP-EXEC-ITEM8-RUN1",
+        "collector": "GitHub Actions Chromium template-reuse workflow",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48966278313/artifacts/16613074914"
+      },
+      "capturedAt": "2026-12-12T11:02:54Z",
+      "locator": "Artifact 16613074914; observations.json, Chromium screenshot and browser video.",
+      "digest": "5a8ae04e80cf444c6dd3560f30bffdeddb0b95df3f16ad2098d960e0ab3735d0",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "retained",
+        "access": "GitHub Actions artifact; synthetic template and .test recipients only",
+        "expiresAt": "2027-01-11T11:02:54Z"
+      },
+      "limitations": [
+        "The browser artifact covers the isolated template-picker consumer harness only."
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "facet": "behavior",
+      "subject": "Template reuse in individual composition",
+      "status": "observed",
+      "scenarioIds": [
+        "JMAP-SCENARIO-ITEM8-REUSE"
+      ],
+      "executionIds": [
+        "JMAP-EXEC-ITEM8-RUN1"
+      ]
+    },
+    {
+      "facet": "behavior",
+      "subject": "Template reuse in bulk composition harness",
+      "status": "observed",
+      "scenarioIds": [
+        "JMAP-SCENARIO-ITEM8-REUSE"
+      ],
+      "executionIds": [
+        "JMAP-EXEC-ITEM8-RUN1"
+      ],
+      "limitations": [
+        "Research-owned bulk consumer; JMAP has no native bulk-send feature."
+      ]
+    },
+    {
+      "facet": "persistence",
+      "subject": "Saved template browser-local persistence after reload",
+      "status": "observed",
+      "scenarioIds": [
+        "JMAP-SCENARIO-ITEM8-REUSE"
+      ],
+      "executionIds": [
+        "JMAP-EXEC-ITEM8-RUN1"
+      ],
+      "limitations": [
+        "No server-side/cross-device persistence claim."
+      ]
+    }
+  ],
+  "limitations": [
+    "This is a bounded item 8 capture, not a complete JMAP Webmail replication inventory.",
+    "The bulk composition consumer is research-owned; no native JMAP bulk feature is claimed.",
+    "No JMAP server, mailbox, SMTP provider or real recipient was used."
+  ],
+  "replicationScope": {
+    "scopeId": "JMAP-TEMPLATE-REUSE-ITEM8",
+    "description": "Bounded replication inventory for selecting one saved subject/body template in individual and bulk composition contexts.",
+    "facets": [
+      "behavior",
+      "persistence"
+    ],
+    "propertyInventory": [
+      {
+        "propertyId": "JMAP-PROP-ITEM8-INDIVIDUAL",
+        "facet": "behavior",
+        "subject": "Prefill and edit subject/body in individual composition",
+        "dimension": "template selection and message-local edit isolation",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "JMAP-OBS-ITEM8-INDIVIDUAL"
+        ],
+        "evidenceRefs": [
+          "JMAP-EV-ITEM8-BROWSER"
+        ],
+        "rationale": "Chromium confirmed subject/body prefill and editing without mutating the persisted template."
+      },
+      {
+        "propertyId": "JMAP-PROP-ITEM8-BULK",
+        "facet": "behavior",
+        "subject": "Reuse same template in bulk composition",
+        "dimension": "template selection, editable message fields and recipient-list preservation",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "JMAP-OBS-ITEM8-BULK"
+        ],
+        "evidenceRefs": [
+          "JMAP-EV-ITEM8-BROWSER"
+        ],
+        "rationale": "Chromium confirmed subject/body prefill and editing; the existing two-recipient list remained unchanged. The consumer is a research harness."
+      },
+      {
+        "propertyId": "JMAP-PROP-ITEM8-PERSISTENCE",
+        "facet": "persistence",
+        "subject": "Template survives browser reload",
+        "dimension": "Zustand localStorage rehydration",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "JMAP-OBS-ITEM8-PERSISTENCE"
+        ],
+        "evidenceRefs": [
+          "JMAP-EV-ITEM8-BROWSER"
+        ],
+        "rationale": "The template remained in localStorage under template-storage and was present after a full browser reload."
+      }
+    ],
+    "completeness": {
+      "status": "complete",
+      "assessedAt": "2026-12-12T11:02:54Z",
+      "assessmentMethod": "Compare the three declared item 8 properties with the Chromium execution, observations and retained artifact.",
+      "rationale": "All properties in this deliberately bounded item 8 scope were observed. This does not imply the entire JMAP application or native bulk functionality is complete."
+    }
+  }
+}

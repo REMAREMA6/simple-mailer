@@ -29,8 +29,9 @@ jobs:
       - name: Validate both capture JSON Schemas
         run: |
           mkdir -p reference/software-rules/schemas/v1/fixtures/valid
-          cp Reverse Engineering Workspace/software-rules/capture.json reference/software-rules/schemas/v1/fixtures/valid/simple-mailer-capture.json
-          cp Reverse Engineering Workspace/software-rules/roundcube-capture.json reference/software-rules/schemas/v1/fixtures/valid/roundcube-capture.json
+          cp "Reverse Engineering Workspace/software-rules/capture.json" reference/software-rules/schemas/v1/fixtures/valid/simple-mailer-capture.json
+          cp "Reverse Engineering Workspace/software-rules/roundcube-capture.json" reference/software-rules/schemas/v1/fixtures/valid/roundcube-capture.json
+          cp "Reverse Engineering Workspace/software-rules/jmap-webmail-capture.json" reference/software-rules/schemas/v1/fixtures/valid/jmap-webmail-capture.json
           npm run validate --prefix reference/software-rules/conformance/validation
       - name: Validate cross-record integrity for both captures
         run: |
@@ -38,7 +39,7 @@ jobs:
           import fs from "node:fs";
           import { validateCapture } from "./reference/software-rules/conformance/integrity/validate-integrity.mjs";
           let failed = false;
-          for (const file of ["Reverse Engineering Workspace/software-rules/capture.json", "Reverse Engineering Workspace/software-rules/roundcube-capture.json"]) {
+          for (const file of ["Reverse Engineering Workspace/software-rules/capture.json", "Reverse Engineering Workspace/software-rules/roundcube-capture.json", "Reverse Engineering Workspace/software-rules/jmap-webmail-capture.json"]) {
             const capture = JSON.parse(fs.readFileSync(file, "utf8"));
             const errors = validateCapture(capture);
             if (errors.length) {
