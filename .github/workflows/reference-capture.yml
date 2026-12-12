@@ -75,7 +75,7 @@ jobs:
           name: smart-mass-mailer-runtime-capture
           path: |
             reference/Smart-Mass-Mailer/
-            "simple-mailer/Reverse Engineering Workspace/captures/"
+            simple-mailer/Reverse Engineering Workspace/captures/
           if-no-files-found: warn
 
   smart-mass-mailer-smtp-failure:

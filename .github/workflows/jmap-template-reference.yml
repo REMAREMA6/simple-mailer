@@ -75,7 +75,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: jmap-webmail-template-reference-evidence
-          path: |
-            "Reverse Engineering Workspace/captures/jmap-webmail-*"
+          path: "Reverse Engineering Workspace/captures/jmap-webmail-*"
           if-no-files-found: error
           retention-days: 30
