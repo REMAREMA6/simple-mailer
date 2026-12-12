@@ -1587,10 +1587,10 @@
     }
   ],
   "limitations": [
-    "No runtime execution is represented in this capture.",
+    "Runtime evidence is limited to login validation, authenticated Home, HTTP login, logout confirmation/termination and responsive measurements; mailbox message-list, open, compose, draft and send workflows are not represented as runtime observations.",
     "Source line numbers were not persisted; exact source file and method locations are recorded in evidence locators.",
     "Cypht is modular and its effective behaviour depends on configured modules, authentication, storage and server settings.",
-    "Only the inspected paths are represented; this is not an exhaustive review of every source file."
+    "Only the inspected source paths and the recorded UI workflow are represented; this is not an exhaustive review of every source file."
   ],
   "replicationScope": {
     "scopeId": "CYPHT-REFERENCE-SOURCE-SCOPE",
