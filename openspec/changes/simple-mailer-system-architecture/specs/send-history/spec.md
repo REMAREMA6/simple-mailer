@@ -7,22 +7,26 @@ Defines durable operational history for send operations and their recipient-leve
 ## ADDED Requirements
 
 ### Requirement: Persist compact send history
-The system SHALL persist operation ID, timestamps, recipient, subject snapshot, outcome, provider/message reference when available, and concise failure or unknown reason.
+The system SHALL persist operation ID, timestamps, recipient occurrence, subject snapshot, outcome, provider/message reference when available, and concise failure or unknown reason.
 
 #### Scenario: Review a partial batch
 - **WHEN** the user opens send history for a partially completed operation
-- **THEN** the system SHALL show each recipient's outcome and preserve accepted results.
+- **THEN** the system SHALL show each recipient occurrence's outcome and preserve accepted results.
 
 ### Requirement: Separate history from Sent-folder copies
 The system SHALL maintain operational history independently of any provider Sent-folder copy.
 
 #### Scenario: No Sent-folder copy exists
 - **WHEN** an operation has a persisted submission outcome but no provider Sent-folder copy
-- **THEN** the operational history SHALL remain available
+- **THEN** the operational history SHALL remain available.
 
 ### Requirement: State evidence limits
 The system SHALL distinguish accepted, failed, unknown and provider-confirmed delivered outcomes; absence of a delivery event SHALL NOT be presented as proof of delivery.
 
 #### Scenario: No delivery event received
 - **WHEN** a provider has accepted a message but has supplied no authoritative delivery event
-- **THEN** history SHALL NOT display the message as delivered
+- **THEN** history SHALL NOT display the message as delivered.
+
+## Authority
+
+SM-INF-SEND-HISTORY-001; SM-INF-PROVIDER-STATUS-001.
