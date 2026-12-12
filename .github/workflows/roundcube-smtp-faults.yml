@@ -5,8 +5,8 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/roundcube-smtp-faults.yml"
-      - "workspace/scripts/smtp-fault-server.py"
-      - "workspace/scripts/roundcube-smtp-faults.mjs"
+      - "Reverse Engineering Workspace/scripts/smtp-fault-server.py"
+      - "Reverse Engineering Workspace/scripts/roundcube-smtp-faults.mjs"
   workflow_dispatch:
 
 permissions:
@@ -39,11 +39,11 @@ jobs:
 
       - name: Start deterministic SMTP fault sink
         run: |
-          mkdir -p workspace/captures/roundcube/smtp-faults
-          printf '{"mode":"normal"}\n' > workspace/captures/roundcube/smtp-faults/control.json
+          mkdir -p Reverse Engineering Workspace/captures/roundcube/smtp-faults
+          printf '{"mode":"normal"}\n' > Reverse Engineering Workspace/captures/roundcube/smtp-faults/control.json
           docker run -d --name smtp-fault --network roundcube-smtp-faults \
-            -v "$GITHUB_WORKSPACE/workspace/scripts/smtp-fault-server.py:/server.py:ro" \
-            -v "$GITHUB_WORKSPACE/workspace/captures/roundcube/smtp-faults:/evidence" \
+            -v "$GITHUB_WORKSPACE/Reverse Engineering Workspace/scripts/smtp-fault-server.py:/server.py:ro" \
+            -v "$GITHUB_WORKSPACE/Reverse Engineering Workspace/captures/roundcube/smtp-faults:/evidence" \
             python:3.12-slim python /server.py
           for attempt in $(seq 1 30); do
             if docker logs smtp-fault 2>&1 | grep -q 'SMTP fault sink listening'; then break; fi
@@ -53,19 +53,19 @@ jobs:
 
       - name: Configure a five-second SMTP client timeout
         run: |
-          mkdir -p workspace/captures/roundcube/smtp-fault-config
-          cat > workspace/captures/roundcube/smtp-fault-config/smtp-timeout.php <<'PHP'
+          mkdir -p Reverse Engineering Workspace/captures/roundcube/smtp-fault-config
+          cat > Reverse Engineering Workspace/captures/roundcube/smtp-fault-config/smtp-timeout.php <<'PHP'
           <?php
           $config['smtp_timeout'] = 5;
           PHP
-          cat workspace/captures/roundcube/smtp-fault-config/smtp-timeout.php
+          cat Reverse Engineering Workspace/captures/roundcube/smtp-fault-config/smtp-timeout.php
 
       - name: Start isolated Roundcube with fault-injection SMTP and GreenMail IMAP
         run: |
           docker pull roundcube/roundcubemail:1.7.7-apache
           docker run -d --name roundcube-smtp-fault --network roundcube-smtp-faults \
             -p 8082:80 \
-            -v "$GITHUB_WORKSPACE/workspace/captures/roundcube/smtp-fault-config:/var/roundcube/config:ro" \
+            -v "$GITHUB_WORKSPACE/Reverse Engineering Workspace/captures/roundcube/smtp-fault-config:/var/roundcube/config:ro" \
             -e ROUNDCUBEMAIL_DEFAULT_HOST=greenmail \
             -e ROUNDCUBEMAIL_DEFAULT_PORT=3143 \
             -e ROUNDCUBEMAIL_SMTP_SERVER=smtp-fault \
@@ -83,7 +83,7 @@ jobs:
       - name: Exercise SMTP 4xx/5xx, DATA rejection, timeout, and ambiguous acceptance
         env:
           ROUNDCUBE_SMTP_FAULT_URL: http://127.0.0.1:8082
-        run: node workspace/scripts/roundcube-smtp-faults.mjs
+        run: node Reverse Engineering Workspace/scripts/roundcube-smtp-faults.mjs
 
       - name: Independently verify SMTP rejection, timeout, and ambiguous-acceptance ledger
         if: always()
@@ -91,7 +91,7 @@ jobs:
           python - <<'PY'
           import json
           from pathlib import Path
-          root=Path("workspace/captures/roundcube/smtp-faults")
+          root=Path("Reverse Engineering Workspace/captures/roundcube/smtp-faults")
           p=root/"smtp-fault-accepted.jsonl"
           rows=[json.loads(x) for x in p.read_text().splitlines() if x.strip()] if p.exists() else []
           summary=[]
@@ -115,18 +115,18 @@ jobs:
       - name: Collect runtime logs and container metadata
         if: always()
         run: |
-          docker logs roundcube-smtp-fault > workspace/captures/roundcube/smtp-faults/roundcube.log 2>&1 || true
-          docker logs smtp-fault > workspace/captures/roundcube/smtp-faults/smtp-fault-server.log 2>&1 || true
-          docker logs greenmail > workspace/captures/roundcube/smtp-faults/greenmail.log 2>&1 || true
-          docker inspect roundcube-smtp-fault > workspace/captures/roundcube/smtp-faults/roundcube-inspect.json 2>&1 || true
-          docker inspect smtp-fault > workspace/captures/roundcube/smtp-faults/smtp-fault-inspect.json 2>&1 || true
-          docker inspect greenmail > workspace/captures/roundcube/smtp-faults/greenmail-inspect.json 2>&1 || true
+          docker logs roundcube-smtp-fault > Reverse Engineering Workspace/captures/roundcube/smtp-faults/roundcube.log 2>&1 || true
+          docker logs smtp-fault > Reverse Engineering Workspace/captures/roundcube/smtp-faults/smtp-fault-server.log 2>&1 || true
+          docker logs greenmail > Reverse Engineering Workspace/captures/roundcube/smtp-faults/greenmail.log 2>&1 || true
+          docker inspect roundcube-smtp-fault > Reverse Engineering Workspace/captures/roundcube/smtp-faults/roundcube-inspect.json 2>&1 || true
+          docker inspect smtp-fault > Reverse Engineering Workspace/captures/roundcube/smtp-faults/smtp-fault-inspect.json 2>&1 || true
+          docker inspect greenmail > Reverse Engineering Workspace/captures/roundcube/smtp-faults/greenmail-inspect.json 2>&1 || true
 
       - name: Upload SMTP fault matrix evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: roundcube-smtp-fault-matrix
-          path: workspace/captures/roundcube/smtp-faults/
+          path: Reverse Engineering Workspace/captures/roundcube/smtp-faults/
           if-no-files-found: warn
           retention-days: 30

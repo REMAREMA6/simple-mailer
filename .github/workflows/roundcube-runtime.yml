@@ -5,10 +5,10 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/roundcube-runtime.yml"
-      - "workspace/scripts/roundcube-runtime.mjs"
-      - "workspace/scripts/roundcube-session-expiry.mjs"
-      - "workspace/scripts/verify-roundcube-mailbox.py"
-      - "workspace/reference-scopes/roundcube.md"
+      - "Reverse Engineering Workspace/scripts/roundcube-runtime.mjs"
+      - "Reverse Engineering Workspace/scripts/roundcube-session-expiry.mjs"
+      - "Reverse Engineering Workspace/scripts/verify-roundcube-mailbox.py"
+      - "Reverse Engineering Workspace/reference-scopes/roundcube.md"
   workflow_dispatch:
 
 permissions:
@@ -85,12 +85,12 @@ jobs:
 
       - name: Configure a short disposable session lifetime for expiry observation
         run: |
-          mkdir -p workspace/captures/roundcube/session-test-config
-          cat > workspace/captures/roundcube/session-test-config/session-lifetime.php <<'PHP'
+          mkdir -p Reverse Engineering Workspace/captures/roundcube/session-test-config
+          cat > Reverse Engineering Workspace/captures/roundcube/session-test-config/session-lifetime.php <<'PHP'
           <?php
           $config['session_lifetime'] = 1;
           PHP
-          cat workspace/captures/roundcube/session-test-config/session-lifetime.php
+          cat Reverse Engineering Workspace/captures/roundcube/session-test-config/session-lifetime.php
 
       - name: Install the approved Roundcube release
         run: |
@@ -111,8 +111,8 @@ jobs:
             sleep 3
           done
           test -s /tmp/roundcube-login.html
-          docker image inspect roundcube/roundcubemail:1.7.7-apache --format '{{json .RepoDigests}}' | tee workspace/captures/roundcube-image-digest.json
-          docker image inspect greenmail/standalone:2.1.15 --format '{{json .RepoDigests}}' | tee workspace/captures/greenmail-image-digest.json
+          docker image inspect roundcube/roundcubemail:1.7.7-apache --format '{{json .RepoDigests}}' | tee Reverse Engineering Workspace/captures/roundcube-image-digest.json
+          docker image inspect greenmail/standalone:2.1.15 --format '{{json .RepoDigests}}' | tee Reverse Engineering Workspace/captures/greenmail-image-digest.json
 
       - name: Verify GreenMail mailbox contains the seed message
         run: |
@@ -131,13 +131,13 @@ jobs:
       - name: Run browser scenarios against the live Roundcube instance
         env:
           ROUNDCUBE_URL: http://127.0.0.1:8080
-        run: node workspace/scripts/roundcube-runtime.mjs
+        run: node Reverse Engineering Workspace/scripts/roundcube-runtime.mjs
 
       - name: Start dedicated one-minute Roundcube session-expiry instance
         run: |
           docker run -d --name roundcube-session-test --network roundcube-reference \
             -p 8081:80 \
-            -v "$GITHUB_WORKSPACE/workspace/captures/roundcube/session-test-config:/var/roundcube/config:ro" \
+            -v "$GITHUB_WORKSPACE/Reverse Engineering Workspace/captures/roundcube/session-test-config:/var/roundcube/config:ro" \
             -e ROUNDCUBEMAIL_DEFAULT_HOST=greenmail \
             -e ROUNDCUBEMAIL_DEFAULT_PORT=3143 \
             -e ROUNDCUBEMAIL_SMTP_SERVER=greenmail \
@@ -158,30 +158,30 @@ jobs:
       - name: Exercise server-side session expiry and reauthentication
         env:
           ROUNDCUBE_SESSION_TEST_URL: http://127.0.0.1:8081
-        run: node workspace/scripts/roundcube-session-expiry.mjs
+        run: node Reverse Engineering Workspace/scripts/roundcube-session-expiry.mjs
 
       - name: Independently verify inbox read flag, draft persistence, and sent copy over IMAP
-        run: python workspace/scripts/verify-roundcube-mailbox.py
+        run: python Reverse Engineering Workspace/scripts/verify-roundcube-mailbox.py
 
       - name: Collect container logs and environment metadata
         if: always()
         run: |
-          mkdir -p workspace/captures/roundcube
-          docker logs roundcube > workspace/captures/roundcube/roundcube-container.log 2>&1 || true
-          docker logs roundcube-session-test > workspace/captures/roundcube/session-expiry-container.log 2>&1 || true
-          docker logs greenmail > workspace/captures/roundcube/greenmail-container.log 2>&1 || true
-          docker inspect roundcube > workspace/captures/roundcube/roundcube-container-inspect.json 2>&1 || true
-          docker inspect roundcube-session-test > workspace/captures/roundcube/session-expiry-container-inspect.json 2>&1 || true
-          docker inspect greenmail > workspace/captures/roundcube/greenmail-container-inspect.json 2>&1 || true
-          docker version > workspace/captures/roundcube/docker-version.txt 2>&1 || true
-          docker image inspect roundcube/roundcubemail:1.7.7-apache > workspace/captures/roundcube/roundcube-image-inspect.json 2>&1 || true
-          docker image inspect greenmail/standalone:2.1.15 > workspace/captures/roundcube/greenmail-image-inspect.json 2>&1 || true
+          mkdir -p Reverse Engineering Workspace/captures/roundcube
+          docker logs roundcube > Reverse Engineering Workspace/captures/roundcube/roundcube-container.log 2>&1 || true
+          docker logs roundcube-session-test > Reverse Engineering Workspace/captures/roundcube/session-expiry-container.log 2>&1 || true
+          docker logs greenmail > Reverse Engineering Workspace/captures/roundcube/greenmail-container.log 2>&1 || true
+          docker inspect roundcube > Reverse Engineering Workspace/captures/roundcube/roundcube-container-inspect.json 2>&1 || true
+          docker inspect roundcube-session-test > Reverse Engineering Workspace/captures/roundcube/session-expiry-container-inspect.json 2>&1 || true
+          docker inspect greenmail > Reverse Engineering Workspace/captures/roundcube/greenmail-container-inspect.json 2>&1 || true
+          docker version > Reverse Engineering Workspace/captures/roundcube/docker-version.txt 2>&1 || true
+          docker image inspect roundcube/roundcubemail:1.7.7-apache > Reverse Engineering Workspace/captures/roundcube/roundcube-image-inspect.json 2>&1 || true
+          docker image inspect greenmail/standalone:2.1.15 > Reverse Engineering Workspace/captures/roundcube/greenmail-image-inspect.json 2>&1 || true
 
       - name: Upload raw runtime evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: roundcube-1.7.7-runtime-capture
-          path: workspace/captures/roundcube/
+          path: Reverse Engineering Workspace/captures/roundcube/
           if-no-files-found: warn
           retention-days: 30
