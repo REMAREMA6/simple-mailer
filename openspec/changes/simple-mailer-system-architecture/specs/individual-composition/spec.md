@@ -7,11 +7,11 @@ Defines the single-user workflow for composing, previewing and submitting one ou
 ## ADDED Requirements
 
 ### Requirement: Compose an individual outbound message
-The system SHALL allow the single user to compose a message with recipients, subject and body.
+The system SHALL allow the single user to compose a plain-text message with recipients, subject and body. HTML composition and attachments are out of scope.
 
 #### Scenario: Valid individual submission
 - **WHEN** the user submits a valid composition with at least one eligible recipient
-- **THEN** the system SHALL create a uniquely identified send operation and submit the message through the configured Brevo integration.
+- **THEN** the system SHALL create a uniquely identified send operation and submit the message through the configured Brevo integration only when every recipient is on the owner-controlled test-address allowlist during the initial sending phase.
 
 ### Requirement: Preview before individual send
 The system SHALL show the final sender, recipient, Reply-To, subject and body before the user confirms an individual send.
