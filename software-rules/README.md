@@ -67,5 +67,5 @@ Structured captures are checked against the upstream Software Rules schema and c
 
 ## Simple Mailer product capability coverage
 
-- [14-capability coverage map](PRODUCT-CAPABILITY-COVERAGE.md) — maps each agreed product capability to the existing frozen runtime/source rules and evidence, with covered/partial/inference/owner-decision dispositions.
+- [14-capability coverage map](PRODUCT-CAPABILITY-COVERAGE.md) — maps each agreed product capability to the existing frozen runtime/source rules and evidence, with evidence-backed or inference-completed dispositions and separate owner decisions.
 - [Product inference register](PRODUCT-INFERENCE-REGISTER.md) — records justified product rules for gaps without adding reference software or changing reference captures.
