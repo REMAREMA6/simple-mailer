@@ -1,0 +1,718 @@
+{
+  "schemaVersion": "0.2.0",
+  "captureId": "SNAPPYMAIL-SOURCE-2026-12",
+  "createdAt": "2026-12-12T16:30:00Z",
+  "purpose": "Source-derived Reference Software Rules capture for SnappyMail, an independent webmail client; runtime verification is separate.",
+  "target": {
+    "targetId": "snappymail",
+    "systemName": "SnappyMail",
+    "systemVersion": "source snapshot at pinned commit",
+    "build": {
+      "revision": "0e1f52677e54c3caed7ca70120a22a8e058808d3"
+    },
+    "boundary": {
+      "description": "Web-based email client forked from RainLoop, using IMAP and SMTP protocol clients and a PHP backend.",
+      "included": [
+        "MailSo SMTP protocol client",
+        "MailSo IMAP protocol client",
+        "Account credential/session connection model",
+        "Message-list, draft-save and send actions",
+        "Sent-folder persistence path"
+      ],
+      "excluded": [
+        "Simple Mailer implementation",
+        "External live mailboxes",
+        "Real recipient delivery",
+        "Unrelated plugins and optional services"
+      ]
+    }
+  },
+  "scope": {
+    "description": "Source review of SnappyMail's SMTP/IMAP clients, account model and message actions, with focus on mail listing, drafts, send and Sent persistence.",
+    "facetIds": [
+      "interface",
+      "behavior",
+      "business-rules",
+      "data",
+      "persistence",
+      "api",
+      "messaging",
+      "identity-authentication",
+      "authorization-permissions",
+      "security-controls",
+      "background-processing",
+      "errors-recovery",
+      "integrations",
+      "configuration",
+      "performance-resource-behaviour"
+    ],
+    "subjects": [
+      "SMTP connection, capability negotiation and TLS",
+      "SMTP authentication mechanism selection",
+      "SMTP envelope validation and optional DSN/REQUIRETLS parameters",
+      "IMAP connection capability and STARTTLS handling",
+      "IMAP authentication mechanism and plaintext LOGIN fallback",
+      "Message-list request parameters and folder validation",
+      "Draft save uses IMAP APPEND before removing an existing draft",
+      "SMTP send is followed by a Sent-folder copy and draft cleanup",
+      "Mailbox credentials are held in SensitiveString objects",
+      "Account construction validates token fields and resolves domain"
+    ],
+    "scenarioIds": []
+  },
+  "collector": {
+    "name": "Reverse-Engineering Agent",
+    "version": "source inspection 2026-12-12",
+    "methodDescription": "Pinned source files inspected at immutable repository commit; no runtime claims are made in this initial capture."
+  },
+  "scenarios": [],
+  "executions": [],
+  "observations": [],
+  "runtimeRules": [],
+  "sourceRules": [
+    {
+      "ruleId": "SNAPPY-SRC-SMTP-TRANSPORT-001",
+      "facet": "messaging",
+      "subject": "SMTP connection, capability negotiation and TLS",
+      "proposition": "The SMTP client connects and validates the 220 greeting, performs EHLO/HELO, and starts TLS when STARTTLS is explicitly configured or auto-detection is selected and the server advertises STARTTLS. After TLS is enabled, it repeats EHLO/HELO.",
+      "reasoning": "SmtpClient::Connect validates the greeting, calls ehloOrHelo and applies the configured/auto-detect STARTTLS condition. StartTLS checks the advertised capability, requires a 220 response, enables crypto and repeats EHLO/HELO.",
+      "sourceEvidenceRefs": [
+        "SNAPPY-EV-SRC-SMTP"
+      ],
+      "assumptions": [
+        "The pinned SnappyMail source revision is the implementation under inspection."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only; runtime verification is pending."
+      ]
+    },
+    {
+      "ruleId": "SNAPPY-SRC-SMTP-AUTH-001",
+      "facet": "identity-authentication",
+      "subject": "SMTP authentication mechanism selection",
+      "proposition": "SMTP Login selects the first configured SASL mechanism that is both advertised by the server and supported by the client. If none is available on an unencrypted connection while STARTTLS is advertised, it starts TLS and retries login; otherwise it raises a login-method error. Negative authentication responses are translated to a bad-credentials exception.",
+      "reasoning": "SmtpClient::Login iterates configured SASL mechanisms against server capability and client support, conditionally starts TLS and recurses, and wraps negative server responses as login method or bad-credential exceptions.",
+      "sourceEvidenceRefs": [
+        "SNAPPY-EV-SRC-SMTP"
+      ],
+      "assumptions": [
+        "The pinned SnappyMail source revision is the implementation under inspection."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only; runtime verification is pending."
+      ]
+    },
+    {
+      "ruleId": "SNAPPY-SRC-SMTP-ENVELOPE-001",
+      "facet": "messaging",
+      "subject": "SMTP envelope validation and optional DSN/REQUIRETLS parameters",
+      "proposition": "MAIL FROM validates the reverse path and sends MAIL with optional SIZE, DSN ENVID/RET and REQUIRETLS parameters only when the relevant capabilities and request flags permit them. RCPT requires a prior MAIL FROM, validates the recipient path, and accepts 250 or 251 as successful recipient responses. DATA requires at least one accepted recipient, expects 354 before streaming content, dot-stuffs lines beginning with a period, and expects 250 after the terminator.",
+      "reasoning": "SmtpClient::MailFrom, Rcpt and DataWithStream validate paths and transaction state, gate optional parameters on server capabilities, enforce expected response codes and implement dot-stuffing before transmission.",
+      "sourceEvidenceRefs": [
+        "SNAPPY-EV-SRC-SMTP"
+      ],
+      "assumptions": [
+        "The pinned SnappyMail source revision is the implementation under inspection."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only; runtime verification is pending."
+      ]
+    },
+    {
+      "ruleId": "SNAPPY-SRC-IMAP-CONNECT-001",
+      "facet": "integrations",
+      "subject": "IMAP connection capability and STARTTLS handling",
+      "proposition": "The IMAP client reads the server's initial capability response after connecting. It starts TLS when explicitly configured or when auto-detection is selected and STARTTLS is advertised; after enabling TLS it clears cached capability data so it can be refreshed.",
+      "reasoning": "ImapClient::Connect initializes tag timing, opens the network connection, parses the greeting/capability response, and applies STARTTLS. StartTLS clears cached capabilities after crypto is enabled.",
+      "sourceEvidenceRefs": [
+        "SNAPPY-EV-SRC-IMAP"
+      ],
+      "assumptions": [
+        "The pinned SnappyMail source revision is the implementation under inspection."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only; runtime verification is pending."
+      ]
+    },
+    {
+      "ruleId": "SNAPPY-SRC-IMAP-AUTH-001",
+      "facet": "identity-authentication",
+      "subject": "IMAP authentication mechanism and plaintext LOGIN fallback",
+      "proposition": "IMAP Login selects the first configured SASL mechanism supported by the server. If no SASL mechanism is selected, it may use the LOGIN command only when LOGIN is configured and the server does not advertise LOGINDISABLED. If the connection is unencrypted and STARTTLS is available, it upgrades and retries before failing for lack of a supported mechanism. Temporary login failures are distinguished from bad credentials.",
+      "reasoning": "ImapClient::Login checks configured SASL capabilities, applies the LOGINDISABLED guard to LOGIN, retries after STARTTLS when available, and identifies temporary login failure response codes separately from credential errors.",
+      "sourceEvidenceRefs": [
+        "SNAPPY-EV-SRC-IMAP"
+      ],
+      "assumptions": [
+        "The pinned SnappyMail source revision is the implementation under inspection."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only; runtime verification is pending."
+      ]
+    },
+    {
+      "ruleId": "SNAPPY-SRC-MESSAGE-LIST-API-001",
+      "facet": "api",
+      "subject": "Message-list request parameters and folder validation",
+      "proposition": "The message-list action accepts its query either as a decoded RawKey GET payload or as POST parameters. It maps folder, limit, offset, search, sort, UID-next and optional thread fields into a message-list parameter object, rejects an empty folder, initializes the mail connection, applies the per-account HideDeleted setting, and may validate/cache using a folder ETag.",
+      "reasoning": "DoMessageList implements the GET/POST branches, validates folder, loads local settings, obtains folder status when a cache hash is present and returns the MailClient message-list response.",
+      "sourceEvidenceRefs": [
+        "SNAPPY-EV-SRC-MESSAGES"
+      ],
+      "assumptions": [
+        "The pinned SnappyMail source revision is the implementation under inspection."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only; runtime verification is pending."
+      ]
+    },
+    {
+      "ruleId": "SNAPPY-SRC-DRAFT-APPEND-001",
+      "facet": "persistence",
+      "subject": "Draft save uses IMAP APPEND before removing an existing draft",
+      "proposition": "DoSaveMessage requires a non-empty saveFolder, builds and filters the message, serializes it to a memory stream, and appends it to the draft folder with the SEEN flag. Only after the append operation does it delete the prior draft when a source folder and UID were supplied. When the new UID is available, the response includes folder and UID.",
+      "reasoning": "DoSaveMessage performs MessageAppendStream before MessageDelete and builds a folder/uid response when the append returns a usable UID.",
+      "sourceEvidenceRefs": [
+        "SNAPPY-EV-SRC-MESSAGES"
+      ],
+      "assumptions": [
+        "The pinned SnappyMail source revision is the implementation under inspection."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only; runtime verification is pending."
+      ]
+    },
+    {
+      "ruleId": "SNAPPY-SRC-SEND-SENT-COPY-001",
+      "facet": "persistence",
+      "subject": "SMTP send is followed by a Sent-folder copy and draft cleanup",
+      "proposition": "DoSendMessage builds and filters the message, serializes it, submits it through SMTP, and after successful SMTP submission appends a copy to the requested save folder. If the message has Bcc recipients, the saved copy is rebuilt without Bcc. If appending to the requested folder fails, it may retry the configured Sent folder. A source draft is deleted after the successful send path.",
+      "reasoning": "DoSendMessage calls smtpSendMessage before Sent APPEND. It creates a separate stream without Bcc for storage, falls back to the configured SentFolder on an append failure, and deletes the original draft after send processing succeeds.",
+      "sourceEvidenceRefs": [
+        "SNAPPY-EV-SRC-MESSAGES"
+      ],
+      "assumptions": [
+        "The pinned SnappyMail source revision is the implementation under inspection."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only; runtime verification is pending."
+      ]
+    },
+    {
+      "ruleId": "SNAPPY-SRC-ACCOUNT-CREDENTIALS-001",
+      "facet": "security-controls",
+      "subject": "Mailbox credentials are held in SensitiveString objects",
+      "proposition": "The account model stores IMAP and optional SMTP passwords as SensitiveString objects rather than ordinary string properties; it exposes the password value through accessor methods when a protocol client needs it. A separately configured SMTP username/password may override the SMTP username derived from the account/domain.",
+      "reasoning": "Account::setImapPass and setSmtpPass accept SensitiveString values; ImapPass and SmtpPass accessors retrieve their values; SmtpUser uses the explicit SMTP username or falls back to the domain's configured username transformation.",
+      "sourceEvidenceRefs": [
+        "SNAPPY-EV-SRC-ACCOUNT"
+      ],
+      "assumptions": [
+        "The pinned SnappyMail source revision is the implementation under inspection."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only; runtime verification is pending."
+      ]
+    },
+    {
+      "ruleId": "SNAPPY-SRC-ACCOUNT-INIT-001",
+      "facet": "authorization-permissions",
+      "subject": "Account construction validates token fields and resolves domain",
+      "proposition": "NewInstanceFromTokenArray converts the supplied account structure, requires non-empty email, login and password, resolves a domain from the email address, constructs the account, wraps the IMAP password in SensitiveString, applies the account filter hook, and returns null on any exception unless configured to rethrow.",
+      "reasoning": "The factory validates token fields, resolves the domain, creates an account object, applies the plugin filter and catches Throwable to prevent a rejected account from being returned.",
+      "sourceEvidenceRefs": [
+        "SNAPPY-EV-SRC-ACCOUNT"
+      ],
+      "assumptions": [
+        "The pinned SnappyMail source revision is the implementation under inspection."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "unknown",
+      "verificationState": "unverified",
+      "linkedRuntimeRuleIds": [],
+      "limitations": [
+        "Source-derived only; runtime verification is pending."
+      ]
+    }
+  ],
+  "declaredContracts": [],
+  "evidence": [
+    {
+      "evidenceId": "SNAPPY-EV-SRC-SMTP",
+      "evidenceClass": "source-artifact",
+      "evidenceType": "pinned-git-source-file",
+      "mediaType": "text/plain",
+      "origin": {
+        "targetId": "snappymail",
+        "collector": "Reverse-Engineering Agent source inspection",
+        "sourceUri": "https://github.com/the-djmaze/snappymail/blob/0e1f52677e54c3caed7ca70120a22a8e058808d3/snappymail/v/0.0.0/app/libraries/MailSo/Smtp/SmtpClient.php",
+        "sourceRevision": "0e1f52677e54c3caed7ca70120a22a8e058808d3",
+        "location": "Connect; StartTLS; Login; MailFrom; Rcpt; DataWithStream"
+      },
+      "capturedAt": "2026-12-12T16:30:00Z",
+      "locator": "https://github.com/the-djmaze/snappymail/blob/0e1f52677e54c3caed7ca70120a22a8e058808d3/snappymail/v/0.0.0/app/libraries/MailSo/Smtp/SmtpClient.php",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "external",
+        "access": "Public immutable GitHub source revision."
+      },
+      "limitations": [
+        "Source inspection only; runtime behaviour is not established by this record."
+      ]
+    },
+    {
+      "evidenceId": "SNAPPY-EV-SRC-IMAP",
+      "evidenceClass": "source-artifact",
+      "evidenceType": "pinned-git-source-file",
+      "mediaType": "text/plain",
+      "origin": {
+        "targetId": "snappymail",
+        "collector": "Reverse-Engineering Agent source inspection",
+        "sourceUri": "https://github.com/the-djmaze/snappymail/blob/0e1f52677e54c3caed7ca70120a22a8e058808d3/snappymail/v/0.0.0/app/libraries/MailSo/Imap/ImapClient.php",
+        "sourceRevision": "0e1f52677e54c3caed7ca70120a22a8e058808d3",
+        "location": "Connect; StartTLS; Login; Logout; IsLoggined"
+      },
+      "capturedAt": "2026-12-12T16:30:00Z",
+      "locator": "https://github.com/the-djmaze/snappymail/blob/0e1f52677e54c3caed7ca70120a22a8e058808d3/snappymail/v/0.0.0/app/libraries/MailSo/Imap/ImapClient.php",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "external",
+        "access": "Public immutable GitHub source revision."
+      },
+      "limitations": [
+        "Source inspection only; runtime behaviour is not established by this record."
+      ]
+    },
+    {
+      "evidenceId": "SNAPPY-EV-SRC-ACCOUNT",
+      "evidenceClass": "source-artifact",
+      "evidenceType": "pinned-git-source-file",
+      "mediaType": "text/plain",
+      "origin": {
+        "targetId": "snappymail",
+        "collector": "Reverse-Engineering Agent source inspection",
+        "sourceUri": "https://github.com/the-djmaze/snappymail/blob/0e1f52677e54c3caed7ca70120a22a8e058808d3/snappymail/v/0.0.0/app/libraries/RainLoop/Model/Account.php",
+        "sourceRevision": "0e1f52677e54c3caed7ca70120a22a8e058808d3",
+        "location": "Account::setCredentials; NewInstanceFromTokenArray; ImapConnectAndLogin; SmtpConnectAndLogin; netClientLogin"
+      },
+      "capturedAt": "2026-12-12T16:30:00Z",
+      "locator": "https://github.com/the-djmaze/snappymail/blob/0e1f52677e54c3caed7ca70120a22a8e058808d3/snappymail/v/0.0.0/app/libraries/RainLoop/Model/Account.php",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "external",
+        "access": "Public immutable GitHub source revision."
+      },
+      "limitations": [
+        "Source inspection only; runtime behaviour is not established by this record."
+      ]
+    },
+    {
+      "evidenceId": "SNAPPY-EV-SRC-MESSAGES",
+      "evidenceClass": "source-artifact",
+      "evidenceType": "pinned-git-source-file",
+      "mediaType": "text/plain",
+      "origin": {
+        "targetId": "snappymail",
+        "collector": "Reverse-Engineering Agent source inspection",
+        "sourceUri": "https://github.com/the-djmaze/snappymail/blob/0e1f52677e54c3caed7ca70120a22a8e058808d3/snappymail/v/0.0.0/app/libraries/RainLoop/Actions/Messages.php",
+        "sourceRevision": "0e1f52677e54c3caed7ca70120a22a8e058808d3",
+        "location": "DoMessageList; DoSaveMessage; DoSendMessage; smtpSendMessage"
+      },
+      "capturedAt": "2026-12-12T16:30:00Z",
+      "locator": "https://github.com/the-djmaze/snappymail/blob/0e1f52677e54c3caed7ca70120a22a8e058808d3/snappymail/v/0.0.0/app/libraries/RainLoop/Actions/Messages.php",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "external",
+        "access": "Public immutable GitHub source revision."
+      },
+      "limitations": [
+        "Source inspection only; runtime behaviour is not established by this record."
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "facet": "interface",
+      "status": "not-observed",
+      "reason": "Initial SnappyMail capture is source inspection; runtime scenarios have not yet been executed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "behavior",
+      "status": "not-observed",
+      "reason": "Initial SnappyMail capture is source inspection; runtime scenarios have not yet been executed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "business-rules",
+      "status": "not-observed",
+      "reason": "Initial SnappyMail capture is source inspection; runtime scenarios have not yet been executed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "data",
+      "status": "not-observed",
+      "reason": "Initial SnappyMail capture is source inspection; runtime scenarios have not yet been executed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "persistence",
+      "status": "not-observed",
+      "reason": "Initial SnappyMail capture is source inspection; runtime scenarios have not yet been executed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "api",
+      "status": "not-observed",
+      "reason": "Initial SnappyMail capture is source inspection; runtime scenarios have not yet been executed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "messaging",
+      "status": "not-observed",
+      "reason": "Initial SnappyMail capture is source inspection; runtime scenarios have not yet been executed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "identity-authentication",
+      "status": "not-observed",
+      "reason": "Initial SnappyMail capture is source inspection; runtime scenarios have not yet been executed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "authorization-permissions",
+      "status": "not-observed",
+      "reason": "Initial SnappyMail capture is source inspection; runtime scenarios have not yet been executed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "security-controls",
+      "status": "not-observed",
+      "reason": "Initial SnappyMail capture is source inspection; runtime scenarios have not yet been executed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "background-processing",
+      "status": "not-observed",
+      "reason": "Initial SnappyMail capture is source inspection; runtime scenarios have not yet been executed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "errors-recovery",
+      "status": "not-observed",
+      "reason": "Initial SnappyMail capture is source inspection; runtime scenarios have not yet been executed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "integrations",
+      "status": "not-observed",
+      "reason": "Initial SnappyMail capture is source inspection; runtime scenarios have not yet been executed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "configuration",
+      "status": "not-observed",
+      "reason": "Initial SnappyMail capture is source inspection; runtime scenarios have not yet been executed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings are listed separately and do not count as runtime observations."
+      ]
+    },
+    {
+      "facet": "performance-resource-behaviour",
+      "status": "not-observed",
+      "reason": "Initial SnappyMail capture is source inspection; runtime scenarios have not yet been executed.",
+      "scenarioIds": [],
+      "executionIds": [],
+      "limitations": [
+        "Source-derived findings are listed separately and do not count as runtime observations."
+      ]
+    }
+  ],
+  "limitations": [
+    "No runtime execution is represented in this capture.",
+    "The inspected application tree is versioned under snappymail/v/0.0.0; source is pinned to repository commit 0e1f52677e54c3caed7ca70120a22a8e058808d3.",
+    "Only relevant SMTP/IMAP/account/message-action paths are represented; the full frontend, settings and plugin surface remain to be reviewed."
+  ],
+  "replicationScope": {
+    "scopeId": "SNAPPYMAIL-REFERENCE-SOURCE-SCOPE",
+    "description": "Source-level properties identified in SnappyMail's protocol and message-action implementation; runtime and broader property coverage remain pending.",
+    "facets": [
+      "interface",
+      "behavior",
+      "business-rules",
+      "data",
+      "persistence",
+      "api",
+      "messaging",
+      "identity-authentication",
+      "authorization-permissions",
+      "security-controls",
+      "background-processing",
+      "errors-recovery",
+      "integrations",
+      "configuration",
+      "performance-resource-behaviour"
+    ],
+    "propertyInventory": [
+      {
+        "propertyId": "SNAPPY-PROP-01",
+        "facet": "interface",
+        "subject": "Webmail UI and accessibility interaction",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "unknown",
+        "rationale": "Source capture focuses on protocol/action code; runtime UI inspection remains pending."
+      },
+      {
+        "propertyId": "SNAPPY-PROP-02",
+        "facet": "behavior",
+        "subject": "Message list, draft save and send workflow",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "Action methods show message-list, draft and send sequencing; runtime confirmation is pending."
+      },
+      {
+        "propertyId": "SNAPPY-PROP-03",
+        "facet": "business-rules",
+        "subject": "Recipient validation, send options and folder policy",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "unknown",
+        "rationale": "Additional action and form validation paths require source/runtime review."
+      },
+      {
+        "propertyId": "SNAPPY-PROP-04",
+        "facet": "data",
+        "subject": "Message request/response and MIME stream representation",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "Message-list parameters and MIME stream handling are visible in source; runtime payload capture is pending."
+      },
+      {
+        "propertyId": "SNAPPY-PROP-05",
+        "facet": "persistence",
+        "subject": "Draft and Sent folder APPEND/delete sequencing",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "Draft and send actions expose IMAP APPEND and cleanup ordering."
+      },
+      {
+        "propertyId": "SNAPPY-PROP-06",
+        "facet": "api",
+        "subject": "Message-list GET/POST request contract",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "DoMessageList supports RawKey GET and POST parameters with folder validation."
+      },
+      {
+        "propertyId": "SNAPPY-PROP-07",
+        "facet": "messaging",
+        "subject": "SMTP envelope and DATA transaction",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "SMTP command gates and response codes are source-inspected."
+      },
+      {
+        "propertyId": "SNAPPY-PROP-08",
+        "facet": "identity-authentication",
+        "subject": "SMTP/IMAP SASL selection and login failure handling",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "Both protocol clients select configured SASL mechanisms and implement conditional fallbacks."
+      },
+      {
+        "propertyId": "SNAPPY-PROP-09",
+        "facet": "authorization-permissions",
+        "subject": "Account token validation and account filter hook",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "Account factory requires email/login/password and applies filter.account before returning."
+      },
+      {
+        "propertyId": "SNAPPY-PROP-10",
+        "facet": "security-controls",
+        "subject": "SensitiveString credential storage and TLS paths",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "Account password wrappers and TLS upgrade paths are visible; memory lifecycle and deployed TLS require runtime inspection."
+      },
+      {
+        "propertyId": "SNAPPY-PROP-11",
+        "facet": "background-processing",
+        "subject": "Refresh, sync and scheduled operations",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "unknown",
+        "rationale": "Not covered in this initial source capture."
+      },
+      {
+        "propertyId": "SNAPPY-PROP-12",
+        "facet": "errors-recovery",
+        "subject": "Protocol refusal, temporary auth failure and Sent-folder fallback",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "Source shows SMTP negative responses, temporary IMAP login distinction and Sent-folder append fallback; runtime error matrix pending."
+      },
+      {
+        "propertyId": "SNAPPY-PROP-13",
+        "facet": "integrations",
+        "subject": "IMAP/SMTP connection and protocol adapters",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "MailSo IMAP and SMTP clients and account connection methods are inspected."
+      },
+      {
+        "propertyId": "SNAPPY-PROP-14",
+        "facet": "configuration",
+        "subject": "Domain-derived IMAP/SMTP settings",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "Account methods obtain domain IMAP/SMTP settings and apply per-account configuration."
+      },
+      {
+        "propertyId": "SNAPPY-PROP-15",
+        "facet": "performance-resource-behaviour",
+        "subject": "Message-list cache and protocol stream performance",
+        "dimension": "reference source/runtime property",
+        "requirement": "required",
+        "status": "source-inferred",
+        "rationale": "DoMessageList may use cache/ETag; repeatable performance measurements are not yet captured."
+      }
+    ],
+    "completeness": {
+      "status": "incomplete",
+      "assessedAt": "2026-12-12T16:30:00Z",
+      "assessmentMethod": "Pinned source inspection with exact commit and source file/method provenance.",
+      "rationale": "Ten source-derived rules are recorded. Runtime scenarios and further source review of interface, settings, background work, security and performance remain."
+    }
+  }
+}
