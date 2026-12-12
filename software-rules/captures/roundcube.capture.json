@@ -1146,10 +1146,26 @@
         "browser": "Chromium 143 / Playwright 1.57.0"
       },
       "expectedOutcomes": [
-        "All 29 browser scenarios complete.",
-        "Session expiry returns to login and valid reauthentication succeeds.",
-        "Drafts and Sent are independently verified over IMAP.",
-        "No external delivery occurs."
+        {
+          "outcomeId": "RC-RUN24-OUTCOME-WORKFLOWS",
+          "statement": "All 29 browser scenarios complete and their UI assertions pass.",
+          "origin": "test-oracle"
+        },
+        {
+          "outcomeId": "RC-RUN24-OUTCOME-SESSION",
+          "statement": "Expired session returns to login and valid reauthentication succeeds.",
+          "origin": "test-oracle"
+        },
+        {
+          "outcomeId": "RC-RUN24-OUTCOME-PERSISTENCE",
+          "statement": "Drafts and Sent state are independently verified over IMAP.",
+          "origin": "test-oracle"
+        },
+        {
+          "outcomeId": "RC-RUN24-OUTCOME-ISOLATION",
+          "statement": "All test messages remain inside the isolated GreenMail environment; no external delivery occurs.",
+          "origin": "test-oracle"
+        }
       ],
       "observableQuestions": [
         "How does the reference behave across authentication, mailbox, compose, persistence, send and failure states?",
