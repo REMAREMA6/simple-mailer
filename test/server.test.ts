@@ -73,13 +73,14 @@ test("protected session route requires a valid session cookie", async () => {
   const denied = await app.inject({ method: "GET", url: "/auth/session" });
   assert.equal(denied.statusCode, 401);
 
-  await app.inject({
+  const login = await app.inject({
     method: "POST", url: "/auth/login",
     payload: { email: "owner@example.test", password: "valid-password" }
   });
+  const cookie = String(login.headers["set-cookie"]).split(";")[0] ?? "";
   const accepted = await app.inject({
     method: "GET", url: "/auth/session",
-    headers: { cookie: "simple_mailer_session=" + "x".repeat(48) }
+    headers: { cookie }
   });
   assert.equal(accepted.statusCode, 200);
   assert.equal(accepted.json().email, "owner@example.test");
@@ -89,19 +90,20 @@ test("protected session route requires a valid session cookie", async () => {
 test("logout revokes the session and clears the cookie", async () => {
   const auth = fakeAuth();
   const app = buildServer({ auth, webhookToken: "w".repeat(48) });
-  await app.inject({
+  const login = await app.inject({
     method: "POST", url: "/auth/login",
     payload: { email: "owner@example.test", password: "valid-password" }
   });
+  const cookie = String(login.headers["set-cookie"]).split(";")[0] ?? "";
   const response = await app.inject({
     method: "POST", url: "/auth/logout",
-    headers: { cookie: "simple_mailer_session=" + "x".repeat(48) }
+    headers: { cookie }
   });
   assert.equal(response.statusCode, 204);
   assert.match(String(response.headers["set-cookie"]), /Max-Age=0/i);
   const afterLogout = await app.inject({
     method: "GET", url: "/auth/session",
-    headers: { cookie: "simple_mailer_session=" + "x".repeat(48) }
+    headers: { cookie }
   });
   assert.equal(afterLogout.statusCode, 401);
   await app.close();
