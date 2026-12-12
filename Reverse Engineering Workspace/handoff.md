@@ -1,7 +1,7 @@
 # Simple Mailer — reverse-engineering research handoff
 
 **Issue:** [#10](https://github.com/REMAREMA6/simple-mailer/issues/10)
-**Research status:** In progress. Items 1–9 of the ordered work queue are complete. This handoff must not be treated as implementation-ready until the complete webmail, template and bulk-send coverage matrix is evidence-backed and the integrated Software Rules capture validates.
+**Research status:** Ordered queue items 1–15 have been completed as evidence-backed captures or explicit dispositions. The overall reference capture remains incomplete and is not implementation-ready: remaining partial/not-observed properties are retained in the coverage matrix and final disposition rather than being marked as passed. This handoff records the completed research process and its remaining limitations.
 
 ## 1. Product boundary confirmed
 
