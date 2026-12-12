@@ -235,3 +235,8 @@ This is a fallback sequence. It does **not** mean that every capability must ind
 - The final handoff must contain a 14-row capability-to-evidence map and a concise list of genuine remaining gaps/owner decisions. The 15 Software Rules facets remain the cross-cutting classification system; they are not a substitute for checking the 14 product capabilities.
 
 **Important correction:** the older requirement that every facet pass three mandatory evidence stages is not the acceptance rule. The accepted rule is aggregate coverage of all 14 capabilities using runtime first, source as fallback, and inference only as the final fallback.
+
+
+## Simple Mailer product capability map (14 capabilities)
+
+The complete product-facing mapping is maintained in [software-rules/PRODUCT-CAPABILITY-COVERAGE.md](../../software-rules/PRODUCT-CAPABILITY-COVERAGE.md). Product inferences are isolated in [software-rules/PRODUCT-INFERENCE-REGISTER.md](../../software-rules/PRODUCT-INFERENCE-REGISTER.md); they are not reference capture rules. The map distinguishes covered, partial, inference-required and owner-decision states for all 14 agreed capabilities. The six-reference research boundary remains frozen.
