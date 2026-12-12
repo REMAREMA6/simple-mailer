@@ -1,27 +1,31 @@
 # Reverse-engineering research scope
 
-**This assignment is software reverse engineering only.** The agent documents how the approved reference applications behave and how their implementations are structured. The software-rules library and all inferred rules must remain tool-agnostic.
+**Purpose:** Everything the reverse-engineering agent does must help fill capability gaps in the product we intend to build. Each research activity, evidence record and rule must be traceable to an identified product capability gap.
 
-**Binding workflow:** [Capability-gap research rules](CAPABILITY-GAP-RESEARCH-RULES.md). That document governs the meaning of capability gaps, the runtime → source-derived → inference hierarchy, and the research handoff.
+The agent fills those gaps in our understanding through tool-agnostic reverse engineering: it captures runtime behaviour, extracts source-derived rules and, only where needed, records justified inferred rules. The target product gives the research its purpose; it does not turn the agent's role into product or system design.
+
+**Binding method:** [Capability-gap research rules](CAPABILITY-GAP-RESEARCH-RULES.md). Follow the runtime → source-derived → inference evidence hierarchy for every capability gap.
 
 ## In scope
 
-- Assess software capabilities across the combined, frozen reference evidence.
+- Research the identified product capability gaps using only the approved, frozen reference evidence.
 - Reuse captured runtime rules, observations, executions and artifacts first.
 - Reuse already captured source-derived rules where runtime evidence is absent or insufficient.
-- Use clearly labelled, evidence-grounded, tool-agnostic inference only for a genuine remaining research capability gap.
+- Use clearly labelled, evidence-grounded, tool-agnostic inference only where needed to cover a remaining research gap.
 - Preserve differences between references and distinguish observation, source-derived fact, external contract and inference.
-- Use the 15 software facets as lenses for locating and reviewing evidence relevant to capabilities.
-- Reconcile research documents and machine-readable records and validate provenance, IDs, schemas and references.
+- Use the 15 software facets as lenses where they help explain a capability gap.
+- Reconcile research records and validate provenance, IDs, schemas and references.
+- Report whether each product capability gap is sufficiently covered by research or remains unresolved.
 
 ## Out of scope
 
-- Simple Mailer product requirements, product design or product-specific capability completion.
+- Product feature design or product requirements definition.
 - System design, solution/application architecture or implementation planning.
 - Provider/technology selection, production policies or owner-decision tracking.
+- Unrelated research that does not help fill an identified product capability gap.
 - New reference applications, new runtime captures or new source inspections.
 
-The Simple Mailer context explains why the research was commissioned; it does not turn this library into a Simple Mailer specification.
+The product context is the reason for the research. The agent provides the evidence and reusable software rules needed to understand capabilities; it does not design or implement the target product.
 
 ## Frozen reference boundary
 
@@ -29,4 +33,4 @@ The approved reference set remains Smart-Mass-Mailer, Roundcube Webmail 1.7.7, J
 
 ## Governing principle
 
-**Describe and compare software capabilities demonstrated by the research. Close research capability gaps through the prescribed evidence hierarchy; do not design a target product or system.**
+**Every action must help fill an intended product capability gap through evidence-led reverse engineering. Research and document the relevant software behaviour; do not design the product or system.**
