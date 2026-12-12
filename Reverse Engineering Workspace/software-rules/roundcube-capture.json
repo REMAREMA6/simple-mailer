@@ -982,6 +982,108 @@
       "stoppingCriteria": [
         "All browser assertions and independent IMAP RFC822 assertions pass."
       ]
+    },
+    {
+      "scenarioId": "RC-SCENARIO-CROSSCUTTING-ITEM12-14",
+      "title": "API, authorization, mailbox isolation, security controls, effective configuration, integrations, performance and accessibility",
+      "purpose": "Capture cross-cutting runtime properties of the pinned Roundcube webmail reference using two independent synthetic mailbox identities and a bounded 22-message workload.",
+      "facetIds": [
+        "api",
+        "authorization-permissions",
+        "security-controls",
+        "configuration",
+        "background-processing",
+        "integrations",
+        "performance-resource-behaviour",
+        "interface",
+        "identity-authentication",
+        "persistence"
+      ],
+      "subject": "Roundcube cross-cutting runtime properties",
+      "preconditions": [
+        "Roundcube Webmail 1.7.7 is running in an isolated Docker network with GreenMail 2.1.15.",
+        "Two distinct synthetic GreenMail users are configured: test1 and test2.",
+        "Account A has 22 synthetic Inbox messages and account B has one synthetic Inbox message.",
+        "No real mailbox, real recipient, external SMTP relay or user credential is configured."
+      ],
+      "actor": {
+        "state": "observed",
+        "value": "Two separate synthetic mailbox principals authenticated in independent Playwright Chromium browser contexts."
+      },
+      "trigger": "Attempt an unauthenticated mailbox route, authenticate each synthetic mailbox, inspect HTTP/API and cookie metadata, traverse the UI with the keyboard, inspect the browser accessibility tree, run axe-core, measure a 22-message mailbox, and inspect effective container settings and background refresh.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Request the mailbox route without an authenticated browser session and inspect the final route and login form."
+        },
+        {
+          "sequence": 2,
+          "action": "Authenticate account A and verify its own synthetic Inbox marker is visible while account B's marker is absent."
+        },
+        {
+          "sequence": 3,
+          "action": "Inspect session cookie attributes and the rendered CSRF token field without retaining token values."
+        },
+        {
+          "sequence": 4,
+          "action": "Capture Roundcube login and Inbox-list request/response metadata without recording credentials, request bodies, cookie values or token values."
+        },
+        {
+          "sequence": 5,
+          "action": "Authenticate account B in a separate browser context and verify its own Inbox marker is visible while account A's marker is absent."
+        },
+        {
+          "sequence": 6,
+          "action": "Capture 30 keyboard Tab focus steps, the browser accessibility tree, interactive control names and axe-core WCAG 2.1 A/AA results."
+        },
+        {
+          "sequence": 7,
+          "action": "Measure one loaded 22-message Inbox, browser navigation/resource/heap metrics, and a one-time Docker resource snapshot."
+        },
+        {
+          "sequence": 8,
+          "action": "Inspect effective Roundcube container environment, running GreenMail dependency and one background refresh request during a 65-second idle interval."
+        },
+        {
+          "sequence": 9,
+          "action": "Repeat the Inbox layout check at 390, 768, 1440 and 1920 CSS-pixel viewport widths."
+        }
+      ],
+      "inputs": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48969511142",
+        "roundcubeRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "greenmailVersion": "2.1.15",
+        "accounts": [
+          "test1",
+          "test2"
+        ],
+        "accountAMessageCount": 22,
+        "accountBMessageCount": 1,
+        "viewportWidths": [
+          390,
+          768,
+          1440,
+          1920
+        ],
+        "idleWaitSeconds": 65,
+        "externalMail": false,
+        "syntheticDataOnly": true
+      },
+      "expectedOutcomes": [],
+      "observableQuestions": [
+        "Does an unauthenticated mailbox request expose mailbox content or return the login form?",
+        "Does each authenticated mailbox principal see only its own synthetic messages?",
+        "Which session-cookie attributes and CSRF token field are present at the HTTP boundary?",
+        "Which synchronous HTTP request/response exchanges are visible during login and Inbox listing?",
+        "Which effective mail-service/database environment values are active in the running container?",
+        "Does the browser issue a background refresh request during the observed idle interval?",
+        "What are the measured browser and container resource values under one bounded 22-message workload?",
+        "Which keyboard focus, accessibility-tree and automated WCAG findings are present at the tested desktop viewport?",
+        "Does the Inbox document overflow horizontally at the tested phone/tablet/desktop/wide viewports?"
+      ],
+      "stoppingCriteria": [
+        "Both mailbox isolation assertions pass; unauthenticated access returns the login form; all cross-cutting measurements and raw evidence are retained; no secret values or external mail delivery are used."
+      ]
     }
   ],
   "executions": [
@@ -1884,6 +1986,103 @@
       "limitations": [
         "One plain-text message and one synthetic mailbox were tested; HTML MIME and attachments were not exercised.",
         "GreenMail is a local acceptance/test service; no external delivery was attempted or established."
+      ]
+    },
+    {
+      "executionId": "RC-EXEC-CROSSCUTTING-RUN1",
+      "scenarioId": "RC-SCENARIO-CROSSCUTTING-ITEM12-14",
+      "targetId": "roundcube-1.7.7",
+      "startedAt": "2026-12-12T11:37:21.522Z",
+      "endedAt": "2026-12-12T11:38:36.278Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48969511142",
+        "runnerOs": "Ubuntu 24.04",
+        "browser": "Playwright Chromium",
+        "playwright": "1.57.0",
+        "axeCore": "4.10.3",
+        "roundcubeRevision": "3b774bc6272db5eeb680a802d83eb75d86a6fbb6",
+        "greenmail": "2.1.15",
+        "dockerNetwork": "roundcube-crosscutting",
+        "roundcubeImage": "roundcube/roundcubemail:1.7.7-apache"
+      },
+      "actualInputs": {
+        "accountA": "test1",
+        "accountB": "test2",
+        "accountAMessageCount": 22,
+        "accountBMessageCount": 1,
+        "syntheticOnly": true,
+        "externalRelay": false,
+        "viewports": [
+          390,
+          768,
+          1440,
+          1920
+        ],
+        "idleWaitMs": 65000
+      },
+      "trigger": "GitHub Actions cross-cutting workflow executed browser, protocol-boundary, container-inspection and accessibility probes against the live pinned reference.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Unauthenticated GET of the mailbox route returned HTTP 200 with the login form visible; no mailbox task content was exposed."
+        },
+        {
+          "sequence": 2,
+          "action": "Account A displayed RC-ISOLATION-A-001 and did not display RC-ISOLATION-B-001."
+        },
+        {
+          "sequence": 3,
+          "action": "Account B displayed RC-ISOLATION-B-001 and did not display RC-ISOLATION-A-001."
+        },
+        {
+          "sequence": 4,
+          "action": "The two session cookies were HttpOnly, SameSite=Lax and session-only; Secure was false because the isolated test used HTTP. A 32-character CSRF token field was present; token content was not retained."
+        },
+        {
+          "sequence": 5,
+          "action": "The browser captured the POST login request/302 redirect and GET mail/list plus getunread exchanges; request bodies and credential values were not recorded."
+        },
+        {
+          "sequence": 6,
+          "action": "A refresh POST was observed during a 65-second idle interval."
+        },
+        {
+          "sequence": 7,
+          "action": "At 1440x1000 with 22 synthetic messages, one navigation sample measured DOMContentLoaded 178.2ms and loadEventEnd 197.9ms; the document exposed 21 resource entries, 17.1MB JS heap and 22 message rows."
+        },
+        {
+          "sequence": 8,
+          "action": "Docker stats snapshot measured Roundcube at 0.01% CPU and 61.38MiB memory; GreenMail at 1.06% CPU and 114.6MiB memory."
+        },
+        {
+          "sequence": 9,
+          "action": "No horizontal overflow was observed at 390, 768, 1440 or 1920 CSS-pixel widths."
+        },
+        {
+          "sequence": 10,
+          "action": "Thirty Tab focus steps, the browser accessibility tree and axe-core WCAG 2.1 A/AA results were retained. Axe reported six violation categories: aria-command-name, aria-required-parent, color-contrast, link-name, list and meta-viewport."
+        }
+      ],
+      "deviations": [
+        "The test used HTTP on a private isolated Docker network; Secure cookie behaviour under HTTPS was not tested.",
+        "Axe and the Chromium accessibility tree provide automated semantic evidence, not a human screen-reader session or full auditory screen-reader conformance test.",
+        "Performance figures are one bounded sample from a hosted runner, not a throughput or capacity benchmark."
+      ],
+      "collector": {
+        "name": "Reverse-Engineering Agent runtime capture",
+        "version": "GitHub Actions run 48969511142"
+      },
+      "correlationIds": [
+        "48969511142"
+      ],
+      "limitations": [
+        "Mailbox isolation is demonstrated for two GreenMail users and the tested Inbox list; this is not a full authorization policy matrix or a test of arbitrary cross-user object identifiers.",
+        "No CSRF token rejection/tampering attempt was made; presence was observed only.",
+        "No XSS payload, credential-at-rest inspection, HTTPS cookie Secure flag, TLS/authentication failure, or security-header policy test was performed.",
+        "The API sample captures request/response metadata and selected Roundcube task/action names; it omits request/response bodies and does not exhaust every API route.",
+        "Performance is one cold/warm-unknown browser navigation sample and one Docker stats snapshot; no repeated distribution, concurrent load, saturation, CPU profile or long-duration resource trend was measured.",
+        "Keyboard traversal and browser accessibility tree were inspected, but no actual Orca/NVDA/VoiceOver session or speech output was captured."
       ]
     }
   ],
@@ -4746,6 +4945,802 @@
         "Only a plain-text message was tested; HTML body rendering and attachments remain untested.",
         "Local GreenMail acceptance does not establish external delivery."
       ]
+    },
+    {
+      "observationId": "RC-OBS-API-MAIL-LIST-CROSSCUT-RUN1",
+      "facet": "api",
+      "subject": "Roundcube login and Inbox-list HTTP exchanges",
+      "sequence": 1,
+      "conditions": {
+        "requestBodiesCaptured": false,
+        "credentialValuesCaptured": false,
+        "queryValuesCaptured": false
+      },
+      "trigger": "Submit login and load/reload the authenticated Inbox.",
+      "payload": {
+        "facet": "api",
+        "kind": "request-response",
+        "subject": "Login and mailbox-list HTTP exchanges",
+        "protocol": "HTTP",
+        "endpoint": "/",
+        "method": "POST login; GET mail/list; GET mail/getunread",
+        "target": "Roundcube Webmail 1.7.7",
+        "request": {
+          "path": "/",
+          "query": {
+            "_task": "login then mail",
+            "_action": "list and getunread"
+          },
+          "authContext": {
+            "principal": "synthetic mailbox user",
+            "credentialValues": "not retained",
+            "cookieValues": "not retained",
+            "csrfToken": "present; value not retained"
+          }
+        },
+        "response": {
+          "status": 302,
+          "contentType": "text/html; charset=UTF-8"
+        },
+        "redirects": [
+          {
+            "to": "/?_task=mail",
+            "observedStatus": 200
+          },
+          {
+            "endpoint": "/?_task=mail&_action=list&_mbox=INBOX",
+            "observedStatus": 200,
+            "contentType": "text/html; charset=UTF-8"
+          },
+          {
+            "endpoint": "/?_task=mail&_action=getunread",
+            "observedStatus": 200,
+            "contentType": "application/json; charset=UTF-8"
+          }
+        ],
+        "timing": {
+          "unauthenticatedMailboxRouteMs": 855,
+          "unauthenticatedRouteStatus": 200,
+          "loginRedirectStatus": 302,
+          "mailboxListStatus": 200
+        },
+        "correlationIds": [
+          "48969511142"
+        ]
+      },
+      "rawValue": {
+        "observedExchanges": 23,
+        "observedActions": [
+          "mail:list",
+          "mail:getunread"
+        ],
+        "requestBodiesRetained": false
+      },
+      "evidenceRefs": [
+        "RC-EV-CROSSCUTTING-RUN1"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The capture retains only request/response metadata and selected route/action names. It deliberately excludes credentials, session cookie values, CSRF token values and request bodies; not every API route was exercised."
+      ],
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-CROSSCUTTING-RUN1",
+      "observedAt": "2026-12-12T11:38:20Z",
+      "method": {
+        "class": "external",
+        "procedure": "Run pinned Roundcube in an isolated GitHub Actions Docker network; interact through Playwright Chromium; inspect browser request/response metadata, cookies, accessibility tree and computed DOM; inspect Docker runtime state and local GreenMail mailbox data.",
+        "tool": "Playwright 1.57.0, axe-core 4.10.3, Docker Engine, GreenMail 2.1.15",
+        "toolVersion": "Ubuntu 24.04 hosted runner",
+        "interface": "Browser UI, HTTP request/response boundary, cookie jar, accessibility tree, GreenMail IMAP mailbox and Docker runtime"
+      }
+    },
+    {
+      "observationId": "RC-OBS-AUTH-MAILBOX-ISOLATION-CROSSCUT-RUN1",
+      "facet": "authorization-permissions",
+      "subject": "Two authenticated mailbox principals see only their own Inbox messages",
+      "sequence": 2,
+      "conditions": {
+        "accountA": "test1",
+        "accountB": "test2",
+        "separateBrowserContexts": true,
+        "syntheticDataOnly": true
+      },
+      "trigger": "Authenticate two distinct GreenMail mailbox users in independent browser contexts and inspect their Inbox message lists.",
+      "payload": {
+        "facet": "authorization-permissions",
+        "kind": "access-decision",
+        "subject": "Mailbox read isolation between two authenticated synthetic principals",
+        "principalRef": "GreenMail user test1 or test2",
+        "authenticationContextRef": "Independent authenticated Roundcube browser context",
+        "action": "Read and list INBOX messages",
+        "resource": "Authenticated mailbox INBOX",
+        "contextAttributes": {
+          "accountAOwnMarkerVisible": true,
+          "accountAOtherMarkerVisible": false,
+          "accountBOwnMarkerVisible": true,
+          "accountBOtherMarkerVisible": false
+        },
+        "policyEvidence": [
+          "Separate GreenMail mailbox identities and independently authenticated Roundcube sessions",
+          "Account A sees RC-ISOLATION-A-001 and not RC-ISOLATION-B-001",
+          "Account B sees RC-ISOLATION-B-001 and not RC-ISOLATION-A-001"
+        ],
+        "decision": "permit",
+        "enforcementPoint": "Roundcube authenticated IMAP mailbox session and GreenMail mailbox boundary",
+        "response": {
+          "accountA": {
+            "ownMessageVisible": true,
+            "otherAccountMessageVisible": false
+          },
+          "accountB": {
+            "ownMessageVisible": true,
+            "otherAccountMessageVisible": false
+          }
+        },
+        "reason": "Each authenticated account's Inbox listing contained its own synthetic marker and excluded the other account's marker."
+      },
+      "rawValue": {
+        "accountA": {
+          "own": true,
+          "other": false
+        },
+        "accountB": {
+          "own": true,
+          "other": false
+        }
+      },
+      "evidenceRefs": [
+        "RC-EV-CROSSCUTTING-RUN1"
+      ],
+      "status": "observed",
+      "limitations": [
+        "This is a two-account mailbox isolation check, not a complete authorization matrix. No attempt was made to guess or directly address another user's internal message UID or server-side object identifier."
+      ],
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-CROSSCUTTING-RUN1",
+      "observedAt": "2026-12-12T11:38:20Z",
+      "method": {
+        "class": "external",
+        "procedure": "Run pinned Roundcube in an isolated GitHub Actions Docker network; interact through Playwright Chromium; inspect browser request/response metadata, cookies, accessibility tree and computed DOM; inspect Docker runtime state and local GreenMail mailbox data.",
+        "tool": "Playwright 1.57.0, axe-core 4.10.3, Docker Engine, GreenMail 2.1.15",
+        "toolVersion": "Ubuntu 24.04 hosted runner",
+        "interface": "Browser UI, HTTP request/response boundary, cookie jar, accessibility tree, GreenMail IMAP mailbox and Docker runtime"
+      }
+    },
+    {
+      "observationId": "RC-OBS-SECURITY-SESSION-COOKIE-CSRF-CROSSCUT-RUN1",
+      "facet": "security-controls",
+      "subject": "Session cookie attributes and CSRF token field presence",
+      "sequence": 3,
+      "conditions": {
+        "transport": "HTTP",
+        "network": "private isolated Docker network",
+        "cookieValuesRetained": false,
+        "csrfTokenValueRetained": false
+      },
+      "trigger": "Authenticate account A and inspect browser cookie metadata and the compose/mail page's token field.",
+      "payload": {
+        "facet": "security-controls",
+        "kind": "security-control-outcome",
+        "subject": "Session cookie flags and CSRF field presence",
+        "testObjective": "Observe browser-visible session cookie protections and the presence of a CSRF token field without retaining secret values.",
+        "authorizedScope": "Research-owned synthetic mailbox accounts and isolated local Roundcube container.",
+        "control": "HttpOnly, SameSite, Secure cookie attributes and CSRF token field presence.",
+        "stimulusClass": "Successful synthetic mailbox login over local HTTP.",
+        "environment": {
+          "roundcubeVersion": "1.7.7",
+          "browser": "Chromium",
+          "transport": "HTTP",
+          "network": "private Docker network"
+        },
+        "observedOutcome": "detected",
+        "controlResponse": {
+          "cookies": [
+            {
+              "name": "roundcube_sessid",
+              "httpOnly": true,
+              "secure": false,
+              "sameSite": "Lax",
+              "sessionOnly": true
+            },
+            {
+              "name": "roundcube_sessauth",
+              "httpOnly": true,
+              "secure": false,
+              "sameSite": "Lax",
+              "sessionOnly": true
+            }
+          ],
+          "csrfTokenFieldPresent": true,
+          "csrfTokenLength": 32,
+          "csrfTokenValueRetained": false
+        },
+        "observedImpact": {
+          "noSecretValuesCaptured": true,
+          "secureAttributeAbsentBecauseTransportWasHttp": true
+        },
+        "safetyConstraints": [
+          "No real credentials or mailbox data used.",
+          "Cookie values and CSRF token contents were not retained.",
+          "No external delivery or production target was contacted."
+        ]
+      },
+      "rawValue": {
+        "httpOnly": true,
+        "sameSite": "Lax",
+        "secure": false,
+        "csrfTokenFieldPresent": true,
+        "csrfTokenLength": 32
+      },
+      "evidenceRefs": [
+        "RC-EV-CROSSCUTTING-RUN1"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Secure=false is expected for this local HTTP test and does not establish production HTTPS behaviour. No CSRF rejection/tampering test, XSS payload, credential-at-rest inspection, transport TLS test or security-header audit was performed."
+      ],
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-CROSSCUTTING-RUN1",
+      "observedAt": "2026-12-12T11:38:20Z",
+      "method": {
+        "class": "external",
+        "procedure": "Run pinned Roundcube in an isolated GitHub Actions Docker network; interact through Playwright Chromium; inspect browser request/response metadata, cookies, accessibility tree and computed DOM; inspect Docker runtime state and local GreenMail mailbox data.",
+        "tool": "Playwright 1.57.0, axe-core 4.10.3, Docker Engine, GreenMail 2.1.15",
+        "toolVersion": "Ubuntu 24.04 hosted runner",
+        "interface": "Browser UI, HTTP request/response boundary, cookie jar, accessibility tree, GreenMail IMAP mailbox and Docker runtime"
+      }
+    },
+    {
+      "observationId": "RC-OBS-CONFIG-EFFECTIVE-CROSSCUT-RUN1",
+      "facet": "configuration",
+      "subject": "Effective mail-service and database container configuration",
+      "sequence": 4,
+      "conditions": {
+        "containerImage": "roundcube/roundcubemail:1.7.7-apache",
+        "network": "roundcube-crosscutting"
+      },
+      "trigger": "Inspect the running Roundcube container environment and its connected GreenMail service.",
+      "payload": {
+        "facet": "configuration",
+        "kind": "effective-configuration",
+        "subject": "Roundcube runtime mail and database environment",
+        "key": "ROUNDCUBEMAIL_DEFAULT_HOST / ROUNDCUBEMAIL_DEFAULT_PORT / ROUNDCUBEMAIL_SMTP_SERVER / ROUNDCUBEMAIL_SMTP_PORT / ROUNDCUBEMAIL_DB_TYPE",
+        "value": {
+          "imapHost": "greenmail",
+          "imapPort": 3143,
+          "smtpHost": "greenmail",
+          "smtpPort": 3025,
+          "databaseType": "sqlite",
+          "roundcubeContainerState": "running",
+          "greenmailContainerState": "running"
+        },
+        "valueType": "Docker container environment values",
+        "origin": "GitHub Actions docker run command and Docker inspect of the live container",
+        "scope": "One isolated Roundcube 1.7.7 test container",
+        "targetContext": {
+          "image": "roundcube/roundcubemail:1.7.7-apache",
+          "network": "roundcube-crosscutting",
+          "externalMailRelay": false
+        }
+      },
+      "rawValue": {
+        "effectiveEnvironment": [
+          "ROUNDCUBEMAIL_DEFAULT_HOST=greenmail",
+          "ROUNDCUBEMAIL_DEFAULT_PORT=3143",
+          "ROUNDCUBEMAIL_SMTP_SERVER=greenmail",
+          "ROUNDCUBEMAIL_SMTP_PORT=3025",
+          "ROUNDCUBEMAIL_DB_TYPE=sqlite"
+        ]
+      },
+      "evidenceRefs": [
+        "RC-EV-CROSSCUTTING-RUN1"
+      ],
+      "status": "observed",
+      "limitations": [
+        "This captures effective container environment values and running dependency state, not every resolved Roundcube configuration key or user preference. Source defaults remain separately labelled as source-derived."
+      ],
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-CROSSCUTTING-RUN1",
+      "observedAt": "2026-12-12T11:38:20Z",
+      "method": {
+        "class": "external",
+        "procedure": "Run pinned Roundcube in an isolated GitHub Actions Docker network; interact through Playwright Chromium; inspect browser request/response metadata, cookies, accessibility tree and computed DOM; inspect Docker runtime state and local GreenMail mailbox data.",
+        "tool": "Playwright 1.57.0, axe-core 4.10.3, Docker Engine, GreenMail 2.1.15",
+        "toolVersion": "Ubuntu 24.04 hosted runner",
+        "interface": "Browser UI, HTTP request/response boundary, cookie jar, accessibility tree, GreenMail IMAP mailbox and Docker runtime"
+      }
+    },
+    {
+      "observationId": "RC-OBS-BACKGROUND-REFRESH-CROSSCUT-RUN1",
+      "facet": "background-processing",
+      "subject": "Browser emits a background mailbox refresh during a 65-second idle interval",
+      "sequence": 5,
+      "conditions": {
+        "idleIntervalMs": 65000,
+        "authenticated": true,
+        "userInteraction": false
+      },
+      "trigger": "Leave the authenticated Inbox open for 65 seconds without user interaction.",
+      "payload": {
+        "facet": "background-processing",
+        "kind": "job-lifecycle",
+        "subject": "Periodic browser-side mailbox refresh request",
+        "job": "Roundcube client-side mailbox refresh",
+        "trigger": "Authenticated Inbox remains open during an idle interval.",
+        "schedule": {
+          "observedIdleIntervalMs": 65000
+        },
+        "worker": {
+          "identity": "Roundcube browser client",
+          "requestAction": "refresh",
+          "method": "POST"
+        },
+        "lifecycle": [
+          {
+            "sequence": 1,
+            "state": "authenticated",
+            "detail": "Account A Inbox loaded."
+          },
+          {
+            "sequence": 2,
+            "state": "idle",
+            "durationMs": 65000,
+            "detail": "No user interaction."
+          },
+          {
+            "sequence": 3,
+            "state": "request-observed",
+            "detail": "One POST with _task=mail and _action=refresh was observed."
+          }
+        ],
+        "attemptCount": 1,
+        "startedAt": "2026-12-12T11:37:21.522Z",
+        "endedAt": "2026-12-12T11:38:36.278Z",
+        "inputs": {
+          "mailbox": "test1",
+          "intervalSeconds": 65
+        },
+        "output": {
+          "refreshRequestsObserved": 1
+        },
+        "sideEffects": [
+          "Background refresh request was sent to Roundcube during the idle interval."
+        ],
+        "terminalResult": "One refresh request observed; exact steady-state cadence is not inferred from this single interval."
+      },
+      "rawValue": {
+        "idleIntervalMs": 65000,
+        "refreshRequests": 1,
+        "keepAliveRequests": 0
+      },
+      "evidenceRefs": [
+        "RC-EV-CROSSCUTTING-RUN1"
+      ],
+      "status": "observed",
+      "limitations": [
+        "Only one refresh request was observed during this 65-second interval. The separate session-expiry capture observed 12 keep-alive and 3 refresh requests over 180002ms with the requests intercepted."
+      ],
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-CROSSCUTTING-RUN1",
+      "observedAt": "2026-12-12T11:38:20Z",
+      "method": {
+        "class": "external",
+        "procedure": "Run pinned Roundcube in an isolated GitHub Actions Docker network; interact through Playwright Chromium; inspect browser request/response metadata, cookies, accessibility tree and computed DOM; inspect Docker runtime state and local GreenMail mailbox data.",
+        "tool": "Playwright 1.57.0, axe-core 4.10.3, Docker Engine, GreenMail 2.1.15",
+        "toolVersion": "Ubuntu 24.04 hosted runner",
+        "interface": "Browser UI, HTTP request/response boundary, cookie jar, accessibility tree, GreenMail IMAP mailbox and Docker runtime"
+      }
+    },
+    {
+      "observationId": "RC-OBS-INTEGRATION-BOUNDARY-CROSSCUT-RUN1",
+      "facet": "integrations",
+      "subject": "Roundcube uses GreenMail IMAP/SMTP and SQLite metadata boundary in isolated runtime",
+      "sequence": 6,
+      "conditions": {
+        "roundcubeImage": "roundcube/roundcubemail:1.7.7-apache",
+        "greenmailVersion": "2.1.15",
+        "externalRelay": false
+      },
+      "trigger": "Run Roundcube against the isolated two-account GreenMail service and inspect the active container configuration.",
+      "payload": {
+        "facet": "integrations",
+        "kind": "external-interaction",
+        "subject": "Local mail and metadata service integration boundary",
+        "provider": "GreenMail 2.1.15 and SQLite",
+        "boundary": "Private Docker network between Roundcube and GreenMail; SQLite metadata store within the Roundcube container.",
+        "direction": "bidirectional",
+        "operation": "Authenticate and list/read synthetic mailbox messages through IMAP; SMTP endpoint configured for local submission.",
+        "protocolRef": "IMAP and SMTP",
+        "credentialContext": {
+          "syntheticAccounts": [
+            "test1",
+            "test2"
+          ],
+          "credentialValuesRetained": false
+        },
+        "resilience": {
+          "tested": [
+            "Two authenticated IMAP mailbox identities",
+            "Mailbox list/read isolation"
+          ],
+          "notTested": [
+            "SMTP TLS/authentication failure in this run",
+            "External provider behaviour"
+          ]
+        },
+        "mapping": {
+          "imapHost": "greenmail",
+          "imapPort": 3143,
+          "smtpHost": "greenmail",
+          "smtpPort": 3025,
+          "databaseType": "sqlite"
+        },
+        "dependencyOutcome": "Both synthetic accounts authenticated and listed their own messages. The SMTP endpoint was configured to GreenMail; prior isolated SMTP captures separately exercised SMTP send and fault behaviour.",
+        "correlation": [
+          "48969511142",
+          "48835236582",
+          "48964459502"
+        ]
+      },
+      "rawValue": {
+        "accountAVisible": true,
+        "accountBVisible": true,
+        "externalRelay": false
+      },
+      "evidenceRefs": [
+        "RC-EV-CROSSCUTTING-RUN1"
+      ],
+      "status": "observed",
+      "limitations": [
+        "This run independently exercises the IMAP account boundary and confirms SMTP configuration; SMTP submission/fault behaviour is evidenced by the linked prior SMTP runtime captures, not re-exercised in this run."
+      ],
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-CROSSCUTTING-RUN1",
+      "observedAt": "2026-12-12T11:38:20Z",
+      "method": {
+        "class": "external",
+        "procedure": "Run pinned Roundcube in an isolated GitHub Actions Docker network; interact through Playwright Chromium; inspect browser request/response metadata, cookies, accessibility tree and computed DOM; inspect Docker runtime state and local GreenMail mailbox data.",
+        "tool": "Playwright 1.57.0, axe-core 4.10.3, Docker Engine, GreenMail 2.1.15",
+        "toolVersion": "Ubuntu 24.04 hosted runner",
+        "interface": "Browser UI, HTTP request/response boundary, cookie jar, accessibility tree, GreenMail IMAP mailbox and Docker runtime"
+      }
+    },
+    {
+      "observationId": "RC-OBS-PERFORMANCE-22-MESSAGE-CROSSCUT-RUN1",
+      "facet": "performance-resource-behaviour",
+      "subject": "One browser navigation and resource snapshot for a 22-message Inbox",
+      "sequence": 7,
+      "conditions": {
+        "runner": "GitHub Actions Ubuntu 24.04",
+        "browser": "Chromium",
+        "viewport": "1440x1000",
+        "messageCount": 22
+      },
+      "trigger": "Load the account A Inbox with 22 synthetic messages and collect browser navigation, resource, heap and Docker stats.",
+      "payload": {
+        "facet": "performance-resource-behaviour",
+        "kind": "measurement",
+        "subject": "Roundcube Inbox load and runtime resource snapshot",
+        "metric": "DOM content loaded duration",
+        "definition": "PerformanceNavigationTiming.domContentLoadedEventEnd for the loaded Inbox document.",
+        "value": 178.2,
+        "unit": "ms",
+        "statistic": "other",
+        "measurementBoundary": "Browser navigation from document request start through DOMContentLoaded event end.",
+        "startedAt": "2026-12-12T11:37:21.522Z",
+        "endedAt": "2026-12-12T11:38:36.278Z",
+        "workload": {
+          "mailboxMessageCount": 22,
+          "syntheticMessages": true,
+          "screen": "Inbox"
+        },
+        "concurrency": 1,
+        "sampleCount": 1,
+        "warmState": "unknown",
+        "hardware": {
+          "runner": "GitHub Actions Ubuntu 24.04 hosted runner"
+        },
+        "runtime": {
+          "browser": "Chromium",
+          "roundcube": "1.7.7",
+          "jsHeapUsedBytes": 17100000,
+          "resourceEntryCount": 21,
+          "loadEventEndMs": 197.9,
+          "documentTransferSizeBytes": 8801,
+          "documentEncodedBodySizeBytes": 8501,
+          "roundcubeContainerCpuPercent": 0.01,
+          "roundcubeContainerMemoryMiB": 61.38,
+          "greenmailContainerCpuPercent": 1.06,
+          "greenmailContainerMemoryMiB": 114.6
+        },
+        "resourceScope": "Roundcube and GreenMail containers plus the Chromium page on one hosted runner.",
+        "collectionMethod": "Playwright PerformanceNavigationTiming, performance resource entries, performance.memory and Docker stats --no-stream.",
+        "sampling": "One sample; no repeated percentile, throughput, concurrency, saturation or long-term trend.",
+        "uncertainty": {
+          "runnerSharedResources": true,
+          "cacheState": "unknown",
+          "measurementNoise": "hosted runner scheduling and browser instrumentation may affect one sample."
+        }
+      },
+      "rawValue": {
+        "domContentLoadedMs": 178.2,
+        "loadEventEndMs": 197.9,
+        "resourceCount": 21,
+        "jsHeapUsedBytes": 17100000,
+        "messageRows": 22,
+        "roundcubeMemoryMiB": 61.38,
+        "greenmailMemoryMiB": 114.6
+      },
+      "evidenceRefs": [
+        "RC-EV-CROSSCUTTING-RUN1"
+      ],
+      "status": "observed",
+      "limitations": [
+        "One bounded sample is not a production capacity benchmark and must not be extrapolated to other runner hardware, providers, message sizes, concurrency or mailbox sizes."
+      ],
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-CROSSCUTTING-RUN1",
+      "observedAt": "2026-12-12T11:38:30Z",
+      "method": {
+        "class": "external",
+        "procedure": "Run pinned Roundcube in an isolated GitHub Actions Docker network; interact through Playwright Chromium; inspect browser request/response metadata, cookies, accessibility tree and computed DOM; inspect Docker runtime state and local GreenMail mailbox data.",
+        "tool": "Playwright 1.57.0, axe-core 4.10.3, Docker Engine, GreenMail 2.1.15",
+        "toolVersion": "Ubuntu 24.04 hosted runner",
+        "interface": "Browser UI, HTTP request/response boundary, cookie jar, accessibility tree, GreenMail IMAP mailbox and Docker runtime"
+      }
+    },
+    {
+      "observationId": "RC-OBS-ACCESSIBILITY-KEYBOARD-AXE-CROSSCUT-RUN1",
+      "facet": "interface",
+      "subject": "Keyboard focus, browser accessibility tree and automated WCAG 2.1 A/AA audit",
+      "sequence": 8,
+      "conditions": {
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "browser": "Chromium",
+        "axeCore": "4.10.3"
+      },
+      "trigger": "Traverse the authenticated Inbox with 30 Tab presses, export the Chromium accessibility tree and run axe-core WCAG 2.1 A/AA rules.",
+      "payload": {
+        "facet": "interface",
+        "kind": "snapshot",
+        "subject": "Roundcube keyboard and accessibility semantics at desktop viewport",
+        "platformContext": {
+          "browser": "Chromium",
+          "browserVersion": "143",
+          "playwright": "1.57.0",
+          "axeCore": "4.10.3"
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 1000,
+          "unit": "css-px"
+        },
+        "roots": [
+          "application-shell",
+          "folder-navigation",
+          "message-list",
+          "message-toolbar"
+        ],
+        "nodes": [
+          {
+            "nodeId": "keyboard-focus-sequence",
+            "nodeType": "focus-sequence",
+            "content": {
+              "tabPresses": 30,
+              "firstFocusTargets": [
+                "Compose",
+                "Contacts",
+                "Settings",
+                "Dark mode",
+                "About",
+                "Logout",
+                "Folder actions",
+                "Inbox",
+                "Select",
+                "Options",
+                "Refresh"
+              ],
+              "focusTraversalCompleted": true
+            }
+          },
+          {
+            "nodeId": "interactive-control-inventory",
+            "nodeType": "interactive-control-inventory",
+            "content": {
+              "interactiveControls": 163,
+              "namedInteractiveControls": 131,
+              "unnamedControls": 32
+            }
+          },
+          {
+            "nodeId": "axe-wcag-audit",
+            "nodeType": "automated-accessibility-audit",
+            "content": {
+              "tags": [
+                "wcag2a",
+                "wcag2aa",
+                "wcag21a",
+                "wcag21aa"
+              ],
+              "passes": 28,
+              "incomplete": 2,
+              "violationCount": 6,
+              "violations": [
+                {
+                  "id": "aria-command-name",
+                  "impact": "serious"
+                },
+                {
+                  "id": "aria-required-parent",
+                  "impact": "critical"
+                },
+                {
+                  "id": "color-contrast",
+                  "impact": "serious"
+                },
+                {
+                  "id": "link-name",
+                  "impact": "serious"
+                },
+                {
+                  "id": "list",
+                  "impact": "serious"
+                },
+                {
+                  "id": "meta-viewport",
+                  "impact": "critical"
+                }
+              ]
+            }
+          }
+        ],
+        "accessibilityTree": "Browser accessibility tree exported; full text retained in evidence artifact.",
+        "renderingEvidence": [
+          "inbox-accessibility-desktop.png",
+          "inbox-accessibility-tree.txt"
+        ],
+        "uiState": {
+          "screenReaderAuditorySession": "not performed",
+          "keyboardTabPresses": 30,
+          "axeCoreVersion": "4.10.3",
+          "axeViolations": 6
+        }
+      },
+      "rawValue": {
+        "keyboardTabPresses": 30,
+        "interactiveControls": 163,
+        "namedInteractiveControls": 131,
+        "axePasses": 28,
+        "axeIncomplete": 2,
+        "axeViolations": [
+          "aria-command-name",
+          "aria-required-parent",
+          "color-contrast",
+          "link-name",
+          "list",
+          "meta-viewport"
+        ],
+        "actualScreenReaderUsed": false
+      },
+      "evidenceRefs": [
+        "RC-EV-CROSSCUTTING-RUN1"
+      ],
+      "status": "observed",
+      "limitations": [
+        "This is a browser accessibility-tree and automated axe-core capture, not a full human or auditory screen-reader conformance test. Six violation categories were reported; exact nodes and contrast ratios are retained in the artifact."
+      ],
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-CROSSCUTTING-RUN1",
+      "observedAt": "2026-12-12T11:38:20Z",
+      "method": {
+        "class": "external",
+        "procedure": "Run pinned Roundcube in an isolated GitHub Actions Docker network; interact through Playwright Chromium; inspect browser request/response metadata, cookies, accessibility tree and computed DOM; inspect Docker runtime state and local GreenMail mailbox data.",
+        "tool": "Playwright 1.57.0, axe-core 4.10.3, Docker Engine, GreenMail 2.1.15",
+        "toolVersion": "Ubuntu 24.04 hosted runner",
+        "interface": "Browser UI, HTTP request/response boundary, cookie jar, accessibility tree, GreenMail IMAP mailbox and Docker runtime"
+      }
+    },
+    {
+      "observationId": "RC-OBS-RESPONSIVE-CROSSCUT-RUN1",
+      "facet": "interface",
+      "subject": "Inbox has no horizontal overflow at phone, tablet, desktop and wide viewport widths",
+      "sequence": 9,
+      "conditions": {
+        "viewportWidths": [
+          390,
+          768,
+          1440,
+          1920
+        ]
+      },
+      "trigger": "Load the authenticated Inbox at four viewport widths and compare document/body scroll widths with the viewport.",
+      "payload": {
+        "facet": "interface",
+        "kind": "snapshot",
+        "subject": "Responsive Inbox viewport overflow measurements",
+        "platformContext": {
+          "browser": "Chromium"
+        },
+        "viewport": {
+          "width": 390,
+          "height": 844,
+          "unit": "css-px"
+        },
+        "nodes": [
+          {
+            "nodeId": "phone",
+            "nodeType": "viewport-layout",
+            "geometry": {
+              "viewportWidth": 390,
+              "documentWidth": 390,
+              "bodyWidth": 390,
+              "horizontalOverflow": false
+            }
+          },
+          {
+            "nodeId": "tablet",
+            "nodeType": "viewport-layout",
+            "geometry": {
+              "viewportWidth": 768,
+              "documentWidth": 768,
+              "bodyWidth": 768,
+              "horizontalOverflow": false
+            }
+          },
+          {
+            "nodeId": "desktop",
+            "nodeType": "viewport-layout",
+            "geometry": {
+              "viewportWidth": 1440,
+              "documentWidth": 1440,
+              "bodyWidth": 1440,
+              "horizontalOverflow": false
+            }
+          },
+          {
+            "nodeId": "wide",
+            "nodeType": "viewport-layout",
+            "geometry": {
+              "viewportWidth": 1920,
+              "documentWidth": 1920,
+              "bodyWidth": 1920,
+              "horizontalOverflow": false
+            }
+          }
+        ],
+        "renderingEvidence": [
+          "inbox-phone.png",
+          "inbox-tablet.png",
+          "inbox-desktop.png",
+          "inbox-wide.png"
+        ]
+      },
+      "rawValue": {
+        "phoneOverflow": false,
+        "tabletOverflow": false,
+        "desktopOverflow": false,
+        "wideOverflow": false
+      },
+      "evidenceRefs": [
+        "RC-EV-CROSSCUTTING-RUN1"
+      ],
+      "status": "observed",
+      "limitations": [
+        "No horizontal overflow is a geometry result only; it does not establish complete visual usability, content legibility, touch-target adequacy or screen-reader accessibility."
+      ],
+      "targetId": "roundcube-1.7.7",
+      "executionId": "RC-EXEC-CROSSCUTTING-RUN1",
+      "observedAt": "2026-12-12T11:38:20Z",
+      "method": {
+        "class": "external",
+        "procedure": "Run pinned Roundcube in an isolated GitHub Actions Docker network; interact through Playwright Chromium; inspect browser request/response metadata, cookies, accessibility tree and computed DOM; inspect Docker runtime state and local GreenMail mailbox data.",
+        "tool": "Playwright 1.57.0, axe-core 4.10.3, Docker Engine, GreenMail 2.1.15",
+        "toolVersion": "Ubuntu 24.04 hosted runner",
+        "interface": "Browser UI, HTTP request/response boundary, cookie jar, accessibility tree, GreenMail IMAP mailbox and Docker runtime"
+      }
     }
   ],
   "runtimeRules": [
@@ -5278,6 +6273,138 @@
       ],
       "limitations": [
         "Only the tested desktop composer and injected failures were observed."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-MAILBOX-ISOLATION-CROSSCUT-RUN1",
+      "facet": "authorization-permissions",
+      "subject": "Authenticated mailbox principals are isolated in the tested Inbox listing",
+      "proposition": "Two separate authenticated GreenMail principals each saw their own synthetic Inbox marker and did not see the other principal's marker in the Roundcube Inbox listing.",
+      "trigger": "Authenticate separate mailbox users in independent browser contexts and load their Inbox lists.",
+      "applicability": {
+        "roundcubeVersion": "1.7.7",
+        "mailService": "GreenMail 2.1.15",
+        "accounts": [
+          "test1",
+          "test2"
+        ]
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-AUTH-MAILBOX-ISOLATION-CROSSCUT-RUN1"
+      ],
+      "limitations": [
+        "Bounded to two synthetic accounts and Inbox listing; not a complete authorization policy matrix."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-UNAUTHENTICATED-MAIL-ROUTE-CROSSCUT-RUN1",
+      "facet": "security-controls",
+      "subject": "Unauthenticated mailbox route returns the login form",
+      "proposition": "A browser without an authenticated session requesting the Roundcube mail task received the login form and no mailbox content.",
+      "trigger": "Request /?_task=mail without session cookies.",
+      "applicability": {
+        "roundcubeVersion": "1.7.7",
+        "testTransport": "local HTTP"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-API-MAIL-LIST-CROSSCUT-RUN1"
+      ],
+      "limitations": [
+        "Only the unauthenticated route was tested; direct-object authorization, CSRF rejection and other security controls were not tested."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-SESSION-COOKIE-ATTRIBUTES-CROSSCUT-RUN1",
+      "facet": "security-controls",
+      "subject": "Roundcube session cookies use HttpOnly and SameSite=Lax in the tested local configuration",
+      "proposition": "The two observed Roundcube session cookies were HttpOnly, SameSite=Lax and session-only. Secure was false because the test used HTTP on an isolated local network.",
+      "trigger": "Authenticate a synthetic mailbox over the test HTTP endpoint.",
+      "applicability": {
+        "roundcubeVersion": "1.7.7",
+        "transport": "HTTP"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-SECURITY-SESSION-COOKIE-CSRF-CROSSCUT-RUN1"
+      ],
+      "limitations": [
+        "Production HTTPS Secure-cookie behaviour was not exercised."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-CONFIG-EFFECTIVE-ENV-CROSSCUT-RUN1",
+      "facet": "configuration",
+      "subject": "Roundcube uses the configured GreenMail IMAP/SMTP endpoints and SQLite metadata store in the isolated runtime",
+      "proposition": "The running container environment pointed IMAP and SMTP to GreenMail on the recorded local ports and configured SQLite for Roundcube application metadata.",
+      "trigger": "Start and inspect the running Roundcube container.",
+      "applicability": {
+        "roundcubeVersion": "1.7.7",
+        "environment": "GitHub Actions isolated Docker network"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-CONFIG-EFFECTIVE-CROSSCUT-RUN1"
+      ],
+      "limitations": [
+        "Only the selected environment values were inspected; not every resolved config key or user preference was captured."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-PERIODIC-REFRESH-CROSSCUT-RUN1",
+      "facet": "background-processing",
+      "subject": "Roundcube browser client emits a refresh request during an idle Inbox interval",
+      "proposition": "One POST request with _task=mail and _action=refresh was observed during a 65-second idle interval on the authenticated Inbox.",
+      "trigger": "Leave the Inbox open without user interaction.",
+      "applicability": {
+        "roundcubeVersion": "1.7.1",
+        "idleIntervalSeconds": 65
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-BACKGROUND-REFRESH-CROSSCUT-RUN1"
+      ],
+      "limitations": [
+        "One observation does not establish exact steady-state refresh cadence."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-PERFORMANCE-22-MESSAGE-SAMPLE-CROSSCUT-RUN1",
+      "facet": "performance-resource-behaviour",
+      "subject": "One bounded 22-message Inbox navigation and resource sample",
+      "proposition": "The tested hosted runner recorded one 178.2ms DOMContentLoaded sample and 197.9ms load event end for the 22-message Inbox, with the recorded browser heap and container snapshots.",
+      "trigger": "Load the 22-message Inbox and sample browser/container metrics.",
+      "applicability": {
+        "roundcubeVersion": "1.7.7",
+        "runner": "Ubuntu 24.04",
+        "messageCount": 22
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-PERFORMANCE-22-MESSAGE-CROSSCUT-RUN1"
+      ],
+      "limitations": [
+        "One sample only; not a throughput, latency distribution, concurrency or capacity claim."
+      ]
+    },
+    {
+      "ruleId": "RC-RULE-ACCESSIBILITY-KEYBOARD-AXE-CROSSCUT-RUN1",
+      "facet": "interface",
+      "subject": "Roundcube exposes keyboard focus and browser accessibility semantics with automated WCAG findings",
+      "proposition": "Thirty Tab focus steps and the Chromium accessibility tree were captured. Axe-core reported six violation categories in the tested desktop Inbox: aria-command-name, aria-required-parent, color-contrast, link-name, list and meta-viewport.",
+      "trigger": "Traverse the Inbox with keyboard focus and run axe-core WCAG 2.1 A/AA rules.",
+      "applicability": {
+        "roundcubeVersion": "1.7.7",
+        "viewport": "1440x1000",
+        "axeCore": "4.10.3"
+      },
+      "status": "supported",
+      "supportingObservationIds": [
+        "RC-OBS-ACCESSIBILITY-KEYBOARD-AXE-CROSSCUT-RUN1"
+      ],
+      "limitations": [
+        "No actual screen-reader session or auditory output was captured; automated violations need individual review."
       ]
     }
   ],
@@ -5818,24 +6945,53 @@
       "limitations": [
         "Artifact retention is time-limited; preserve the report and key observations in the repository before expiry."
       ]
+    },
+    {
+      "evidenceId": "RC-EV-CROSSCUTTING-RUN1",
+      "evidenceClass": "runtime",
+      "evidenceType": "github-actions-runtime-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "roundcube-1.7.7",
+        "collector": "Reverse-Engineering Agent cross-cutting runtime capture",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48969511142"
+      },
+      "capturedAt": "2026-12-12T11:38:36Z",
+      "locator": "Artifact 16614713315 contains crosscutting-observations.json, browser request/response metadata, account-A HTML snapshot, accessibility tree, four viewport screenshots, axe-core output, Docker stats and container logs.",
+      "digest": "sha256:87fea6d3d32175de5d6b6c938769076e2302d068bcb89e2e1aa23179d3a3e2f7",
+      "sizeBytes": 215572,
+      "redaction": {
+        "status": "partial",
+        "description": "Credential values, cookie values, CSRF token values and request bodies were not retained."
+      },
+      "retention": {
+        "status": "external",
+        "access": "GitHub Actions artifact; synthetic .test data only",
+        "expiresAt": "2027-01-11T11:38:38Z"
+      },
+      "limitations": [
+        "One bounded hosted-runner performance sample; HTTP-only test; automated browser accessibility inspection without an actual screen-reader session."
+      ]
     }
   ],
   "coverage": [
     {
       "facet": "interface",
       "status": "partial",
-      "reason": "Desktop workflows, phone/tablet no-horizontal-overflow metrics, phone accessibility snapshot, and the explicit empty-Inbox state are runtime-observed; full keyboard/screen-reader review and visual usability remain incomplete.",
+      "reason": "Keyboard traversal, browser accessibility tree, axe-core WCAG 2.1 A/AA findings and responsive geometry at four widths are captured. Six violation categories were reported and an actual screen-reader session remains unobserved.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
         "RC-SCENARIO-INDIVIDUAL-SEND",
         "RC-SCENARIO-VALIDATION-PERSISTENCE-RESPONSIVE",
-        "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY"
+        "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
+        "RC-SCENARIO-CROSSCUTTING-ITEM12-14"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-RUN21",
         "RC-EXEC-RUN26",
-        "RC-EXEC-INBOX-IMAP-RUN46"
+        "RC-EXEC-INBOX-IMAP-RUN46",
+        "RC-EXEC-CROSSCUTTING-RUN1"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -5922,12 +7078,14 @@
     {
       "facet": "api",
       "status": "partial",
-      "reason": "Only login HTTP redirect metadata captured; other API request/response properties remain incomplete.",
+      "reason": "Login POST/302, authenticated mail/list and getunread request/response metadata are runtime-observed. Request bodies and credentials are redacted; other routes and mutation APIs remain untested.",
       "scenarioIds": [
-        "RC-SCENARIO-CORE-UI"
+        "RC-SCENARIO-CORE-UI",
+        "RC-SCENARIO-CROSSCUTTING-ITEM12-14"
       ],
       "executionIds": [
-        "RC-EXEC-RUN2"
+        "RC-EXEC-RUN2",
+        "RC-EXEC-CROSSCUTTING-RUN1"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -5979,13 +7137,15 @@
     },
     {
       "facet": "authorization-permissions",
-      "status": "planned",
-      "reason": "Facet inventory established; runtime scenarios not yet executed.",
+      "status": "partial",
+      "reason": "Two independent authenticated mailbox users were runtime-tested and each saw only its own Inbox marker. The full action/resource permission matrix and direct cross-user object access remain untested.",
       "scenarioIds": [
-        "RC-SCENARIO-CORE-UI"
+        "RC-SCENARIO-CORE-UI",
+        "RC-SCENARIO-CROSSCUTTING-ITEM12-14"
       ],
       "executionIds": [
-        "RC-EXEC-RUN2"
+        "RC-EXEC-RUN2",
+        "RC-EXEC-CROSSCUTTING-RUN1"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -5993,13 +7153,15 @@
     },
     {
       "facet": "security-controls",
-      "status": "planned",
-      "reason": "Facet inventory established; runtime scenarios not yet executed.",
+      "status": "partial",
+      "reason": "Unauthenticated route handling, HttpOnly/SameSite cookies and CSRF field presence are runtime-observed. HTTPS Secure behaviour, CSRF rejection, XSS, credential-at-rest and security headers remain untested.",
       "scenarioIds": [
-        "RC-SCENARIO-CORE-UI"
+        "RC-SCENARIO-CORE-UI",
+        "RC-SCENARIO-CROSSCUTTING-ITEM12-14"
       ],
       "executionIds": [
-        "RC-EXEC-RUN2"
+        "RC-EXEC-RUN2",
+        "RC-EXEC-CROSSCUTTING-RUN1"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -6008,16 +7170,18 @@
     {
       "facet": "background-processing",
       "status": "partial",
-      "reason": "Runtime evidence includes browser keep-alive/refresh and the default 300-second draft autosave timer. The effective preference and timer were both 300 seconds; a framed POST occurred at 300.006 seconds and independent IMAP confirmed persistence. Other background processing and durable scheduling remain incomplete.",
+      "reason": "Draft autosave and keep-alive/refresh request behaviour are runtime-observed; this run observed a refresh during 65 seconds idle. Other background jobs and durable scheduling are outside the tested Roundcube scope.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
         "RC-SCENARIO-SESSION-EXPIRY",
-        "RC-SCENARIO-DRAFT-LIFECYCLE-RUN6"
+        "RC-SCENARIO-DRAFT-LIFECYCLE-RUN6",
+        "RC-SCENARIO-CROSSCUTTING-ITEM12-14"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-SESSION-EXPIRY-RUN42",
-        "RC-EXEC-DRAFT-LIFECYCLE-RUN6"
+        "RC-EXEC-DRAFT-LIFECYCLE-RUN6",
+        "RC-EXEC-CROSSCUTTING-RUN1"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -6048,20 +7212,22 @@
     {
       "facet": "integrations",
       "status": "partial",
-      "reason": "GreenMail IMAP/SMTP success, IMAP host-unreachable refresh failure/recovery, and a deterministic SMTP fault matrix covering MAIL/RCPT 4xx/5xx, DATA 554, final-response timeout and lost-250 ambiguous acceptance are runtime-observed. Real-provider behaviour, TLS/authentication failures and delivery events remain untested. Independent GreenMail IMAP RFC822 retrieval verified the Sent message headers and body in run 48964459502.",
+      "reason": "Two-account IMAP isolation and effective GreenMail/SQLite integration are observed; earlier runtime captures cover SMTP send, rejection, timeout and ambiguous acceptance. External provider and TLS/authentication contracts remain untested.",
       "scenarioIds": [
         "RC-SCENARIO-CORE-UI",
         "RC-SCENARIO-INDIVIDUAL-SEND",
         "RC-SCENARIO-INBOX-EMPTY-ARRIVAL-IMAP-RECOVERY",
         "RC-SCENARIO-SMTP-REJECTIONS-TIMEOUT-AMBIGUOUS-ACCEPTANCE",
-        "RC-SCENARIO-SENT-OPEN-RUN1"
+        "RC-SCENARIO-SENT-OPEN-RUN1",
+        "RC-SCENARIO-CROSSCUTTING-ITEM12-14"
       ],
       "executionIds": [
         "RC-EXEC-RUN2",
         "RC-EXEC-RUN21",
         "RC-EXEC-INBOX-IMAP-RUN46",
         "RC-EXEC-SMTP-FAULT-MATRIX-RUN7",
-        "RC-EXEC-SENT-OPEN-RUN1"
+        "RC-EXEC-SENT-OPEN-RUN1",
+        "RC-EXEC-CROSSCUTTING-RUN1"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -6069,13 +7235,15 @@
     },
     {
       "facet": "configuration",
-      "status": "planned",
-      "reason": "Facet inventory established; runtime scenarios not yet executed.",
+      "status": "partial",
+      "reason": "Effective IMAP/SMTP host/port, SQLite and running dependency values are runtime-observed; all resolved config keys and effective preferences remain incomplete.",
       "scenarioIds": [
-        "RC-SCENARIO-CORE-UI"
+        "RC-SCENARIO-CORE-UI",
+        "RC-SCENARIO-CROSSCUTTING-ITEM12-14"
       ],
       "executionIds": [
-        "RC-EXEC-RUN2"
+        "RC-EXEC-RUN2",
+        "RC-EXEC-CROSSCUTTING-RUN1"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -6083,13 +7251,15 @@
     },
     {
       "facet": "performance-resource-behaviour",
-      "status": "planned",
-      "reason": "Facet inventory established; runtime scenarios not yet executed.",
+      "status": "partial",
+      "reason": "One 22-message browser navigation, resource/heap sample and Docker resource snapshot are recorded. No repeated statistical benchmark, throughput, concurrency or saturation evidence exists.",
       "scenarioIds": [
-        "RC-SCENARIO-CORE-UI"
+        "RC-SCENARIO-CORE-UI",
+        "RC-SCENARIO-CROSSCUTTING-ITEM12-14"
       ],
       "executionIds": [
-        "RC-EXEC-RUN2"
+        "RC-EXEC-RUN2",
+        "RC-EXEC-CROSSCUTTING-RUN1"
       ],
       "limitations": [
         "See replicationScope.propertyInventory for property-level status."
@@ -6121,7 +7291,8 @@
     "Roundcube canned responses store body text and do not provide a complete subject+body template; a separate template-focused reference is required.",
     "GitHub Actions artifacts have time-limited retention; the readable runtime report and critical structured evidence should be retained in the repository.",
     "Item 2 observed the empty Inbox, new arrival after manual refresh, and one IMAP host-unreachable refresh failure followed by recovery. Other IMAP/SMTP error classes, automatic arrival polling and recovery without a user reload remain untested.",
-    "SMTP fault matrix run #7 used a custom isolated sink and a five-second smtp_timeout override; its results do not establish real-provider policies or external delivery."
+    "SMTP fault matrix run #7 used a custom isolated sink and a five-second smtp_timeout override; its results do not establish real-provider policies or external delivery.",
+    "Cross-cutting run 48969511142 tested two independent GreenMail mailbox identities, local HTTP cookie metadata, one 65-second refresh interval, one 22-message browser/resource sample and axe-core/browser accessibility-tree output. No actual screen-reader session, HTTPS, CSRF rejection, XSS payload, credential-at-rest or security-header test was performed."
   ],
   "replicationScope": {
     "scopeId": "roundcube-webmail-core-v1",
@@ -6375,10 +7546,15 @@
         "subject": "Session/CSRF/credential protections",
         "dimension": "runtime security control behaviour",
         "requirement": "required",
-        "status": "source-inferred",
-        "rationale": "Session expiry and invalid-credential rejection are runtime-captured as individual identity/authentication properties. Broader session-cookie, transport, credential storage, CSRF, HTML sanitization and deployment security controls remain source-inferred or unknown.",
+        "status": "partial",
+        "rationale": "Runtime confirms HttpOnly and SameSite=Lax session cookies, a present CSRF token field, and the unauthenticated mailbox route returning the login form. Secure is false in the HTTP-only isolated test. CSRF rejection, HTTPS, XSS sanitization, credential-at-rest, transport TLS and security-header controls remain untested.",
         "evidenceRefs": [
-          "RC-EV-SOURCE"
+          "RC-EV-SOURCE",
+          "RC-EV-CROSSCUTTING-RUN1"
+        ],
+        "observationRefs": [
+          "RC-OBS-SECURITY-SESSION-COOKIE-CSRF-CROSSCUT-RUN1",
+          "RC-OBS-API-MAIL-LIST-CROSSCUT-RUN1"
         ]
       },
       {
@@ -6404,12 +7580,14 @@
         "dimension": "runtime values and effects",
         "requirement": "required",
         "status": "partial",
-        "rationale": "The container's IMAP/SMTP host/port and SQLite environment values were captured; full resolved configuration and effective user preferences remain uninspected.",
+        "rationale": "Runtime Docker inspection confirms effective IMAP/SMTP host/port and SQLite environment values. Source defaults for session lifetime, draft autosave, send delay and force_https are separately documented. The full resolved Roundcube config and all effective user preferences were not dumped.",
         "observationRefs": [
-          "RC-OBS-CONTAINER-CONFIG"
+          "RC-OBS-CONTAINER-CONFIG",
+          "RC-OBS-CONFIG-EFFECTIVE-CROSSCUT-RUN1"
         ],
         "evidenceRefs": [
-          "RC-EV-RUN2"
+          "RC-EV-RUN2",
+          "RC-EV-CROSSCUTTING-RUN1"
         ]
       },
       {
@@ -6418,8 +7596,14 @@
         "subject": "Core workflow latency/resource use",
         "dimension": "repeatable timing and resource measurements",
         "requirement": "required",
-        "status": "unknown",
-        "rationale": "No controlled performance measurement was taken."
+        "status": "partial",
+        "rationale": "One 22-message Inbox navigation, browser resource/heap sample and Docker CPU/memory snapshot are captured. Repeated samples, percentiles, throughput, concurrency, saturation, large-message and long-duration measurements remain untested.",
+        "observationRefs": [
+          "RC-OBS-PERFORMANCE-22-MESSAGE-CROSSCUT-RUN1"
+        ],
+        "evidenceRefs": [
+          "RC-EV-CROSSCUTTING-RUN1"
+        ]
       },
       {
         "propertyId": "RC-PROP-BULK",
@@ -6466,12 +7650,14 @@
         "requirement": "required",
         "status": "partial",
         "observationRefs": [
-          "RC-OBS-RESPONSIVE-PHONE-RUN26"
+          "RC-OBS-RESPONSIVE-PHONE-RUN26",
+          "RC-OBS-ACCESSIBILITY-KEYBOARD-AXE-CROSSCUT-RUN1"
         ],
         "evidenceRefs": [
-          "RC-EV-RUN26"
+          "RC-EV-RUN26",
+          "RC-EV-CROSSCUTTING-RUN1"
         ],
-        "rationale": "An accessibility snapshot was captured; keyboard-only and screen-reader conformance were not tested."
+        "rationale": "Runtime now includes 30 keyboard Tab focus steps, Chromium accessibility tree, 163 interactive controls (131 with detected names), axe-core WCAG 2.1 A/AA results and phone/tablet/desktop/wide overflow checks. Six axe violation categories were reported. A real human/auditory screen-reader session remains untested."
       },
       {
         "propertyId": "RC-PROP-SMTP-OUTAGE-RECOVERY",
@@ -6737,13 +7923,69 @@
           "RC-EV-SENT-OPEN-RUN1"
         ],
         "rationale": "Roundcube opened RC-SENT-OPEN-001 from Sent and rendered the subject, recipient and complete two-line body; GreenMail IMAP independently confirmed matching From, To, Subject, Message-ID and body."
+      },
+      {
+        "propertyId": "RC-PROP-MAILBOX-ISOLATION",
+        "facet": "authorization-permissions",
+        "subject": "Separate authenticated mailbox principals cannot see one another's Inbox marker messages",
+        "dimension": "two-principal independent Inbox list isolation",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-AUTH-MAILBOX-ISOLATION-CROSSCUT-RUN1"
+        ],
+        "evidenceRefs": [
+          "RC-EV-CROSSCUTTING-RUN1"
+        ],
+        "rationale": "Two separately authenticated synthetic users were tested in independent browser contexts; each saw its own marker and not the other account's marker."
+      },
+      {
+        "propertyId": "RC-PROP-API-REQUEST-RESPONSE",
+        "facet": "api",
+        "subject": "Login and Inbox list/getunread HTTP request/response boundary",
+        "dimension": "method, route/action, status and content type without secrets or bodies",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-API-MAIL-LIST-CROSSCUT-RUN1"
+        ],
+        "evidenceRefs": [
+          "RC-EV-CROSSCUTTING-RUN1"
+        ],
+        "rationale": "Browser network instrumentation recorded the login POST/302 redirect, authenticated mail/list and getunread exchanges, response statuses and content types. Credentials, token values and bodies were excluded."
+      },
+      {
+        "propertyId": "RC-PROP-BACKGROUND-REFRESH",
+        "facet": "background-processing",
+        "subject": "Periodic mailbox refresh during an idle authenticated Inbox",
+        "dimension": "observed client refresh request in bounded idle interval",
+        "requirement": "required",
+        "status": "captured",
+        "observationRefs": [
+          "RC-OBS-BACKGROUND-REFRESH-CROSSCUT-RUN1",
+          "RC-OBS-SESSION-KEEPALIVE-RUN42"
+        ],
+        "evidenceRefs": [
+          "RC-EV-CROSSCUTTING-RUN1",
+          "RC-EV-SESSION-RUN42"
+        ],
+        "rationale": "One POST refresh request was observed during 65 seconds idle; separate session-expiry run observed 12 keep-alive and 3 refresh requests over 180002ms."
+      },
+      {
+        "propertyId": "RC-PROP-SCREENREADER-AUDIT",
+        "facet": "interface",
+        "subject": "Actual screen-reader speech and user interaction",
+        "dimension": "assistive-technology spoken output and navigation",
+        "requirement": "required",
+        "status": "not-observed",
+        "rationale": "Chromium accessibility tree and axe-core findings were captured, but no Orca, NVDA, VoiceOver or other actual screen-reader session and no auditory output were recorded."
       }
     ],
     "completeness": {
       "status": "incomplete",
-      "assessedAt": "2026-12-12T10:41:54Z",
-      "assessmentMethod": "Compare runtime scenarios, source-derived findings and all 15 facet properties against the Roundcube replication inventory.",
-      "rationale": "Core mailbox workflows, empty Inbox, new arrival/manual refresh, IMAP interruption/recovery, invalid login/session expiry, SMTP connection outage/manual retry, MAIL FROM 451/550, RCPT TO 450/550, DATA 554, a five-second final-response timeout and ambiguous acceptance followed by a manual retry that created two accepted copies with the same Message-ID are runtime-observed. Real-provider behaviour, TLS/authentication failures, other timeout positions, automatic retry/idempotency contracts, draft delete/re-save and complete cross-cutting accessibility/security/API/performance coverage remain partial or untested. Draft lifecycle item 4 is now runtime-captured: the default 300-second autosave timer, edit/re-save, browser reload/reopen and deletion-to-Trash were verified in run #6. Item 5 is also runtime-captured: Cancel preserves the compose form and does not persist a draft. The broader Roundcube capture remains incomplete for unrelated cross-cutting facets. Ordered queue item 6 is now complete: the sent copy was opened and full content was independently verified through IMAP in run 48964459502. The overall Roundcube capture remains incomplete for unrelated cross-cutting facets and untested MIME/provider cases."
+      "assessedAt": "2026-12-12T11:40:00Z",
+      "assessmentMethod": "Review every required property in the Roundcube replication inventory against runtime scenarios, source-derived findings, declared contracts, retained evidence and the 15-facet catalogue.",
+      "rationale": "Items 12–14 now have cross-cutting runtime evidence: two-account mailbox isolation, unauthenticated route handling, HTTP/API request-response metadata, HttpOnly/SameSite cookies and CSRF field presence, effective container configuration, background refresh, IMAP/SMTP integration boundaries, a bounded 22-message performance/resource sample, keyboard focus, browser accessibility tree, axe-core WCAG 2.1 A/AA results and four viewport overflow checks. The capture remains incomplete because actual screen-reader output, HTTPS Secure-cookie behaviour, CSRF rejection, XSS/credential-at-rest/security-header tests, full resolved configuration, broad API/authorization matrices, repeated performance distributions and provider-specific delivery contracts remain unobserved or partial. Automated schema validity does not convert these gaps into captured properties."
     }
   }
 }
