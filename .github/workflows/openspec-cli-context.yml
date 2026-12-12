@@ -1,0 +1,39 @@
+name: OpenSpec CLI context
+on:
+  push:
+    branches:
+      - architect/openspec-init
+    paths:
+      - .github/workflows/openspec-cli-context.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  openspec-context:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: architect/openspec-init
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install OpenSpec CLI
+        run: npm install --global @fission-ai/openspec@latest
+      - name: Retrieve authoritative OpenSpec instructions
+        run: |
+          mkdir -p openspec-cli-output
+          openspec --version | tee openspec-cli-output/version.txt
+          openspec list --json > openspec-cli-output/list.json
+          openspec instructions create --json > openspec-cli-output/create-instructions.json
+          openspec status --change "simple-mailer-system-architecture" --json > openspec-cli-output/status.json
+          openspec instructions proposal --change "simple-mailer-system-architecture" --json > openspec-cli-output/proposal-instructions.json
+          openspec instructions specs --change "simple-mailer-system-architecture" --json > openspec-cli-output/specs-instructions.json
+          openspec instructions design --change "simple-mailer-system-architecture" --json > openspec-cli-output/design-instructions.json
+          openspec instructions tasks --change "simple-mailer-system-architecture" --json > openspec-cli-output/tasks-instructions.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: openspec-cli-context
+          path: openspec-cli-output/
+          if-no-files-found: warn
