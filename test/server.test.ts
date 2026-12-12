@@ -1,0 +1,118 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildServer } from "../src/server.js";
+
+function fakeAuth() {
+  let valid = false;
+  return {
+    async login() {
+      valid = true;
+      return {
+        token: "x".repeat(48),
+        accountId: "account-1",
+        email: "owner@example.test",
+        expiresAt: new Date(Date.now() + 60_000)
+      };
+    },
+    async authenticate(token: string | undefined) {
+      return valid && token === "x".repeat(48)
+        ? { id: "session-1", account_id: "account-1", email: "owner@example.test" }
+        : null;
+    },
+    async logout() { valid = false; }
+  };
+}
+
+test("unauthenticated requests are rejected by default", async () => {
+  const app = buildServer({ auth: fakeAuth(), webhookToken: "w".repeat(48) });
+  const response = await app.inject({ method: "GET", url: "/" });
+  assert.equal(response.statusCode, 401);
+  await app.close();
+});
+
+test("login issues HttpOnly, SameSite and Secure cookies", async () => {
+  const app = buildServer({ auth: fakeAuth(), webhookToken: "w".repeat(48), production: true });
+  const response = await app.inject({
+    method: "POST", url: "/auth/login",
+    payload: { email: "owner@example.test", password: "valid-password" }
+  });
+  assert.equal(response.statusCode, 200);
+  const cookie = response.headers["set-cookie"];
+  assert.ok(cookie);
+  assert.match(String(cookie), /HttpOnly/i);
+  assert.match(String(cookie), /Secure/i);
+  assert.match(String(cookie), /SameSite=Strict/i);
+  await app.close();
+});
+
+test("protected session route requires a valid session cookie", async () => {
+  const auth = fakeAuth();
+  const app = buildServer({ auth, webhookToken: "w".repeat(48) });
+  const denied = await app.inject({ method: "GET", url: "/auth/session" });
+  assert.equal(denied.statusCode, 401);
+
+  await app.inject({
+    method: "POST", url: "/auth/login",
+    payload: { email: "owner@example.test", password: "valid-password" }
+  });
+  const accepted = await app.inject({
+    method: "GET", url: "/auth/session",
+    headers: { cookie: "simple_mailer_session=" + "x".repeat(48) }
+  });
+  assert.equal(accepted.statusCode, 200);
+  assert.equal(accepted.json().email, "owner@example.test");
+  await app.close();
+});
+
+test("logout revokes the session and clears the cookie", async () => {
+  const auth = fakeAuth();
+  const app = buildServer({ auth, webhookToken: "w".repeat(48) });
+  await app.inject({
+    method: "POST", url: "/auth/login",
+    payload: { email: "owner@example.test", password: "valid-password" }
+  });
+  const response = await app.inject({
+    method: "POST", url: "/auth/logout",
+    headers: { cookie: "simple_mailer_session=" + "x".repeat(48) }
+  });
+  assert.equal(response.statusCode, 204);
+  assert.match(String(response.headers["set-cookie"]), /Max-Age=0/i);
+  const afterLogout = await app.inject({
+    method: "GET", url: "/auth/session",
+    headers: { cookie: "simple_mailer_session=" + "x".repeat(48) }
+  });
+  assert.equal(afterLogout.statusCode, 401);
+  await app.close();
+});
+
+test("public unsubscribe confirmation route does not require a session", async () => {
+  const app = buildServer({ auth: fakeAuth(), webhookToken: "w".repeat(48) });
+  const response = await app.inject({ method: "GET", url: "/unsubscribe/example-token" });
+  assert.equal(response.statusCode, 200);
+  assert.match(response.body, /Unsubscribe confirmation/);
+  await app.close();
+});
+
+test("Brevo webhook bypasses browser session only with valid bearer authentication", async () => {
+  const app = buildServer({ auth: fakeAuth(), webhookToken: "w".repeat(48) });
+  const denied = await app.inject({ method: "POST", url: "/webhooks/brevo", payload: { event: "delivered" } });
+  assert.equal(denied.statusCode, 401);
+
+  const accepted = await app.inject({
+    method: "POST", url: "/webhooks/brevo",
+    headers: { authorization: "Bearer " + "w".repeat(48) },
+    payload: { event: "delivered" }
+  });
+  assert.equal(accepted.statusCode, 200);
+  assert.equal(accepted.json().accepted, true);
+  await app.close();
+});
+
+test("health endpoint is public and missing webhook configuration fails closed", async () => {
+  const app = buildServer({ auth: fakeAuth() });
+  const health = await app.inject({ method: "GET", url: "/health" });
+  assert.equal(health.statusCode, 200);
+  const webhook = await app.inject({ method: "POST", url: "/webhooks/brevo", payload: {} });
+  assert.equal(webhook.statusCode, 503);
+  await app.close();
+});
