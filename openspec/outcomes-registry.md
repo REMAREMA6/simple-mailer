@@ -19,7 +19,7 @@ The dependency-respecting sequence is O-001, O-002, O-003/O-004, O-008, O-009, O
 | 5 | O-009 Provider submission and truthful sent-item semantics | O-001–O-003, O-008 |
 | 6 | O-005 Individual composition, preview and sending | O-001–O-004, O-008, O-009 |
 | 6 | O-006 Drafts and templates | O-001, O-002 |
-| 7 | O-007 Bulk composition, duplicate decisions and Reply-To | O-001–O-004, O-008–O-010 |
+| 7 | O-007 Bulk composition, duplicate decisions and Reply-To | O-001–O-004, O-008, O-009 |
 | 8 | O-010 Durable bulk execution and recipient states | O-002, O-008, O-009 |
 | 9 | O-011 Crash recovery, concurrency exclusion and unknown reconciliation | O-002, O-009, O-010 |
 | 10 | O-012 Operational send history | O-002, O-009–O-011 |
