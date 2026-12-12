@@ -12,6 +12,7 @@ class FakeRepository implements AuthRepository {
   storedTokenHash = "";
   session: ActiveSession | null = null;
   revoked = false;
+  sessionLookups = 0;
 
   async findAccountByEmail(email: string) {
     return this.account?.email === email ? this.account : null;
@@ -24,6 +25,7 @@ class FakeRepository implements AuthRepository {
     this.session = { id: "session-1", account_id: accountId, email: this.account?.email ?? "" };
   }
   async findActiveSession(tokenHash: string) {
+    this.sessionLookups += 1;
     return !this.revoked && tokenHash === this.storedTokenHash ? this.session : null;
   }
   async touchSession() {}
@@ -125,4 +127,11 @@ test("session cookies are HttpOnly, SameSite strict and Secure in production", (
   assert.equal(options.sameSite, "strict");
   assert.equal(options.path, "/");
   assert.ok(options.maxAge > 0);
+});
+
+test("malformed session tokens are rejected before database lookup", async () => {
+  const repository = new FakeRepository();
+  const service = new AuthService(repository, pepper);
+  assert.equal(await service.authenticate("short"), null);
+  assert.equal(repository.sessionLookups, 0);
 });
