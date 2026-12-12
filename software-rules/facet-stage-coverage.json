@@ -105,10 +105,12 @@
       "facetName": "Data",
       "stages": {
         "runtime": {
-          "status": "not-captured",
-          "rationale": "No dedicated runtime data-shape/record-semantics observation is registered. Successful mailbox operations are not treated as data-model capture.",
+          "status": "partial",
+          "rationale": "A new Chromium runtime capture reads the actual saved-template object from the pinned JMAP Zustand store under localStorage key template-storage. It records id, name, subject, body, category, isFavorite, createdAt and updatedAt. This is a browser-local template data record only; Roundcube SQL metadata and the broader product data model remain unobserved.",
           "references": [
-            "captures/roundcube.capture.json#coverage"
+            "captures/jmap-webmail.capture.json#JMAP-RULE-DATA-001",
+            "captures/jmap-webmail.capture.json#JMAP-OBS-DATA-MODEL-001",
+            "Actions 48986423952 artifact 16621249330"
           ]
         },
         "source": {
