@@ -34,7 +34,7 @@
 
 - Capture ID: `SMM-2026-12-11-RUN7`; schema: `0.2.0`; created: `2026-12-11T13:17:22Z`.
 - Pinned revision: `cd4a6e48eb314732bb20254fd77dd6ecc6c5369f`.
-- Capture file blob SHA at inventory time: `fcbbe0f335f7cd90157065a63005ea0414fa6b96`.
+- Capture file blob SHA at inventory time: `2f65a208a6555499b8b1c5035f1ab6de031f721b`.
 - Rule counts: 11 runtime; 2 source-derived.
 
 **Runtime rule IDs**
@@ -199,7 +199,7 @@ None.
 
 - Capture ID: `CYPHT-SOURCE-2026-12`; schema: `0.2.0`; created: `2026-12-12T15:30:00Z`.
 - Pinned revision: `3020c01d54dd27d6ed7518d1579dad18ea6294a2`.
-- Capture file blob SHA at inventory time: `2caf4a5d2cd51742b0009d529ef35eef0120bfee`.
+- Capture file blob SHA at inventory time: `56439b2ec5f67d1356ecba4083b8c38a035c1d47`.
 - Rule counts: 6 runtime; 12 source-derived.
 
 **Runtime rule IDs**
@@ -239,7 +239,7 @@ None.
 
 - Capture ID: `IRIS-SOURCE-2026-12`; schema: `0.2.0`; created: `2026-12-12T16:00:00Z`.
 - Pinned revision: `fd7ddb3f1ba735887be0a403aaea7df7769ddd58`.
-- Capture file blob SHA at inventory time: `b2764e8cbaea15a357a96ef218fee0e98e300f11`.
+- Capture file blob SHA at inventory time: `be7d26fcf8686177d8d9015359e1c92d6437b6ef`.
 - Rule counts: 11 runtime; 12 source-derived.
 
 **Runtime rule IDs**
@@ -283,7 +283,7 @@ None.
 
 - Capture ID: `SNAPPYMAIL-SOURCE-2026-12`; schema: `0.2.0`; created: `2026-12-12T16:30:00Z`.
 - Pinned revision: `0e1f52677e54c3caed7ca70120a22a8e058808d3`.
-- Capture file blob SHA at inventory time: `9751e6e8ff2015a435f8af2255383e1ce642ff5b`.
+- Capture file blob SHA at inventory time: `9751e6e8ff2015a435f8af2255383e1ce642ff5bb`.
 - Rule counts: 0 runtime; 10 source-derived.
 
 **Runtime rule IDs**
@@ -326,4 +326,4 @@ None recorded.
 
 ## Machine-readable index reconciliation
 
-The six capture JSON files are the primary record. The cross-reference index currently reports 64 runtime and 46 source rules (110 total), while the capture files contain 65 runtime and 51 source rules (116 total). The index is stale by six runtime/source rule records combined; it must be regenerated from the six capture files. Inventory totals above are calculated from the captures, not the stale index.
+The six capture JSON files are the primary record. The cross-reference index has been regenerated from all six captures and now reconciles at 65 runtime rules, 51 source-derived rules, and 116 total rules across 15 facets and six references.
