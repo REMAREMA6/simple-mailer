@@ -103,10 +103,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p workspace/captures/roundcube/draft-lifecycle-evidence
-          cp workspace/captures/roundcube/draft-lifecycle/draft-lifecycle-observations.json workspace/captures/roundcube/draft-lifecycle-evidence/ || true
-          cp workspace/captures/roundcube/draft-lifecycle/final-mailbox-*.json workspace/captures/roundcube/draft-lifecycle-evidence/ || true
-          git add workspace/captures/roundcube/draft-lifecycle-evidence
+          RUN_EVIDENCE="workspace/captures/roundcube/draft-lifecycle-evidence/run-${GITHUB_RUN_NUMBER}"
+          mkdir -p "$RUN_EVIDENCE"
+          cp workspace/captures/roundcube/draft-lifecycle/draft-lifecycle-observations.json "$RUN_EVIDENCE/" || true
+          cp workspace/captures/roundcube/draft-lifecycle/final-mailbox-*.json "$RUN_EVIDENCE/" || true
+          git add "$RUN_EVIDENCE"
           git commit -m "Record draft lifecycle run ${GITHUB_RUN_NUMBER} observations" || exit 0
           git pull --rebase origin main
           git push origin HEAD:main
