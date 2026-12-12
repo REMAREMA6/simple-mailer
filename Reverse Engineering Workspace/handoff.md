@@ -221,3 +221,11 @@ Do not claim that a source review or a passing utility test is equivalent to a c
 - [Orca runtime run 48971301718](https://github.com/REMAREMA6/simple-mailer/actions/runs/48971301718) · [artifact 16615920703](https://github.com/REMAREMA6/simple-mailer/actions/runs/48971301718/artifacts/16615920703).
 - Orca 46.1/AT-SPI2 2.52.0 launched with Speech Dispatcher. Eighteen OS-level Tab events, browser accessibility tree, focus sequence and speech debug log were retained.
 - The recorded speech output announced reader startup and the Chrome frame, but did not announce Roundcube controls. This is an inconclusive/negative automated assistive-technology result; human screen-reader verification remains open.
+
+
+## Ordered queue items 12–15 — final evidence update
+
+- Item 12 API/authorization/isolation/security runtime: [run 48969511142](https://github.com/REMAREMA6/simple-mailer/actions/runs/48969511142); source-derived security/session/CSRF/configuration checks are now documented with pinned Roundcube file locations in `captures/roundcube/items-12-14-crosscutting-report.md`.
+- Item 13 configuration/background/integration runtime: same isolated two-account Roundcube + GreenMail capture; effective IMAP/SMTP/SQLite values, refresh behaviour, session keep-alive, draft autosave and local integration boundary are recorded in the report and structured capture.
+- Item 14 performance/resource, responsive geometry, keyboard, browser accessibility tree and axe-core WCAG checks: captured in the cross-cutting report. The second Orca 46.1/AT-SPI2 session is [run 48977693527](https://github.com/REMAREMA6/simple-mailer/actions/runs/48977693527), [artifact 16617989143](https://github.com/REMAREMA6/simple-mailer/actions/runs/48977693527/artifacts/16617989143). Eighteen physical Tab events were captured; Orca announced startup, Chrome frame and browser address bar, but no Roundcube controls. The screen-reader property remains partial.
+- Item 15 coverage disposition: property-level statuses, evidence references and rationales are integrated in `software-rules/roundcube-capture.json`; all unresolved properties remain explicit rather than being marked passed. Integrated validation is pending after this latest evidence update.
