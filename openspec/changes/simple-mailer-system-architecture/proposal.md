@@ -24,7 +24,19 @@ Simple Mailer needs a coherent, reviewable architecture before implementation. T
 
 ## Capabilities
 
-The architecture covers authentication, individual composition, recipient/group management, bulk composition, templates and reuse, drafts, sent items, provider submission, recipient validation, bulk execution, recovery, suppression/unsubscribe and send history.
+- authentication: one-account email/password access control.
+- sender identity: sender name/address and authenticated domain gate.
+- individual composition: compose, preview and submit one message.
+- recipient management: CSV import, named groups and derived groups.
+- bulk composition: shared composition, BCC/individual choice, Reply-To and final preview.
+- email templates and template reuse: saved reusable subject/body content.
+- drafts: persist unfinished compositions.
+- sent items: preserve provider-accepted individual message evidence.
+- provider submission: Brevo integration and provider outcome semantics.
+- recipient validation: invalid and duplicate review with Allow/Reject.
+- bulk execution and send recovery: durable per-occurrence execution and safe recovery.
+- suppression: unsubscribe links and persistent suppression.
+- send history: durable operational records.
 
 ## Out of scope
 
@@ -32,4 +44,4 @@ Inbox, inbound processing, in-app replies, reply tracking, CRM, campaign automat
 
 ## Impact
 
-Architecture and planning records under `openspec/` only. No application code, credentials, production data or live sending configuration is changed. Product rules and frozen reference evidence remain unchanged; owner decisions in this change are recorded as dated architecture decisions pending any corresponding PM-rule update.
+Architecture and planning records under openspec/ only. No application code, credentials, production data or live sending configuration is changed. Product rules and frozen reference evidence remain unchanged; owner decisions in this change are recorded as dated architecture decisions pending any corresponding PM-rule update.
