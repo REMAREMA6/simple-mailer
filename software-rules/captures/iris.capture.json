@@ -1435,6 +1435,31 @@
       "limitations": [
         "Source-derived only; runtime tests and OS-specific Outlook behaviour are separate."
       ]
+    },
+    {
+      "ruleId": "IRIS-SRC-PERFORMANCE-001",
+      "facet": "performance-resource-behaviour",
+      "subject": "Batch sender reuses one SMTP session and processes recipients sequentially",
+      "proposition": "The send_bulk implementation creates one SmtpSession for the batch, iterates the recipient sequence in order, builds and sends one message at a time, optionally pauses between recipients, and exits the loop after selected unrecoverable SMTP/network errors while marking remaining recipients not attempted.",
+      "reasoning": "The pinned source enters one `with SmtpSession(settings) as session` block before the recipient loop (lines 448-449), calls `session.send(message)` for each recipient (line 455), applies the configured delay between messages (lines 485-488), and breaks on authentication, DNS and connection-refused errors while recording remaining recipients as not attempted (lines 473-483). The controlled runtime profile independently observed one SMTP session per batch.",
+      "sourceEvidenceRefs": [
+        "IRIS-EV-SOURCE-PERFORMANCE-001"
+      ],
+      "assumptions": [
+        "The inspected send_bulk path is the path used by the GUI batch-send action; the runtime integration tests and performance profile exercise this function."
+      ],
+      "reachability": "established",
+      "buildInclusion": "established",
+      "deployment": "unknown",
+      "execution": "established",
+      "verificationState": "runtime-supported",
+      "linkedRuntimeRuleIds": [
+        "IRIS-RT-PERFORMANCE-001"
+      ],
+      "limitations": [
+        "This function is sequential and reuses one connection; it does not prove the absence of other concurrency elsewhere in the application.",
+        "Performance measurements use a local in-process SMTP server and are not production capacity targets."
+      ]
     }
   ],
   "declaredContracts": [],
@@ -1640,6 +1665,31 @@
       },
       "limitations": [
         "Synthetic DOCX fixture only."
+      ]
+    },
+    {
+      "evidenceId": "IRIS-EV-SOURCE-PERFORMANCE-001",
+      "evidenceClass": "source-artifact",
+      "evidenceType": "source-code-location",
+      "mediaType": "text/plain",
+      "origin": {
+        "targetId": "iris",
+        "collector": "Pinned source inspection",
+        "sourceUri": "https://github.com/MarcoLombardoDev/Iris/blob/fd7ddb3f1ba735887be0a403aaea7df7769ddd58/iris/mailer.py#L425-L489",
+        "sourceRevision": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "location": "iris/mailer.py:425-489"
+      },
+      "capturedAt": "2026-12-12T16:11:00Z",
+      "locator": "https://github.com/MarcoLombardoDev/Iris/blob/fd7ddb3f1ba735887be0a403aaea7df7769ddd58/iris/mailer.py#L425-L489",
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "source-revision-pinned",
+        "access": "Public source repository at immutable commit."
+      },
+      "limitations": [
+        "The inspected function establishes its own dispatch loop; it does not establish concurrency elsewhere in the application."
       ]
     }
   ],
