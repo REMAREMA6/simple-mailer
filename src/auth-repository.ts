@@ -1,8 +1,8 @@
-import type { Pool } from "pg";
+import type { Pool, PoolClient } from "pg";
 import type { Account, ActiveSession, AuthRepository } from "./auth.js";
 
 export class PostgresAuthRepository implements AuthRepository {
-  constructor(private readonly pool: Pool) {}
+  constructor(private readonly pool: Pool | PoolClient) {}
 
   async findAccountByEmail(email: string): Promise<Account | null> {
     const result = await this.pool.query<Account>(
