@@ -6358,7 +6358,7 @@
       "proposition": "One POST request with _task=mail and _action=refresh was observed during a 65-second idle interval on the authenticated Inbox.",
       "trigger": "Leave the Inbox open without user interaction.",
       "applicability": {
-        "roundcubeVersion": "1.7.1",
+        "roundcubeVersion": "1.7.7",
         "idleIntervalSeconds": 65
       },
       "status": "supported",
