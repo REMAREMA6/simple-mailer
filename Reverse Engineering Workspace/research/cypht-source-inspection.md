@@ -31,9 +31,19 @@ All nine rules are formally recorded in the structured capture with separate sou
 
 The capture includes a property inventory for all 15 facets. Source rules exist for Messaging, Integrations, Behaviour, Data, Identity and Authentication, Security Controls, Background Processing, Persistence and Configuration. Interface, Business Rules, API, Authorization and Permissions, Errors and Recovery, and Performance and Resource Behaviour remain open in this initial source pass.
 
-## Runtime follow-up
+## Runtime evidence captured
 
-The next Cypht runtime capture should use the pinned source commit, a disposable local IMAP/SMTP server, synthetic account/message data, and browser automation. It should capture login, inbox/folder listing, message open/read, compose, send, drafts, sent copy, scheduled message behaviour, API requests, effective configuration, error/recovery paths, cookie/security metadata, accessibility and repeatable performance samples. No external provider or real recipient should be used.
+The pinned source was built and run in an isolated Docker network with a disposable MariaDB database and synthetic application account. Playwright workflow [#48991613192](https://github.com/REMAREMA6/simple-mailer/actions/runs/48991613192) passed and retained artifact [16624276511](https://github.com/REMAREMA6/simple-mailer/actions/runs/48991613192#artifacts).
+
+Observed runtime properties:
+- Unauthenticated root route renders username/password fields.
+- Invalid credentials produce the message `Invalid username or password`; the login form remains available.
+- Valid credentials render the Home view with navigation for Compose, Drafts, Sent, Scheduled and other modules. With no mail sources configured, the Home view displays the available protocol-source setup prompts.
+- Login uses a form POST to `/` followed by a 303 redirect to GET `/`.
+- Logout opens a confirmation dialog with explicit cancel/confirm actions; confirming returns the browser to the login form.
+- At 390px, the authenticated Home view has a document/body scroll width of 700px; at 768px and 1440px the document/body width matches the viewport.
+
+These five runtime rules and nine observations are now included in the structured capture. This run did not configure an IMAP or SMTP mailbox, so inbox, message-open, compose, draft, send, Sent-copy, scheduled-send and protocol-failure behaviours remain to be exercised. No external provider or real recipient was used.
 
 ## Source and declared project context
 
