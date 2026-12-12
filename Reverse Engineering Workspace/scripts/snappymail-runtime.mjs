@@ -5,6 +5,8 @@ import path from "node:path";
 const base=process.env.SNAPPYMAIL_URL||"http://127.0.0.1:8888/";
 const email=process.env.SNAPPYMAIL_USER||"user@example.test";
 const password=process.env.SNAPPYMAIL_PASS||"secret";
+const otherEmail=process.env.SNAPPYMAIL_OTHER_USER||"other@example.test";
+const otherPassword=process.env.SNAPPYMAIL_OTHER_PASS||"othersecret";
 const out="Reverse Engineering Workspace/captures/snappymail";
 await fs.mkdir(out,{recursive:true});
 const evidence={target:"SnappyMail",sourceRevision:process.env.SNAPPYMAIL_SOURCE_REVISION,mailTestServer:"GreenMail 2.1.3",syntheticMailbox:email,requests:[],responses:[],console:[],scenarios:[],capturedAt:new Date().toISOString()};
@@ -41,6 +43,23 @@ try{
  const body=[await page.locator("body").innerText(),...frameTexts].join("\\n");
  if(!body.includes("Seed body for SnappyMail runtime reference testing.")) throw new Error("Seed message body was not visible in the page or embedded content frame.");
  evidence.scenarios.push({id:"SNAPPY-RT-MESSAGE-OPEN",result:"Seed message opened and expected body text was visible.",subject:"SnappyMail reference seed message"});
+
+ const otherContext=await browser.newContext({viewport:{width:1440,height:1000}});
+ const otherPage=await otherContext.newPage();
+ otherPage.on("request",r=>{const u=new URL(r.url());evidence.requests.push({account:"other",method:r.method(),path:u.pathname+u.search});});
+ await otherPage.goto(base,{waitUntil:"domcontentloaded"});
+ await otherPage.locator('input[type="password"]').first().waitFor({timeout:30000});
+ const otherEmailInput=otherPage.locator('input[type="email"],input[type="text"]').filter({visible:true}).first();
+ await otherEmailInput.fill(otherEmail);
+ await otherPage.locator('input[type="password"]').first().fill(otherPassword);
+ const otherSubmit=otherPage.locator('button[type="submit"],input[type="submit"]').filter({visible:true}).first();
+ if(await otherSubmit.count()) await otherSubmit.click(); else await otherPage.locator('input[type="password"]').first().press("Enter");
+ await otherPage.getByText("SnappyMail second-account marker",{exact:true}).first().waitFor({timeout:45000});
+ const otherInbox=await otherPage.locator("body").innerText();
+ if(otherInbox.includes("SnappyMail reference seed message")) throw new Error("Second mailbox unexpectedly displayed first mailbox's marker.");
+ await otherPage.screenshot({path:path.join(out,"04-second-account-inbox.png"),fullPage:true});
+ evidence.scenarios.push({id:"SNAPPY-RT-ACCOUNT-ISOLATION",result:"Second synthetic account displayed its own marker and did not display the first account's marker.",account:otherEmail,firstAccountMarkerAbsent:true,secondAccountMarkerPresent:true});
+ await otherContext.close();
 
  await fs.writeFile(path.join(out,"runtime-evidence.json"),JSON.stringify(evidence,null,2));
  console.log(JSON.stringify(evidence.scenarios));
