@@ -1,0 +1,56 @@
+name: simple-mailer-architecture
+version: 1
+description: Simple Mailer architecture workflow with implementation outcomes instead of task checklists
+
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    description: Why the architecture change is needed and what it affects
+    template: proposal.md
+    instruction: |
+      Establish the problem, intended architecture scope, capabilities and impact.
+      Preserve product-management requirements and clearly label accepted product inferences.
+    requires: []
+
+  - id: specs
+    generates: specs/**/*.md
+    description: Testable capability contracts
+    template: spec.md
+    instruction: |
+      Create capability specifications with testable SHALL requirements and scenarios.
+      Preserve the product's outbound-only boundary. Do not create an inbox or inbound-email capability.
+      Distinguish product requirements from inferences and do not claim implementation evidence.
+    requires:
+      - proposal
+
+  - id: design
+    generates: design.md
+    description: Technical architecture and key decisions
+    template: design.md
+    instruction: |
+      Explain the system boundaries, components, durable operation model, provider boundary,
+      suppression enforcement, recovery, history, risks and deferred decisions.
+      Do not guess the technology stack where the repository and owner decisions do not establish it.
+    requires:
+      - proposal
+
+  - id: implementation-outcomes
+    generates: implementation-outcomes.md
+    description: Owner-reviewable implementation outcomes
+    template: implementation-outcomes.md
+    instruction: |
+      Define observable implementation outcomes, their acceptance evidence and authoritative source.
+      Outcomes are not developer tasks, subtasks, checklists or implementation instructions.
+      Do not use the word task as a substitute for outcome. Group outcomes by system contract.
+      Include dependencies and open owner decisions only where they affect an outcome.
+    requires:
+      - specs
+      - design
+
+apply:
+  requires:
+    - implementation-outcomes
+  instruction: |
+    Implement only the owner-selected implementation outcomes. Do not convert unselected outcomes
+    into implementation work. Preserve each outcome's acceptance evidence and verify actual runtime
+    behavior before declaring it complete.
