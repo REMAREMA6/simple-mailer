@@ -43,8 +43,8 @@ The corresponding machine-readable record is [facet-stage-coverage.json](facet-s
 
 - Structured captures:
   - [Smart-Mass-Mailer capture](captures/smart-mass-mailer.capture.json) — 11 runtimeRules, 2 sourceRules, 14 observations; its declared capture scope is Behaviour.
-  - [Roundcube capture](captures/roundcube.capture.json) — 34 runtimeRules, 15 sourceRules, 59 observations; declared scope lists all 15 facets.
-  - [JMAP Webmail capture](captures/jmap-webmail.capture.json) — 1 runtimeRule, 0 sourceRules, 3 observations; bounded to Behaviour and Persistence.
+  - [Roundcube capture](captures/roundcube.capture.json) — 35 runtimeRules, 15 sourceRules, 60 observations; declared scope lists all 15 facets.
+  - [JMAP Webmail capture](captures/jmap-webmail.capture.json) — 2 runtimeRules, 0 sourceRules, 4 observations; bounded to Behaviour, Data and Persistence.
 - Source reviews:
   - [Roundcube source inspection](../Reverse%20Engineering%20Workspace/research/roundcube-source-inspection.md).
   - [Smart-Mass-Mailer source inspection](../Reverse%20Engineering%20Workspace/research/source-inspection.md).
