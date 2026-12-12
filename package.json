@@ -12,7 +12,7 @@
     "start": "node dist/src/server.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --import tsx --test test/*.test.ts",
-    "bootstrap:account": "tsx scripts/bootstrap-account.ts"
+    "bootstrap:account": "node dist/scripts/bootstrap-account.js"
   },
   "dependencies": {
     "@fastify/cookie": "11.0.2",
