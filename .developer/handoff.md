@@ -6,15 +6,18 @@
 
 ## Continue from here
 1. Read `.developer/README.md`, `.developer/outcome-tracker.md` and `.developer/verification.md`.
-2. Read the O-002 architecture specification and GitHub issue #13.
-3. Implement O-002 only, respecting the approved schema and persistence contract.
-4. Add database and persistence/restart acceptance checks with the implementation and run them through GitHub Actions.
-5. Update issue #13 and the tracker with concrete changes, workflow run, results and retained evidence.
-6. Do not begin O-001 until O-002 acceptance evidence passes.
+2. Read the O-002 architecture and issue #13.
+3. Implement O-002 only, respecting the approved persistence contract.
+4. Version the database migrations in the repository.
+5. Run every Neon operation only through GitHub Actions using the existing repository Neon secret. Never use a local/agent terminal for Neon CLI, SQL or database changes; never expose the secret.
+6. Add persistence, constraints, transaction and restart acceptance checks, and execute them through Actions.
+7. Update issue #13 and the tracker with code changes, workflow run, results and retained evidence.
+8. Do not begin O-001 until O-002 acceptance evidence passes.
 
 ## Safety boundaries
 - No real-recipient email sending.
-- No secrets committed.
+- No secrets committed or printed.
+- No destructive database reset against the shared Neon database.
 - Do not alter the Architect's branch.
-- Do not mark an outcome complete without its required runtime/automated evidence.
-- Ask the owner only when an actual product decision or credential/access is required; do not interrupt for routine engineering choices.
+- Do not mark an outcome complete without its required evidence.
+- Ask the owner only for a genuine product decision or missing access; do not interrupt for routine engineering choices.
