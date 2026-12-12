@@ -2,7 +2,7 @@ name: OpenSpec architecture validation
 
 on:
   push:
-    branches: [architect/openspec-init]
+    branches: ["architect/**"]
     paths:
       - ".github/workflows/openspec-architecture-context.yml"
       - "openspec/**"
@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: architect/openspec-init
+          ref: ${{ github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
