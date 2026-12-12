@@ -234,3 +234,14 @@ Do not claim that a source review or a passing utility test is equivalent to a c
 ### Item 14 — Firefox/Orca result
 
 [Firefox Nightly + Orca 46.1 run 48978695866](https://github.com/REMAREMA6/simple-mailer/actions/runs/48978695866) · [artifact 16618229221](https://github.com/REMAREMA6/simple-mailer/actions/runs/48978695866/artifacts/16618229221). The Roundcube web document was exposed to Orca; 18 physical Tab events traversed the application DOM focus sequence. Spoken output contained only reader startup and the Firefox frame, with no Roundcube control announcements. The screen-reader property remains partial.
+
+
+## Final disposition — ordered items 12–15
+
+See `Reverse Engineering Workspace/captures/roundcube/items-12-15-final-disposition.md` for the consolidated outcome.
+
+- Items 12–13: runtime evidence captured for API, authorization, mailbox isolation, security metadata, effective configuration, background processing and local integrations; remaining untested security/provider boundaries are explicit.
+- Item 14: performance/resource, responsive geometry, keyboard, browser accessibility tree, axe-core and Chromium/Firefox Nightly + Orca runtime evidence captured. Orca did not announce Roundcube controls; the screen-reader property remains partial.
+- Item 15: all 15 facets and property inventory have evidence-backed states; Business Rules and Data source-derived rules added; all three captures pass schema and cross-record validation in [run 48979158521](https://github.com/REMAREMA6/simple-mailer/actions/runs/48979158521).
+
+**Overall Roundcube capture remains incomplete and is not implementation-ready.** The remaining partial security, authorization, screen-reader, performance and provider-specific properties are listed in the final disposition and coverage matrix.
