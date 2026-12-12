@@ -41,9 +41,12 @@ try {
   await login(pageA,'test1','pwd1');
   const cookiesA = await contextA.cookies(base);
   const tokenA = await pageA.locator('input[name="_token"], input#_token').first().getAttribute('value').catch(()=>null);
-  const ownA = await pageA.locator('#layout-list').innerText();
+  await pageA.locator('#messagelist tbody tr.message').first().waitFor({state:'visible',timeout:20000});
+  const ownA = await pageA.locator('#messagelist').innerText();
+  await fs.writeFile(out+'/account-a-list-debug.html',await pageA.content());
+  console.log('ACCOUNT_A_LIST '+ownA.slice(0,2500));
   results.accountA = {ownMessageVisible:ownA.includes('RC-ISOLATION-A-001'),otherAccountMessageVisible:ownA.includes('RC-ISOLATION-B-001'),cookieMetadata:cookiesA.map(c=>({name:c.name,httpOnly:c.httpOnly,secure:c.secure,sameSite:c.sameSite,sessionOnly:c.expires===-1})),csrfTokenFieldPresent:Boolean(tokenA),csrfTokenLength:tokenA?.length||0};
-  if(!results.accountA.ownMessageVisible || results.accountA.otherAccountMessageVisible) throw new Error('Mailbox A isolation assertion failed');
+  if(!results.accountA.ownMessageVisible || results.accountA.otherAccountMessageVisible) throw new Error('Mailbox A isolation assertion failed: '+JSON.stringify(results.accountA)+' list='+ownA.slice(0,1000));
   if(!results.accountA.cookieMetadata.some(c=>c.httpOnly)) throw new Error('No HttpOnly session cookie observed');
 
   // Capture API boundary exchanges from actual UI interactions without recording credentials or bodies.
@@ -92,9 +95,10 @@ try {
   const contextB=await browser.newContext({viewport:{width:1440,height:1000}});
   const pageB=await contextB.newPage();
   await login(pageB,'test2','pwd2');
-  const ownB=await pageB.locator('#layout-list').innerText();
+  await pageB.locator('#messagelist tbody tr.message').first().waitFor({state:'visible',timeout:20000});
+  const ownB=await pageB.locator('#messagelist').innerText();
   results.accountB={ownMessageVisible:ownB.includes('RC-ISOLATION-B-001'),otherAccountMessageVisible:ownB.includes('RC-ISOLATION-A-001')};
-  if(!results.accountB.ownMessageVisible || results.accountB.otherAccountMessageVisible) throw new Error('Mailbox B isolation assertion failed');
+  if(!results.accountB.ownMessageVisible || results.accountB.otherAccountMessageVisible) throw new Error('Mailbox B isolation assertion failed: '+JSON.stringify(results.accountB)+' list='+ownB.slice(0,1000));
   await contextB.close();
 
   // Responsive overflow check on phone/tablet/desktop.
