@@ -15,3 +15,7 @@ The system SHALL retain the provider reference and message metadata needed to id
 
 ### Requirement: Do not equate acceptance with delivery
 The system SHALL NOT label provider acceptance as confirmed delivery.
+
+#### Scenario: Provider acceptance only
+- **WHEN** the provider accepts a message but has not confirmed delivery
+- **THEN** the system SHALL show accepted or pending confirmation, not delivered
