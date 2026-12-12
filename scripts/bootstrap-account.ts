@@ -1,4 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { Pool } from "pg";
 import { hashPassword, normalizeEmail } from "../src/auth.js";
 
@@ -76,7 +78,7 @@ async function main() {
   }
 }
 
-if (process.argv[1] && process.argv[1].endsWith("bootstrap-account.ts")) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((error) => {
     process.stderr.write(`Account bootstrap failed: ${error instanceof Error ? error.message : "unknown error"}\\n`);
     process.exit(1);
