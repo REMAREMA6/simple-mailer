@@ -53,7 +53,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "fd7ddb3f1ba735887be0a403aaea7df7769ddd58"
           git rev-parse HEAD | tee ../../simple-mailer/"Reverse Engineering Workspace/captures/iris-source-commit.txt"
-          python -m pytest tests -v --junitxml=../../simple-mailer/"Reverse Engineering Workspace/captures/iris-pytest.xml" 2>&1 | tee ../../simple-mailer/"Reverse Engineering Workspace/captures/iris-pytest.log"
+          xvfb-run -a python -m pytest tests -v --junitxml=../../simple-mailer/"Reverse Engineering Workspace/captures/iris-pytest.xml" 2>&1 | tee ../../simple-mailer/"Reverse Engineering Workspace/captures/iris-pytest.log"
 
       - name: Run the real GUI with controlled in-memory sample data
         working-directory: reference/iris
