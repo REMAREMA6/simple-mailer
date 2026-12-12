@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/snappymail-runtime.yml"
-      - "Reverse Engineering Workspace/scripts/snappymail-runtime.mjs"
+      - "Reverse Engineering Workspace/scripts/snappymail-runtime.mjs" # captures first-login identity and account isolation
       - "Reverse Engineering Workspace/reference-scopes/snappymail.md"
   workflow_dispatch:
 
