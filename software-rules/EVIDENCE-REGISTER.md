@@ -9,9 +9,10 @@ This register indexes the structured captures in this workspace. The capture JSO
 | [Smart-Mass-Mailer](captures/smart-mass-mailer.capture.json) | cd4a6e48eb314732bb20254fd77dd6ecc6c5369f | 11 | 2 | 14 | 14 | Incomplete |
 | [Roundcube Webmail](captures/roundcube.capture.json) | 3b774bc6272db5eeb680a802d83eb75d86a6fbb6 | 35 | 15 | 60 | 17 | Incomplete |
 | [JMAP Webmail](captures/jmap-webmail.capture.json) | fc7b22a74a50877c984b5e3427fe086a434d0ad0 | 2 | 0 | 4 | 2 | Complete for bounded template-reuse and browser-local data-model scope only |
-| [Cypht](captures/cypht.capture.json) | 3020c01d54dd27d6ed7518d1579dad18ea6294a2 | 0 | 9 | 0 | 7 | Source inspection only; runtime not yet captured |
+| [Cypht](captures/cypht.capture.json) | 3020c01d54dd27d6ed7518d1579dad18ea6294a2 | 0 | 9 | 0 | 7 | Source inspection only; runtime workflow #48990999355 in progress |
+| [Iris](captures/iris.capture.json) | fd7ddb3f1ba735887be0a403aaea7df7769ddd58 | 0 | 11 | 0 | 5 | Source inspection; pinned pytest suite passed, GUI screenshot capture workflow #48991213647 in progress |
 
-Totals across the four imported captures: **48 runtime rules; 26 source-derived rules; 78 observations; 40 evidence records.** Cypht adds nine source-derived rules and seven source-file evidence records; it adds no runtime observations yet.
+Totals across the five imported captures: **48 runtime rules; 37 source-derived rules; 78 observations; 45 evidence records.** Cypht adds nine source-derived rules and seven source-file evidence records. Iris adds eleven source-derived rules and five source-file evidence records. Their runtime workflows are tracked separately; their test artifacts are not yet represented as formal runtimeRules/observations.
 
 ## 2. Runtime evidence — investigation stage one
 
@@ -40,6 +41,13 @@ Totals across the four imported captures: **48 runtime rules; 26 source-derived 
 - Saved template reuse in individual and bulk composition consumers, edit isolation, recipient-list preservation and reload persistence: [run 48966278313](https://github.com/REMAREMA6/simple-mailer/actions/runs/48966278313); [report](../Reverse%20Engineering%20Workspace/captures/jmap-template-reuse-browser-report.md).
 - Runtime template data shape: [run 48986423952](https://github.com/REMAREMA6/simple-mailer/actions/runs/48986423952), [artifact 16621249330](https://github.com/REMAREMA6/simple-mailer/actions/runs/48986423952/artifacts/16621249330). The actual `template-storage` record fields were captured: id, name, subject, body, category, isFavorite, createdAt and updatedAt. Structured records: `JMAP-OBS-DATA-MODEL-001` / `JMAP-RULE-DATA-001`.
 - The bulk consumer was a research-owned harness. It is not evidence of native JMAP bulk-send functionality or a complete authenticated JMAP server workflow; template persistence remains browser-local.
+
+### Iris source inspection
+
+- Pinned revision: `MarcoLombardoDev/Iris@fd7ddb3f1ba735887be0a403aaea7df7769ddd58` (AGPL-3.0-or-later).
+- Eleven source-derived rules are recorded in [Iris capture](captures/iris.capture.json) and the [source inspection report](../Reverse%20Engineering%20Workspace/research/iris-source-inspection.md).
+- Covered source paths include recipient parsing, validation/deduplication, config load/save and password handling, MIME construction, SMTP session reuse/reconnect, batch error/stop behaviour, GUI background worker/progress and .eml/.msg generation.
+- Pinned upstream test suite passed in workflow [#48991213647](https://github.com/REMAREMA6/simple-mailer/actions/runs/48991213647); the real GUI screenshot step is still running. The suite uses fake SMTP objects and synthetic fixtures, not a live SMTP server.
 
 ### Cypht source inspection
 
