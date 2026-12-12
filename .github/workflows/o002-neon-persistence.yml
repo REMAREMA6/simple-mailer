@@ -93,6 +93,71 @@ jobs:
       - name: Verify schema and constraints
         run: |
           psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file db/tests/verify_o002_schema.sql
+      - name: Prepare transactional persistence probe IDs
+        id: transaction_probe
+        shell: bash
+        run: |
+          echo "operation_id=$(cat /proc/sys/kernel/random/uuid)" >> "$GITHUB_OUTPUT"
+          echo "occurrence_key=$(cat /proc/sys/kernel/random/uuid)" >> "$GITHUB_OUTPUT"
+      - name: Commit related records and enforce unique attempt identity
+        env:
+          OPERATION_ID: ${{ steps.transaction_probe.outputs.operation_id }}
+          OCCURRENCE_KEY: ${{ steps.transaction_probe.outputs.occurrence_key }}
+        run: |
+          psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 \
+            --set operation_id="$OPERATION_ID" --set occurrence_key="$OCCURRENCE_KEY" \
+            --file db/tests/verify_o002_transactional_persistence.sql
+      - name: Verify committed records from a fresh connection
+        env:
+          OPERATION_ID: ${{ steps.transaction_probe.outputs.operation_id }}
+          OCCURRENCE_KEY: ${{ steps.transaction_probe.outputs.occurrence_key }}
+        run: |
+          psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 \
+            --set operation_id="$OPERATION_ID" --set occurrence_key="$OCCURRENCE_KEY" <<'SQL'
+          SELECT 1 / CASE WHEN
+            (SELECT count(*) FROM send_operations WHERE id = :'operation_id'::uuid AND status = 'queued') = 1
+            AND
+            (SELECT count(*) FROM recipient_attempts WHERE operation_id = :'operation_id'::uuid
+              AND occurrence_key = :'occurrence_key'::uuid AND status = 'queued') = 1
+            THEN 1 ELSE 0 END;
+          SQL
+      - name: Commit an atomic operation and recipient state transition
+        env:
+          OPERATION_ID: ${{ steps.transaction_probe.outputs.operation_id }}
+          OCCURRENCE_KEY: ${{ steps.transaction_probe.outputs.occurrence_key }}
+        run: |
+          psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 \
+            --set operation_id="$OPERATION_ID" --set occurrence_key="$OCCURRENCE_KEY" <<'SQL'
+          BEGIN;
+          UPDATE send_operations SET status = 'running', started_at = now()
+          WHERE id = :'operation_id'::uuid AND status = 'queued';
+          UPDATE recipient_attempts SET status = 'accepted', updated_at = now()
+          WHERE operation_id = :'operation_id'::uuid
+            AND occurrence_key = :'occurrence_key'::uuid AND status = 'queued';
+          COMMIT;
+          SQL
+      - name: Verify committed state transition from a fresh connection
+        env:
+          OPERATION_ID: ${{ steps.transaction_probe.outputs.operation_id }}
+          OCCURRENCE_KEY: ${{ steps.transaction_probe.outputs.occurrence_key }}
+        run: |
+          psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 \
+            --set operation_id="$OPERATION_ID" --set occurrence_key="$OCCURRENCE_KEY" <<'SQL'
+          SELECT 1 / CASE WHEN
+            (SELECT count(*) FROM send_operations WHERE id = :'operation_id'::uuid AND status = 'running') = 1
+            AND
+            (SELECT count(*) FROM recipient_attempts WHERE operation_id = :'operation_id'::uuid
+              AND occurrence_key = :'occurrence_key'::uuid AND status = 'accepted') = 1
+            THEN 1 ELSE 0 END;
+          SQL
+      - name: Remove transactional persistence probe records
+        env:
+          OPERATION_ID: ${{ steps.transaction_probe.outputs.operation_id }}
+        run: |
+          psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --set operation_id="$OPERATION_ID" <<'SQL'
+          DELETE FROM recipient_attempts WHERE operation_id = :'operation_id'::uuid;
+          DELETE FROM send_operations WHERE id = :'operation_id'::uuid;
+          SQL
       - name: Verify committed data survives a fresh connection
         id: persistence
         shell: bash
