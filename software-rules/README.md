@@ -20,8 +20,7 @@ Inferences must be labelled and include the exact gap, reasoning, evidence refer
 
 Keep runtime, source-derived, and inferred claims distinct. Preserve differences between references. A reference rule is not automatically a Simple Mailer requirement.
 
-**Out of scope:** adding reference software or gathering new reference evidence. Product/provider decisions remain owner-controlled and must not be silently invented. The purpose of the remaining work is to reconcile the already captured evidence and justified inferences against the agreed Simple Mailer capabilities.
- Those activities belong to later product/system design.
+**Out of scope:** adding reference software or gathering new reference evidence. Product/provider decisions remain owner-controlled and must not be silently invented. The remaining work is to reconcile the already captured evidence and justified inferences against the agreed Simple Mailer capabilities.
 
 ## Starting reference captures
 
