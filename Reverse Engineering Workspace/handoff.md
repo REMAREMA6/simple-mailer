@@ -279,7 +279,7 @@ Owner approved using agent discretion for the third derivation stage, provided t
 - `software-rules/inferred/rule-format.schema.json` — local JSON Schema.
 
 Initial rules:
-- `INF-MESSAGING-001`: distinguish SMTP acceptance/relay handoff from final recipient delivery; IETF RFC 5321 §§6.1, 4.2.5.
+- `INF-MESSAGING-001`: distinguish SMTP acceptance/relay handoff from final recipient delivery; IETF RFC 5321 §6.1.
 - `INF-INTERFACE-001`: keyboard operability; W3C WCAG 2.2 SC 2.1.1 (Level A).
 - `INF-INTERFACE-002`: focused components not entirely obscured by author-created content; W3C WCAG 2.2 SC 2.4.11 (Level AA).
 
