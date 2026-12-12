@@ -1,5 +1,7 @@
 # Reference Software Rules — Evidence Register
 
+> **Frozen evidence pool:** these six captures are final. Do not add reference applications or run additional reference captures. Complete the capability/facet assessment using existing runtime evidence, then existing source-derived evidence, then justified and clearly labelled inference. Unresolved owner decisions must remain explicit.
+
 **Assignment:** Issue [#10](https://github.com/REMAREMA6/simple-mailer/issues/10). Capture evidence-backed rules from existing email-client and bulk-sending software. This register is not a Simple Mailer product specification.
 
 ## Capture totals
@@ -54,7 +56,7 @@ Counts are capture records, not a claim that every property of every facet is co
 
 ### SnappyMail
 - Ten source-derived rules cover SMTP connection/authentication/envelope, IMAP connection/authentication, message-list API, draft APPEND, SMTP send/Sent-copy persistence and account credential handling.
-- Pinned GreenMail runtime workflow [#48992742016](https://github.com/REMAREMA6/simple-mailer/actions/runs/48992742016) is being exercised against a synthetic mailbox.
+- Pinned GreenMail runtime workflow [#48992742016](https://github.com/REMAREMA6/simple-mailer/actions/runs/48992742016) is historical workflow context only. No further SnappyMail runtime capture is planned; use only evidence already recorded.
 
 ## Source-derived evidence
 
