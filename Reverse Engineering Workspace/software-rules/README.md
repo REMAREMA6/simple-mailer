@@ -82,3 +82,6 @@ The Roundcube replication inventory and feature coverage matrix now assign expli
 
 
 **Final integrated validation after ordered items 12–15:** all three Software Rules captures passed JSON Schema validation and cross-record integrity in [run 48970156442](https://github.com/REMAREMA6/simple-mailer/actions/runs/48970156442). The Roundcube capture remains `incomplete` because screen-reader output and broader security/API/configuration/performance properties are explicitly unobserved or partial; see its property inventory and the final feature-coverage matrix.
+
+
+- **Orca screen-reader follow-up:** [run 48971301718](https://github.com/REMAREMA6/simple-mailer/actions/runs/48971301718), [artifact 16615920703](https://github.com/REMAREMA6/simple-mailer/actions/runs/48971301718/artifacts/16615920703). Orca 46.1/AT-SPI2 launched and received 18 OS-level Tab events; no Roundcube control utterances were captured. The screen-reader property is partial and requires manual verification.
