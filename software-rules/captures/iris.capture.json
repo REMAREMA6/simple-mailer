@@ -174,6 +174,67 @@
       "stoppingCriteria": [
         "All three screenshot files are written."
       ]
+    },
+    {
+      "scenarioId": "IRIS-SCENARIO-PERFORMANCE",
+      "title": "Controlled local SMTP batch-size and resource profile",
+      "purpose": "Measure send throughput and Python memory for increasing synthetic batch sizes using the pinned reference sender and its in-process SMTP test server.",
+      "facetIds": [
+        "performance-resource-behaviour",
+        "messaging",
+        "background-processing"
+      ],
+      "subject": "Batch size, throughput and resource profile",
+      "preconditions": [
+        "Pinned Iris source and development dependencies installed.",
+        "In-process TinySMTPServer available.",
+        "No TLS, delay or external network/provider."
+      ],
+      "actor": {
+        "type": "automated-performance-runner",
+        "identity": "GitHub Actions Ubuntu 24.04 runner"
+      },
+      "trigger": "Run the controlled Iris performance probe at batch sizes 1, 10, 100, 1,000 and 5,000.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Create synthetic recipients and a small plain-text message template."
+        },
+        {
+          "sequence": 2,
+          "action": "Run send_bulk against TinySMTPServer with zero delay."
+        },
+        {
+          "sequence": 3,
+          "action": "Record wall time, CPU time, messages per second, SMTP sessions, tracemalloc peak and process peak RSS."
+        }
+      ],
+      "inputs": {
+        "sourceRevision": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "batchSizes": [
+          1,
+          10,
+          100,
+          1000,
+          5000
+        ],
+        "smtp": "in-process TinySMTPServer",
+        "tls": false,
+        "delaySeconds": 0
+      },
+      "expectedOutcomes": [
+        "All messages accepted by local test server.",
+        "One SMTP session per batch.",
+        "Measurements retained for every batch size."
+      ],
+      "observableQuestions": [
+        "How does elapsed time scale with batch size?",
+        "How many SMTP sessions are opened?",
+        "How does traced memory and process RSS scale?"
+      ],
+      "stoppingCriteria": [
+        "Every batch completes with zero send errors and metrics are retained."
+      ]
     }
   ],
   "executions": [
@@ -277,6 +338,63 @@
       ],
       "limitations": [
         "Static screenshots do not establish keyboard or assistive-technology accessibility."
+      ]
+    },
+    {
+      "executionId": "IRIS-EXEC-PERF-48993229443",
+      "scenarioId": "IRIS-SCENARIO-PERFORMANCE",
+      "targetId": "iris",
+      "startedAt": "2026-12-12T15:44:12Z",
+      "endedAt": "2026-12-12T15:44:36Z",
+      "status": "completed",
+      "actualContext": {
+        "workflowRun": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48993229443",
+        "sourceCommit": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "runner": "Ubuntu 24.04",
+        "python": "3.12.16",
+        "smtp": "in-process TinySMTPServer"
+      },
+      "actualInputs": {
+        "batchSizes": [
+          1,
+          10,
+          100,
+          1000,
+          5000
+        ],
+        "message": "small synthetic plain-text message",
+        "tls": false,
+        "sendDelaySeconds": 0
+      },
+      "trigger": "GitHub Actions performance workflow #48993229443.",
+      "actions": [
+        {
+          "sequence": 1,
+          "action": "Sent batches of 1, 10, 100, 1,000 and 5,000 synthetic recipients."
+        },
+        {
+          "sequence": 2,
+          "action": "Verified sent count equals requested count and error count is zero for every batch."
+        },
+        {
+          "sequence": 3,
+          "action": "Recorded one SMTP session per batch, wall/CPU time, throughput, tracemalloc and peak RSS."
+        }
+      ],
+      "deviations": [],
+      "collector": {
+        "name": "Iris performance probe",
+        "version": "controlled local SMTP batch-size profile"
+      },
+      "correlationIds": [
+        "48993229443",
+        "16625091052"
+      ],
+      "limitations": [
+        "Local in-process SMTP server only; no provider/network latency or mailbox delivery.",
+        "Small plain-text messages only; no attachment payloads.",
+        "The SMTP test server stores all messages in memory, contributing to measured memory use.",
+        "Results are environment-specific and are not a performance target."
       ]
     }
   ],
@@ -518,6 +636,88 @@
       "limitations": [
         "Static representative tab screenshots only."
       ]
+    },
+    {
+      "observationId": "IRIS-OBS-PERFORMANCE-001",
+      "targetId": "iris",
+      "executionId": "IRIS-EXEC-PERF-48993229443",
+      "facet": "performance-resource-behaviour",
+      "subject": "Local SMTP throughput and memory growth across batch sizes",
+      "sequence": 1,
+      "method": {
+        "class": "external",
+        "procedure": "Run pinned send_bulk against TinySMTPServer at five batch sizes and collect perf_counter, process_time, tracemalloc and resource.getrusage.",
+        "tool": "iris-performance.py",
+        "toolVersion": "research harness",
+        "interface": "Python runtime and local TCP SMTP server"
+      },
+      "conditions": {
+        "runner": "Ubuntu 24.04",
+        "python": "3.12.16",
+        "tls": false,
+        "delaySeconds": 0,
+        "messagePayload": "small plain-text"
+      },
+      "trigger": "Performance workflow #48993229443.",
+      "payload": {
+        "kind": "performance-profile",
+        "measurements": [
+          {
+            "recipients": 1,
+            "elapsedSeconds": 0.123187,
+            "cpuSeconds": 0.121575,
+            "messagesPerSecond": 8.12,
+            "smtpSessions": 1,
+            "tracemallocPeakBytes": 7546624,
+            "processPeakRssKiB": 44304
+          },
+          {
+            "recipients": 10,
+            "elapsedSeconds": 0.046158,
+            "cpuSeconds": 0.046934,
+            "messagesPerSecond": 216.65,
+            "smtpSessions": 1,
+            "tracemallocPeakBytes": 1389758,
+            "processPeakRssKiB": 44304
+          },
+          {
+            "recipients": 100,
+            "elapsedSeconds": 0.462742,
+            "cpuSeconds": 0.474118,
+            "messagesPerSecond": 216.1,
+            "smtpSessions": 1,
+            "tracemallocPeakBytes": 1755840,
+            "processPeakRssKiB": 44304
+          },
+          {
+            "recipients": 1000,
+            "elapsedSeconds": 4.611262,
+            "cpuSeconds": 4.701661,
+            "messagesPerSecond": 216.86,
+            "smtpSessions": 1,
+            "tracemallocPeakBytes": 6507743,
+            "processPeakRssKiB": 47620
+          },
+          {
+            "recipients": 5000,
+            "elapsedSeconds": 22.983811,
+            "cpuSeconds": 23.374933,
+            "messagesPerSecond": 217.54,
+            "smtpSessions": 1,
+            "tracemallocPeakBytes": 110453296,
+            "processPeakRssKiB": 150020
+          }
+        ],
+        "result": "All five batches completed with sentCount equal to batch size, errorCount 0 and one SMTP session per batch."
+      },
+      "evidenceRefs": [
+        "IRIS-EV-PERF-48993229443"
+      ],
+      "status": "observed",
+      "limitations": [
+        "The local server retains all messages in memory; this contributes to peak RSS.",
+        "No provider latency, external delivery, attachments or concurrent sends."
+      ]
     }
   ],
   "runtimeRules": [
@@ -645,6 +845,23 @@
       ],
       "limitations": [
         "Static screenshots and automated smoke tests do not establish full accessibility."
+      ]
+    },
+    {
+      "ruleId": "IRIS-RT-PERFORMANCE-001",
+      "facet": "performance-resource-behaviour",
+      "subject": "Measured sequential batch throughput and memory profile",
+      "proposition": "In the pinned Iris build under Ubuntu 24.04/Python 3.12.16, batches of 10–5,000 synthetic messages sent through one reused local SMTP session achieved approximately 216–218 messages/second with zero send errors and no configured delay. The 5,000-message run took 22.984 seconds, reached 110,453,296 bytes of traced peak allocation and 150,020 KiB process peak RSS. These values describe this controlled local harness, not a provider or production performance target.",
+      "trigger": "Run the controlled batch-size profile at 1, 10, 100, 1,000 and 5,000 recipients.",
+      "applicability": "Observed only for the exact pinned build, runner, message payload and in-process SMTP test server.",
+      "status": "supported",
+      "supportingObservationIds": [
+        "IRIS-OBS-PERFORMANCE-001"
+      ],
+      "limitations": [
+        "One SMTP session is reused; no concurrent send profile.",
+        "Test server retains message data in memory and influences memory results.",
+        "No network/provider latency, TLS, attachments, throttling or delivery confirmation."
       ]
     }
   ],
@@ -1044,6 +1261,32 @@
       "limitations": [
         "All recipients are synthetic; no external email delivery."
       ]
+    },
+    {
+      "evidenceId": "IRIS-EV-PERF-48993229443",
+      "evidenceClass": "runtime-artifact",
+      "evidenceType": "github-actions-performance-artifact",
+      "mediaType": "application/zip",
+      "origin": {
+        "targetId": "iris",
+        "collector": "GitHub Actions run #48993229443",
+        "sourceUri": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48993229443",
+        "sourceRevision": "fd7ddb3f1ba735887be0a403aaea7df7769ddd58",
+        "location": "iris-reference-performance.zip; artifact ID 16625091052"
+      },
+      "capturedAt": "2026-12-12T15:44:36Z",
+      "locator": "https://github.com/REMAREMA6/simple-mailer/actions/runs/48993229443#artifacts",
+      "sizeBytes": 1404,
+      "redaction": {
+        "status": "none"
+      },
+      "retention": {
+        "status": "external",
+        "access": "GitHub Actions artifact with 30-day retention."
+      },
+      "limitations": [
+        "Only synthetic messages and local SMTP test server were used."
+      ]
     }
   ],
   "coverage": [
@@ -1234,10 +1477,14 @@
     },
     {
       "facet": "performance-resource-behaviour",
-      "status": "not-observed",
-      "reason": "No qualifying runtime property for this facet was captured in this run.",
-      "scenarioIds": [],
-      "executionIds": [],
+      "status": "observed",
+      "reason": "Repeatable local batch-size profile captured at 1, 10, 100, 1,000 and 5,000 recipients; environment and limitations are retained.",
+      "scenarioIds": [
+        "IRIS-SCENARIO-PERFORMANCE"
+      ],
+      "executionIds": [
+        "IRIS-EXEC-PERF-48993229443"
+      ],
       "limitations": [
         "Runtime test and UI artifacts will be linked after the pinned test workflow completes."
       ]
@@ -1403,14 +1650,14 @@
         "dimension": "reference source/runtime property",
         "requirement": "required",
         "status": "source-inferred",
-        "rationale": "Connection reuse and delay are source-visible; comparative runtime profiling is not yet captured."
+        "rationale": "Runtime profile now records wall/CPU time, throughput, one-session reuse, tracemalloc and process peak RSS for 1–5,000 synthetic messages; local test-server memory and no-network limitations are explicit."
       }
     ],
     "completeness": {
       "status": "incomplete",
-      "assessedAt": "2026-12-12T15:26:46Z",
-      "assessmentMethod": "Pinned source inspection plus complete upstream pytest suite and GUI screenshot generator under Xvfb.",
-      "rationale": "Runtime evidence now covers import parsing, configuration/profile/template persistence, MIME and SMTP send paths, Bcc, attachments, connection reuse/reconnect, unreachable server, batch progress/cancellation and GUI smoke/screenshot states. API, authorization and repeatable performance measurements remain unobserved."
+      "assessedAt": "2026-12-12T15:44:36Z",
+      "assessmentMethod": "Pinned source inspection, 384-test suite, GUI screenshots and controlled local SMTP performance profile.",
+      "rationale": "Runtime coverage includes parser/import, config persistence, SMTP send/Bcc/attachments/reconnect, batch control, GUI and repeatable batch-size performance. API, multi-user authorization and platform-specific Outlook COM remain outside this reference's tested scope."
     }
   }
 }
