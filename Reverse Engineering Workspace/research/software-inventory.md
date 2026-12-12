@@ -15,7 +15,7 @@ This is the authoritative inventory of software actually selected, installed, ru
 
 ## Additional reference selection notes
 
-Cypht was added after the initial three-reference set because it is an independent webmail implementation with modular IMAP/SMTP support and source-visible scheduled-send, session and configuration paths. It is pinned to an immutable commit and is being studied only for relevant email-client behaviours; unrelated feeds, calendar and groupware modules are excluded. The initial capture is source-derived only; runtime verification remains a separate task.
+Cypht was added because it is an independent webmail implementation with modular IMAP/SMTP support and source-visible scheduled-send, session and configuration paths. It is pinned to an immutable commit and is being studied only for relevant email-client behaviours; unrelated feeds, calendar and groupware modules are excluded. Its first runtime pass captured login, invalid credentials, Home, logout confirmation/termination and responsive geometry. A separate GreenMail workflow is now exercising mailbox, draft and SMTP behaviour.
 
 ## Test services and infrastructure
 
