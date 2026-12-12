@@ -63,3 +63,9 @@ The three-stage fallback is active for this completion work: existing runtime ev
 ## Validation
 
 Structured captures are checked against the upstream Software Rules schema and cross-record integrity rules by [GitHub Actions](../.github/workflows/validate-capture.yml). Validation establishes record/schema integrity; it does not by itself prove that every reference property has been investigated.
+
+
+## Simple Mailer product capability coverage
+
+- [14-capability coverage map](PRODUCT-CAPABILITY-COVERAGE.md) — maps each agreed product capability to the existing frozen runtime/source rules and evidence, with covered/partial/inference/owner-decision dispositions.
+- [Product inference register](PRODUCT-INFERENCE-REGISTER.md) — records justified product rules for gaps without adding reference software or changing reference captures.
