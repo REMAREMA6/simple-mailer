@@ -46,3 +46,9 @@ The JMAP Webmail template reference tests passed in [run #8](https://github.com/
 - Detailed reports: `../captures/roundcube/item-4-draft-lifecycle-report.md` and `../captures/roundcube/item-5-discard-cancel-report.md`.
 - The 300-second default preference was read from the settings UI and runtime config; the timer produced a framed HTTP 200 save request 300.006 seconds after arming. The 20-second override was used only to accelerate edit/re-save/reload scenarios.
 - Cancel preserved the unsaved composer values without creating a Drafts item; deletion was a move to Trash, not permanent expunge. All mail remained in local GreenMail with synthetic addresses.
+
+
+### Ordered work queue items 6–7
+
+- Roundcube Sent-folder message open/content verification: [run 48964459502](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964459502), [artifact 16612441939](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964459502/artifacts/16612441939), report `../captures/roundcube/item-6-sent-open-report.md`. Browser-visible content was independently compared with a full IMAP RFC822 fetch.
+- JMAP template placeholder and persistence browser verification: [run 48964530344](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964530344), [artifact 16612427142](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964530344/artifacts/16612427142), report `../captures/jmap-webmail-template-browser-report.md`. Actual reference picker/placeholder components were mounted in Chromium; no full JMAP server was used.
