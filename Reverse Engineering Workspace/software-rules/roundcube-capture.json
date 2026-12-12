@@ -6958,7 +6958,7 @@
       },
       "capturedAt": "2026-12-12T11:38:36Z",
       "locator": "Artifact 16614713315 contains crosscutting-observations.json, browser request/response metadata, account-A HTML snapshot, accessibility tree, four viewport screenshots, axe-core output, Docker stats and container logs.",
-      "digest": "sha256:87fea6d3d32175de5d6b6c938769076e2302d068bcb89e2e1aa23179d3a3e2f7",
+      "digest": "87fea6d3d32175de5d6b6c938769076e2302d068bcb89e2e1aa23179d3a3e2f7",
       "sizeBytes": 215572,
       "redaction": {
         "status": "partial",
