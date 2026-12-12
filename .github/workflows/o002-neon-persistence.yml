@@ -19,18 +19,63 @@ concurrency:
 jobs:
   neon-migrate-and-verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
-      NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON }}
     steps:
       - uses: actions/checkout@v4
-      - name: Require configured Neon secret
+      - name: Require Neon API key
         shell: bash
         run: |
-          if [[ -z "$NEON_DATABASE_URL" ]]; then
-            echo "::error::Repository secret NEON_DATABASE_URL is missing or empty."
+          if [[ -z "$NEON_API_KEY" ]]; then
+            echo "::error::Repository secret NEON is missing or empty."
             exit 1
           fi
+      - name: Create or locate Simple Mailer Neon project
+        id: neon
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="https://console.neon.tech/api/v2"
+          headers=(-H "Authorization: Bearer $NEON_API_KEY" -H "Accept: application/json" -H "Content-Type: application/json")
+
+          projects="$(curl --silent --show-error --fail "${api}/projects" "${headers[@]}")"
+          project_id="$(jq -r '[.projects[]? | select(.name == "simple-mailer")][0].id // empty' <<< "$projects")"
+
+          if [[ -z "$project_id" ]]; then
+            created="$(curl --silent --show-error --fail --request POST "${api}/projects" "${headers[@]}" \
+              --data '{"project":{"name":"simple-mailer","region_id":"aws-eu-central-1","pg_version":17}}')"
+            project_id="$(jq -r '.project.id // empty' <<< "$created")"
+            connection_uri="$(jq -r '.connection_uris[0].connection_uri // empty' <<< "$created")"
+            if [[ -z "$project_id" ]]; then
+              echo "::error::Neon did not return a project ID. Check that this API key can create projects and that the account has project capacity."
+              exit 1
+            fi
+            echo "Created Neon project."
+          else
+            echo "Found existing Simple Mailer Neon project; reusing it."
+            connection_uri=""
+          fi
+
+          if [[ -z "${connection_uri:-}" ]]; then
+            branches="$(curl --silent --show-error --fail "${api}/projects/${project_id}/branches" "${headers[@]}")"
+            branch_id="$(jq -r '[.branches[]? | select(.primary == true)][0].id // [.branches[]? | select(.name == "main")][0].id // empty' <<< "$branches")"
+            if [[ -z "$branch_id" ]]; then
+              echo "::error::Could not identify the primary Neon branch."
+              exit 1
+            fi
+            connection_uri="$(curl --silent --show-error --fail --get "${api}/projects/${project_id}/connection_uri" \
+              "${headers[@]}" --data-urlencode "branch_id=${branch_id}" \
+              --data-urlencode "database_name=neondb" --data-urlencode "role_name=neondb_owner" | jq -r '.uri // empty')"
+          fi
+
+          if [[ -z "$connection_uri" ]]; then
+            echo "::error::Neon did not return a database connection URI."
+            exit 1
+          fi
+          echo "::add-mask::$connection_uri"
+          echo "NEON_DATABASE_URL=$connection_uri" >> "$GITHUB_ENV"
+          echo "project_id=$project_id" >> "$GITHUB_OUTPUT"
       - name: Install PostgreSQL client
         run: |
           sudo apt-get update
@@ -46,7 +91,6 @@ jobs:
         shell: bash
         run: |
           probe_id="$(cat /proc/sys/kernel/random/uuid)"
-          echo "probe_id=$probe_id" >> "$GITHUB_OUTPUT"
           psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --set probe_id="$probe_id" <<'SQL'
           INSERT INTO audit_events(actor_type, event_type, entity_type, entity_id, details)
           VALUES ('system', 'o002_acceptance_probe', 'acceptance_probe', :'probe_id',
