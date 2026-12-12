@@ -26,8 +26,8 @@ export class PostgresAuthRepository implements AuthRepository {
     await this.pool.query(
       `INSERT INTO auth_login_attempts
          (email_normalized, ip_hash, failed_attempts, window_started_at, blocked_until, updated_at)
-       SELECT $1, attempt_key, 1, now(), NULL, now()
-       FROM unnest(ARRAY[$2::text, repeat('0', 64)]) AS attempt_key
+       SELECT $1, attempt_keys.ip_hash, 1, now(), NULL, now()
+       FROM unnest(ARRAY[$2::text, repeat('0', 64)]) AS attempt_keys(ip_hash)
        ON CONFLICT (email_normalized, ip_hash) DO UPDATE SET
          failed_attempts = CASE
            WHEN auth_login_attempts.window_started_at < now() - interval '24 hours' THEN 1
