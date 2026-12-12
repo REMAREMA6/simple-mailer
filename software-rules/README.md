@@ -4,7 +4,7 @@
 
 **Assignment:** [Issue #10](https://github.com/REMAREMA6/simple-mailer/issues/10)
 
-**Scope is mandatory:** [Reverse-engineering research scope](REVERSE-ENGINEERING-SCOPE.md). This is a reverse-engineering assignment only—not Simple Mailer product design, requirements definition, system design or architecture.
+**Scope is mandatory:** [Reverse-engineering research scope](REVERSE-ENGINEERING-SCOPE.md) and [capability-gap research rules](CAPABILITY-GAP-RESEARCH-RULES.md). This is tool-agnostic reverse engineering: capability gaps mean gaps in the combined reference evidence, never missing Simple Mailer product capabilities.
 
 ## Governing research boundary and method
 
@@ -22,7 +22,7 @@ Keep runtime, source-derived and inferred claims distinct. Preserve differences 
 
 Do not convert research findings or evidence gaps into Simple Mailer requirements, product capabilities, product-specific rules, architecture, system design, implementation plans or owner-decision questions. The Simple Mailer context explains the research motivation only; it does not make this library a Simple Mailer specification.
 
-A gap means only that the frozen research evidence does not establish a behaviour. It is not a statement that a product or system is missing a feature. Do not ask the user product/system design questions while acting as the reverse-engineering agent.
+A **capability gap** means only that the combined frozen research evidence does not establish a software behaviour sufficiently. The 15 facets are lenses for examining evidence relevant to those capabilities, not a separate product/system design exercise. Do not ask the user product/system design questions while acting as the reverse-engineering agent.
 
 Earlier Simple Mailer-specific capability mapping, inference and gap-audit documents in this repository are outside the governing scope of this assignment. They must not be extended or treated as software-rules research deliverables unless the user explicitly changes the scope.
 
@@ -39,7 +39,7 @@ Earlier Simple Mailer-specific capability mapping, inference and gap-audit docum
 
 ## Research records
 
-- [Reverse-engineering research scope](REVERSE-ENGINEERING-SCOPE.md) — binding role, boundaries and gap-reporting rules.
+- [Reverse-engineering research scope](REVERSE-ENGINEERING-SCOPE.md) — binding role and boundaries.\n- [Capability-gap research rules](CAPABILITY-GAP-RESEARCH-RULES.md) — required runtime → source-derived → inference hierarchy, inference metadata and reporting requirements.
 - [Reference capture coverage](REFERENCE-CAPTURE-COVERAGE.md) — facet-by-facet view across the frozen reference set.
 - [Frozen evidence inventory](FROZEN-EVIDENCE-INVENTORY.md) — exact IDs and counts from the six captures.
 - [Reference inventory](../Reverse%20Engineering%20Workspace/research/software-inventory.md) — revisions, licences, tools and runtime boundaries.
