@@ -1,93 +1,103 @@
-# Simple Mailer Software Rules — Evidence and Decision Register
+# Simple Mailer — Software Rules Evidence Register
 
-This register links the product-facing rules in [SOFTWARE-RULES.md](SOFTWARE-RULES.md) to the reference findings and preserved research evidence. It intentionally distinguishes the reference product from the proposed Simple Mailer behaviour.
+This register indexes the structured captures in this workspace. The capture JSON files are the authoritative records for scenarios, executions, observations, rules, evidence, coverage and replication-scope inventories.
 
-## 1. Reference targets
+## 1. Capture inventory
 
-| Reference | Revision/version | Licence | What it establishes | Boundary |
-|---|---|---|---|---|
-| Smart-Mass-Mailer | `nakov/Smart-Mass-Mailer@cd4a6e48eb314732bb20254fd77dd6ecc6c5369f` | MIT | Spreadsheet import, per-recipient SMTP, sequential pacing, validation edge cases, partial failure, restart duplication and manual resume | Legacy app ran with a .NET 8 compatibility override; not a modern provider API or durable job system |
-| Roundcube Webmail | 1.7.7, `roundcube/roundcubemail@3b774bc6272db5eeb680a802d83eb75d86a6fbb6` | GPL-3.0 | Inbox/read, compose/send, draft lifecycle, Sent, saved responses, auth/session, SMTP/IMAP failures, mailbox isolation, configuration, keyboard/accessibility and bounded performance | GreenMail/local SMTP sinks and synthetic data; no real provider or external recipients |
-| JMAP Webmail | 1.7.3, `root-fr/jmap-webmail@fc7b22a74a50877c984b5e3427fe086a434d0ad0` | MIT | Subject/body template picker/store, message-local edit isolation and persistence; use in individual and bulk composition consumers | Component-level Chromium/jsdom and research harness; not a full authenticated JMAP server/browser session |
+| Capture | Target revision | Runtime rules | Source-derived rules | Observations | Evidence records | Completeness |
+|---|---|---:|---:|---:|---:|---|
+| [Smart-Mass-Mailer](captures/smart-mass-mailer.capture.json) | cd4a6e48eb314732bb20254fd77dd6ecc6c5369f | 11 | 2 | 14 | 14 | Incomplete |
+| [Roundcube Webmail](captures/roundcube.capture.json) | 3b774bc6272db5eeb680a802d83eb75d86a6fbb6 | 34 | 10 | 59 | 17 | Incomplete |
+| [JMAP Webmail](captures/jmap-webmail.capture.json) | fc7b22a74a50877c984b5e3427fe086a434d0ad0 | 1 | 0 | 3 | 1 | Complete for bounded template-reuse scope only |
 
-## 2. Runtime evidence register
+Totals: **46 runtime rules; 12 source-derived rules; 76 observations; 32 evidence records.** The totals describe the three imported captures only.
+
+## 2. Runtime evidence — investigation stage one
 
 ### Smart-Mass-Mailer
 
-- Happy path: [Actions run 48790407395](https://github.com/REMAREMA6/simple-mailer/actions/runs/48790407395); report `Reverse Engineering Workspace/captures/smart-mass-mailer-run-7.md`.
-- Controlled SMTP failure: [run 48807093245](https://github.com/REMAREMA6/simple-mailer/actions/runs/48807093245); report `Reverse Engineering Workspace/captures/smart-mass-mailer-failure-run-22.md`.
-- Import edge cases: [run 48809486489](https://github.com/REMAREMA6/simple-mailer/actions/runs/48809486489); report `Reverse Engineering Workspace/captures/smart-mass-mailer-import-edge-cases-run-33.md`.
-- Mixed-row normalization: [run 48966278351](https://github.com/REMAREMA6/simple-mailer/actions/runs/48966278351); report `Reverse Engineering Workspace/captures/smart-mass-mailer-item-9-mixed-normalization-report.md`.
-- Bulk recovery: [run 48968269541](https://github.com/REMAREMA6/simple-mailer/actions/runs/48968269541); report `Reverse Engineering Workspace/captures/smart-mass-mailer-item-10-bulk-recovery-report.md`; artifacts [restart-from-start 16614600561](https://github.com/REMAREMA6/simple-mailer/actions/runs/48968269541/artifacts/16614600561) and [manual resume 16614158533](https://github.com/REMAREMA6/simple-mailer/actions/runs/48968269541/artifacts/16614158533).
-
-### Roundcube
-
-- Core UI/runtime: [run 48798843190](https://github.com/REMAREMA6/simple-mailer/actions/runs/48798843190), [expanded run 48804147895](https://github.com/REMAREMA6/simple-mailer/actions/runs/48804147895).
-- SMTP outage/recovery: [run 48807954760](https://github.com/REMAREMA6/simple-mailer/actions/runs/48807954760); report `Reverse Engineering Workspace/captures/roundcube/run-27-smtp-recovery-report.md`.
-- Draft autosave/edit/reload/delete and unsaved-compose Cancel: [run 48960482481](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481); report `Reverse Engineering Workspace/captures/roundcube/item-4-draft-lifecycle-report.md` and `item-5-discard-cancel-report.md`.
-- Sent-message open/content verification: [run 48964459502](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964459502); report `Reverse Engineering Workspace/captures/roundcube/item-6-sent-open-report.md`.
-- SMTP rejection, timeout and ambiguous acceptance: [run 48835236582](https://github.com/REMAREMA6/simple-mailer/actions/runs/48835236582); report `Reverse Engineering Workspace/captures/roundcube/item-3-smtp-fault-matrix-report.md`.
-- Inbox empty/arrival/IMAP interruption/recovery: [run 48828579768](https://github.com/REMAREMA6/simple-mailer/actions/runs/48828579768); report `Reverse Engineering Workspace/captures/roundcube/item-2-inbox-imap-report.md`.
-- Invalid credentials: [run 48816525089](https://github.com/REMAREMA6/simple-mailer/actions/runs/48816525089); session expiry: [run 48819380755](https://github.com/REMAREMA6/simple-mailer/actions/runs/48819380755). The exact execution contexts and limits are retained in `Reverse Engineering Workspace/software-rules/roundcube-capture.json`.
-- API, mailbox isolation, security metadata, configuration, background processing, performance and keyboard/accessibility: [run 48969511142](https://github.com/REMAREMA6/simple-mailer/actions/runs/48969511142); report `Reverse Engineering Workspace/captures/roundcube/items-12-14-crosscutting-report.md`.
-- Orca/Firefox follow-up: [run 48978695866](https://github.com/REMAREMA6/simple-mailer/actions/runs/48978695866); artifact [16618229221](https://github.com/REMAREMA6/simple-mailer/actions/runs/48978695866/artifacts/16618229221); final disposition `Reverse Engineering Workspace/captures/roundcube/items-12-15-final-disposition.md`.
-
-### JMAP Webmail
-
-- Template source inspection: `Reverse Engineering Workspace/research/jmap-webmail-templates-source-inspection.md`.
-- Component-level template tests and picker/browser probes: [run 48804894200](https://github.com/REMAREMA6/simple-mailer/actions/runs/48804894200), [template browser run 48964530344](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964530344), [individual/bulk reuse run 48966278313](https://github.com/REMAREMA6/simple-mailer/actions/runs/48966278313).
-
-## 3. Source-derived evidence
+- Happy path, two valid recipients, one separate message per recipient, recipient isolation, configured pacing and completion output: [Actions run 48790407395](https://github.com/REMAREMA6/simple-mailer/actions/runs/48790407395); [report](../Reverse%20Engineering%20Workspace/captures/smart-mass-mailer-run-7.md).
+- Controlled SMTP 451 partial failure: [run 48807093245](https://github.com/REMAREMA6/simple-mailer/actions/runs/48807093245); [report](../Reverse%20Engineering%20Workspace/captures/smart-mass-mailer-failure-run-22.md).
+- Blank, malformed and duplicate address import cases: [run 48809486489](https://github.com/REMAREMA6/simple-mailer/actions/runs/48809486489); [report](../Reverse%20Engineering%20Workspace/captures/smart-mass-mailer-import-edge-cases-run-33.md).
+- Mixed-row and address parsing matrix: [run 48966278351](https://github.com/REMAREMA6/simple-mailer/actions/runs/48966278351); [report](../Reverse%20Engineering%20Workspace/captures/smart-mass-mailer-item-9-mixed-normalization-report.md).
+- Restart-from-start duplication and manual resume: [run 48968269541](https://github.com/REMAREMA6/simple-mailer/actions/runs/48968269541); [report](../Reverse%20Engineering%20Workspace/captures/smart-mass-mailer-item-10-bulk-recovery-report.md); [restart artifact](https://github.com/REMAREMA6/simple-mailer/actions/runs/48968269541/artifacts/16614600561); [manual-resume artifact](https://github.com/REMAREMA6/simple-mailer/actions/runs/48968269541/artifacts/16614158533).
 
 ### Roundcube Webmail 1.7.7
 
-Immutable source revision: `3b774bc6272db5eeb680a802d83eb75d86a6fbb6`.
+- Core UI/runtime: [run 48798843190](https://github.com/REMAREMA6/simple-mailer/actions/runs/48798843190); expanded validation and viewport run [48804147895](https://github.com/REMAREMA6/simple-mailer/actions/runs/48804147895).
+- SMTP outage and manual retry: [run 48807954760](https://github.com/REMAREMA6/simple-mailer/actions/runs/48807954760); [report](../Reverse%20Engineering%20Workspace/captures/roundcube/run-27-smtp-recovery-report.md).
+- Inbox empty/arrival, IMAP interruption and recovery: [run 48828579768](https://github.com/REMAREMA6/simple-mailer/actions/runs/48828579768); [report](../Reverse%20Engineering%20Workspace/captures/roundcube/item-2-inbox-imap-report.md).
+- SMTP rejection, timeout and ambiguous acceptance matrix: [run 48835236582](https://github.com/REMAREMA6/simple-mailer/actions/runs/48835236582); [report](../Reverse%20Engineering%20Workspace/captures/roundcube/item-3-smtp-fault-matrix-report.md).
+- Draft autosave, edit/re-save, reload, delete-to-Trash and unsaved-compose Cancel: [run 48960482481](https://github.com/REMAREMA6/simple-mailer/actions/runs/48960482481); [draft report](../Reverse%20Engineering%20Workspace/captures/roundcube/item-4-draft-lifecycle-report.md); [discard report](../Reverse%20Engineering%20Workspace/captures/roundcube/item-5-discard-cancel-report.md).
+- Sent-folder message open/content verification: [run 48964459502](https://github.com/REMAREMA6/simple-mailer/actions/runs/48964459502); [report](../Reverse%20Engineering%20Workspace/captures/roundcube/item-6-sent-open-report.md).
+- Invalid credentials: [run 48816525089](https://github.com/REMAREMA6/simple-mailer/actions/runs/48816525089); session expiry and reauthentication: [run 48819380755](https://github.com/REMAREMA6/simple-mailer/actions/runs/48819380755).
+- API, mailbox isolation, security metadata, configuration, background processing, performance, keyboard and accessibility tree: [run 48969511142](https://github.com/REMAREMA6/simple-mailer/actions/runs/48969511142); [report](../Reverse%20Engineering%20Workspace/captures/roundcube/items-12-14-crosscutting-report.md).
+- Orca/Firefox follow-up: [run 48978695866](https://github.com/REMAREMA6/simple-mailer/actions/runs/48978695866); [final disposition](../Reverse%20Engineering%20Workspace/captures/roundcube/items-12-15-final-disposition.md). Actual screen-reader control announcements remain partial/unobserved.
 
-- `program/actions/mail/show.php` — full-message show path and read/SEEN handling.
-- `config/defaults.inc.php` — default draft autosave, IMAP/SMTP defaults, Sent/Drafts folder defaults, HTTPS/session defaults, send delay and max-recipient configuration.
-- `program/actions/mail/compose.php` — effective autosave value exposed to client.
-- `program/actions/settings/response_edit.php`, `response_save.php`, `response_get.php` — saved-response fields and insertion behaviour; no subject field in the built-in saved response.
-- `program/actions/mail/send.php`, `program/include/rcmail_sendmail.php`, `program/lib/Roundcube/rcube_smtp.php` — recipient parsing, optional recipient cap and SMTP submission/error path.
-- `program/include/rcmail_sendmail.php` — Sent-copy save path.
-- `program/lib/Roundcube/rcube.php`, `program/lib/Roundcube/rcube_session.php` — session cookie construction and session configuration.
-- `skins/elastic/ui.js` — visible tokenized recipient control and address parsing.
+### JMAP Webmail template components 1.7.3
 
-Readable source review: `Reverse Engineering Workspace/research/roundcube-source-inspection.md`. Source declarations/defaults are not evidence that a production deployment uses those values.
+- Saved template reuse in individual and bulk composition consumers, edit isolation, recipient-list preservation and reload persistence: [run 48966278313](https://github.com/REMAREMA6/simple-mailer/actions/runs/48966278313); [report](../Reverse%20Engineering%20Workspace/captures/jmap-template-reuse-browser-report.md).
+- The bulk consumer was a research-owned harness. It is not evidence of native JMAP bulk-send functionality or a complete authenticated JMAP server workflow.
+
+## 3. Source-derived evidence — investigation stage two
+
+Source-derived records are embedded in each capture's sourceRules array and link to source-artifact evidence. They are not runtime rules.
 
 ### Smart-Mass-Mailer
 
-Immutable source revision: `cd4a6e48eb314732bb20254fd77dd6ecc6c5369f`.
+- Pinned revision: nakov/Smart-Mass-Mailer@cd4a6e48eb314732bb20254fd77dd6ecc6c5369f.
+- Main inspected source: SmartMassMailer.cs — worksheet row iteration, synchronous SMTP send, pacing and progress estimate.
+- Source review: [source-inspection.md](../Reverse%20Engineering%20Workspace/research/source-inspection.md).
+- The source-derived rules include the displayed remaining-duration calculation/label issue and source-level send-loop behaviour. Runtime evidence separately confirms only the tested failure paths.
 
-- `SmartMassMailer.cs` — worksheet row loop, synchronous SMTP send, delay and progress estimate.
-- The inspected send loop contains no explicit catch/retry/checkpoint around the synchronous send call. Runtime fault injection independently demonstrated process termination and restart duplication in the tested paths.
+### Roundcube Webmail 1.7.7
 
-Readable source review: `Reverse Engineering Workspace/research/source-inspection.md`.
+- Pinned revision: roundcube/roundcubemail@3b774bc6272db5eeb680a802d83eb75d86a6fbb6.
+- Source locations include:
+  - program/actions/mail/show.php — full-message display and SEEN handling.
+  - config/defaults.inc.php — defaults for autosave, IMAP/SMTP, folders, HTTPS/session and sending configuration.
+  - program/actions/mail/compose.php — effective autosave value exposed to the client.
+  - program/actions/settings/response_edit.php, response_save.php, response_get.php — saved-response data and insertion flow.
+  - program/actions/mail/send.php, program/include/rcmail_sendmail.php, program/lib/Roundcube/rcube_smtp.php — recipient parsing, SMTP submission and error paths.
+  - program/include/rcmail_sendmail.php — Sent-copy path.
+  - program/lib/Roundcube/rcube.php, program/lib/Roundcube/rcube_session.php — session construction/configuration.
+  - skins/elastic/ui.js — recipient control and address parsing.
+- Source review: [roundcube-source-inspection.md](../Reverse%20Engineering%20Workspace/research/roundcube-source-inspection.md).
+- Source defaults do not prove the effective production configuration. Each record preserves reachability, build inclusion, deployment and execution status.
 
-## 4. Declared contracts
+### JMAP Webmail
 
-- SMTP acceptance semantics and response classes: [RFC 5321](https://www.rfc-editor.org/rfc/rfc5321.html), especially reply classes and end-of-DATA completion.
-- IMAP mailbox and message-state semantics: [RFC 9051](https://www.rfc-editor.org/rfc/rfc9051.html).
-- JMAP protocol semantics, if that provider interface is selected: [RFC 8620](https://www.rfc-editor.org/rfc/rfc8620.html).
-- Provider-specific recipient/request limits, quotas, payload ceilings, retry policy and delivery events are deliberately unresolved until a provider is selected. SendGrid research is illustrative only: `Reverse Engineering Workspace/research/provider-contracts/sendgrid-example.md`.
+- Pinned revision: root-fr/jmap-webmail@fc7b22a74a50877c984b5e3427fe086a434d0ad0.
+- Source review: [jmap-webmail-templates-source-inspection.md](../Reverse%20Engineering%20Workspace/research/jmap-webmail-templates-source-inspection.md).
+- The imported item 8 capture contains runtime component observations; no source-derived rule was recorded in that capture.
 
-## 5. Known evidence gaps that must remain visible
+## 4. Declared contracts and standards — distinct from observations
 
-| Area | Current evidence | What is not established |
+The research register identifies relevant protocol sources, but a protocol document is not proof that a reference implementation or Simple Mailer follows it:
+
+- [RFC 5321 — Simple Mail Transfer Protocol](https://www.rfc-editor.org/rfc/rfc5321.html).
+- [RFC 9051 — Internet Message Access Protocol (IMAP) Version 4rev2](https://www.rfc-editor.org/rfc/rfc9051.html).
+- [RFC 8620 — The JSON Meta Application Protocol (JMAP)](https://www.rfc-editor.org/rfc/rfc8620.html).
+
+Provider-specific quotas, batch/request limits, rate limits, scheduling horizons, delivery events and authentication requirements remain provider-selection dependencies. The SendGrid research is illustrative only: [provider-neutral bulk limits and scheduling](../Reverse%20Engineering%20Workspace/research/provider-neutral-bulk-limits-scheduling.md) and [SendGrid example](../Reverse%20Engineering%20Workspace/research/provider-contracts/sendgrid-example.md).
+
+## 5. Evidence limitations and unresolved properties
+
+| Area | Current evidence | Remaining gap |
 |---|---|---|
-| Human screen-reader behaviour | Orca 46.1/AT-SPI2 automated sessions; browser accessibility tree and keyboard focus captures | Human assistive-technology verification and complete spoken-control navigation |
-| Security | Login/session, cookie attributes in HTTP test, CSRF field presence, unauthenticated route protection | Invalid-CSRF rejection, production HTTPS/Secure cookie, XSS, credential-at-rest, security headers and exhaustive direct-object checks |
-| Authorization | Two synthetic mailbox principals isolated at Inbox-list level | Exhaustive read/update/delete/send/attachment/job ownership matrix |
-| Provider integration | GreenMail, Mailpit and isolated SMTP fault sink | Real provider auth/TLS, numeric quotas, rate limits, payload caps, scheduling horizon and delivery events |
-| Performance | One 22-message mailbox sample and resource snapshot | Repeated distributions, throughput, concurrency, saturation, large imports/messages and production budgets |
-| Templates | JMAP component-level picker/store and individual/bulk consumers | Full authenticated JMAP server workflow; advanced templating is out of scope |
-| Attachments | UI controls observed in Roundcube compose | Complete upload/download/forward/persistence and size/security rules |
-| Mailbox sync | Manual refresh and one bounded background-refresh observation | Provider push/IDLE semantics, production polling interval and automatic outage recovery |
-| Import | Workbook-based Smart-Mass-Mailer paths and parsing edge cases | Owner-confirmed file format, large-file limits and final duplicate policy |
+| Accessibility | Browser accessibility tree, keyboard traversal, axe-core checks and automated Orca/AT-SPI attempts | Human assistive-technology verification and actual Roundcube control speech |
+| Security | Login/session, cookie attributes in HTTP test, CSRF field presence and unauthenticated route response | CSRF rejection, production HTTPS/Secure cookie, XSS, credential-at-rest, security headers and exhaustive authorization |
+| Provider integration | Local GreenMail, Mailpit and controlled SMTP fault sink | Real-provider authentication/TLS, numeric quotas, rate limits, payload caps, scheduling and delivery events |
+| Performance | Bounded 22-message browser/resource sample and container snapshot | Repeated distributions, throughput, concurrency, saturation, large inputs and product SLOs |
+| Templates | JMAP picker/store component and research-owned consumers | Full authenticated JMAP server workflow; no native bulk-send claim |
+| Attachments | Roundcube compose controls observed | Complete upload/download/forward/persistence/size/security behaviour |
+| Mailbox sync | Manual refresh and bounded background refresh observation | Provider push/IDLE semantics and production polling policy |
+| Import | Spreadsheet paths and address edge cases | Owner-confirmed product import format, large-file limits and final duplicate policy |
 
-## 6. Validation and completeness
+These gaps remain gaps. They must not be converted into successful observations or inferred product requirements without the appropriate evidence or authoritative standards basis.
 
-The existing workspace captures are separate reference evidence records and remain bounded. Their historical schema/integrity validation is documented in the workspace README and issue #10.
+## 6. Validation boundary
 
-The product-facing rule set is a design specification with explicit evidence-class labels. Its completeness assessment means all 15 facets have been considered and each currently in-scope workflow has a rule or an explicit unresolved decision. It does **not** mean all rules have runtime verification or that provider-dependent decisions are settled.
+The original capture files in Reverse Engineering Workspace/software-rules/ were previously validated against the Software Rules 0.2.0 schemas and cross-record integrity checks; the historical validation runs are recorded in that workspace README and Issue #10. The copies in this folder preserve those exact capture contents. A new validation run against these destination paths is still required before treating the imported workspace as newly validated.
 
-Before production readiness, validate Simple Mailer itself against the rules in `SOFTWARE-RULES.md`, and close the owner/provider decisions listed there.
+The governing Software Rules capture model separates scenarios, executions, observations, rules, evidence, coverage and replication scope. JSON Schema validates record shape; cross-record integrity validates references; neither alone establishes complete replication scope.
