@@ -94,7 +94,7 @@ jobs:
       - name: Install and run Linux Orca screen-reader probe
         run: |
           sudo apt-get update
-          sudo apt-get install -y orca at-spi2-core dbus-x11 speech-dispatcher espeak-ng xvfb
+          sudo apt-get install -y orca at-spi2-core dbus-x11 speech-dispatcher espeak-ng xvfb xdotool
           mkdir -p "Reverse Engineering Workspace/captures/roundcube/crosscutting"
           dbus-run-session -- bash -lc '
             export DISPLAY=:99
