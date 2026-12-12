@@ -63,12 +63,41 @@ These rules describe Simple Mailer's intended product behaviour and scope. They 
 - **Author:** Product Management Agent.
 - **Product:** Simple Mailer.
 
+## PM-SM-007 — Every import is saved as a named recipient group
+
+- **Status:** Approved
+- **Rule:** Every recipient import must be given a group name and saved as a reusable recipient group. The user must be able to maintain multiple named groups and select one or more groups as the recipient source for a bulk email.
+- **Rationale:** The owner described importing recipient lists as persistent groups that can be selected later for bulk emailing.
+- **Source:** Direct owner decision, 2026-12-12.
+- **Author:** Product Management Agent.
+- **Product:** Simple Mailer.
+
+## PM-SM-008 — Users can create combined groups and subsets
+
+- **Status:** Approved
+- **Rule:** The user must be able to create a new group by combining existing recipient groups, and create a new subset group by selecting some recipients from an existing group. These new groups must be saved and reusable for bulk emailing. Creating a combined or subset group must not be treated as replacing the source groups.
+- **Rationale:** The owner explicitly described combining groups and selecting recipients from an existing group to form a new group, so recipients can be organised flexibly for different bulk sends.
+- **Source:** Direct owner decision, 2026-12-12.
+- **Author:** Product Management Agent.
+- **Product:** Simple Mailer.
+
+## PM-SM-009 — Duplicate removal requires user confirmation
+
+- **Status:** Approved
+- **Rule:** When duplicate email addresses are detected during import or recipient review, show a prompt explaining that duplicates were found and ask whether to exclude them. Exclude duplicates only if the user confirms. If the user declines, keep the duplicate entries in the group.
+- **Rationale:** The owner explicitly rejected automatic duplicate exclusion and specified a confirmation prompt. The user's choice determines whether duplicate entries remain.
+- **Source:** Direct owner decision, 2026-12-12.
+- **Author:** Product Management Agent.
+- **Product:** Simple Mailer.
+
 ## Interpretation and boundary
 
 - “Single user” is an explicit product-scope decision, not a temporary assumption.
 - “Bulk sending first” does not mean “bulk sending only.”
 - Individual sending and reply handling are required supporting workflows.
 - CSV is the agreed recipient-import format. Its required column is `email`; `name` is optional. Encoding and file-size limits remain unspecified.
-- Imported recipients must be previewed and invalid or duplicate addresses flagged before a bulk send. Exact validation rules and how the user resolves flagged rows remain unspecified.
+- Every import creates a named, saved recipient group. Groups can be selected for bulk sending, combined into new groups, and used as the source for subset groups. Source groups remain available when a new group is created from them.
+- Imported recipients must be previewed and invalid or duplicate addresses flagged before a bulk send. Duplicate exclusion requires an explicit user confirmation; declining leaves duplicates in the group.
+- The user has not yet specified how invalid email addresses are resolved or whether they can be retained in a group.
 - Do not expand supporting capabilities into unrelated full-webmail, CRM, campaign-marketing or team-product requirements without a separate owner decision.
 - These approved rules do not by themselves settle detailed workflow behaviour, provider choice, retention, or implementation design. Those decisions require separate recommendations and owner responses.
