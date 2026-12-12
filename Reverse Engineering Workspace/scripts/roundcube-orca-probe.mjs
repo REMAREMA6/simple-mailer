@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
 const base=process.env.ROUNDCUBE_URL||'http://127.0.0.1:8080';
 const out='Reverse Engineering Workspace/captures/roundcube/crosscutting';
 const browser=await chromium.launch({headless:false,args:['--force-renderer-accessibility','--enable-accessibility']});
@@ -12,10 +13,11 @@ try{
  await page.locator('#rcmloginsubmit').click();
  await page.locator('#messagelist').waitFor({state:'attached',timeout:30000});
  const focus=[];
+ execFileSync('xdotool',['search','--name','Roundcube Webmail','windowactivate','--sync']);
  for(let i=0;i<18;i++){
-  await page.keyboard.press('Tab');
+  execFileSync('xdotool',['key','Tab']);
   focus.push(await page.evaluate(()=>{const e=document.activeElement;return {tag:e?.tagName,id:e?.id||null,role:e?.getAttribute?.('role')||null,name:e?.getAttribute?.('aria-label')||e?.getAttribute?.('title')||e?.innerText?.trim()?.slice(0,80)||null};}));
-  await page.waitForTimeout(250);
+  await page.waitForTimeout(500);
  }
  await page.waitForTimeout(5000);
  await page.screenshot({path:out+'/orca-keyboard-screen.png',fullPage:true});
