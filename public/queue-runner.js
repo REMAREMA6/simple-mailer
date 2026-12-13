@@ -1,4 +1,10 @@
 (() => {
+  // Load the shared app shell (sidebar, tab bar, icons, home dashboard) on every signed-in page.
+  if (!document.querySelector('script[src="/static/shell.js"]')) {
+    const shell = document.createElement("script");
+    shell.src = "/static/shell.js";
+    document.head.append(shell);
+  }
   let running = false;
   let timer = null;
   const banner = document.createElement("div");
@@ -6,13 +12,6 @@
   banner.setAttribute("role", "status");
   banner.setAttribute("aria-live", "polite");
   banner.hidden = true;
-  Object.assign(banner.style, {
-    position: "fixed", right: "16px", bottom: "16px", zIndex: "10000",
-    maxWidth: "min(440px, calc(100vw - 32px))", padding: "12px 16px",
-    border: "1px solid #cbd9ce", borderRadius: "10px", background: "#ffffff",
-    color: "#174d35", boxShadow: "0 8px 28px #17251f18",
-    font: "600 13px/1.45 system-ui, sans-serif"
-  });
   if (document.body) document.body.append(banner);
 
   function show(message) {
