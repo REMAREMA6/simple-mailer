@@ -10,6 +10,8 @@ import {
   SenderError,
   type SenderConfig
 } from "../src/sender.js";
+import { DurableBrevoSubmissionService } from "../src/durable-brevo-submission.js";
+import { PostgresSendOperationRepository } from "../src/send-operation-repository.js";
 
 const senderConfig: SenderConfig = {
   id: 1,
@@ -197,4 +199,23 @@ test("payload builder refuses multi-recipient To lists", () => {
     }),
     (error: unknown) => error instanceof SenderError && error.statusCode === 400
   );
+});
+
+
+test("durable test-send feature flag blocks provider access when disabled", async () => {
+  let calls = 0;
+  const provider = new BrevoSubmissionService(readySender, "mock-only-key", new Set(["allowed@example.invalid"]), async () => {
+    calls += 1;
+    return new Response(JSON.stringify({ messageId: "must-not-send" }), { status: 201 });
+  });
+  const disabled = new DurableBrevoSubmissionService(
+    provider,
+    new PostgresSendOperationRepository({} as never),
+    false
+  );
+  await assert.rejects(
+    disabled.submit(baseInput),
+    (error: unknown) => error instanceof BrevoSubmissionError && error.statusCode === 503
+  );
+  assert.equal(calls, 0);
 });
