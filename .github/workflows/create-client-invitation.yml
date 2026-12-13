@@ -22,14 +22,13 @@ concurrency:
 
 jobs:
   create-invitation:
+    if: github.actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       DATABASE_URL: ${{ secrets.SIMPLE_MAILER_DATABASE_URL }}
-      INVITATION_ADMIN_TOKEN: ${{ secrets.SIMPLE_MAILER_INVITATION_ADMIN_TOKEN }}
-      INVITATION_REQUEST_TOKEN: ${{ secrets.SIMPLE_MAILER_INVITATION_ADMIN_TOKEN }}
       INVITATION_EMAIL: ${{ inputs.email }}
-      INVITATION_CREATED_BY: authorized-administrator
+      INVITATION_CREATED_BY: ${{ github.actor }}
       INVITATION_TTL_HOURS: ${{ inputs.ttl_hours }}
       APP_BASE_URL: https://simple-mailer-3q2c.onrender.com
       INVITATION_OUTPUT_FILE: invitation-link.txt
@@ -44,7 +43,6 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$DATABASE_URL" || { echo "::error::SIMPLE_MAILER_DATABASE_URL is missing."; exit 1; }
-          test -n "$INVITATION_ADMIN_TOKEN" || { echo "::error::SIMPLE_MAILER_INVITATION_ADMIN_TOKEN is missing."; exit 1; }
       - name: Install and build
         run: npm ci --include=dev --no-audit --no-fund && npm run build
       - name: Create invitation
