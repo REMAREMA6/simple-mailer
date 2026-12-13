@@ -20,7 +20,6 @@ test("invitation service integrates with an isolated PostgreSQL database", {
   const expiredEmail = `expired-${suffix}@example.invalid`;
   const revokedEmail = `revoked-${suffix}@example.invalid`;
   const successEmail = `success-${suffix}@example.invalid`;
-  const emails = [mismatchEmail, expiredEmail, revokedEmail, successEmail];
   const invitationIds: string[] = [];
 
   try {
