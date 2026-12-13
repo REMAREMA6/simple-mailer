@@ -62,13 +62,19 @@
         <p id="message" role="alert" aria-live="polite"></p>
       </form>
     </section>
+    <section class="panel" id="production-gate">
+      <h2>Production sending release gate</h2>
+      <p>Real-recipient sending stays disabled until hosting, provider eligibility, sender authentication, policy review, unsubscribe, delivery events and operational acceptance are all verified.</p>
+      <p id="production-mode" role="status" aria-live="polite">Checking production readiness…</p>
+      <ul id="production-blockers"></ul>
+    </section>
     <section class="panel">
       <h2>Provider verification</h2>
       <p id="details">Verification has not been checked yet.</p>
       <div class="status">
         <div><strong>Domain authenticated</strong><span id="domain-status">Not checked</span></div>
         <div><strong>Sender verified</strong><span id="sender-status">Not checked</span></div>
-        <div><strong>Sending gate</strong><span id="send-status">Blocked</span></div>
+        <div><strong>Sender identity</strong><span id="send-status">Not verified</span></div>
       </div>
       <p id="checked-at"></p>
       <p>Before refreshing: add the sending domain in Brevo, publish its DKIM and Brevo TXT records at your DNS provider, wait until Brevo reports both verified and authenticated, then add the sender and complete its verification email. <a href="https://developers.brevo.com/docs/domain-creation-and-management" target="_blank" rel="noopener noreferrer">Brevo domain setup guide</a>.</p>
@@ -97,7 +103,7 @@
       setStatus("domain-status", config.domain_verified, config.verification_status === "unavailable" ? "Unavailable" : "Not verified");
       setStatus("sender-status", config.sender_verified, config.verification_status === "unavailable" ? "Unavailable" : "Not verified");
       document.getElementById("send-status").textContent =
-        config.verification_status === "verified" && config.domain_verified && config.sender_verified ? "Allowed" : "Blocked";
+        config.verification_status === "verified" && config.domain_verified && config.sender_verified ? "Verified" : "Not verified";
       document.getElementById("details").textContent =
         config.verification_error || (config.verification_status === "verified" ? "Brevo confirms the sender and sending domain." : "Refresh verification after configuring the sender in Brevo.");
       document.getElementById("checked-at").textContent = config.verification_checked_at
@@ -114,6 +120,32 @@
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Request failed.");
       return result;
+    }
+
+    async function loadProductionGate() {
+      const mode = document.getElementById("production-mode");
+      const blockers = document.getElementById("production-blockers");
+      try {
+        const gate = await request("/api/sending/readiness", "GET");
+        mode.textContent = gate.liveSendingEnabled
+          ? "Live sending enabled"
+          : gate.canEnableLiveSending
+            ? "Prerequisites verified; owner enablement is still required."
+            : "Live sending blocked — test-only mode";
+        blockers.replaceChildren();
+        for (const reason of gate.blockers) {
+          const item = document.createElement("li");
+          item.textContent = reason;
+          blockers.append(item);
+        }
+        if (gate.testSendingConfigured) {
+          const item = document.createElement("li");
+          item.textContent = "Restricted test sending is configured for an explicit allowlist.";
+          blockers.append(item);
+        }
+      } catch (error) {
+        mode.textContent = error instanceof Error ? error.message : "Unable to check production readiness.";
+      }
     }
 
     async function load() {
@@ -162,6 +194,7 @@
     });
 
     load();
+    loadProductionGate();
   </script>
 </body>
 </html>
