@@ -56,6 +56,25 @@ export class BrevoSubmissionService {
     private readonly fetcher: FetchLike = fetch
   ) {}
 
+  /** Preflight a complete queued batch before it is durably accepted. */
+  assertRecipientsAllowed(recipients: BrevoRecipient[]): BrevoRecipient[] {
+    if (!Array.isArray(recipients) || recipients.length === 0 || recipients.length > 5000) {
+      throw new BrevoSubmissionError(400, "Between 1 and 5000 recipients are required.");
+    }
+    const normalized = recipients.map((recipient) => {
+      if (!recipient || typeof recipient.email !== "string") throw new BrevoSubmissionError(400, "Every recipient must have a valid email address.");
+      const email = normalizeRecipientAddress(recipient.email);
+      if (!isValidRecipientEmail(email)) throw new BrevoSubmissionError(400, "Every recipient must have a valid email address.");
+      return { email, ...(typeof recipient.name === "string" && recipient.name.trim() ? { name: recipient.name.trim() } : {}) };
+    });
+    if (!this.allowedRecipients.size) throw new BrevoSubmissionError(403, "Test sending is disabled because the recipient allowlist is empty.");
+    if (normalized.some((recipient) => !this.allowedRecipients.has(recipient.email))) {
+      throw new BrevoSubmissionError(403, "The operation contains a recipient outside the configured test allowlist.");
+    }
+    if (!this.apiKey?.trim()) throw new BrevoSubmissionError(503, "Brevo sending is unavailable because the API key is not configured.");
+    return normalized;
+  }
+
   async submit(input: {
     recipients: BrevoRecipient[];
     subject: string;
