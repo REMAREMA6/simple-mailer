@@ -19,7 +19,7 @@
   <main>
     <h1>Create your account</h1>
     <p>This private signup link was issued to you. It can be used once and will expire.</p>
-    <form id="signup">
+    <form id="signup" hidden>
       <label for="email">Email address</label>
       <input id="email" name="email" type="email" autocomplete="email" required maxlength="320">
       <label for="password">Create a password</label>
@@ -34,8 +34,9 @@
     const form = document.getElementById("signup");
     const status = document.getElementById("status");
     const button = document.getElementById("submit");
-    if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
-      form.hidden = true;
+    if (/^[A-Za-z0-9_-]{43}$/.test(token)) {
+      form.hidden = false;
+    } else {
       status.textContent = "This signup link is missing or invalid. Ask the administrator for a new link.";
     }
     form.addEventListener("submit", async (event) => {
