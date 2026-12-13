@@ -6,7 +6,7 @@ The authenticated owner configures:
 - Display name (From name, maximum 70 characters per Brevo)
 - Sender email address
 - Sending domain (must match the sender email domain)
-- Default Reply-To email (falls back to the sender address)
+- Optional default Reply-To email. It remains blank when unset; the application never infers Reply-To from the From address. Each composition must provide or confirm its own Reply-To.
 
 The configuration is stored in the singleton Neon `sender_config` row. Changing any sender identity resets verification flags and status to `not_checked`.
 
