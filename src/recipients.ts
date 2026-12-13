@@ -43,6 +43,7 @@ export function normalizeRecipientAddress(raw: string): string {
   const angleAddress = value.match(/<\s*([^<>]+)\s*>$/);
   if (angleAddress?.[1]) value = angleAddress[1].trim();
   else if (value.startsWith("<") && value.endsWith(">")) value = value.slice(1, -1).trim();
+  if (/^mailto:/i.test(value)) value = value.slice(7).trim();
 
   value = value.replace(/^["']|["']$/g, "").trim();
   return value.toLowerCase();
