@@ -12,10 +12,11 @@ mkdirSync(artifactsDir, { recursive: true });
 
 const server = createServer(async (request, response) => {
   const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
-  if (pathname === "/static/queue-runner.js") {
+  if (pathname === "/static/queue-runner.js" || pathname === "/static/theme.css") {
     try {
-      const script = await readFile(path.join(publicDir, "queue-runner.js"));
-      response.writeHead(200, { "content-type": "application/javascript; charset=utf-8" });
+      const asset = pathname.endsWith(".css") ? "theme.css" : "queue-runner.js";
+      const script = await readFile(path.join(publicDir, asset));
+      response.writeHead(200, { "content-type": asset.endsWith(".css") ? "text/css; charset=utf-8" : "application/javascript; charset=utf-8" });
       response.end(script);
     } catch {
       response.writeHead(404);

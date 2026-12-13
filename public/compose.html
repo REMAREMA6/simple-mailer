@@ -3,56 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="dark">
   <title>Compose · Simple Mailer</title>
-  <style>
-    :root { font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #17211f; background: #f3f5f3; }
-    * { box-sizing: border-box; }
-    body { margin: 0; padding: 28px 18px 56px; }
-    main { width: min(1120px, 100%); margin: 0 auto; }
-    a { color: #1f6843; }
-    h1 { margin: 18px 0 8px; font-size: 1.9rem; letter-spacing: -.04em; }
-    h2 { margin: 0 0 10px; font-size: 1.2rem; }
-    h3 { margin: 0 0 8px; font-size: 1rem; }
-    p { color: #58645e; line-height: 1.5; }
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 22px 0; }
-    .tab { min-height: 40px; padding: 0 15px; border: 1px solid #d6e0d8; border-radius: 9px; background: white; color: #31523e; font: inherit; font-weight: 650; cursor: pointer; }
-    .tab[aria-selected="true"] { background: #1f6843; color: white; border-color: #1f6843; }
-    .panel { background: white; border: 1px solid #e1e7e2; border-radius: 15px; padding: 22px; margin-bottom: 18px; }
-    .hidden { display: none !important; }
-    label { display: block; margin: 13px 0 6px; font-size: .9rem; font-weight: 650; }
-    input, textarea { width: 100%; min-height: 43px; border: 1px solid #cbd5ce; border-radius: 8px; padding: 9px 11px; font: inherit; }
-    textarea { min-height: 220px; resize: vertical; line-height: 1.5; }
-    textarea.recipient-box { min-height: 96px; }
-    input:focus, textarea:focus { outline: 3px solid #9ac8ad66; border-color: #32764f; }
-    button { min-height: 40px; border: 0; border-radius: 8px; padding: 0 14px; background: #1f6843; color: white; font: inherit; font-weight: 700; cursor: pointer; }
-    button.secondary { background: #e8efe9; color: #1f5136; }
-    button.danger { background: #f8e9e7; color: #913b34; }
-    button:disabled { opacity: .55; cursor: wait; }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 15px; }
-    .grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
-    .mode { display: flex; flex-wrap: wrap; gap: 18px; margin: 12px 0 18px; }
-    .mode label { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; }
-    .mode input, .group-options input { width: 17px; min-height: 17px; margin: 0; }
-    .group-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-top: 10px; }
-    .group-options label { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px; background: #f5f8f5; border-radius: 8px; font-weight: 500; }
-    .notice { min-height: 1.5em; color: #9a302b; }
-    .muted { color: #68756e; font-size: .9rem; }
-    .status { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #edf2ee; color: #3d5546; font-size: .78rem; font-weight: 700; }
-    .status.blocked { background: #fae8e6; color: #913b34; }
-    .item { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid #edf0ed; }
-    .item:last-child { border-bottom: 0; }
-    .item strong { display: block; }
-    .item small { display: block; color: #68756e; margin-top: 3px; }
-    .preview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .preview-grid > div { background: #f5f8f5; border: 1px solid #e6ece7; border-radius: 9px; padding: 13px; min-width: 0; }
-    .preview-grid strong { display: block; color: #58645e; font-size: .78rem; margin-bottom: 5px; }
-    .preview-grid span { overflow-wrap: anywhere; }
-    .recipient-list { max-height: 240px; overflow: auto; border: 1px solid #e5ebe6; border-radius: 9px; padding: 10px 14px; }
-    .recipient-list p { margin: 5px 0; }
-    pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.55; background: #f5f8f5; border-radius: 9px; padding: 14px; }
-    @media (max-width: 680px) { .grid, .group-options, .preview-grid { grid-template-columns: 1fr; } .panel { padding: 17px; } }
-  </style>
+  <link rel="stylesheet" href="/static/theme.css">
 </head>
 <body>
   <main>
