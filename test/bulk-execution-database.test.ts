@@ -50,6 +50,8 @@ test("bulk execution claims are quota-limited, cancellable, recover conservative
       not_attempted: 1, unknown: 0, bounced: 0
     });
 
+    await client.query("DELETE FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date");
+
     const cancelledOperation = await repository.createOperation({
       subject: `O-007 cancellation ${suffix}`,
       bodyText: "Cancellation test.",
