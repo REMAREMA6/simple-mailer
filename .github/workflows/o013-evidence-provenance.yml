@@ -2,12 +2,13 @@ name: O-013 evidence provenance and worker acceptance
 
 on:
   push:
-    branches: [developer/simple-mailer-workspace]
+    branches: [developer/simple-mailer-workspace, staging/simple-mailer-mvp]
     paths:
       - ".developer/evidence-index.md"
       - ".developer/provider-policy.md"
       - ".developer/render-worker.md"
       - ".developer/handoff.md"
+      - "src/server.ts"
       - "src/worker.ts"
       - "src/worker-config.ts"
       - "src/durable-bulk-execution.ts"
@@ -15,6 +16,9 @@ on:
       - "src/production-send-gate.ts"
       - "scripts/verify-evidence-index.mjs"
       - "scripts/ui-smoke.mjs"
+      - "test/server.test.ts"
+      - "test/production-send-gate.test.ts"
+      - "test/production-send-gate-route.test.ts"
       - "test/worker-database.test.ts"
       - "test/worker-config.test.ts"
       - "test/operational-history-database.test.ts"
@@ -67,7 +71,7 @@ jobs:
           } finally { await pool.end(); }
           NODE
       - name: Run worker, recovery, suppression, webhook and history acceptance
-        run: node --import tsx --test test/durable-bulk-execution.test.ts test/worker-database.test.ts test/worker-config.test.ts test/production-send-gate.test.ts test/production-send-gate-route.test.ts test/operational-history-database.test.ts test/brevo-webhook-database.test.ts test/unsubscribe-database.test.ts
+        run: node --import tsx --test test/durable-bulk-execution.test.ts test/worker-database.test.ts test/worker-config.test.ts test/production-send-gate.test.ts test/production-send-gate-route.test.ts test/operational-history-database.test.ts test/brevo-webhook-database.test.ts test/unsubscribe-database.test.ts test/server.test.ts test/production-send-gate.test.ts test/production-send-gate-route.test.ts
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run responsive application UI smoke
