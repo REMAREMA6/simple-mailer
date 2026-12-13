@@ -155,10 +155,16 @@ export class PostgresRecipientRepository implements RecipientRepository {
   async createContact(input: { email: string; displayName: string | null; notes: string | null }): Promise<ContactRecord> {
     return this.withClient(async (client) => {
       const result = await client.query<ContactRecord>(
-        `INSERT INTO contacts(email, display_name, notes)
-         VALUES ($1, $2, $3)
-         RETURNING id, email, display_name, notes, created_at, updated_at,
-                   false AS suppressed, NULL::text AS suppression_reason`,
+        `WITH changed AS (
+           INSERT INTO contacts(email, display_name, notes)
+           VALUES ($1, $2, $3)
+           RETURNING *
+         )
+         SELECT c.id, c.email, c.display_name, c.notes, c.created_at, c.updated_at,
+                (s.id IS NOT NULL) AS suppressed, s.reason AS suppression_reason
+         FROM changed c
+         LEFT JOIN suppression_entries s
+           ON s.email_normalized = c.email_normalized AND s.removed_at IS NULL`,
         [input.email, input.displayName, input.notes]
       );
       const row = result.rows[0];
@@ -173,11 +179,17 @@ export class PostgresRecipientRepository implements RecipientRepository {
   ): Promise<ContactRecord | null> {
     return this.withClient(async (client) => {
       const result = await client.query<ContactRecord>(
-        `UPDATE contacts
-         SET email = $2, display_name = $3, notes = $4, updated_at = now()
-         WHERE id = $1
-         RETURNING id, email, display_name, notes, created_at, updated_at,
-                   false AS suppressed, NULL::text AS suppression_reason`,
+        `WITH changed AS (
+           UPDATE contacts
+           SET email = $2, display_name = $3, notes = $4, updated_at = now()
+           WHERE id = $1
+           RETURNING *
+         )
+         SELECT c.id, c.email, c.display_name, c.notes, c.created_at, c.updated_at,
+                (s.id IS NOT NULL) AS suppressed, s.reason AS suppression_reason
+         FROM changed c
+         LEFT JOIN suppression_entries s
+           ON s.email_normalized = c.email_normalized AND s.removed_at IS NULL`,
         [id, input.email, input.displayName, input.notes]
       );
       return result.rows[0] ?? null;
