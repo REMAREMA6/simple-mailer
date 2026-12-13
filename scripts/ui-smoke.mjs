@@ -23,8 +23,13 @@ const server = createServer(async (request, response) => {
     }
     return;
   }
-  const file = pathname === "/demo"
-    ? "demo.html"
+  if (pathname === "/demo") {
+    response.writeHead(302, { location: "/login" });
+    response.end();
+    return;
+  }
+  const file = pathname === "/login"
+    ? "login.html"
     : pathname === "/signup"
       ? "signup.html"
     : pathname === "/admin/invitations"
@@ -106,47 +111,17 @@ const browser = await chromium.launch({ headless: true });
 const pageErrors = [];
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-  const demoPage = await context.newPage();
-  demoPage.on("pageerror", (error) => pageErrors.push(error.message));
-  await demoPage.goto(baseUrl + "/demo");
-  await demoPage.getByRole("heading", { name: "Your email workspace, at a glance." }).waitFor();
-  await demoPage.getByText("Interactive demo · Sample data").waitFor();
-  await demoPage.getByRole("button", { name: "Compose", exact: true }).click();
-  await demoPage.getByLabel("Subject").fill("Preview from Playwright");
-  await demoPage.getByLabel("Plain-text message").fill("A safe local preview.");
-  await demoPage.getByRole("button", { name: "Preview message" }).click();
-  assert.equal(await demoPage.locator("#preview-subject").textContent(), "Preview from Playwright");
-  assert.equal(await demoPage.locator("#preview-body").textContent(), "A safe local preview.");
-  assert.equal(await demoPage.getByRole("button", { name: /Send message/ }).isDisabled(), true);
-  await demoPage.getByRole("button", { name: "Contacts", exact: true }).click();
-  await demoPage.getByLabel("Search sample contacts").fill("samira");
-  assert.equal(await demoPage.locator("#contact-rows tr:visible").count(), 1);
-  await demoPage.getByRole("button", { name: "Sender setup" }).click();
-  await demoPage.locator("#view-sender").getByText("updates@demo.example.invalid", { exact: true }).waitFor();
-  await demoPage.screenshot({ path: path.join(artifactsDir, "demo-desktop.png"), fullPage: true });
-  await demoPage.setViewportSize({ width: 390, height: 844 });
-  await demoPage.screenshot({ path: path.join(artifactsDir, "demo-mobile.png"), fullPage: true });
-  const demoLayout = await demoPage.evaluate(() => ({
-    viewportWidth: window.innerWidth,
-    documentWidth: document.documentElement.scrollWidth,
-    offenders: Array.from(document.querySelectorAll("body *"))
-      .map((element) => {
-        const rect = element.getBoundingClientRect();
-        return {
-          tag: element.tagName,
-          id: element.id,
-          className: typeof element.className === "string" ? element.className : "",
-          left: Math.round(rect.left),
-          right: Math.round(rect.right),
-          width: Math.round(rect.width),
-          scrollWidth: element.scrollWidth
-        };
-      })
-      .filter((element) => element.width > 0 && (element.left < -1 || element.right > window.innerWidth + 1))
-      .slice(0, 12)
-  }));
-  assert.equal(demoLayout.documentWidth > demoLayout.viewportWidth, false, "Public demo should not overflow horizontally on mobile: " + JSON.stringify(demoLayout));
-  await demoPage.close();
+  const demoResponse = await context.request.get(baseUrl + "/demo", { maxRedirects: 0 });
+  assert.equal(demoResponse.status(), 302);
+  assert.equal(demoResponse.headers()["location"], "/login");
+  const loginPage = await context.newPage();
+  loginPage.on("pageerror", (error) => pageErrors.push(error.message));
+  await loginPage.goto(baseUrl + "/login");
+  await loginPage.getByRole("heading", { name: "Welcome back" }).waitFor();
+  await loginPage.screenshot({ path: path.join(artifactsDir, "login-desktop.png"), fullPage: true });
+  await loginPage.setViewportSize({ width: 390, height: 844 });
+  await loginPage.screenshot({ path: path.join(artifactsDir, "login-mobile.png"), fullPage: true });
+  await loginPage.close();
 
   const page = await context.newPage();
   page.on("pageerror", (error) => pageErrors.push(error.message));
