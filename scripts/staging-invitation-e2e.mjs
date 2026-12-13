@@ -51,6 +51,26 @@ try {
   const healthBody = await health.json();
   assert.equal(healthBody.status, "ok");
 
+  const demoPage = await request("/demo");
+  await expectStatus(demoPage, 200, "public interactive demo");
+  assert.match(demoPage.headers.get("cache-control") ?? "", /no-store/i);
+  assert.match(demoPage.headers.get("referrer-policy") ?? "", /no-referrer/i);
+  assert.match(demoPage.headers.get("x-robots-tag") ?? "", /noindex, nofollow/i);
+  assert.equal(demoPage.headers.get("x-content-type-options"), "nosniff");
+  const demoHtml = await demoPage.text();
+  assert.match(demoHtml, /Interactive demo/);
+  assert.match(demoHtml, /fictional sample data/i);
+  assert.match(demoHtml, /updates@demo\.example\.invalid/);
+  assert.match(demoHtml, /Sending is disabled in this demo/);
+
+  const signedOutHome = await request("/");
+  await expectStatus(signedOutHome, 302, "signed-out root redirect");
+  assert.equal(signedOutHome.headers.get("location"), "/demo");
+
+  const loginPage = await request("/login");
+  await expectStatus(loginPage, 200, "login page");
+  assert.match(await loginPage.text(), /Open the interactive demo/);
+
   const signupPage = await request("/signup");
   await expectStatus(signupPage, 200, "signup page");
   assert.match(signupPage.headers.get("cache-control") ?? "", /no-store/i);
