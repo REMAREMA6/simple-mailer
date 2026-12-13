@@ -94,3 +94,49 @@ test("bulk execution claims are quota-limited, cancellable, recover conservative
     await pool.end();
   }
 });
+
+test("concurrent workers cannot claim the same queued recipient occurrence", {
+  skip: !databaseUrl
+}, async () => {
+  const pool = new Pool({ connectionString: databaseUrl, max: 4, ssl: { rejectUnauthorized: true } });
+  const suffix = randomUUID();
+  let operationId = "";
+  try {
+    const repository = new PostgresSendOperationRepository(pool);
+    const operation = await repository.createOperation({
+      subject: `O-007 concurrency ${suffix}`,
+      bodyText: "Two workers race for the same durable queue.",
+      replyToEmail: "reply@example.invalid",
+      recipients: [
+        { email: `race-one-${suffix}@example.invalid` },
+        { email: `race-two-${suffix}@example.invalid` }
+      ]
+    });
+    operationId = operation.id;
+    const claims = await Promise.all([
+      repository.claimNextAttempt(operation.id, "concurrent-worker-a", 100, 120),
+      repository.claimNextAttempt(operation.id, "concurrent-worker-b", 100, 120)
+    ]);
+    assert.ok(claims.every((claim) => claim.kind === "claimed"));
+    const claimedIds = claims.flatMap((claim) => claim.kind === "claimed" ? [claim.attempt.id] : []);
+    assert.equal(new Set(claimedIds).size, 2);
+    assert.equal(claimedIds.length, 2);
+  } finally {
+    if (operationId) {
+      const cleanup = await pool.connect();
+      try {
+        await cleanup.query("BEGIN");
+        await cleanup.query("DELETE FROM recipient_attempts WHERE operation_id = $1", [operationId]);
+        await cleanup.query("DELETE FROM send_operations WHERE id = $1", [operationId]);
+        await cleanup.query("DELETE FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND reserved_count = 2");
+        await cleanup.query("COMMIT");
+      } catch (error) {
+        await cleanup.query("ROLLBACK");
+        throw error;
+      } finally {
+        cleanup.release();
+      }
+    }
+    await pool.end();
+  }
+});
