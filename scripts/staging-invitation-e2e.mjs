@@ -17,6 +17,9 @@ const email = `staging-e2e-${randomUUID()}@example.invalid`;
 const password = `${randomBytes(24).toString("base64url")}A1!`;
 let invitationId;
 let accountId;
+let draftId;
+let templateId;
+let senderConfigWasAbsent = false;
 
 async function request(path, init = {}) {
   return fetch(`${baseUrl}${path}`, {
@@ -35,16 +38,20 @@ async function counts() {
       (SELECT count(*)::int FROM app_account) AS accounts,
       (SELECT count(*)::int FROM account_signup_invitations) AS invitations,
       (SELECT count(*)::int FROM audit_events) AS audit_events,
-      (SELECT count(*)::int FROM contacts) AS contacts
+      (SELECT count(*)::int FROM contacts) AS contacts,
+      (SELECT count(*)::int FROM drafts) AS drafts,
+      (SELECT count(*)::int FROM email_templates) AS templates,
+      (SELECT count(*)::int FROM sender_config) AS sender_config
   `);
   return result.rows[0];
 }
 
 try {
   const baseline = await counts();
+  senderConfigWasAbsent = Number(baseline.sender_config) === 0;
   assert.deepEqual(
     Object.fromEntries(Object.entries(baseline).map(([key, value]) => [key, Number(value)])),
-    { accounts: 0, invitations: 0, audit_events: 0, contacts: 0 },
+    { accounts: 0, invitations: 0, audit_events: 0, contacts: 0, drafts: 0, templates: 0, sender_config: 0 },
     "The isolated staging branch must be empty before the disposable live test."
   );
 
@@ -142,6 +149,110 @@ try {
   const protectedContacts = await request("/api/contacts", { headers: { cookie } });
   await expectStatus(protectedContacts, 200, "contacts API with valid session");
 
+  const composePage = await request("/compose", { headers: { cookie } });
+  await expectStatus(composePage, 200, "authenticated composer page");
+  const composeHtml = await composePage.text();
+  assert.match(composeHtml, /Compose a message/);
+  assert.match(composeHtml, /Plain-text message/);
+  assert.doesNotMatch(composeHtml, /<input[^>]+type=["']file/i, "Composer must not expose attachment controls.");
+  assert.doesNotMatch(composeHtml, /contenteditable=["']true/i, "Composer must not expose rich-text editing.");
+
+  const contextResponse = await request("/api/composition/context", { headers: { cookie } });
+  await expectStatus(contextResponse, 200, "authenticated composition context");
+  const context = await contextResponse.json();
+  assert.equal(context.sender.verification_status, "not_checked");
+  assert.ok(Array.isArray(context.groups));
+
+  const previewResponse = await request("/api/composition/preview", {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({
+      mode: "individual",
+      recipientEmail: "preview-" + randomUUID() + "@example.invalid",
+      recipientGroupIds: [],
+      replyToEmail: "reply-" + randomUUID() + "@example.invalid",
+      subject: "Disposable live preview",
+      bodyText: "Plain text only. This is a preview and must not send."
+    })
+  });
+  await expectStatus(previewResponse, 200, "authenticated plain-text preview");
+  const preview = await previewResponse.json();
+  assert.equal(preview.mode, "individual");
+  assert.equal(preview.recipientCount, 1);
+  assert.equal(preview.messageCount, 1);
+  assert.equal(preview.sender.ready, false, "Unverified sender must remain blocked.");
+  assert.ok(preview.sendBlockedReasons.some((reason) => reason.includes("Sender identity")));
+  assert.equal(preview.bodyText, "Plain text only. This is a preview and must not send.");
+
+  const draftInput = {
+    mode: "individual",
+    recipientEmail: "draft-" + randomUUID() + "@example.invalid",
+    recipientGroupIds: [],
+    replyToEmail: "draft-reply-" + randomUUID() + "@example.invalid",
+    subject: "Staging composition draft",
+    bodyText: "Draft persistence check."
+  };
+  const draftCreate = await request("/api/drafts", {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify(draftInput)
+  });
+  await expectStatus(draftCreate, 201, "create disposable draft");
+  const draft = await draftCreate.json();
+  draftId = draft.id;
+  assert.ok(draftId);
+  const storedDraft = await pool.query("SELECT subject, body_text, recipient_email FROM drafts WHERE id = $1", [draftId]);
+  assert.equal(storedDraft.rowCount, 1);
+  assert.equal(storedDraft.rows[0].subject, draftInput.subject);
+  assert.equal(storedDraft.rows[0].body_text, draftInput.bodyText);
+
+  const draftRead = await request("/api/drafts/" + draftId, { headers: { cookie } });
+  await expectStatus(draftRead, 200, "read persisted draft");
+  assert.equal((await draftRead.json()).subject, draftInput.subject);
+
+  const draftUpdate = await request("/api/drafts/" + draftId, {
+    method: "PATCH",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ ...draftInput, subject: "Updated staging draft", bodyText: "Updated draft body." })
+  });
+  await expectStatus(draftUpdate, 200, "update persisted draft");
+  assert.equal((await draftUpdate.json()).subject, "Updated staging draft");
+
+  const templateInput = {
+    name: "Staging template " + randomUUID(),
+    subject: "Reusable staging subject",
+    bodyText: "Reusable plain-text template."
+  };
+  const templateCreate = await request("/api/templates", {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify(templateInput)
+  });
+  await expectStatus(templateCreate, 201, "create disposable template");
+  const template = await templateCreate.json();
+  templateId = template.id;
+  assert.ok(templateId);
+  const storedTemplate = await pool.query("SELECT name, subject, body_text FROM email_templates WHERE id = $1", [templateId]);
+  assert.equal(storedTemplate.rowCount, 1);
+  assert.equal(storedTemplate.rows[0].body_text, templateInput.bodyText);
+
+  const templateUpdate = await request("/api/templates/" + templateId, {
+    method: "PATCH",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ ...templateInput, subject: "Updated template subject" })
+  });
+  await expectStatus(templateUpdate, 200, "update persisted template");
+  assert.equal((await templateUpdate.json()).subject, "Updated template subject");
+
+  const templatesList = await request("/api/templates", { headers: { cookie } });
+  await expectStatus(templatesList, 200, "list persisted templates");
+  assert.ok((await templatesList.json()).some((item) => item.id === templateId));
+
+  const draftDelete = await request("/api/drafts/" + draftId, { method: "DELETE", headers: { cookie } });
+  await expectStatus(draftDelete, 204, "delete disposable draft");
+  const templateDelete = await request("/api/templates/" + templateId, { method: "DELETE", headers: { cookie } });
+  await expectStatus(templateDelete, 204, "delete disposable template");
+
   const persisted = await pool.query(
     "SELECT id, email, password_hash FROM app_account WHERE email_normalized = $1",
     [email]
@@ -159,7 +270,7 @@ try {
   assert.ok(invitationState.rows[0].consumed_at, "Successful signup must consume the invitation.");
   assert.equal(invitationState.rows[0].revoked_at, null);
 
-  console.log("PASS: staging health, signup/admin pages, security headers, unauthenticated rejection, email binding, one-time redemption, replay rejection, Argon2id persistence, login, session and protected contacts API.");
+  console.log("PASS: staging invitation/signup/login, protected contacts, authenticated composition preview, draft/template persistence and CRUD; no send was attempted.");
 } finally {
   try {
     const createdAccount = await pool.query(
@@ -172,6 +283,9 @@ try {
       await pool.query("DELETE FROM auth_login_attempts WHERE email_normalized = $1", [email]);
       await pool.query("DELETE FROM app_account WHERE id = $1", [accountId]);
     }
+    if (draftId) await pool.query("DELETE FROM drafts WHERE id = $1", [draftId]);
+    if (templateId) await pool.query("DELETE FROM email_templates WHERE id = $1", [templateId]);
+    if (senderConfigWasAbsent) await pool.query("DELETE FROM sender_config WHERE id = 1");
     if (invitationId) {
       await pool.query("DELETE FROM audit_events WHERE entity_id = $1", [invitationId]);
       if (accountId) {
@@ -182,7 +296,7 @@ try {
     const after = await counts();
     assert.deepEqual(
       Object.fromEntries(Object.entries(after).map(([key, value]) => [key, Number(value)])),
-      { accounts: 0, invitations: 0, audit_events: 0, contacts: 0 },
+      { accounts: 0, invitations: 0, audit_events: 0, contacts: 0, drafts: 0, templates: 0, sender_config: 0 },
       "Disposable staging records must be fully cleaned up."
     );
     console.log("PASS: isolated Neon staging branch returned to zero accounts, invitations, audit events and contacts.");
