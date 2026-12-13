@@ -78,14 +78,14 @@ export class BrevoSubmissionService {
     });
 
     // Validate the entire operation before checking credentials or making the first provider request.
+    if (!this.allowedRecipients.size) {
+      throw new BrevoSubmissionError(403, "Test sending is disabled because the recipient allowlist is empty.");
+    }
     const blocked = recipients.filter((recipient) => !this.allowedRecipients.has(recipient.email));
     if (blocked.length) {
       throw new BrevoSubmissionError(403, "The operation contains a recipient outside the configured test allowlist.");
     }
-    if (!this.allowedRecipients.size) {
-      throw new BrevoSubmissionError(403, "Test sending is disabled because the recipient allowlist is empty.");
-    }
-    if (!this.apiKey) {
+    if (!this.apiKey?.trim()) {
       throw new BrevoSubmissionError(503, "Brevo sending is unavailable because the API key is not configured.");
     }
 
@@ -99,6 +99,9 @@ export class BrevoSubmissionService {
       throw error;
     }
 
+    if (typeof input.replyToEmail !== "string") {
+      throw new BrevoSubmissionError(400, "A valid per-send Reply-To address is required.");
+    }
     const replyToEmail = normalizeRecipientAddress(input.replyToEmail);
     if (!isValidRecipientEmail(replyToEmail)) {
       throw new BrevoSubmissionError(400, "A valid per-send Reply-To address is required.");
@@ -120,7 +123,7 @@ export class BrevoSubmissionService {
           headers: {
             accept: "application/json",
             "content-type": "application/json",
-            "api-key": this.apiKey
+            "api-key": this.apiKey.trim()
           },
           body: JSON.stringify(payload)
         });
