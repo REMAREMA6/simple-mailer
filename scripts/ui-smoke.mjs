@@ -600,7 +600,7 @@ try {
   assert.equal(await composePage.locator("#body-text").inputValue(), "First line\\nSecond line");
   assert.equal(lastTemplateUpdateCount, 0, "Applying a template must not update the saved template.");
 
-  await composePage.getByLabel("Bulk groups").check();
+  await composePage.getByLabel("Select groups").check();
   await composePage.locator(".compose-group").first().check();
   await composePage.locator("#reply-to").fill("support@example.net");
   await composePage.locator("#subject").fill("Bulk subject");
