@@ -30,6 +30,7 @@ test("Brevo webhook events update only matching attempts, deduplicate, and prese
     const first = operation.attempts[0]!;
     const second = operation.attempts[1]!;
 
+    await client.query("UPDATE recipient_attempts SET status = 'submitting' WHERE id = $1", [first.id]);
     assert.equal(await operations.recordOutcome({
       operationId: operation.id, attemptId: first.id, state: "accepted", providerMessageId: "<first-provider-id>"
     }), true);
