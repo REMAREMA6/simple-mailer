@@ -120,6 +120,7 @@ export function buildServer(options: {
       .header("Cache-Control", "no-store")
       .header("Referrer-Policy", "no-referrer")
       .header("X-Robots-Tag", "noindex, nofollow")
+      .header("X-Content-Type-Options", "nosniff")
       .header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
       .send(signupPage);
   });
