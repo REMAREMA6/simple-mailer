@@ -7,13 +7,13 @@
 
 ## Build order and dependencies
 
-The owner-approved build sequence is: foundations and contact/sender setup; plain-text composition; implement sending and prove it using only owner-controlled test addresses; then implement and test unsubscribe/suppression; then enable real-recipient sending only after both sending and unsubscribe pass and all provider/policy gates are verified. Provider event ingestion and history complete the operational feedback loop. Render is the selected always-on host.
+The owner-approved build sequence is: foundations and contact/sender setup; plain-text composition; implement sending and prove it using only owner-controlled test addresses; then implement and test unsubscribe/suppression; then enable real-recipient sending only after both sending and unsubscribe pass and all provider/policy gates are verified. Provider event ingestion and history complete the operational feedback loop. Render free tier is selected for initial development and testing; production sending requires a later owner-approved always-on hosting decision.
 
 | Build order | Outcome | Depends on |
 |---|---|---|
 | 1 | O-002 Neon persistence foundation | — |
 | 2 | O-001 Authentication and single-account protection | O-002 |
-| 3 | O-011 Render paid always-on deployment | O-001, O-002 |
+| 3 | O-011 Render free-tier initial deployment | O-001, O-002 |
 | 4 | O-003 Sender identity and authenticated domain | O-001–O-002 |
 | 4 | O-004 Contact and group management | O-001–O-002 |
 | 5 | O-005 Plain-text composition, drafts and templates | O-001–O-004 |
@@ -117,11 +117,11 @@ Operation and recipient history persists independently of Sent-folder copies, in
 
 **Authority:** SM-INF-SEND-HISTORY-001; SM-INF-PROVIDER-STATUS-001; owner decision dated 2026-12-12.
 
-## O-011 — Render paid always-on deployment
+## O-011 — Render free-tier deployment (initial phase)
 
-Immediately after Neon persistence (O-002) and login (O-001), deploy the server-backed application to a paid Render service configured to remain always-on; do not use a free sleeping service for the sending runtime. This hosting outcome must be complete before sending, unsubscribe and Brevo event endpoint testing so the app is reachable for provider callbacks and end-to-end tests. The owner's approximate budget is US$7/month, subject to verification of the current plan price, resources and service capabilities. Neon remains the durable source of truth; process memory is not the job queue.
+Deploy the server-backed application to Render's free web-service plan for initial development and testing. Free-tier sleep and cold starts are accepted temporarily. Neon remains the durable source of truth; process memory is not the job queue. This temporary hosting choice does not authorize production-recipient sending. Before production sending, the owner must review and approve a paid always-on hosting option.
 
-**Acceptance evidence:** Deployed service uses a verified paid always-on plan; restart/recovery tests prove send state survives process restarts; secrets are configured outside source control; actual price and limits are recorded.
+**Acceptance evidence:** Deployed HTTPS service uses the free Render plan; required secrets are configured outside source control; `/health` verifies Neon connectivity; restart/redeploy tests preserve durable Neon state; actual free-tier limits and sleep behaviour are recorded; background execution does not rely on in-memory queue state.
 
 **Depends on:** O-001 and O-002; scheduled immediately after login.
 
