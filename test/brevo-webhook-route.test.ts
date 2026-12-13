@@ -12,13 +12,14 @@ const auth = {
 };
 
 test("Brevo webhook acknowledges duplicate events and retries unmatched callbacks", async () => {
+  let calls = 0;
   const app = buildServer({
     auth,
     webhookToken: token,
     webhook: {
-      async handle(payload: unknown) {
-        const body = payload as { event: string };
-        return body.event === "delivered"
+      async handle() {
+        calls += 1;
+        return calls === 1
           ? { status: "duplicate" as const, attemptId: "attempt-1" }
           : { status: "unmatched" as const };
       }
