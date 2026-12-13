@@ -104,7 +104,7 @@ test("invitation service integrates with an isolated PostgreSQL database", {
     );
     assert.equal(createdAccount.rowCount, 1);
     assert.equal(createdAccount.rows[0]?.email, success.email);
-    assert.match(createdAccount.rows[0]?.password_hash ?? "", /^\\$argon2id\\$/);
+    assert.match(createdAccount.rows[0]?.password_hash ?? "", /^\$argon2id\$/);
 
     const consumed = await pool.query(
       "SELECT consumed_at FROM account_signup_invitations WHERE id = $1",
