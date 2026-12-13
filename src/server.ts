@@ -35,7 +35,9 @@ export function buildServer(options: {
     | "listTemplates" | "getTemplate" | "createTemplate" | "updateTemplate" | "deleteTemplate"
   >;
   webhookToken?: string;
-  invitations?: Pick<InvitationService, "redeem">;
+  invitations?: Pick<InvitationService, "create" | "redeem" | "revoke">;
+  invitationAdminToken?: string;
+  publicAppUrl?: string;
   healthCheck?: () => Promise<unknown>;
   production?: boolean;
   publicDir?: string;
@@ -50,6 +52,9 @@ export function buildServer(options: {
     if ((pathname === "/health" && request.method === "GET")
       || (pathname === "/login" && request.method === "GET")
       || (pathname === "/signup" && request.method === "GET")
+      || (pathname === "/admin/invitations" && request.method === "GET")
+      || (pathname === "/admin/api/invitations" && request.method === "POST")
+      || (request.method === "POST" && /^\\/admin\\/api\\/invitations\\/[^/]+\\/revoke$/.test(pathname))
       || (pathname === "/auth/login" && request.method === "POST")
       || (pathname === "/auth/signup" && request.method === "POST")) return;
 
@@ -105,6 +110,73 @@ export function buildServer(options: {
       .header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
       .send(signupPage);
   });
+
+  app.get("/admin/invitations", async (_request, reply) => {
+    const adminPage = await readFile(
+      path.join(options.publicDir ?? path.resolve(process.cwd(), "public"), "admin-invitations.html"),
+      "utf8"
+    );
+    return reply
+      .type("text/html; charset=utf-8")
+      .header("Cache-Control", "no-store")
+      .header("Referrer-Policy", "no-referrer")
+      .header("X-Robots-Tag", "noindex, nofollow")
+      .header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+      .send(adminPage);
+  });
+
+  app.post<{ Body: { email?: string; ttlHours?: number } }>(
+    "/admin/api/invitations", async (request, reply) => {
+      const authorization = request.headers.authorization ?? "";
+      const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      if (!options.invitationAdminToken || options.invitationAdminToken.length < 32) {
+        return reply.code(503).send({ error: "Invitation administration is not configured." });
+      }
+      if (!safeEqual(supplied, options.invitationAdminToken)) {
+        return reply.code(401).send({ error: "Administrator authorization failed." });
+      }
+      if (!options.invitations || !options.publicAppUrl?.startsWith("https://")) {
+        return reply.code(503).send({ error: "Invitation creation is unavailable." });
+      }
+      const email = typeof request.body?.email === "string" ? request.body.email : "";
+      const ttlHours = typeof request.body?.ttlHours === "number" ? request.body.ttlHours : 72;
+      try {
+        const invitation = await options.invitations.create(email, "application-admin", ttlHours);
+        const baseUrl = options.publicAppUrl.replace(/\\/+$/, "");
+        return reply.code(201).send({
+          id: invitation.id,
+          email: invitation.email,
+          expiresAt: invitation.expiresAt.toISOString(),
+          url: `${baseUrl}/signup#token=${invitation.token}`
+        });
+      } catch (error) {
+        if (error instanceof InvitationError && error.code === "account_exists") {
+          return reply.code(409).send({ error: "The client account already exists. Additional logins require a separate multi-user design." });
+        }
+        if (error instanceof Error && /valid invitation email|expiry must be/.test(error.message)) {
+          return reply.code(400).send({ error: error.message });
+        }
+        request.log.error({ err: error }, "Invitation creation failed.");
+        return reply.code(500).send({ error: "Unable to create invitation right now." });
+      }
+    }
+  );
+
+  app.post<{ Params: { id: string } }>(
+    "/admin/api/invitations/:id/revoke", async (request, reply) => {
+      const authorization = request.headers.authorization ?? "";
+      const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      if (!options.invitationAdminToken || options.invitationAdminToken.length < 32) {
+        return reply.code(503).send({ error: "Invitation administration is not configured." });
+      }
+      if (!safeEqual(supplied, options.invitationAdminToken)) {
+        return reply.code(401).send({ error: "Administrator authorization failed." });
+      }
+      if (!options.invitations) return reply.code(503).send({ error: "Invitation revocation is unavailable." });
+      const revoked = await options.invitations.revoke(request.params.id, "application-admin");
+      return revoked ? reply.code(204).send() : reply.code(404).send({ error: "Invitation not found or no longer revocable." });
+    }
+  );
 
   app.post<{ Body: { token?: string; email?: string; password?: string } }>(
     "/auth/signup", async (request, reply) => {
@@ -588,7 +660,7 @@ async function main() {
   const composition = new CompositionService(new PostgresCompositionRepository(pool));
   const invitations = new InvitationService(pool);
   const webhookToken = process.env.BREVO_WEBHOOK_BEARER_TOKEN;
-  const app = buildServer({ auth, sender, recipients, composition, invitations, healthCheck: () => pool.query("SELECT 1"), ...(webhookToken ? { webhookToken } : {}) });
+  const app = buildServer({ auth, sender, recipients, composition, invitations, invitationAdminToken: process.env.INVITATION_ADMIN_TOKEN, publicAppUrl: process.env.APP_BASE_URL, healthCheck: () => pool.query("SELECT 1"), ...(webhookToken ? { webhookToken } : {}) });
 
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? "0.0.0.0";
