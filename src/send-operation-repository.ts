@@ -263,13 +263,14 @@ export class PostgresSendOperationRepository {
   }
 
   /** Atomically claims one queued occurrence and reserves one unit of daily quota. */
-  async claimNextAttempt(operationId: string, workerId: string, dailyLimit: number, leaseSeconds = 120): Promise<
+  async claimNextAttempt(operationId: string, workerId: string, dailyLimit: number, leaseSeconds = 120, quotaScope = "global"): Promise<
     { kind: "claimed"; attempt: SendAttemptRecord } |
     { kind: "idle" | "cancelled" | "quota_exhausted" | "unknown_reconciliation_required" | "suppressed" }
   > {
     if (!workerId.trim() || workerId.length > 128) throw new SendOperationRepositoryError("A valid worker identifier is required.");
     if (!Number.isSafeInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 1000000) throw new SendOperationRepositoryError("A valid daily quota limit is required.");
     if (!Number.isSafeInteger(leaseSeconds) || leaseSeconds < 15 || leaseSeconds > 3600) throw new SendOperationRepositoryError("The claim lease must be between 15 and 3600 seconds.");
+    if (!/^[A-Za-z0-9._:-]{1,128}$/.test(quotaScope)) throw new SendOperationRepositoryError("A valid quota scope is required.");
     return this.withTransaction(async (client) => {
       const op = await client.query<{ cancelled_at: Date | null }>("SELECT cancelled_at FROM send_operations WHERE id = $1 FOR UPDATE", [operationId]);
       if (!op.rows[0]) throw new SendOperationRepositoryError("The send operation was not found.");
@@ -281,8 +282,8 @@ export class PostgresSendOperationRepository {
         "UPDATE recipient_attempts SET status = 'unknown', failure_reason = 'Worker lease expired after submission began; reconcile provider outcome before any retry.', lease_owner = NULL, lease_expires_at = NULL, updated_at = now() WHERE operation_id = $1 AND status = 'submitting' AND lease_expires_at <= now()",
         [operationId]);
       if ((expired.rowCount ?? 0) > 0) return { kind: "unknown_reconciliation_required" as const };
-      await client.query("INSERT INTO send_quota_usage(quota_day, daily_limit, reserved_count) VALUES ((now() AT TIME ZONE 'UTC')::date, $1, 0) ON CONFLICT (quota_day) DO NOTHING", [dailyLimit]);
-      const quota = await client.query<{ reserved_count: number; daily_limit: number }>("SELECT reserved_count, daily_limit FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date FOR UPDATE");
+      await client.query("INSERT INTO send_quota_usage(quota_day, quota_scope, daily_limit, reserved_count) VALUES ((now() AT TIME ZONE 'UTC')::date, $1, $2, 0) ON CONFLICT (quota_day, quota_scope) DO NOTHING", [quotaScope, dailyLimit]);
+      const quota = await client.query<{ reserved_count: number; daily_limit: number }>("SELECT reserved_count, daily_limit FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope = $1 FOR UPDATE", [quotaScope]);
       const effectiveLimit = Math.min(dailyLimit, quota.rows[0]?.daily_limit ?? dailyLimit);
       if ((quota.rows[0]?.reserved_count ?? effectiveLimit) >= effectiveLimit) {
         await client.query("UPDATE recipient_attempts SET status = 'not_attempted', failure_reason = 'Daily sending quota exhausted before submission.', updated_at = now() WHERE operation_id = $1 AND status = 'queued'", [operationId]);
@@ -293,7 +294,7 @@ export class PostgresSendOperationRepository {
         [operationId, workerId, leaseSeconds]);
       const attempt = claimed.rows[0];
       if (!attempt) return (suppressedQueued.rowCount ?? 0) > 0 ? { kind: "suppressed" as const } : { kind: "idle" as const };
-      await client.query("UPDATE send_quota_usage SET reserved_count = reserved_count + 1, updated_at = now() WHERE quota_day = (now() AT TIME ZONE 'UTC')::date");
+      await client.query("UPDATE send_quota_usage SET reserved_count = reserved_count + 1, updated_at = now() WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope = $1", [quotaScope]);
       await client.query("UPDATE send_operations SET status = 'running', started_at = COALESCE(started_at, now()) WHERE id = $1", [operationId]);
       return { kind: "claimed" as const, attempt };
     });
