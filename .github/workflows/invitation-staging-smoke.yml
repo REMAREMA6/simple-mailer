@@ -11,6 +11,12 @@ on:
       - package.json
       - package-lock.json
       - scripts/staging-invitation-e2e.mjs
+  pull_request:
+    branches:
+      - developer/simple-mailer-workspace
+    paths:
+      - .github/workflows/invitation-staging-smoke.yml
+      - scripts/staging-invitation-e2e.mjs
   workflow_dispatch:
 
 permissions:
