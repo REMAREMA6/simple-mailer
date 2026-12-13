@@ -1,5 +1,5 @@
 name: Invitation staging live smoke
-# Re-run after the public demo and bearer-token page protections reached staging.
+# Post-deploy rerun: public demo, invitation lifecycle, authenticated composition and cleanup.
 
 on:
   push:
