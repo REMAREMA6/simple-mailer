@@ -2,23 +2,22 @@
 
 ## Purpose
 
-Defines the initial Render hosting arrangement and durable runtime requirements.
+Defines the initial Render hosting and later production-runtime requirements.
 
 ## ADDED Requirements
 
-### Requirement: Deploy on Render free tier for the initial phase
-The application SHALL use a suitable Render free service for initial development and testing. Free-tier sleeping, cold starts and availability limitations are accepted temporarily and SHALL NOT block implementation. The actual service type, limits and sleep behaviour SHALL be recorded at deployment. A later upgrade to paid always-on hosting is an operational decision, not a prerequisite for the current build.
+### Requirement: Deploy on Render free tier for initial development
+The application SHALL use the Render free web-service plan for the initial development and testing phase, accepting inactivity sleep and cold starts. This temporary choice SHALL NOT be treated as approval for production-recipient sending or as the final always-on hosting decision.
 
-#### Scenario: Initial application deployment is configured
-- **WHEN** O-002 Neon persistence and O-001 login are ready
-- **THEN** the application SHALL be deployed to a reachable HTTPS Render free service and its actual configuration and limitations SHALL be recorded.
+#### Scenario: Initial development runtime is configured
+- **WHEN** the initial service is deployed
+- **THEN** it SHALL use the free Render web-service plan, its region and runtime limits SHALL be recorded, and tests SHALL account for sleep and cold starts.
 
-#### Scenario: Free service wakes after sleeping
-- **WHEN** a request reaches a sleeping free-tier service
-- **THEN** tests and operational checks SHALL account for cold-start/wake-up delay rather than treating that delay alone as an application failure.
+### Requirement: Upgrade hosting before production sending
+Before production-recipient sending is enabled, the owner SHALL review the current paid always-on Render price and approve any upgrade. The application design SHALL keep durable state in Neon so the hosting plan can change without data loss.
 
 ### Requirement: Keep send execution durable across restarts
-The system SHALL persist send operations and recipient attempt state in Neon and SHALL NOT depend on in-memory process state as the only record or queue. The execution design SHALL support a later move to paid always-on hosting without a fundamental redesign.
+The system SHALL persist send operations and recipient attempt state in Neon and SHALL NOT depend on in-memory process state as the only record or queue.
 
 #### Scenario: Render service restarts during a send
 - **WHEN** the application process restarts during a send operation
@@ -30,4 +29,4 @@ This outcome follows O-002 (Neon persistence) and O-001 (login), in that order, 
 
 ## Authority
 
-Owner hosting decision dated 2026-12-13: use Render free tier initially; paid always-on hosting may be considered later. Actual free-tier capabilities require verification at deployment.
+Owner hosting decision dated 2026-12-12; Render plan details require current deployment verification.

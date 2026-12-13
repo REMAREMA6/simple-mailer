@@ -7,13 +7,13 @@
 
 ## Build order and dependencies
 
-The owner-approved build sequence is: foundations and contact/sender setup; plain-text composition; implement sending and prove it using only owner-controlled test addresses; then implement and test unsubscribe/suppression; then enable real-recipient sending only after both sending and unsubscribe pass and all provider/policy gates are verified. Provider event ingestion and history complete the operational feedback loop. Render is the selected always-on host.
+The owner-approved build sequence is: foundations and contact/sender setup; plain-text composition; implement sending and prove it using only owner-controlled test addresses; then implement and test unsubscribe/suppression; then enable real-recipient sending only after both sending and unsubscribe pass and all provider/policy gates are verified. Provider event ingestion and history complete the operational feedback loop. Render free tier is selected for initial development and testing; production sending requires a later owner-approved always-on hosting decision.
 
 | Build order | Outcome | Depends on |
 |---|---|---|
 | 1 | O-002 Neon persistence foundation | — |
 | 2 | O-001 Authentication and single-account protection | O-002 |
-| 3 | O-011 Render paid always-on deployment | O-001, O-002 |
+| 3 | O-011 Render free-tier initial deployment | O-001, O-002 |
 | 4 | O-003 Sender identity and authenticated domain | O-001–O-002 |
 | 4 | O-004 Contact and group management | O-001–O-002 |
 | 5 | O-005 Plain-text composition, drafts and templates | O-001–O-004 |
@@ -27,9 +27,9 @@ The owner-approved build sequence is: foundations and contact/sender setup; plai
 
 ## O-001 — Authentication and single-account protection
 
-The application provisions one account through a deployment-only, one-time bootstrap after Neon persistence is available. Neon is a prerequisite for storing the account record and authentication state. Email/password login is required for every application page, API and send/recovery route except the public unsubscribe confirmation endpoint and the dedicated Brevo event webhook. The webhook does not require a browser session, but MUST authenticate each request with the server-held secret and Brevo's verified signature/header mechanism before processing it. These are the only session-authentication exceptions. There is no public registration. Passwords are stored as adaptive hashes; failed attempts are rate-limited; sessions use Secure, HttpOnly, SameSite cookies and can be invalidated.
+The application provisions its single client account only through an individually issued, single-use signup invitation after Neon persistence is available. The developer's GitHub/Render identity is not the client account. A valid invitation is bound to one intended email address, expires, and is consumed atomically only when account creation succeeds; raw tokens are never stored and are carried in the URL fragment rather than request query strings. Public registration remains closed without a valid invitation. The initial architecture still supports exactly one client login; additional staff logins require a separately approved multi-account and tenant-isolation design. Email/password login is required for every application page, API and send/recovery route except the invitation signup route, public unsubscribe confirmation endpoint and dedicated Brevo event webhook. The webhook does not require a browser session, but MUST authenticate each request with the server-held secret and Brevo's verified signature/header mechanism before processing it. Passwords are stored as adaptive hashes; failed attempts are rate-limited; sessions use Secure, HttpOnly, SameSite cookies and can be invalidated.
 
-**Acceptance evidence:** Unauthenticated access is rejected across protected page/API/send routes; the unsubscribe endpoint works without login; valid secret-authenticated Brevo events are accepted without a user cookie and invalid webhook authentication is rejected; bootstrap cannot create a second account or run again after completion; password hashes are verified; rate limits and cookie attributes are tested; logout invalidates the session.
+**Acceptance evidence:** Unauthenticated access is rejected across protected page/API/send routes; signup is rejected without a valid invitation; invitation email binding, expiry, replay rejection and atomic consumption are tested; the single-account constraint remains enforced; the unsubscribe endpoint works without login; valid secret-authenticated Brevo events are accepted without a user cookie and invalid webhook authentication is rejected; password hashes are verified; rate limits and cookie attributes are tested; logout invalidates the session.
 
 **Depends on:** O-002.
 
@@ -117,11 +117,11 @@ Operation and recipient history persists independently of Sent-folder copies, in
 
 **Authority:** SM-INF-SEND-HISTORY-001; SM-INF-PROVIDER-STATUS-001; owner decision dated 2026-12-12.
 
-## O-011 — Render paid always-on deployment
+## O-011 — Render free-tier deployment (initial phase)
 
-Immediately after Neon persistence (O-002) and login (O-001), deploy the server-backed application to a paid Render service configured to remain always-on; do not use a free sleeping service for the sending runtime. This hosting outcome must be complete before sending, unsubscribe and Brevo event endpoint testing so the app is reachable for provider callbacks and end-to-end tests. The owner's approximate budget is US$7/month, subject to verification of the current plan price, resources and service capabilities. Neon remains the durable source of truth; process memory is not the job queue.
+Deploy the server-backed application to Render's free web-service plan for initial development and testing. Free-tier sleep and cold starts are accepted temporarily. Neon remains the durable source of truth; process memory is not the job queue. This temporary hosting choice does not authorize production-recipient sending. Before production sending, the owner must review and approve a paid always-on hosting option.
 
-**Acceptance evidence:** Deployed service uses a verified paid always-on plan; restart/recovery tests prove send state survives process restarts; secrets are configured outside source control; actual price and limits are recorded.
+**Acceptance evidence:** Deployed HTTPS service uses the free Render plan; required secrets are configured outside source control; `/health` verifies Neon connectivity; restart/redeploy tests preserve durable Neon state; actual free-tier limits and sleep behaviour are recorded; background execution does not rely on in-memory queue state.
 
 **Depends on:** O-001 and O-002; scheduled immediately after login.
 
@@ -153,8 +153,3 @@ Each requirement cites its authority class. Runtime observations, source-derived
 6. Confirm Brevo's sender identity verification procedure.
 
 The implementation sequence is O-002 (database), O-001 (login), O-011 (hosting), then the remaining dependent outcomes. No real-recipient sending is permitted until O-006 and O-008 pass and O-012's provider/policy gates are satisfied.
-
-
-## Mandatory GitHub Actions verification for every outcome
-
-For each outcome O-001 through O-013, every Acceptance evidence item in its outcome document is a required verification obligation and must map to an executable outcome-specific check. Implementation pull requests must run the relevant checks. **At the end of implementing an outcome, GitHub Actions MUST run a final outcome-acceptance workflow against the exact implementation commit.** That run must exercise actual application/runtime behaviour and applicable external service behaviour; lint, type checks, source inspection, OpenSpec validation or architecture-document validation alone do not qualify. The workflow must fail if the outcome ID, tested commit, required checks or required evidence is missing or any required check fails. It must retain test results and supporting runtime evidence as workflow artifacts. Record the successful workflow run URL, commit SHA and evidence artifact against the outcome. Do not mark the outcome complete or close its issue until this final GitHub Actions run succeeds. This is an implementation requirement; the existing OpenSpec validation workflow is not, by itself, an application acceptance workflow.

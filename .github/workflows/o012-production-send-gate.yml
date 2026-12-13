@@ -1,0 +1,41 @@
+name: O-012 production send gate acceptance
+
+on:
+  push:
+    branches: [developer/simple-mailer-workspace]
+    paths:
+      - "src/production-send-gate.ts"
+      - "src/server.ts"
+      - "public/sender.html"
+      - "test/production-send-gate*.test.ts"
+      - "scripts/ui-smoke.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - ".github/workflows/o012-production-send-gate.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+      - name: Install dependencies
+        run: npm install --include=dev --no-audit --no-fund
+      - name: Type-check
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
+      - name: Run fail-closed production gate tests
+        run: node --import tsx --test test/production-send-gate.test.ts test/production-send-gate-route.test.ts
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run sender settings and visible blocker UI smoke
+        run: npm run test:ui

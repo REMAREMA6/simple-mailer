@@ -1,0 +1,67 @@
+name: O-005 composition acceptance
+
+on:
+  push:
+    branches: [developer/simple-mailer-workspace]
+    paths:
+      - "src/**"
+      - "public/compose.html"
+      - "public/sender.html"
+      - "public/recipients.html"
+      - "public/history.html"
+      - "test/composition*.test.ts"
+      - "test/bulk-execution-database.test.ts"
+      - "test/operational-history-database.test.ts"
+      - "db/migrations/0010_quota_scope_isolation.sql"
+      - "test/brevo-submission.test.ts"
+      - "test/server.test.ts"
+      - "scripts/ui-smoke.mjs"
+      - "package.json"
+      - "tsconfig.json"
+      - ".github/workflows/o005-composition.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: o005-composition-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: ${{ secrets.INVITATION_TEST_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+      - name: Install dependencies
+        run: npm install --include=dev --no-audit --no-fund
+      - name: Type-check
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
+      - name: Require isolated Neon test database
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::INVITATION_TEST_DATABASE_URL must be configured with the isolated Neon test branch connection string."
+            exit 1
+          fi
+      - name: Run application, unit and rollback-only Neon integration acceptance tests
+        run: npm test
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run desktop and mobile UI acceptance
+        run: npm run test:ui
+      - name: Retain acceptance screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: o005-composition-evidence
+          path: artifacts/*.png
+          if-no-files-found: ignore
+          retention-days: 30

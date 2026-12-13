@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: simple-mailer
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - src/**
+        - public/**
+        - scripts/*.ts
+        - db/migrations/**
+        - package.json
+        - package-lock.json
+        - tsconfig.json
+        - render.yaml
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22.19.0"
+      - key: DATABASE_URL
+        sync: false
+      - key: RATE_LIMIT_PEPPER
+        generateValue: true
+      - key: ACCOUNT_BOOTSTRAP_TOKEN
+        generateValue: true
+      - key: BREVO_WEBHOOK_BEARER_TOKEN
+        generateValue: true

@@ -1,0 +1,63 @@
+name: O-008 unsubscribe and suppression acceptance
+
+on:
+  push:
+    branches: [developer/simple-mailer-workspace]
+    paths:
+      - "src/unsubscribe-repository.ts"
+      - "src/unsubscribe-service.ts"
+      - "src/durable-bulk-execution.ts"
+      - "src/send-operation-repository.ts"
+      - "src/recipient-repository.ts"
+      - "src/server.ts"
+      - "db/migrations/0008_unsubscribe_enforcement.sql"
+      - "test/unsubscribe-*.test.ts"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - ".github/workflows/o008-unsubscribe-enforcement.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.INVITATION_TEST_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+      - name: Install dependencies
+        run: npm install --include=dev --no-audit --no-fund
+      - name: Type-check
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
+      - name: Require isolated Neon database
+        shell: bash
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::INVITATION_TEST_DATABASE_URL must point to the isolated Neon test branch."
+            exit 1
+          fi
+      - name: Verify O-008 migration and indexes
+        run: |
+          node --input-type=module <<'NODE'
+          import pg from "pg";
+          const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: true } });
+          try {
+            const migration = await pool.query("SELECT 1 FROM schema_migrations WHERE version = '0008_unsubscribe_enforcement'");
+            const indexes = await pool.query("SELECT indexname FROM pg_indexes WHERE schemaname = current_schema() AND indexname = ANY($1::text[])", [["unsubscribe_events_token_event_unique", "unsubscribe_tokens_expiry_idx"]]);
+            console.log(`O-008 migration recorded: ${migration.rowCount === 1}; expected indexes present: ${indexes.rowCount === 2}.`);
+            if (migration.rowCount !== 1 || indexes.rowCount !== 2) process.exit(1);
+          } finally {
+            await pool.end();
+          }
+          NODE
+      - name: Run O-008 unit, route, and rollback-only Neon acceptance
+        run: node --import tsx --test test/unsubscribe-service.test.ts test/unsubscribe-route.test.ts test/unsubscribe-database.test.ts

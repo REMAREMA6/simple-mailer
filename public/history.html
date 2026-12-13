@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Send history · Simple Mailer</title>
+  <style>
+    :root { font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #17211f; background: #f3f5f3; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px 18px 56px; }
+    main { width: min(1180px, 100%); margin: 0 auto; }
+    a { color: #1f6843; }
+    h1 { margin: 18px 0 8px; font-size: 1.9rem; letter-spacing: -.04em; }
+    h2 { margin: 0 0 12px; font-size: 1.2rem; }
+    p { color: #58645e; line-height: 1.5; }
+    nav { display: flex; gap: 8px; flex-wrap: wrap; margin: 22px 0; }
+    nav a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid #d6e0d8; border-radius: 9px; background: white; color: #31523e; text-decoration: none; font-weight: 650; }
+    nav a[aria-current="page"] { background: #1f6843; color: white; border-color: #1f6843; }
+    .panel { background: white; border: 1px solid #e1e7e2; border-radius: 15px; padding: 20px; margin-bottom: 18px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    button { min-height: 38px; border: 0; border-radius: 8px; padding: 0 13px; background: #1f6843; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #e8efe9; color: #1f5136; }
+    button:disabled { opacity: .55; cursor: wait; }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    th, td { text-align: left; padding: 11px 9px; border-bottom: 1px solid #e7ece8; vertical-align: top; }
+    th { color: #58645e; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+    .muted { color: #68756e; font-size: .88rem; }
+    .status { display: inline-block; padding: 4px 8px; border-radius: 999px; background: #edf2ee; color: #31523e; font-size: .8rem; font-weight: 700; }
+    .status.failed, .status.bounced, .status.unknown { background: #f8e9e7; color: #913b34; }
+    .status.delivered { background: #e3f3e9; color: #1f6843; }
+    .empty { padding: 18px 0; color: #68756e; }
+    #message { min-height: 1.4em; color: #913b34; }
+    .details-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; margin: 14px 0 20px; }
+    .metric { padding: 12px; border-radius: 9px; background: #f4f7f4; border: 1px solid #e2e9e3; }
+    .metric strong { display: block; font-size: .75rem; color: #58645e; margin-bottom: 5px; }
+    .metric span { font-weight: 700; overflow-wrap: anywhere; }
+    .table-wrap { overflow-x: auto; }
+    @media (max-width: 760px) { body { padding: 18px 12px 40px; } .panel { padding: 15px; } .details-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } table { min-width: 680px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="/">← Simple Mailer</a>
+    <h1>Send history</h1>
+    <p>Persisted operation and per-recipient outcomes. Provider acceptance means the message was accepted by Brevo; it does not mean the recipient received it.</p>
+    <nav aria-label="Main navigation">
+      <a href="/compose">Compose</a>
+      <a href="/history" aria-current="page">Send history</a>
+      <a href="/settings/recipients">Contacts</a>
+      <a href="/settings/sender">Sender settings</a>
+    </nav>
+    <section class="panel">
+      <div class="toolbar">
+        <h2>Recent operations</h2>
+        <button id="refresh" class="secondary" type="button">Refresh</button>
+      </div>
+      <p id="message" role="status" aria-live="polite"></p>
+      <div id="operations" class="table-wrap"><p class="empty">Loading operation history…</p></div>
+    </section>
+    <section id="detail" class="panel" hidden>
+      <div class="toolbar">
+        <h2>Operation details</h2>
+        <button id="close-detail" class="secondary" type="button">Close details</button>
+      </div>
+      <div id="summary" class="details-grid"></div>
+      <h2>Recipient outcomes</h2>
+      <div id="recipients" class="table-wrap"></div>
+      <h2 style="margin-top:22px">Provider event provenance</h2>
+      <div id="events" class="table-wrap"></div>
+    </section>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    async function api(url) {
+      const response = await fetch(url, { headers: { accept: "application/json" } });
+      if (response.status === 401) { location.assign("/login"); throw new Error("Please sign in again."); }
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Request failed.");
+      return result;
+    }
+    function el(tag, text, className) {
+      const node = document.createElement(tag);
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      if (className) node.className = className;
+      return node;
+    }
+    function date(value) {
+      if (!value) return "—";
+      const parsed = new Date(value);
+      return Number.isNaN(parsed.getTime()) ? "—" : parsed.toLocaleString();
+    }
+    function status(value) {
+      const label = value === "accepted" ? "Accepted by provider" : value;
+      return el("span", label, "status " + value);
+    }
+    function renderTable(headers, rows) {
+      const table = el("table");
+      const thead = el("thead");
+      const headRow = el("tr");
+      for (const header of headers) headRow.append(el("th", header));
+      thead.append(headRow);
+      const tbody = el("tbody");
+      for (const row of rows) tbody.append(row);
+      table.append(thead, tbody);
+      return table;
+    }
+    async function loadOperations() {
+      $("message").textContent = "";
+      $("operations").replaceChildren(el("p", "Loading operation history…", "empty"));
+      try {
+        const data = await api("/api/send-operations?limit=50");
+        if (!data.operations.length) {
+          $("operations").replaceChildren(el("p", "No send operations have been created yet.", "empty"));
+          return;
+        }
+        const rows = data.operations.map((operation) => {
+          const row = el("tr");
+          row.append(el("td", operation.subject));
+          const stateCell = el("td"); stateCell.append(status(operation.status)); row.append(stateCell);
+          row.append(el("td", operation.recipientTotal), el("td", date(operation.createdAt)));
+          const actionCell = el("td");
+          const button = el("button", "View details");
+          button.type = "button";
+          button.className = "secondary";
+          button.addEventListener("click", () => loadDetails(operation.operationId));
+          actionCell.append(button);
+          row.append(actionCell);
+          return row;
+        });
+        $("operations").replaceChildren(renderTable(["Subject", "Status", "Recipients", "Created", "History"], rows));
+      } catch (error) {
+        $("operations").replaceChildren(el("p", error.message, "empty"));
+      }
+    }
+    async function loadDetails(id) {
+      $("message").textContent = "";
+      try {
+        const data = await api("/api/send-operations/" + encodeURIComponent(id));
+        $("detail").hidden = false;
+        $("summary").replaceChildren();
+        for (const [label, value] of [
+          ["Status", data.status], ["Recipients", data.recipientTotal],
+          ["Created", date(data.createdAt)], ["Started", date(data.startedAt)],
+          ["Completed", date(data.completedAt)], ["Cancelled", date(data.cancelledAt)]
+        ]) {
+          const metric = el("div", undefined, "metric");
+          metric.append(el("strong", label), el("span", value));
+          $("summary").append(metric);
+        }
+        const recipientRows = data.recipients.map((recipient) => {
+          const row = el("tr");
+          row.append(el("td", recipient.email));
+          const stateCell = el("td"); stateCell.append(status(recipient.status)); row.append(stateCell);
+          row.append(el("td", recipient.providerMessageId || "—"),
+            el("td", recipient.failureReason || "—"),
+            el("td", date(recipient.createdAt)),
+            el("td", date(recipient.updatedAt)),
+            el("td", date(recipient.providerEventAt)));
+          return row;
+        });
+        $("recipients").replaceChildren(renderTable(["Recipient", "Outcome", "Provider reference", "Reason", "Attempt created", "Last updated", "Provider event"], recipientRows));
+        const eventRows = data.providerEvents.map((event) => {
+          const row = el("tr");
+          row.append(el("td", event.eventType), el("td", event.email),
+            el("td", event.providerMessageId), el("td", date(event.occurredAt)),
+            el("td", event.applied ? "Applied" : "Recorded; not applied"));
+          return row;
+        });
+        $("events").replaceChildren(eventRows.length
+          ? renderTable(["Event", "Recipient", "Provider reference", "Occurred", "Received", "State"], eventRows)
+          : el("p", "No provider delivery events have been recorded for this operation.", "empty"));
+        $("detail").scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (error) {
+        $("message").textContent = error.message;
+      }
+    }
+    $("refresh").addEventListener("click", loadOperations);
+    $("close-detail").addEventListener("click", () => { $("detail").hidden = true; });
+    loadOperations();
+  </script>
+  <script src="/static/queue-runner.js" defer></script>
+</body>
+</html>
