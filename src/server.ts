@@ -12,6 +12,7 @@ import { PostgresRecipientRepository } from "./recipient-repository.js";
 import { CompositionError, CompositionService } from "./composition-service.js";
 import { PostgresCompositionRepository } from "./composition-repository.js";
 import { Pool } from "pg";
+import { InvitationError, InvitationService } from "./invitation-service.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -33,6 +34,7 @@ export function buildServer(options: {
     | "listTemplates" | "getTemplate" | "createTemplate" | "updateTemplate" | "deleteTemplate"
   >;
   webhookToken?: string;
+  invitations?: Pick<InvitationService, "redeem">;
   healthCheck?: () => Promise<unknown>;
   production?: boolean;
   publicDir?: string;
@@ -46,7 +48,9 @@ export function buildServer(options: {
 
     if ((pathname === "/health" && request.method === "GET")
       || (pathname === "/login" && request.method === "GET")
-      || (pathname === "/auth/login" && request.method === "POST")) return;
+      || (pathname === "/signup" && request.method === "GET")
+      || (pathname === "/auth/login" && request.method === "POST")
+      || (pathname === "/auth/signup" && request.method === "POST")) return;
 
     if ((request.method === "GET" && /^\/unsubscribe\/[^/]+$/.test(pathname))
       || (request.method === "POST" && /^\/unsubscribe\/[^/]+\/confirm$/.test(pathname))) return;
@@ -87,6 +91,37 @@ export function buildServer(options: {
   });
 
   app.get("/login", async (_request, reply) => reply.sendFile("login.html"));
+  app.get("/signup", async (_request, reply) => reply.sendFile("signup.html"));
+
+  app.post<{ Body: { token?: string; email?: string; password?: string } }>(
+    "/auth/signup", async (request, reply) => {
+      if (!options.invitations) return reply.code(503).send({ error: "Invitation signup is unavailable." });
+      try {
+        await options.invitations.redeem(
+          typeof request.body?.token === "string" ? request.body.token : "",
+          typeof request.body?.email === "string" ? request.body.email : "",
+          typeof request.body?.password === "string" ? request.body.password : ""
+        );
+        return reply.code(201).send({ created: true });
+      } catch (error) {
+        if (error instanceof InvitationError) {
+          const messages: Record<InvitationError["code"], string> = {
+            invalid: "This signup link is invalid.",
+            expired: "This signup link has expired.",
+            used: "This signup link has already been used.",
+            email_mismatch: "Use the email address this link was issued to.",
+            account_exists: "An account already exists. Contact the administrator."
+          };
+          return reply.code(400).send({ error: messages[error.code] });
+        }
+        if (error instanceof Error && /valid account email|at least 14 characters/.test(error.message)) {
+          return reply.code(400).send({ error: error.message });
+        }
+        request.log.error({ err: error }, "Invitation signup failed.");
+        return reply.code(500).send({ error: "Unable to complete signup right now." });
+      }
+    }
+  );
   app.get("/settings/sender", async (_request, reply) => reply.sendFile("sender.html"));
   app.get("/settings/recipients", async (_request, reply) => reply.sendFile("recipients.html"));
   app.get("/compose", async (_request, reply) => reply.sendFile("compose.html"));
@@ -536,8 +571,9 @@ async function main() {
   const sender = new SenderService(new PostgresSenderRepository(pool), process.env.BREVO_API_KEY);
   const recipients = new RecipientService(new PostgresRecipientRepository(pool));
   const composition = new CompositionService(new PostgresCompositionRepository(pool));
+  const invitations = new InvitationService(pool);
   const webhookToken = process.env.BREVO_WEBHOOK_BEARER_TOKEN;
-  const app = buildServer({ auth, sender, recipients, composition, healthCheck: () => pool.query("SELECT 1"), ...(webhookToken ? { webhookToken } : {}) });
+  const app = buildServer({ auth, sender, recipients, composition, invitations, healthCheck: () => pool.query("SELECT 1"), ...(webhookToken ? { webhookToken } : {}) });
 
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? "0.0.0.0";
