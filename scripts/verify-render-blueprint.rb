@@ -22,7 +22,7 @@ checks = {
 checks.each { |name, passed| abort "Render Blueprint check failed: #{name}" unless passed }
 
 filters = service.fetch("buildFilter").fetch("paths")
-%w[src/** public/** scripts/** package.json package-lock.json tsconfig.json render.yaml].each do |path|
+%w[src/** public/** scripts/*.ts package.json package-lock.json tsconfig.json render.yaml].each do |path|
   abort "Render build filter is missing #{path}" unless filters.include?(path)
 end
 
