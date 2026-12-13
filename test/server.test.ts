@@ -37,6 +37,7 @@ test("unauthenticated requests are rejected by default across app, data, send an
     ["GET", "/auth/session"],
     ["GET", "/test/protected"],
     ["POST", "/api/send"],
+    ["POST", "/api/send-operations/resume-pending"],
     ["POST", "/auth/recovery"],
     ["GET", "/settings/sender"],
     ["GET", "/api/sender"],
@@ -65,6 +66,25 @@ test("unauthenticated requests are rejected by default across app, data, send an
   }
   const registration = await app.inject({ method: "GET", url: "/register" });
   assert.equal(registration.statusCode, 401, "public registration must not exist or be publicly accessible");
+  await app.close();
+});
+
+test("foreground queue endpoint resumes bounded durable work for an authenticated browser", async () => {
+  let processed = 0;
+  const app = buildServer({
+    auth: { login: async () => { throw new Error("Not used."); }, authenticate: async () => ({ id: "session", account_id: "account", email: "owner@example.invalid" }), logout: async () => {} },
+    bulkExecution: {
+      async processRunnableOperations() {
+        processed += 1;
+        return [{ operationId: "operation-1", status: "processed", result: { operation: { status: "running" }, progress: { queued: 1 }, stopReason: "batch_limit" } }];
+      },
+      async list() { return [{ status: "running" }]; }
+    } as never
+  });
+  const response = await app.inject({ method: "POST", url: "/api/send-operations/resume-pending" });
+  assert.equal(response.statusCode, 200);
+  assert.equal(processed, 1);
+  assert.deepEqual(response.json(), { processedOperations: 1, hasPending: true, shouldContinue: true, blocked: false });
   await app.close();
 });
 
