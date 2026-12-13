@@ -40,11 +40,6 @@ export function buildServer(options: {
   const app = Fastify({ logger: false, trustProxy: false });
 
   app.register(cookie);
-  app.register(fastifyStatic, {
-    root: options.publicDir ?? path.resolve(process.cwd(), "public"),
-    prefix: "/static/"
-  });
-
   app.addHook("preHandler", async (request: FastifyRequest, reply: FastifyReply) => {
     const pathname = request.url.split("?")[0] ?? request.url;
 
@@ -74,6 +69,11 @@ export function buildServer(options: {
       return reply.code(401).send({ error: "Authentication required." });
     }
     request.authSession = session;
+  });
+
+  app.register(fastifyStatic, {
+    root: options.publicDir ?? path.resolve(process.cwd(), "public"),
+    prefix: "/static/"
   });
 
   app.get("/health", async () => ({ status: "ok" }));
