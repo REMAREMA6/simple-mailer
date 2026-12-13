@@ -421,7 +421,7 @@ try {
   await composePage.getByRole("button", { name: "Save draft" }).click();
   await composePage.getByText("Draft saved.").waitFor();
   await composePage.getByRole("button", { name: "Drafts", exact: true }).click();
-  await composePage.getByText("A clear subject").waitFor();
+  await composePage.locator("#draft-list strong").filter({ hasText: "A clear subject" }).waitFor();
   await composePage.getByRole("button", { name: "Open" }).click();
   await composePage.getByText("Draft restored. Nothing has been sent.").waitFor();
   assert.equal(await composePage.locator("#body-text").inputValue(), "First line\\nSecond line");
