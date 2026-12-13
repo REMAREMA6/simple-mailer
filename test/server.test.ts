@@ -235,6 +235,7 @@ test("invitation signup endpoint redeems a link without requiring a prior sessio
 });
 
 
+// Temporary validation marker: exercise invitation creation and revocation in CI.
 test("administrator invitation API rejects requests without the admin key", async () => {
   let createCalls = 0;
   const app = buildServer({
