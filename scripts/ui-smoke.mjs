@@ -115,8 +115,26 @@ try {
   await demoPage.screenshot({ path: path.join(artifactsDir, "demo-desktop.png"), fullPage: true });
   await demoPage.setViewportSize({ width: 390, height: 844 });
   await demoPage.screenshot({ path: path.join(artifactsDir, "demo-mobile.png"), fullPage: true });
-  const demoOverflow = await demoPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-  assert.equal(demoOverflow, false, "Public demo should not overflow horizontally on mobile.");
+  const demoLayout = await demoPage.evaluate(() => ({
+    viewportWidth: window.innerWidth,
+    documentWidth: document.documentElement.scrollWidth,
+    offenders: Array.from(document.querySelectorAll("body *"))
+      .map((element) => {
+        const rect = element.getBoundingClientRect();
+        return {
+          tag: element.tagName,
+          id: element.id,
+          className: typeof element.className === "string" ? element.className : "",
+          left: Math.round(rect.left),
+          right: Math.round(rect.right),
+          width: Math.round(rect.width),
+          scrollWidth: element.scrollWidth
+        };
+      })
+      .filter((element) => element.width > 0 && (element.left < -1 || element.right > window.innerWidth + 1))
+      .slice(0, 12)
+  }));
+  assert.equal(demoLayout.documentWidth > demoLayout.viewportWidth, false, "Public demo should not overflow horizontally on mobile: " + JSON.stringify(demoLayout));
   await demoPage.close();
 
   const page = await context.newPage();
