@@ -552,7 +552,7 @@ try {
   await historyPage.getByText("Demo campaign").waitFor();
   await historyPage.getByRole("button", { name: "View details" }).click();
   await historyPage.getByRole("heading", { name: "Operation details" }).waitFor();
-  await historyPage.getByText("provider-ui-id").waitFor();
+  await historyPage.getByText("provider-ui-id").first().waitFor();
   await historyPage.getByText("Provider event provenance").waitFor();
   await historyPage.screenshot({ path: path.join(artifactsDir, "history-desktop.png"), fullPage: true });
   await historyPage.setViewportSize({ width: 390, height: 844 });
