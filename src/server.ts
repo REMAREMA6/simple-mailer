@@ -661,7 +661,9 @@ async function main() {
   const composition = new CompositionService(new PostgresCompositionRepository(pool));
   const invitations = new InvitationService(pool);
   const webhookToken = process.env.BREVO_WEBHOOK_BEARER_TOKEN;
-  const app = buildServer({ auth, sender, recipients, composition, invitations, invitationAdminToken: process.env.INVITATION_ADMIN_TOKEN, publicAppUrl: process.env.APP_BASE_URL, healthCheck: () => pool.query("SELECT 1"), ...(webhookToken ? { webhookToken } : {}) });
+  const invitationAdminToken = process.env.INVITATION_ADMIN_TOKEN;
+  const publicAppUrl = process.env.APP_BASE_URL;
+  const app = buildServer({ auth, sender, recipients, composition, invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
 
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? "0.0.0.0";
