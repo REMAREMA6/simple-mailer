@@ -16,7 +16,7 @@ import type {
 
 test("normalizes common address wrappers and case without changing the address meaning", () => {
   assert.equal(normalizeRecipientAddress("  Jamie Doe <JAMIE@example.com> "), "jamie@example.com");
-  assert.equal(normalizeRecipientAddress("<Mailto:Support@example.com>"), "mailto:support@example.com");
+  assert.equal(normalizeRecipientAddress("<Mailto:Support@example.com>"), "support@example.com");
   assert.equal(normalizeRecipientAddress("mailto:HELLO@example.com"), "hello@example.com");
 });
 
