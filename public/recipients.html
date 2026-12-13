@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Contacts & groups · Simple Mailer</title>
+  <style>
+    :root { font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #17211f; background: #f3f5f3; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px 18px 56px; }
+    main { width: min(1120px, 100%); margin: 0 auto; }
+    a { color: #1f6843; }
+    h1 { margin: 18px 0 8px; font-size: 1.9rem; letter-spacing: -.04em; }
+    h2 { margin: 0 0 10px; font-size: 1.2rem; }
+    p { color: #58645e; line-height: 1.5; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 22px 0; }
+    .tab { min-height: 40px; padding: 0 15px; border: 1px solid #d6e0d8; border-radius: 9px; background: white; color: #31523e; font: inherit; font-weight: 650; cursor: pointer; }
+    .tab[aria-selected="true"] { background: #1f6843; color: white; border-color: #1f6843; }
+    .panel { background: white; border: 1px solid #e1e7e2; border-radius: 15px; padding: 22px; margin-bottom: 18px; }
+    .hidden { display: none !important; }
+    .grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+    label { display: block; margin: 13px 0 6px; font-size: .9rem; font-weight: 650; }
+    input, textarea { width: 100%; min-height: 43px; border: 1px solid #cbd5ce; border-radius: 8px; padding: 9px 11px; font: inherit; }
+    textarea { min-height: 100px; resize: vertical; }
+    input:focus, textarea:focus { outline: 3px solid #9ac8ad66; border-color: #32764f; }
+    button { min-height: 40px; border: 0; border-radius: 8px; padding: 0 14px; background: #1f6843; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #e8efe9; color: #1f5136; }
+    button.danger { background: #f8e9e7; color: #913b34; }
+    button:disabled { opacity: .55; cursor: wait; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 15px; }
+    .toolbar { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-bottom: 14px; }
+    .toolbar > div { flex: 1; min-width: 180px; }
+    table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    th, td { text-align: left; padding: 11px 9px; border-bottom: 1px solid #edf0ed; vertical-align: top; }
+    th { color: #58645e; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
+    td small { display: block; color: #64716a; margin-top: 3px; }
+    .table-wrap { overflow-x: auto; }
+    .status { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #edf2ee; color: #3d5546; font-size: .78rem; font-weight: 700; }
+    .status.invalid { background: #fae8e6; color: #913b34; }
+    .status.duplicate { background: #fff3db; color: #76561b; }
+    .status.suppressed { background: #fae8e6; color: #913b34; }
+    .summary { display: flex; flex-wrap: wrap; gap: 10px; margin: 15px 0; }
+    .summary div { background: #f3f6f3; border: 1px solid #e4ebe5; border-radius: 9px; padding: 11px 14px; min-width: 110px; }
+    .summary strong { display: block; font-size: 1.2rem; }
+    .summary span { color: #58645e; font-size: .8rem; }
+    .notice { min-height: 1.5em; color: #9a302b; }
+    .muted { color: #68756e; font-size: .9rem; }
+    .group-card { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid #edf0ed; }
+    .group-card:last-child { border-bottom: 0; }
+    .group-card strong { display: block; }
+    .group-card small { color: #68756e; }
+    .check-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-top: 10px; }
+    .check-list label { display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px; background: #f6f8f6; border-radius: 8px; font-weight: 500; }
+    .check-list input { width: 17px; min-height: 17px; margin: 0; }
+    .preview-table td { white-space: nowrap; }
+    @media (max-width: 680px) { .grid, .check-list { grid-template-columns: 1fr; } .panel { padding: 17px; } th,td { padding: 9px 7px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="/">← Simple Mailer</a>
+    <h1>Contacts & groups</h1>
+    <p>Manage reusable recipient records. CSV imports are previewed first; invalid rows are excluded and duplicate handling is your decision.</p>
+
+    <nav class="tabs" aria-label="Recipient sections">
+      <button class="tab" data-tab="contacts" aria-selected="true">Contacts</button>
+      <button class="tab" data-tab="groups" aria-selected="false">Groups</button>
+      <button class="tab" data-tab="import" aria-selected="false">CSV import</button>
+    </nav>
+
+    <section id="contacts-panel">
+      <div class="panel">
+        <h2 id="contact-form-title">Add a contact</h2>
+        <form id="contact-form">
+          <div class="grid">
+            <div><label for="contact-email">Email address</label><input id="contact-email" type="email" required maxlength="254"></div>
+            <div><label for="contact-name">Name (optional)</label><input id="contact-name" maxlength="120"></div>
+          </div>
+          <label for="contact-notes">Notes (optional)</label>
+          <textarea id="contact-notes" maxlength="2000"></textarea>
+          <div class="actions">
+            <button id="contact-submit" type="submit">Add contact</button>
+            <button id="contact-cancel" class="secondary hidden" type="button">Cancel edit</button>
+          </div>
+        </form>
+        <p id="contact-message" class="notice" role="alert" aria-live="polite"></p>
+      </div>
+
+      <div class="panel">
+        <div class="toolbar">
+          <div><label for="contact-search">Search contacts</label><input id="contact-search" placeholder="Email or name"></div>
+          <button id="contact-search-button" class="secondary" type="button">Search</button>
+        </div>
+        <p class="muted">Select contacts below to create a reusable group. Suppressed addresses remain visible and are flagged.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Select</th><th>Contact</th><th>Notes</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="contacts-body"><tr><td colspan="5">Loading contacts…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="groups-panel" class="hidden">
+      <div class="panel">
+        <h2>Create a reusable group</h2>
+        <label for="group-name">Group name</label><input id="group-name" maxlength="100" placeholder="e.g. Customers — December">
+        <label for="group-description">Description (optional)</label><input id="group-description" maxlength="500">
+        <p class="muted">Select contacts in the Contacts tab and/or existing groups below. Source groups are never changed.</p>
+        <div id="source-groups" class="check-list"></div>
+        <div class="actions">
+          <button id="create-group" type="button">Create group from selected contacts</button>
+          <button id="create-derived" class="secondary" type="button">Create combined group</button>
+        </div>
+        <p id="group-message" class="notice" role="alert" aria-live="polite"></p>
+      </div>
+      <div class="panel">
+        <h2>Saved groups</h2>
+        <div id="groups-list">Loading groups…</div>
+      </div>
+      <div id="group-detail" class="panel hidden">
+        <h2 id="group-detail-title">Group details</h2>
+        <p id="group-detail-description" class="muted"></p>
+        <div class="table-wrap">
+          <table><thead><tr><th>Position</th><th>Recipient</th><th>Status</th></tr></thead><tbody id="group-members-body"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <section id="import-panel" class="hidden">
+      <div class="panel">
+        <h2>Import recipients from CSV</h2>
+        <p>CSV requires an <strong>Email</strong> column and may include one optional <strong>Name</strong> column. Maximum 2 MB and 5,000 recipient rows.</p>
+        <label for="csv-file">CSV file</label><input id="csv-file" type="file" accept=".csv,text/csv">
+        <div class="grid">
+          <div><label for="import-group-name">New group name</label><input id="import-group-name" maxlength="100" placeholder="e.g. Event attendees"></div>
+          <div><label for="import-description">Description (optional)</label><input id="import-description" maxlength="500"></div>
+        </div>
+        <div class="actions"><button id="preview-import" type="button">Preview CSV</button></div>
+        <p id="import-message" class="notice" role="alert" aria-live="polite"></p>
+        <div id="import-preview" class="hidden">
+          <div id="import-summary" class="summary"></div>
+          <p id="duplicate-choice" class="hidden"><strong>Duplicate addresses detected.</strong> Choose whether to retain every occurrence or keep only the first.</p>
+          <div id="duplicate-options" class="actions hidden">
+            <label><input type="radio" name="duplicate-policy" value="allow"> Allow duplicates</label>
+            <label><input type="radio" name="duplicate-policy" value="reject" checked> Reject later duplicates</label>
+          </div>
+          <div class="table-wrap">
+            <table class="preview-table"><thead><tr><th>CSV row</th><th>Email</th><th>Name</th><th>Decision</th></tr></thead><tbody id="preview-body"></tbody></table>
+          </div>
+          <div class="actions"><button id="finalize-import" type="button">Create recipient group</button></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = { contacts: [], groups: [], preview: null, csvText: "", editingId: null };
+    const $ = (id) => document.getElementById(id);
+
+    async function api(url, method = "GET", body) {
+      const response = await fetch(url, {
+        method,
+        headers: body ? { "content-type": "application/json" } : {},
+        body: body ? JSON.stringify(body) : undefined
+      });
+      if (response.status === 204) return null;
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Request failed.");
+      return result;
+    }
+
+    function setMessage(id, message, success = false) {
+      $(id).textContent = message;
+      $(id).style.color = success ? "#1f6843" : "#9a302b";
+    }
+
+    function element(tag, text, className) {
+      const node = document.createElement(tag);
+      if (text !== undefined) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    }
+
+    function selectTab(name) {
+      for (const tab of document.querySelectorAll(".tab")) {
+        const active = tab.dataset.tab === name;
+        tab.setAttribute("aria-selected", String(active));
+      }
+      $("contacts-panel").classList.toggle("hidden", name !== "contacts");
+      $("groups-panel").classList.toggle("hidden", name !== "groups");
+      $("import-panel").classList.toggle("hidden", name !== "import");
+    }
+
+    for (const tab of document.querySelectorAll(".tab")) {
+      tab.addEventListener("click", () => selectTab(tab.dataset.tab));
+    }
+
+    function renderContacts() {
+      const body = $("contacts-body");
+      body.replaceChildren();
+      if (!state.contacts.length) {
+        const row = element("tr");
+        const cell = element("td", "No contacts yet.");
+        cell.colSpan = 5;
+        row.append(cell);
+        body.append(row);
+        return;
+      }
+      for (const contact of state.contacts) {
+        const row = element("tr");
+        const selectCell = element("td");
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.className = "contact-select";
+        checkbox.value = contact.id;
+        checkbox.setAttribute("aria-label", "Select " + contact.email);
+        selectCell.append(checkbox);
+        const identity = element("td");
+        identity.append(element("strong", contact.email));
+        if (contact.display_name) identity.append(element("small", contact.display_name));
+        const notes = element("td", contact.notes || "—");
+        const status = element("td");
+        status.append(element("span", contact.suppressed ? "Suppressed" : "Active", contact.suppressed ? "status suppressed" : "status"));
+        if (contact.suppression_reason) status.append(element("small", contact.suppression_reason));
+        const actions = element("td");
+        const edit = element("button", "Edit", "secondary");
+        edit.type = "button";
+        edit.addEventListener("click", () => editContact(contact));
+        const remove = element("button", "Delete", "danger");
+        remove.type = "button";
+        remove.style.marginLeft = "6px";
+        remove.addEventListener("click", () => deleteContact(contact));
+        actions.append(edit, remove);
+        row.append(selectCell, identity, notes, status, actions);
+        body.append(row);
+      }
+    }
+
+    function editContact(contact) {
+      state.editingId = contact.id;
+      $("contact-form-title").textContent = "Edit contact";
+      $("contact-email").value = contact.email;
+      $("contact-name").value = contact.display_name || "";
+      $("contact-notes").value = contact.notes || "";
+      $("contact-submit").textContent = "Save changes";
+      $("contact-cancel").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function resetContactForm() {
+      state.editingId = null;
+      $("contact-form").reset();
+      $("contact-form-title").textContent = "Add a contact";
+      $("contact-submit").textContent = "Add contact";
+      $("contact-cancel").classList.add("hidden");
+    }
+
+    async function loadContacts() {
+      state.contacts = await api("/api/contacts?search=" + encodeURIComponent($("contact-search").value));
+      renderContacts();
+    }
+
+    async function deleteContact(contact) {
+      if (!confirm("Delete " + contact.email + "? Its group memberships will be removed. Any suppression record will remain.")) return;
+      try {
+        await api("/api/contacts/" + contact.id, "DELETE");
+        await Promise.all([loadContacts(), loadGroups()]);
+        setMessage("contact-message", "Contact deleted. Suppression history was retained.", true);
+      } catch (error) {
+        setMessage("contact-message", error.message);
+      }
+    }
+
+    $("contact-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const body = {
+        email: $("contact-email").value,
+        displayName: $("contact-name").value,
+        notes: $("contact-notes").value
+      };
+      try {
+        if (state.editingId) {
+          await api("/api/contacts/" + state.editingId, "PATCH", body);
+          setMessage("contact-message", "Contact updated.", true);
+        } else {
+          await api("/api/contacts", "POST", body);
+          setMessage("contact-message", "Contact added.", true);
+        }
+        resetContactForm();
+        await loadContacts();
+      } catch (error) {
+        setMessage("contact-message", error.message);
+      }
+    });
+
+    $("contact-cancel").addEventListener("click", resetContactForm);
+    $("contact-search-button").addEventListener("click", () => loadContacts().catch((error) => setMessage("contact-message", error.message)));
+    $("contact-search").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        loadContacts().catch((error) => setMessage("contact-message", error.message));
+      }
+    });
+
+    function selectedContactIds() {
+      return [...document.querySelectorAll(".contact-select:checked")].map((node) => node.value);
+    }
+
+    async function loadGroups() {
+      state.groups = await api("/api/groups");
+      renderGroups();
+      renderSourceGroups();
+    }
+
+    function renderGroups() {
+      const list = $("groups-list");
+      list.replaceChildren();
+      if (!state.groups.length) {
+        list.append(element("p", "No groups saved yet."));
+        return;
+      }
+      for (const group of state.groups) {
+        const card = element("div", undefined, "group-card");
+        const details = element("div");
+        details.append(element("strong", group.name));
+        details.append(element("small", group.member_count + " occurrences · " + group.source_kind));
+        const view = element("button", "View recipients", "secondary");
+        view.type = "button";
+        view.addEventListener("click", () => viewGroup(group.id));
+        card.append(details, view);
+        list.append(card);
+      }
+    }
+
+    function renderSourceGroups() {
+      const list = $("source-groups");
+      list.replaceChildren();
+      if (!state.groups.length) {
+        list.append(element("p", "Create a group first to combine existing groups."));
+        return;
+      }
+      for (const group of state.groups) {
+        const label = element("label");
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.className = "source-group-select";
+        checkbox.value = group.id;
+        label.append(checkbox, document.createTextNode(group.name + " (" + group.member_count + ")"));
+        list.append(label);
+      }
+    }
+
+    async function viewGroup(id) {
+      try {
+        const group = await api("/api/groups/" + id);
+        $("group-detail").classList.remove("hidden");
+        $("group-detail-title").textContent = group.name + " (" + group.member_count + ")";
+        $("group-detail-description").textContent = group.description || group.source_kind;
+        const body = $("group-members-body");
+        body.replaceChildren();
+        for (const member of group.members) {
+          const row = element("tr");
+          row.append(element("td", String(member.position + 1)));
+          const identity = element("td");
+          identity.append(element("strong", member.email));
+          if (member.display_name) identity.append(element("small", member.display_name));
+          const status = element("td");
+          status.append(element("span", member.suppressed ? "Suppressed" : "Eligible for review", member.suppressed ? "status suppressed" : "status"));
+          if (member.suppression_reason) status.append(element("small", member.suppression_reason));
+          row.append(identity, status);
+          body.append(row);
+        }
+      } catch (error) {
+        setMessage("group-message", error.message);
+      }
+    }
+
+    async function createGroup(derived) {
+      const name = $("group-name").value;
+      const description = $("group-description").value;
+      const contactIds = selectedContactIds();
+      const sourceGroupIds = [...document.querySelectorAll(".source-group-select:checked")].map((node) => node.value);
+      try {
+        const group = derived
+          ? await api("/api/groups/derived", "POST", { name, description, contactIds, sourceGroupIds })
+          : await api("/api/groups", "POST", { name, description, contactIds });
+        $("group-name").value = "";
+        $("group-description").value = "";
+        await loadGroups();
+        setMessage("group-message", "Created " + group.name + " with " + group.member_count + " recipient occurrences.", true);
+        await viewGroup(group.id);
+        selectTab("groups");
+      } catch (error) {
+        setMessage("group-message", error.message);
+      }
+    }
+
+    $("create-group").addEventListener("click", () => createGroup(false));
+    $("create-derived").addEventListener("click", () => createGroup(true));
+
+    $("preview-import").addEventListener("click", async () => {
+      const file = $("csv-file").files[0];
+      if (!file) {
+        setMessage("import-message", "Choose a CSV file first.");
+        return;
+      }
+      try {
+        state.csvText = await file.text();
+        state.preview = await api("/api/groups/import/preview", "POST", { csvText: state.csvText });
+        renderPreview();
+        setMessage("import-message", "Preview ready. Invalid rows will be excluded.", true);
+      } catch (error) {
+        state.preview = null;
+        $("import-preview").classList.add("hidden");
+        setMessage("import-message", error.message);
+      }
+    });
+
+    function renderPreview() {
+      const preview = state.preview;
+      if (!preview) return;
+      $("import-preview").classList.remove("hidden");
+      $("import-summary").replaceChildren();
+      for (const [label, value] of [
+        ["Rows", preview.totalRows],
+        ["Unique valid", preview.validCount],
+        ["Duplicates", preview.duplicateCount],
+        ["Invalid", preview.invalidCount],
+        ["Keep if allowed", preview.eligibleIfAllowed],
+        ["Keep if rejected", preview.eligibleIfRejected]
+      ]) {
+        const card = element("div");
+        card.append(element("strong", String(value)), element("span", label));
+        $("import-summary").append(card);
+      }
+      $("duplicate-choice").classList.toggle("hidden", preview.duplicateCount === 0);
+      $("duplicate-options").classList.toggle("hidden", preview.duplicateCount === 0);
+      const body = $("preview-body");
+      body.replaceChildren();
+      for (const item of preview.rows) {
+        const row = element("tr");
+        row.append(element("td", String(item.rowNumber)));
+        row.append(element("td", item.email || item.rawEmail || "—"));
+        row.append(element("td", item.name || "—"));
+        const decision = element("td");
+        decision.append(element("span", item.status, "status " + (item.status === "valid" ? "" : item.status)));
+        if (item.reason) decision.append(element("small", item.reason));
+        row.append(decision);
+        body.append(row);
+      }
+    }
+
+    $("finalize-import").addEventListener("click", async () => {
+      if (!state.preview) return;
+      const policy = document.querySelector('input[name="duplicate-policy"]:checked')?.value || "reject";
+      try {
+        const result = await api("/api/groups/import", "POST", {
+          groupName: $("import-group-name").value,
+          description: $("import-description").value,
+          csvText: state.csvText,
+          duplicatePolicy: policy
+        });
+        setMessage("import-message", "Created " + result.group.name + " with " + result.importedOccurrences + " recipient occurrences.", true);
+        state.preview = null;
+        $("import-preview").classList.add("hidden");
+        $("csv-file").value = "";
+        await loadGroups();
+        selectTab("groups");
+        await viewGroup(result.group.id);
+      } catch (error) {
+        setMessage("import-message", error.message);
+      }
+    });
+
+    Promise.all([loadContacts(), loadGroups()]).catch((error) => {
+      setMessage("contact-message", error.message);
+    });
+  </script>
+</body>
+</html>
