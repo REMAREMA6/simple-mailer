@@ -127,14 +127,24 @@ test("logout revokes the session and clears the cookie", async () => {
 });
 
 test("public unsubscribe confirmation route does not require a session", async () => {
-  const app = buildServer({ auth: fakeAuth(), webhookToken: "w".repeat(48) });
-  app.post("/unsubscribe/:token/confirm", async () => ({ confirmed: true }));
-  const response = await app.inject({ method: "GET", url: "/unsubscribe/example-token" });
+  let confirmations = 0;
+  const app = buildServer({
+    auth: fakeAuth(),
+    webhookToken: "w".repeat(48),
+    unsubscribe: {
+      async getConfirmation() { return "valid" as const; },
+      async confirm() { confirmations += 1; return { status: "unsubscribed" as const }; }
+    }
+  });
+  const token = "u".repeat(43);
+  const response = await app.inject({ method: "GET", url: `/unsubscribe/${token}` });
   assert.equal(response.statusCode, 200);
-  assert.match(response.body, /Unsubscribe confirmation/);
-  const confirmation = await app.inject({ method: "POST", url: "/unsubscribe/example-token/confirm" });
+  assert.match(response.body, /Confirm unsubscribe/);
+  assert.equal(confirmations, 0, "GET must not apply suppression");
+  const confirmation = await app.inject({ method: "POST", url: `/unsubscribe/${token}/confirm` });
   assert.equal(confirmation.statusCode, 200);
-  assert.equal(confirmation.json().confirmed, true);
+  assert.match(confirmation.body, /You are unsubscribed/);
+  assert.equal(confirmations, 1);
   await app.close();
 });
 
