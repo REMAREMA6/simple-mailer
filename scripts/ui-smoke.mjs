@@ -572,7 +572,7 @@ try {
   // Editing a recipient after preview must invalidate the snapshot. Sending
   // without previewing again must be impossible and must never reuse the old address.
   await composePage.getByLabel("Recipient email").fill("second-customer@example.org");
-  assert.equal(await composePage.getByRole("button", { name: "Send test email" }).isEnabled(), false,
+  assert.equal(await composePage.locator("#send-test-email").isEnabled(), false,
     "Changing a recipient must invalidate the previous preview.");
   await composePage.getByRole("button", { name: "Preview message" }).click();
   await composePage.getByRole("heading", { name: "Final review" }).waitFor();
