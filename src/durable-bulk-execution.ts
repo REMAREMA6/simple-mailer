@@ -73,8 +73,9 @@ export class DurableBulkExecutionService {
           textContent: operation.body_snapshot,
           replyToEmail: operation.reply_to_email_snapshot ?? ""
         });
-        result = results[0];
-        if (!result) throw new Error("The provider returned no recipient outcome.");
+        const firstResult = results[0];
+        if (!firstResult) throw new Error("The provider returned no recipient outcome.");
+        result = firstResult;
       } catch {
         // Errors thrown before a provider response are recorded as failed only
         // when the provider adapter guarantees no request was accepted. Network
