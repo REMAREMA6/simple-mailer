@@ -21,6 +21,8 @@ import type { DurableTestRecipient } from "./durable-brevo-submission.js";
 import { DurableBulkExecutionService } from "./durable-bulk-execution.js";
 import { PostgresUnsubscribeRepository } from "./unsubscribe-repository.js";
 import { UnsubscribeService } from "./unsubscribe-service.js";
+import { PostgresBrevoWebhookRepository } from "./brevo-webhook-repository.js";
+import { BrevoWebhookPayloadError, BrevoWebhookService } from "./brevo-webhook-service.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -44,6 +46,7 @@ export function buildServer(options: {
   bulkExecution?: Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get">;
   unsubscribe?: Pick<UnsubscribeService, "getConfirmation" | "confirm">;
   webhookToken?: string;
+  webhook?: Pick<BrevoWebhookService, "handle">;
   invitations?: Pick<InvitationService, "create" | "redeem" | "revoke">;
   invitationAdminToken?: string;
   publicAppUrl?: string;
@@ -745,7 +748,25 @@ export function buildServer(options: {
     return reply.send("<main><h1>You are unsubscribed</h1><p>This email address will no longer receive campaign messages.</p></main>");
   });
 
-  app.post("/webhooks/brevo", async () => ({ accepted: true }));
+  app.post("/webhooks/brevo", async (request, reply) => {
+    if (!options.webhook) {
+      return reply.code(503).send({ error: "Webhook processing is unavailable." });
+    }
+    try {
+      const result = await options.webhook.handle(request.body);
+      if (result.status === "unmatched") {
+        return reply.code(429).send({ accepted: false, status: "unmatched" });
+      }
+      return reply.code(200).send({ accepted: true, status: result.status });
+    } catch (error) {
+      if (error instanceof BrevoWebhookPayloadError) {
+        return reply.code(400).send({ error: error.message });
+      }
+      request.log.error({ err: error }, "Brevo webhook processing failed.");
+      // Brevo retries 429 responses; its documentation says other 4xx and 5xx responses stop retries.
+      return reply.code(429).send({ error: "Webhook processing should be retried." });
+    }
+  });
 
   app.get("/", async (request, reply) => {
     reply.type("text/html; charset=utf-8");
@@ -784,10 +805,11 @@ async function main() {
     : undefined;
   const recipients = new RecipientService(new PostgresRecipientRepository(pool));
   const composition = new CompositionService(new PostgresCompositionRepository(pool));
+  const webhook = new BrevoWebhookService(new PostgresBrevoWebhookRepository(pool));
   const invitations = new InvitationService(pool);
   const webhookToken = process.env.BREVO_WEBHOOK_BEARER_TOKEN;
   const invitationAdminToken = process.env.INVITATION_ADMIN_TOKEN;
-  const app = buildServer({ auth, sender, recipients, composition, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
+  const app = buildServer({ auth, sender, recipients, composition, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), webhook, invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
 
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? "0.0.0.0";
