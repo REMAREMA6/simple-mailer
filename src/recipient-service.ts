@@ -42,6 +42,11 @@ function normalizeContactInput(input: {
   displayName?: string | null;
   notes?: string | null;
 }) {
+  if (typeof input.email !== "string"
+    || (input.displayName !== undefined && input.displayName !== null && typeof input.displayName !== "string")
+    || (input.notes !== undefined && input.notes !== null && typeof input.notes !== "string")) {
+    throw new RecipientError(400, "Contact fields must be text values.");
+  }
   const email = normalizeRecipientAddress(input.email);
   const displayName = (input.displayName ?? "").trim();
   const notes = (input.notes ?? "").trim();
@@ -64,6 +69,10 @@ function normalizeContactInput(input: {
 }
 
 function validateGroupInput(nameInput: string, descriptionInput?: string | null) {
+  if (typeof nameInput !== "string"
+    || (descriptionInput !== undefined && descriptionInput !== null && typeof descriptionInput !== "string")) {
+    throw new RecipientError(400, "Group name and description must be text values.");
+  }
   const name = nameInput.trim();
   const description = (descriptionInput ?? "").trim();
   if (!name || name.length > 100) {
@@ -139,6 +148,7 @@ export class RecipientService {
   }
 
   previewImport(csvText: string): RecipientImportPreview {
+    if (typeof csvText !== "string") throw new RecipientError(400, "CSV content must be text.");
     try {
       return previewRecipientCsv(csvText);
     } catch (error) {
@@ -155,6 +165,9 @@ export class RecipientService {
   }): Promise<{ group: GroupDetails; preview: RecipientImportPreview; importedOccurrences: number }> {
     const { name, description } = validateGroupInput(input.groupName, input.description);
     const preview = this.previewImport(input.csvText);
+    if (input.duplicatePolicy !== undefined && input.duplicatePolicy !== "allow" && input.duplicatePolicy !== "reject") {
+      throw new RecipientError(400, "Duplicate policy must be Allow or Reject.");
+    }
     if (preview.duplicateCount > 0 && input.duplicatePolicy !== "allow" && input.duplicatePolicy !== "reject") {
       throw new RecipientError(400, "Choose Allow or Reject for duplicate recipient addresses before finalizing the import.");
     }
