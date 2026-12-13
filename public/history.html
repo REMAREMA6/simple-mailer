@@ -116,7 +116,9 @@
         }
         const rows = data.operations.map((operation) => {
           const row = el("tr");
-          row.append(el("td", operation.subject), status(operation.status), el("td", operation.recipientTotal), el("td", date(operation.createdAt)));
+          row.append(el("td", operation.subject));
+          const stateCell = el("td"); stateCell.append(status(operation.status)); row.append(stateCell);
+          row.append(el("td", operation.recipientTotal), el("td", date(operation.createdAt)));
           const actionCell = el("td");
           const button = el("button", "View details");
           button.type = "button";
@@ -148,8 +150,9 @@
         }
         const recipientRows = data.recipients.map((recipient) => {
           const row = el("tr");
-          row.append(el("td", recipient.email), status(recipient.status),
-            el("td", recipient.providerMessageId || "—"),
+          row.append(el("td", recipient.email));
+          const stateCell = el("td"); stateCell.append(status(recipient.status)); row.append(stateCell);
+          row.append(el("td", recipient.providerMessageId || "—"),
             el("td", recipient.failureReason || "—"),
             el("td", date(recipient.providerEventAt)));
           return row;
