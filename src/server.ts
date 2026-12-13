@@ -17,7 +17,7 @@ import { Pool } from "pg";
 import { InvitationError, InvitationService } from "./invitation-service.js";
 import { BrevoSubmissionError, BrevoSubmissionService, parseTestRecipientAllowlist } from "./brevo-submission.js";
 import { PostgresSendOperationRepository } from "./send-operation-repository.js";
-import { DurableBrevoSubmissionService, type DurableTestRecipient } from "./durable-brevo-submission.js";
+import type { DurableTestRecipient } from "./durable-brevo-submission.js";
 import { DurableBulkExecutionService } from "./durable-bulk-execution.js";
 
 declare module "fastify" {
@@ -39,7 +39,6 @@ export function buildServer(options: {
     "getContext" | "preview" | "listDrafts" | "getDraft" | "createDraft" | "updateDraft" | "deleteDraft"
     | "listTemplates" | "getTemplate" | "createTemplate" | "updateTemplate" | "deleteTemplate"
   >;
-  testSubmission?: Pick<DurableBrevoSubmissionService, "submit">;
   bulkExecution?: Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get">;
   webhookToken?: string;
   invitations?: Pick<InvitationService, "create" | "redeem" | "revoke">;
@@ -292,16 +291,17 @@ export function buildServer(options: {
       replyToEmail?: string;
     };
   }>("/api/test-sends", async (request, reply) => {
-    if (!options.testSubmission) {
+    if (!options.bulkExecution) {
       return reply.code(503).send({ error: "Test sending is unavailable." });
     }
     try {
-      const result = await options.testSubmission.submit({
+      const operation = await options.bulkExecution.create({
         recipients: Array.isArray(request.body?.recipients) ? request.body.recipients : [],
         subject: typeof request.body?.subject === "string" ? request.body.subject : "",
         textContent: typeof request.body?.textContent === "string" ? request.body.textContent : "",
         replyToEmail: typeof request.body?.replyToEmail === "string" ? request.body.replyToEmail : ""
       });
+      const result = await options.bulkExecution.execute(operation.id, randomUUID(), 500);
       return reply.code(201).send({
         operationId: result.operation.id,
         status: result.operation.status,
@@ -312,7 +312,9 @@ export function buildServer(options: {
           status: attempt.status,
           providerMessageId: attempt.provider_message_id,
           reason: attempt.failure_reason
-        }))
+        })),
+        progress: result.progress,
+        stopReason: result.stopReason
       });
     } catch (error) {
       if (error instanceof BrevoSubmissionError) {
@@ -746,15 +748,6 @@ async function main() {
   const pool = new Pool({ connectionString: databaseUrl, max: 10, ssl: { rejectUnauthorized: true } });
   const auth = new AuthService(new PostgresAuthRepository(pool), pepper);
   const sender = new SenderService(new PostgresSenderRepository(pool), process.env.BREVO_API_KEY);
-  const testSubmission = new DurableBrevoSubmissionService(
-    new BrevoSubmissionService(
-      sender,
-      process.env.BREVO_API_KEY,
-      parseTestRecipientAllowlist(process.env.BREVO_TEST_RECIPIENT_ALLOWLIST)
-    ),
-    new PostgresSendOperationRepository(pool),
-    process.env.BREVO_TEST_SENDS_ENABLED === "true"
-  );
   const bulkExecution = process.env.BREVO_TEST_SENDS_ENABLED === "true"
     ? new DurableBulkExecutionService(
         new BrevoSubmissionService(sender, process.env.BREVO_API_KEY, parseTestRecipientAllowlist(process.env.BREVO_TEST_RECIPIENT_ALLOWLIST)),
@@ -768,7 +761,7 @@ async function main() {
   const webhookToken = process.env.BREVO_WEBHOOK_BEARER_TOKEN;
   const invitationAdminToken = process.env.INVITATION_ADMIN_TOKEN;
   const publicAppUrl = process.env.APP_BASE_URL ?? process.env.RENDER_EXTERNAL_URL;
-  const app = buildServer({ auth, sender, recipients, composition, testSubmission, ...(bulkExecution ? { bulkExecution } : {}), invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
+  const app = buildServer({ auth, sender, recipients, composition, ...(bulkExecution ? { bulkExecution } : {}), invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
 
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? "0.0.0.0";
