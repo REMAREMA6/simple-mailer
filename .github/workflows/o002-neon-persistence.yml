@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: o002-neon-persistence
+  group: simple-mailer-neon-acceptance
   cancel-in-progress: false
 
 jobs:
