@@ -213,6 +213,9 @@ export function buildBrevoTransactionalPayload(input: {
   textContent: string;
   replyToEmail?: string;
 }) {
+  if (input.recipients.length !== 1) {
+    throw new SenderError(400, "Exactly one recipient is allowed per Brevo message request.");
+  }
   const replyToEmail = input.replyToEmail?.trim().toLowerCase() || input.sender.reply_to_email;
   if (!isValidRecipientEmail(replyToEmail)) {
     throw new SenderError(400, "A valid per-send Reply-To address is required.");
