@@ -187,8 +187,8 @@ export function buildServer(options: {
       try {
         return await options.recipients.updateContact(request.params.id, {
           email: request.body?.email ?? "",
-          displayName: request.body?.displayName,
-          notes: request.body?.notes
+          displayName: request.body?.displayName ?? null,
+          notes: request.body?.notes ?? null
         });
       } catch (error) {
         if (error instanceof RecipientError) return reply.code(error.statusCode).send({ error: error.message });
