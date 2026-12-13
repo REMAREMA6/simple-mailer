@@ -9,6 +9,8 @@ import { SenderError, SenderService } from "./sender.js";
 import { PostgresSenderRepository } from "./sender-repository.js";
 import { RecipientError, RecipientService } from "./recipient-service.js";
 import { PostgresRecipientRepository } from "./recipient-repository.js";
+import { CompositionError, CompositionService } from "./composition-service.js";
+import { PostgresCompositionRepository } from "./composition-repository.js";
 import { Pool } from "pg";
 
 declare module "fastify" {
@@ -25,6 +27,10 @@ export function buildServer(options: {
   recipients?: Pick<RecipientService,
     "listContacts" | "getContact" | "createContact" | "updateContact" | "deleteContact"
     | "listGroups" | "getGroup" | "previewImport" | "importCsv" | "createGroup" | "createDerivedGroup"
+  >;
+  composition?: Pick<CompositionService,
+    "getContext" | "preview" | "listDrafts" | "getDraft" | "createDraft" | "updateDraft" | "deleteDraft"
+    | "listTemplates" | "getTemplate" | "createTemplate" | "updateTemplate" | "deleteTemplate"
   >;
   webhookToken?: string;
   production?: boolean;
@@ -75,6 +81,7 @@ export function buildServer(options: {
   app.get("/login", async (_request, reply) => reply.sendFile("login.html"));
   app.get("/settings/sender", async (_request, reply) => reply.sendFile("sender.html"));
   app.get("/settings/recipients", async (_request, reply) => reply.sendFile("recipients.html"));
+  app.get("/compose", async (_request, reply) => reply.sendFile("compose.html"));
 
   app.post<{ Body: { email?: string; password?: string } }>("/auth/login", async (request, reply) => {
     const email = typeof request.body?.email === "string" ? request.body.email : "";
@@ -302,6 +309,186 @@ export function buildServer(options: {
     }
   );
 
+  app.get("/api/composition/context", async (_request, reply) => {
+    if (!options.composition) return reply.code(503).send({ error: "Composition is unavailable." });
+    try {
+      return await options.composition.getContext();
+    } catch (error) {
+      request.log.error({ err: error }, "Composition context failed.");
+      return reply.code(500).send({ error: "Unable to load composition context." });
+    }
+  });
+
+  app.post<{ Body: {
+    mode?: "individual" | "bulk";
+    recipientEmail?: string;
+    recipientGroupIds?: string[];
+    replyToEmail?: string;
+    subject?: string;
+    bodyText?: string;
+  } }>("/api/composition/preview", async (request, reply) => {
+    if (!options.composition) return reply.code(503).send({ error: "Composition is unavailable." });
+    try {
+      return await options.composition.preview({
+        mode: request.body?.mode ?? "individual",
+        recipientEmail: request.body?.recipientEmail ?? "",
+        recipientGroupIds: request.body?.recipientGroupIds ?? [],
+        replyToEmail: request.body?.replyToEmail ?? "",
+        subject: request.body?.subject ?? "",
+        bodyText: request.body?.bodyText ?? ""
+      });
+    } catch (error) {
+      if (error instanceof CompositionError) return reply.code(error.statusCode).send({ error: error.message });
+      request.log.error({ err: error }, "Composition preview failed.");
+      return reply.code(500).send({ error: "Unable to preview composition." });
+    }
+  });
+
+  app.get("/api/drafts", async (request, reply) => {
+    if (!options.composition) return reply.code(503).send({ error: "Drafts are unavailable." });
+    try {
+      return await options.composition.listDrafts();
+    } catch (error) {
+      request.log.error({ err: error }, "Draft list failed.");
+      return reply.code(500).send({ error: "Unable to load drafts." });
+    }
+  });
+
+  app.get<{ Params: { id: string } }>("/api/drafts/:id", async (request, reply) => {
+    if (!options.composition) return reply.code(503).send({ error: "Drafts are unavailable." });
+    try {
+      return await options.composition.getDraft(request.params.id);
+    } catch (error) {
+      if (error instanceof CompositionError) return reply.code(error.statusCode).send({ error: error.message });
+      request.log.error({ err: error }, "Draft lookup failed.");
+      return reply.code(500).send({ error: "Unable to load draft." });
+    }
+  });
+
+  app.post<{ Body: {
+    mode?: "individual" | "bulk"; subject?: string; bodyText?: string;
+    recipientEmail?: string | null; recipientGroupIds?: string[]; replyToEmail?: string;
+  } }>("/api/drafts", async (request, reply) => {
+    if (!options.composition) return reply.code(503).send({ error: "Drafts are unavailable." });
+    try {
+      const draft = await options.composition.createDraft({
+        mode: request.body?.mode ?? "individual",
+        subject: request.body?.subject ?? "",
+        bodyText: request.body?.bodyText ?? "",
+        recipientEmail: request.body?.recipientEmail ?? null,
+        recipientGroupIds: request.body?.recipientGroupIds ?? [],
+        replyToEmail: request.body?.replyToEmail ?? ""
+      });
+      return reply.code(201).send(draft);
+    } catch (error) {
+      if (error instanceof CompositionError) return reply.code(error.statusCode).send({ error: error.message });
+      request.log.error({ err: error }, "Draft save failed.");
+      return reply.code(500).send({ error: "Unable to save draft." });
+    }
+  });
+
+  app.patch<{ Params: { id: string }; Body: {
+    mode?: "individual" | "bulk"; subject?: string; bodyText?: string;
+    recipientEmail?: string | null; recipientGroupIds?: string[]; replyToEmail?: string;
+  } }>("/api/drafts/:id", async (request, reply) => {
+    if (!options.composition) return reply.code(503).send({ error: "Drafts are unavailable." });
+    try {
+      return await options.composition.updateDraft(request.params.id, {
+        mode: request.body?.mode ?? "individual",
+        subject: request.body?.subject ?? "",
+        bodyText: request.body?.bodyText ?? "",
+        recipientEmail: request.body?.recipientEmail ?? null,
+        recipientGroupIds: request.body?.recipientGroupIds ?? [],
+        replyToEmail: request.body?.replyToEmail ?? ""
+      });
+    } catch (error) {
+      if (error instanceof CompositionError) return reply.code(error.statusCode).send({ error: error.message });
+      request.log.error({ err: error }, "Draft update failed.");
+      return reply.code(500).send({ error: "Unable to update draft." });
+    }
+  });
+
+  app.delete<{ Params: { id: string } }>("/api/drafts/:id", async (request, reply) => {
+    if (!options.composition) return reply.code(503).send({ error: "Drafts are unavailable." });
+    try {
+      await options.composition.deleteDraft(request.params.id);
+      return reply.code(204).send();
+    } catch (error) {
+      if (error instanceof CompositionError) return reply.code(error.statusCode).send({ error: error.message });
+      request.log.error({ err: error }, "Draft deletion failed.");
+      return reply.code(500).send({ error: "Unable to delete draft." });
+    }
+  });
+
+  app.get("/api/templates", async (request, reply) => {
+    if (!options.composition) return reply.code(503).send({ error: "Templates are unavailable." });
+    try {
+      return await options.composition.listTemplates();
+    } catch (error) {
+      request.log.error({ err: error }, "Template list failed.");
+      return reply.code(500).send({ error: "Unable to load templates." });
+    }
+  });
+
+  app.get<{ Params: { id: string } }>("/api/templates/:id", async (request, reply) => {
+    if (!options.composition) return reply.code(503).send({ error: "Templates are unavailable." });
+    try {
+      return await options.composition.getTemplate(request.params.id);
+    } catch (error) {
+      if (error instanceof CompositionError) return reply.code(error.statusCode).send({ error: error.message });
+      request.log.error({ err: error }, "Template lookup failed.");
+      return reply.code(500).send({ error: "Unable to load template." });
+    }
+  });
+
+  app.post<{ Body: { name?: string; subject?: string; bodyText?: string } }>(
+    "/api/templates",
+    async (request, reply) => {
+      if (!options.composition) return reply.code(503).send({ error: "Templates are unavailable." });
+      try {
+        return reply.code(201).send(await options.composition.createTemplate({
+          name: request.body?.name ?? "",
+          subject: request.body?.subject ?? "",
+          bodyText: request.body?.bodyText ?? ""
+        }));
+      } catch (error) {
+        if (error instanceof CompositionError) return reply.code(error.statusCode).send({ error: error.message });
+        request.log.error({ err: error }, "Template creation failed.");
+        return reply.code(500).send({ error: "Unable to create template." });
+      }
+    }
+  );
+
+  app.patch<{ Params: { id: string }; Body: { name?: string; subject?: string; bodyText?: string } }>(
+    "/api/templates/:id",
+    async (request, reply) => {
+      if (!options.composition) return reply.code(503).send({ error: "Templates are unavailable." });
+      try {
+        return await options.composition.updateTemplate(request.params.id, {
+          name: request.body?.name ?? "",
+          subject: request.body?.subject ?? "",
+          bodyText: request.body?.bodyText ?? ""
+        });
+      } catch (error) {
+        if (error instanceof CompositionError) return reply.code(error.statusCode).send({ error: error.message });
+        request.log.error({ err: error }, "Template update failed.");
+        return reply.code(500).send({ error: "Unable to update template." });
+      }
+    }
+  );
+
+  app.delete<{ Params: { id: string } }>("/api/templates/:id", async (request, reply) => {
+    if (!options.composition) return reply.code(503).send({ error: "Templates are unavailable." });
+    try {
+      await options.composition.deleteTemplate(request.params.id);
+      return reply.code(204).send();
+    } catch (error) {
+      if (error instanceof CompositionError) return reply.code(error.statusCode).send({ error: error.message });
+      request.log.error({ err: error }, "Template deletion failed.");
+      return reply.code(500).send({ error: "Unable to delete template." });
+    }
+  });
+
 
   app.post("/auth/logout", async (request, reply) => {
     await options.auth.logout(request.cookies[SESSION_COOKIE]);
@@ -318,7 +505,7 @@ export function buildServer(options: {
 
   app.get("/", async (request, reply) => {
     reply.type("text/html; charset=utf-8");
-    return reply.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><body><main><h1>Simple Mailer</h1><p>Signed in as ${escapeHtml(request.authSession?.email ?? "")}</p><p><a href="/settings/sender">Sender settings</a> · <a href="/settings/recipients">Contacts & groups</a></p><button id="logout">Sign out</button></main><script>document.getElementById("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.href="/login";});</script></body></html>`);
+    return reply.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><body><main><h1>Simple Mailer</h1><p>Signed in as ${escapeHtml(request.authSession?.email ?? "")}</p><p><a href="/settings/sender">Sender settings</a> · <a href="/settings/recipients">Contacts & groups</a> · <a href="/compose">Compose</a></p><button id="logout">Sign out</button></main><script>document.getElementById("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.href="/login";});</script></body></html>`);
   });
 
   return app;
@@ -340,8 +527,9 @@ async function main() {
   const auth = new AuthService(new PostgresAuthRepository(pool), pepper);
   const sender = new SenderService(new PostgresSenderRepository(pool), process.env.BREVO_API_KEY);
   const recipients = new RecipientService(new PostgresRecipientRepository(pool));
+  const composition = new CompositionService(new PostgresCompositionRepository(pool));
   const webhookToken = process.env.BREVO_WEBHOOK_BEARER_TOKEN;
-  const app = buildServer({ auth, sender, recipients, ...(webhookToken ? { webhookToken } : {}) });
+  const app = buildServer({ auth, sender, recipients, composition, ...(webhookToken ? { webhookToken } : {}) });
 
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? "0.0.0.0";
