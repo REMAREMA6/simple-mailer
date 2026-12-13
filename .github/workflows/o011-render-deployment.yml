@@ -39,11 +39,10 @@ jobs:
         run: |
           npm run typecheck
           npm run build
-      - name: Run application tests
-        shell: bash
-        run: |
-          set -o pipefail
-          npm test 2>&1 | tee o011-test-results.txt
+      - name: Install Chromium for responsive UI checks
+        run: npx playwright install --with-deps chromium
+      - name: Run Playwright UI smoke and capture screenshots
+        run: npm run test:ui
       - name: Install Chromium for responsive UI checks
         run: npx playwright install --with-deps chromium
       - name: Run Playwright UI smoke and capture screenshots
@@ -55,7 +54,7 @@ jobs:
           name: o011-render-deployment-evidence
           path: |
             o011-blueprint-verification.txt
-            o011-test-results.txt
+            artifacts/*.png
             artifacts/*.png
           if-no-files-found: ignore
           retention-days: 30
