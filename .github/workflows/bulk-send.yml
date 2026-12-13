@@ -1,0 +1,57 @@
+name: Bulk send
+
+on:
+  workflow_dispatch:
+    inputs:
+      recipients:
+        description: Email addresses separated by commas
+        required: true
+        default: victormakuo2002@gmail.com, igbokesomto@gmail.com
+      subject:
+        description: Subject
+        required: true
+      message:
+        description: Plain-text message (use \n for new lines)
+        required: true
+      sender_email:
+        description: Verified Brevo sender (leave empty to use the first active sender)
+        required: false
+      sender_name:
+        description: Sender display name
+        required: false
+        default: Simple Mailer
+      reply_to:
+        description: Reply-To (leave empty to use the sender)
+        required: false
+      dry_run:
+        description: Validate only, send nothing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bulk-send
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+      - name: Send
+        env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          RECIPIENTS: ${{ inputs.recipients }}
+          SUBJECT: ${{ inputs.subject }}
+          MESSAGE: ${{ inputs.message }}
+          SENDER_EMAIL: ${{ inputs.sender_email }}
+          SENDER_NAME: ${{ inputs.sender_name }}
+          REPLY_TO: ${{ inputs.reply_to }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: node scripts/bulk-send.mjs

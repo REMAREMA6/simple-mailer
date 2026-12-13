@@ -76,7 +76,7 @@ class FakeCompositionRepository implements CompositionRepository {
   async getDraft(id: string) { return this.drafts.find((draft) => draft.id === id) ?? null; }
   async createDraft(input: DraftInput) {
     const draft: DraftRecord = {
-      id: nextFakeDraftId++ === 0 ? DRAFT_ID : "55555555-5555-4555-8555-555555555555",
+      id: nextFakeDraftId++ === 0 ? DRAFT_ID : `55555555-5555-4555-8555-${String(nextFakeDraftId).padStart(12, "0")}`,
       composition_mode: input.mode,
       subject: input.subject,
       body_text: input.bodyText,
@@ -165,6 +165,64 @@ test("individual preview matches text and applies the selected Reply-To", async 
   assert.equal(preview.messageCount, 1);
   assert.equal(preview.separateMessages, false);
   assert.equal(preview.sendBlockedReasons.length, 0);
+});
+
+test("individual preview accepts multiple pasted addresses, removes duplicates and excludes suppressed ones", async () => {
+  const service = new CompositionService(new FakeCompositionRepository());
+  const preview = await service.preview({
+    mode: "individual",
+    recipientEmail: "one@example.com, SECOND@example.org\nsecond@example.org,blocked@example.com",
+    replyToEmail: "reply@example.net",
+    subject: "Subject",
+    bodyText: "Body"
+  });
+  assert.deepEqual(
+    preview.recipients.map((recipient) => recipient.email),
+    ["one@example.com", "second@example.org"]
+  );
+  assert.equal(preview.recipientCount, 2);
+  assert.equal(preview.messageCount, 2);
+  assert.equal(preview.separateMessages, true);
+  assert.equal(preview.excludedRecipients[0]?.email, "blocked@example.com");
+  assert.equal(preview.excludedRecipients[0]?.reason, "Suppressed: unsubscribe");
+});
+
+test("individual preview rejects an invalid address in a pasted list", async () => {
+  const service = new CompositionService(new FakeCompositionRepository());
+  await assert.rejects(
+    service.preview({
+      mode: "individual",
+      recipientEmail: "one@example.com\nnot an email",
+      replyToEmail: "reply@example.net",
+      subject: "Subject",
+      bodyText: "Body"
+    }),
+    (error: unknown) => error instanceof CompositionError
+      && error.statusCode === 400
+      && /not an email/.test(error.message)
+  );
+});
+
+test("individual drafts store and restore multiple pasted addresses", async () => {
+  const repository = new FakeCompositionRepository();
+  const service = new CompositionService(repository);
+  const draft = await service.createDraft({
+    mode: "individual",
+    recipientEmail: "one@example.com\nTWO@example.org",
+    replyToEmail: "",
+    subject: "",
+    bodyText: ""
+  });
+  assert.equal(draft.recipient_email, "one@example.com\ntwo@example.org");
+  assert.equal((await service.getDraft(draft.id)).recipient_email, "one@example.com\ntwo@example.org");
+  await service.updateDraft(draft.id, {
+    mode: "individual",
+    recipientEmail: "three@example.net",
+    replyToEmail: "",
+    subject: "",
+    bodyText: ""
+  });
+  assert.equal((await service.getDraft(draft.id)).recipient_email, "three@example.net");
 });
 
 test("preview rejects an empty subject or plain-text body", async () => {
