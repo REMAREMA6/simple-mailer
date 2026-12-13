@@ -86,10 +86,11 @@ let senderConfig = {
 const browser = await chromium.launch({ headless: true });
 const pageErrors = [];
 try {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const page = await context.newPage();
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
-  await page.route("**/api/**", async (route) => {
+  await context.route("**/api/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const method = request.method();
@@ -380,7 +381,7 @@ try {
   assert.equal(recipientOverflow, false, "Recipients page should not overflow horizontally on mobile.");
 
   // Sender configuration and provider-verification status.
-  const senderPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  const senderPage = await context.newPage();
   senderPage.on("pageerror", (error) => pageErrors.push(error.message));
   await senderPage.goto(baseUrl + "/settings/sender");
   await senderPage.getByRole("heading", { name: "Sender identity" }).waitFor();
@@ -402,7 +403,7 @@ try {
 
 
   // Plain-text composition, draft restore, template isolation and bulk preview.
-  const composePage = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  const composePage = await context.newPage();
   composePage.on("pageerror", (error) => pageErrors.push(error.message));
   await composePage.goto(baseUrl + "/compose");
   await composePage.getByRole("heading", { name: "Compose a message" }).waitFor();
