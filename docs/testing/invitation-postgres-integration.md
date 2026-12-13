@@ -28,8 +28,48 @@ schema and SQL-path checks.
 The test checks that the branch has migration 0006 and starts with no account
 or invitation rows. It exercises the real `InvitationService` against
 PostgreSQL, including wrong-email attempts, replacement links, expiry,
-revocation, one-time redemption, token hashing, and concurrent replay. It
-removes only the test records it created.
+revocation, one-time redemption, token hashing, and concurrent replay. A
+second integration test exercises the actual Fastify administrator and signup
+HTTP routes against PostgreSQL: unauthorized admin access, invitation
+creation, token-hash-only persistence, email mismatch, successful account
+creation, Argon2id hashing, replay rejection, and the single-account guard.
+Both tests remove only the records they create.
 
-If the secret is absent, the test is reported as skipped; the rest of the
-acceptance suite still runs.
+The browser acceptance suite also checks the signup token fragment handling
+and administrator create/revoke screens. The combined O-001 run
+[49082854786](https://github.com/REMAREMA6/simple-mailer/actions/runs/49082854786)
+passed: 55 tests passed, 0 failed, and 6 were skipped because they belong to
+other opt-in Neon integration suites. The isolated test branch was verified
+clean afterward (zero accounts, invitations, and invitation audit events).
+
+## Render staging verification still required
+
+The existing Render service `simple-mailer-3q2c` is connected to the
+production database and must not be used for disposable signup testing. The
+production database has not received migration 0006. Use a separate Render
+web service for the test branch:
+
+1. Create a new Node web service from
+   `REMAREMA6/simple-mailer`, branch
+   `developer/simple-mailer-workspace`, Frankfurt region, free plan.
+2. Build command: `npm install --include=dev && npm run build`.
+3. Start command: `npm start`; health check path: `/health`.
+4. Set `DATABASE_URL` to the connection string copied from the
+   `simple-mailer-invitations-test` Neon branch above. Never use the
+   production connection string.
+5. Set `NODE_ENV=production`, a newly generated `RATE_LIMIT_PEPPER` of at
+   least 32 characters, a separate `INVITATION_ADMIN_TOKEN` of at least 32
+   characters, and `APP_BASE_URL` to the new Render service's HTTPS URL.
+   Enter secrets directly in the Render Dashboard; do not commit or post them.
+6. After the service is live, verify `/health`, open
+   `/admin/invitations`, create a link for an owner-controlled disposable
+   address, complete signup and login, then verify the account and consumed
+   invitation in the isolated branch. Remove only that disposable account and
+   its invitation/audit records after the live test.
+
+Do not issue a real client invitation or apply migration 0006 to production
+until the staging flow has passed and the production rollout is explicitly
+approved.
+
+If the GitHub Actions secret is absent, the PostgreSQL tests are reported as
+skipped; the rest of the acceptance suite still runs.
