@@ -13,6 +13,7 @@ test("bulk execution claims are quota-limited, cancellable, recover conservative
   const client = await pool.connect();
   const repository = new PostgresSendOperationRepository(client);
   const suffix = randomUUID();
+  const quotaScope = `test-${suffix}`;
   let operationId = "";
   try {
     await client.query("BEGIN");
@@ -28,14 +29,14 @@ test("bulk execution claims are quota-limited, cancellable, recover conservative
     });
     operationId = operation.id;
 
-    const first = await repository.claimNextAttempt(operation.id, "worker-a", 2, 120);
-    const second = await repository.claimNextAttempt(operation.id, "worker-b", 2, 120);
+    const first = await repository.claimNextAttempt(operation.id, "worker-a", 2, 120, quotaScope);
+    const second = await repository.claimNextAttempt(operation.id, "worker-b", 2, 120, quotaScope);
     assert.equal(first.kind, "claimed");
     assert.equal(second.kind, "claimed");
     if (first.kind !== "claimed" || second.kind !== "claimed") throw new Error("Expected two claimed occurrences.");
     assert.notEqual(first.attempt.id, second.attempt.id, "two workers must not claim the same occurrence");
 
-    const quota = await repository.claimNextAttempt(operation.id, "worker-c", 2, 120);
+    const quota = await repository.claimNextAttempt(operation.id, "worker-c", 2, 120, quotaScope);
     assert.equal(quota.kind, "quota_exhausted");
     assert.equal(await repository.recordOutcome({
       operationId: operation.id, attemptId: first.attempt.id, state: "accepted", providerMessageId: "mock-accepted"
@@ -50,7 +51,7 @@ test("bulk execution claims are quota-limited, cancellable, recover conservative
       not_attempted: 1, unknown: 0, bounced: 0
     });
 
-    await client.query("DELETE FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date");
+    await client.query("DELETE FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope = $1", [quotaScope]);
 
     const cancelledOperation = await repository.createOperation({
       subject: `O-007 cancellation ${suffix}`,
@@ -61,7 +62,7 @@ test("bulk execution claims are quota-limited, cancellable, recover conservative
         { email: `cancel-two-${suffix}@example.invalid` }
       ]
     });
-    const inFlight = await repository.claimNextAttempt(cancelledOperation.id, "worker-cancel", 10, 120);
+    const inFlight = await repository.claimNextAttempt(cancelledOperation.id, "worker-cancel", 10, 120, quotaScope);
     assert.equal(inFlight.kind, "claimed");
     assert.equal(await repository.cancelOperation(cancelledOperation.id), true);
     const cancelling = await repository.getOperation(cancelledOperation.id);
@@ -82,11 +83,11 @@ test("bulk execution claims are quota-limited, cancellable, recover conservative
       replyToEmail: "reply@example.invalid",
       recipients: [{ email: `restart-${suffix}@example.invalid` }]
     });
-    const leased = await repository.claimNextAttempt(recoveryOperation.id, "worker-crash", 10, 120);
+    const leased = await repository.claimNextAttempt(recoveryOperation.id, "worker-crash", 10, 120, quotaScope);
     assert.equal(leased.kind, "claimed");
     if (leased.kind !== "claimed") throw new Error("Expected a leased attempt.");
     await client.query("UPDATE recipient_attempts SET lease_expires_at = now() - interval '1 second' WHERE id = $1", [leased.attempt.id]);
-    const resumed = await repository.claimNextAttempt(recoveryOperation.id, "worker-resume", 10, 120);
+    const resumed = await repository.claimNextAttempt(recoveryOperation.id, "worker-resume", 10, 120, quotaScope);
     assert.equal(resumed.kind, "unknown_reconciliation_required");
     const recovered = await repository.getOperation(recoveryOperation.id);
     assert.equal(recovered?.attempts[0]?.status, "unknown");
@@ -103,6 +104,7 @@ test("concurrent workers cannot claim the same queued recipient occurrence", {
 }, async () => {
   const pool = new Pool({ connectionString: databaseUrl, max: 4, ssl: { rejectUnauthorized: true } });
   const suffix = randomUUID();
+  const quotaScope = `test-${suffix}`;
   let operationId = "";
   try {
     const repository = new PostgresSendOperationRepository(pool);
@@ -117,8 +119,8 @@ test("concurrent workers cannot claim the same queued recipient occurrence", {
     });
     operationId = operation.id;
     const claims = await Promise.all([
-      repository.claimNextAttempt(operation.id, "concurrent-worker-a", 100, 120),
-      repository.claimNextAttempt(operation.id, "concurrent-worker-b", 100, 120)
+      repository.claimNextAttempt(operation.id, "concurrent-worker-a", 100, 120, quotaScope),
+      repository.claimNextAttempt(operation.id, "concurrent-worker-b", 100, 120, quotaScope)
     ]);
     assert.ok(claims.every((claim) => claim.kind === "claimed"));
     const claimedIds = claims.flatMap((claim) => claim.kind === "claimed" ? [claim.attempt.id] : []);
@@ -131,7 +133,7 @@ test("concurrent workers cannot claim the same queued recipient occurrence", {
         await cleanup.query("BEGIN");
         await cleanup.query("DELETE FROM recipient_attempts WHERE operation_id = $1", [operationId]);
         await cleanup.query("DELETE FROM send_operations WHERE id = $1", [operationId]);
-        await cleanup.query("DELETE FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND reserved_count = 2");
+        await cleanup.query("DELETE FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope = $1 AND reserved_count = 2", [quotaScope]);
         await cleanup.query("COMMIT");
       } catch (error) {
         await cleanup.query("ROLLBACK");
