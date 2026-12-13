@@ -39,3 +39,11 @@ Append dated entries. Keep observations separate from decisions; link evidence a
 - Neon-backed tests verified global email/IP login throttling and session persistence, unique token hashes, lookup/touch/revocation. Session integration mutations were enclosed in a transaction and rolled back.
 - Evidence artifact `o001-authentication-evidence` retained on the workflow run.
 - The real owner account is not seeded until O-011 has a running Render service and the owner supplies the intended credentials. O-001 issue stays open for that operational bootstrap.
+
+
+## 2026-12-13 — O-011 Render deployment contract
+- Render web service plan selected: `0.5c-512mb` (0.5 CPU, 512 MB RAM), currently $7/month per instance; paid web services do not spin down. A separate background worker can use the same continuously running plan and incurs a separate instance charge; defer until O-007.
+- Service region is Frankfurt to match Neon `aws-eu-central-1`; Render filesystem is ephemeral and must not hold durable queue or account state.
+- `render.yaml` configures Node 22.19.0, paid web service, `/health`, 60-second graceful shutdown, checks-gated auto-deploy, build filters and secret-safe environment variables. Neon remains the only database.
+- O-011 CI run [49043349363](https://github.com/REMAREMA6/simple-mailer/actions/runs/49043349363) passed Blueprint validation, typecheck/build and app tests; evidence artifact retained.
+- Actual Render service creation, runtime health/restart verification and owner bootstrap are pending Render account connection. Do not mark O-011 complete until verified on a live service.
