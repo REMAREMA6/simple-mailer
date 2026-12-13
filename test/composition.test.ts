@@ -294,3 +294,29 @@ test("templates are named, persisted independently and cannot be duplicated by c
   await service.deleteTemplate(template.id);
   assert.equal((await service.listTemplates()).length, 0);
 });
+
+test("preview rejects mixing an individual address with bulk groups", async () => {
+  const service = new CompositionService(new FakeCompositionRepository());
+  await assert.rejects(
+    service.preview({
+      mode: "individual",
+      recipientEmail: "one@example.com",
+      recipientGroupIds: [GROUP_A],
+      replyToEmail: "reply@example.net",
+      subject: "S",
+      bodyText: "B"
+    }),
+    (error: unknown) => error instanceof CompositionError && error.statusCode === 400
+  );
+  await assert.rejects(
+    service.preview({
+      mode: "bulk",
+      recipientEmail: "one@example.com",
+      recipientGroupIds: [GROUP_A],
+      replyToEmail: "reply@example.net",
+      subject: "S",
+      bodyText: "B"
+    }),
+    (error: unknown) => error instanceof CompositionError && error.statusCode === 400
+  );
+});
