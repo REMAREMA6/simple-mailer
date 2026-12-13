@@ -58,10 +58,11 @@ test("bulk operation routes expose queued creation, progress, bounded resume and
     async get(operationId: string) {
       calls.push("get");
       return operationId === id
-        ? { operation: { id, status: "queued", recipient_total: 2 }, progress: { queued: 2 } }
-        : { operation: null, progress: {} };
-    }
-  } as unknown as Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get">;
+        ? { operation: { id, status: "queued", recipient_total: 2, attempts: [] }, progress: { queued: 2 }, providerEvents: [] }
+        : { operation: null, progress: {}, providerEvents: [] };
+    },
+    async list() { return []; }
+  } as unknown as Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get" | "list">;
   const app = buildServer({ auth, bulkExecution: bulk, publicDir: path.resolve(process.cwd(), "public") });
   try {
     await app.ready();
