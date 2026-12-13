@@ -23,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: o005-composition
+  group: simple-mailer-neon-acceptance
   cancel-in-progress: false
 
 jobs:
