@@ -16,7 +16,9 @@ const server = createServer(async (request, response) => {
     ? "recipients.html"
     : pathname === "/settings/sender" || pathname === "/sender.html"
       ? "sender.html"
-      : null;
+      : pathname === "/compose" || pathname === "/compose.html"
+        ? "compose.html"
+        : null;
   if (!file) {
     response.writeHead(404);
     response.end("Not found");
