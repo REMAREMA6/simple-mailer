@@ -34,7 +34,6 @@ test("unauthenticated requests are rejected by default across app, data, send an
   app.post("/auth/recovery", async () => ({ recovered: true }));
 
   const checks = [
-    ["GET", "/"],
     ["GET", "/auth/session"],
     ["GET", "/test/protected"],
     ["POST", "/api/send"],
@@ -66,6 +65,27 @@ test("unauthenticated requests are rejected by default across app, data, send an
   }
   const registration = await app.inject({ method: "GET", url: "/register" });
   assert.equal(registration.statusCode, 401, "public registration must not exist or be publicly accessible");
+  await app.close();
+});
+
+test("signed-out visitors are sent to the public interactive demo", async () => {
+  const app = buildServer({ auth: fakeAuth() });
+  const root = await app.inject({ method: "GET", url: "/" });
+  assert.equal(root.statusCode, 302);
+  assert.equal(root.headers.location, "/demo");
+
+  const demo = await app.inject({ method: "GET", url: "/demo" });
+  assert.equal(demo.statusCode, 200);
+  assert.match(String(demo.headers["cache-control"]), /no-store/i);
+  assert.match(String(demo.headers["referrer-policy"]), /no-referrer/i);
+  assert.match(String(demo.headers["x-robots-tag"]), /noindex, nofollow/i);
+  assert.equal(demo.headers["x-content-type-options"], "nosniff");
+  assert.match(String(demo.headers["content-security-policy"]), /default-src 'self'/);
+  assert.match(demo.body, /Interactive demo/);
+  assert.match(demo.body, /fictional sample data/i);
+  assert.match(demo.body, /updates@demo\.example\.invalid/);
+  assert.match(demo.body, /Sending is disabled in this demo/);
+  assert.doesNotMatch(demo.body, /fetch\(["']\/api\/(?:send|send-operations)/);
   await app.close();
 });
 
