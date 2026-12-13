@@ -154,10 +154,12 @@
           const stateCell = el("td"); stateCell.append(status(recipient.status)); row.append(stateCell);
           row.append(el("td", recipient.providerMessageId || "—"),
             el("td", recipient.failureReason || "—"),
+            el("td", date(recipient.createdAt)),
+            el("td", date(recipient.updatedAt)),
             el("td", date(recipient.providerEventAt)));
           return row;
         });
-        $("recipients").replaceChildren(renderTable(["Recipient", "Outcome", "Provider reference", "Reason", "Provider event"], recipientRows));
+        $("recipients").replaceChildren(renderTable(["Recipient", "Outcome", "Provider reference", "Reason", "Attempt created", "Last updated", "Provider event"], recipientRows));
         const eventRows = data.providerEvents.map((event) => {
           const row = el("tr");
           row.append(el("td", event.eventType), el("td", event.email),
@@ -166,7 +168,7 @@
           return row;
         });
         $("events").replaceChildren(eventRows.length
-          ? renderTable(["Event", "Recipient", "Provider reference", "Occurred", "State"], eventRows)
+          ? renderTable(["Event", "Recipient", "Provider reference", "Occurred", "Received", "State"], eventRows)
           : el("p", "No provider delivery events have been recorded for this operation.", "empty"));
         $("detail").scrollIntoView({ behavior: "smooth", block: "start" });
       } catch (error) {
