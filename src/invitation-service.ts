@@ -74,21 +74,31 @@ export class InvitationService {
   }
 
   async revoke(invitationId: string, revokedBy: string): Promise<boolean> {
-    const result = await this.pool.query(
-      `UPDATE account_signup_invitations
-       SET revoked_at = now()
-       WHERE id = $1 AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at > now()
-       RETURNING id`,
-      [invitationId]
-    );
-    if (result.rowCount) {
-      await this.pool.query(
-        `INSERT INTO audit_events(actor_type, actor_id, event_type, entity_type, entity_id)
-         VALUES ('system', $1, 'signup_invitation_revoked', 'signup_invitation', $2)`,
-        [revokedBy, invitationId]
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      const result = await client.query(
+        `UPDATE account_signup_invitations
+         SET revoked_at = now()
+         WHERE id = $1 AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at > now()
+         RETURNING id`,
+        [invitationId]
       );
+      if (result.rowCount) {
+        await client.query(
+          `INSERT INTO audit_events(actor_type, actor_id, event_type, entity_type, entity_id)
+           VALUES ('system', $1, 'signup_invitation_revoked', 'signup_invitation', $2)`,
+          [revokedBy, invitationId]
+        );
+      }
+      await client.query("COMMIT");
+      return (result.rowCount ?? 0) === 1;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
     }
-    return (result.rowCount ?? 0) === 1;
   }
 
   async redeem(token: string, emailInput: string, password: string): Promise<void> {
@@ -102,6 +112,8 @@ export class InvitationService {
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN");
+      // Serialize account creation with invitation issuance so neither can race the single-account check.
+      await client.query("SELECT pg_advisory_xact_lock(81024002)");
       const invitation = await client.query<{
         id: string; email_normalized: string; expires_at: Date;
         consumed_at: Date | null; revoked_at: Date | null;
@@ -117,23 +129,24 @@ export class InvitationService {
       if (row.expires_at.getTime() <= Date.now()) throw new InvitationError("expired");
       if (row.email_normalized !== email) throw new InvitationError("email_mismatch");
 
-      await client.query("SELECT pg_advisory_xact_lock(81024001)");
       const existing = await client.query("SELECT count(*)::int AS count FROM app_account");
       if ((existing.rows[0]?.count ?? 0) > 0) throw new InvitationError("account_exists");
 
       const passwordHash = await hashPassword(password);
-      await client.query(
-        "INSERT INTO app_account(email, password_hash, password_changed_at) VALUES ($1, $2, now())",
+      const account = await client.query<{ id: string }>(
+        "INSERT INTO app_account(email, password_hash, password_changed_at) VALUES ($1, $2, now()) RETURNING id",
         [email, passwordHash]
       );
+      const accountId = account.rows[0]?.id;
+      if (!accountId) throw new Error("Client account was not created.");
       await client.query(
         "UPDATE account_signup_invitations SET consumed_at = now() WHERE id = $1 AND consumed_at IS NULL AND revoked_at IS NULL",
         [row.id]
       );
       await client.query(
         `INSERT INTO audit_events(actor_type, event_type, entity_type, entity_id, details)
-         VALUES ('system', 'client_account_created_from_invitation', 'account', (SELECT id::text FROM app_account LIMIT 1), jsonb_build_object('invitation_id', $1))`,
-        [row.id]
+         VALUES ('system', 'client_account_created_from_invitation', 'account', $2, jsonb_build_object('invitation_id', $1))`,
+        [row.id, accountId]
       );
       await client.query("COMMIT");
     } catch (error) {
