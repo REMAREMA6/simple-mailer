@@ -15,6 +15,12 @@ export interface ProviderSubmissionResult {
   reason: string | null;
 }
 
+export interface SubmissionObserver {
+  onPrepared?(recipients: BrevoRecipient[]): Promise<void>;
+  beforeRecipient?(recipient: BrevoRecipient, index: number): Promise<void>;
+  afterRecipient?(result: ProviderSubmissionResult, index: number): Promise<void>;
+}
+
 type SenderReadiness = {
   assertReadyForSend(): Promise<SenderConfig>;
 };
@@ -55,7 +61,7 @@ export class BrevoSubmissionService {
     subject: string;
     textContent: string;
     replyToEmail: string;
-  }): Promise<ProviderSubmissionResult[]> {
+  }, observer?: SubmissionObserver): Promise<ProviderSubmissionResult[]> {
     if (!Array.isArray(input.recipients) || input.recipients.length === 0) {
       throw new BrevoSubmissionError(400, "At least one recipient is required.");
     }
@@ -107,8 +113,11 @@ export class BrevoSubmissionService {
       throw new BrevoSubmissionError(400, "A valid per-send Reply-To address is required.");
     }
 
+    await observer?.onPrepared?.(recipients);
     const results: ProviderSubmissionResult[] = [];
-    for (const recipient of recipients) {
+    for (let index = 0; index < recipients.length; index += 1) {
+      const recipient = recipients[index]!;
+      await observer?.beforeRecipient?.(recipient, index);
       const payload = buildBrevoTransactionalPayload({
         sender: senderConfig,
         recipients: [recipient],
@@ -117,6 +126,7 @@ export class BrevoSubmissionService {
         replyToEmail
       });
 
+      let result: ProviderSubmissionResult;
       try {
         const response = await this.fetcher("https://api.brevo.com/v3/smtp/email", {
           method: "POST",
@@ -138,31 +148,33 @@ export class BrevoSubmissionService {
           } catch {
             // A successful HTTP response still means accepted; absence of a reference is recorded honestly.
           }
-          results.push({ recipient: recipient.email, state: "accepted", providerMessageId, reason: null });
+          result = { recipient: recipient.email, state: "accepted", providerMessageId, reason: null };
         } else if (response.status >= 500 || response.status === 408 || response.status === 429) {
           // Do not retry ambiguous provider outcomes. Reconciliation belongs to the recovery outcome.
-          results.push({
+          result = {
             recipient: recipient.email,
             state: "unknown",
             providerMessageId: null,
             reason: `Provider outcome is unknown (HTTP ${response.status}); do not retry automatically.`
-          });
+          };
         } else {
-          results.push({
+          result = {
             recipient: recipient.email,
             state: "failed",
             providerMessageId: null,
             reason: `Brevo rejected the submission (HTTP ${response.status}).`
-          });
+          };
         }
       } catch {
-        results.push({
+        result = {
           recipient: recipient.email,
           state: "unknown",
           providerMessageId: null,
           reason: "Provider outcome is unknown after a network error; do not retry automatically."
-        });
+        };
       }
+      results.push(result);
+      await observer?.afterRecipient?.(result, index);
     }
 
     return results;
