@@ -1,6 +1,8 @@
 name: Validate Software Rules captures
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
     paths:
@@ -11,6 +13,8 @@ on:
       - "software-rules/DECLARED-CONTRACTS.md"
       - "software-rules/REFERENCE-CAPTURE-COVERAGE.md"
       - "software-rules/REFERENCE-RULES-BY-FACET.md"
+      - "software-rules/FROZEN-EVIDENCE-INVENTORY.md"
+      - "software-rules/validate-frozen-inventory.mjs"
       - "software-rules/reference-rules-index.json"
       - ".github/workflows/validate-capture.yml"
   workflow_dispatch:
@@ -76,3 +80,5 @@ jobs:
           }
           if (failed) process.exit(1);
           EOF
+      - name: Reconcile frozen reference inventory counts
+        run: node software-rules/validate-frozen-inventory.mjs
