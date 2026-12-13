@@ -47,6 +47,7 @@ export class DurableBrevoSubmissionService {
         state.operation = await this.operations.createOperation({
           subject: input.subject,
           bodyText: input.textContent,
+          replyToEmail: input.replyToEmail,
           recipients: preparedRecipients.map((recipient, index) => ({
             email: recipient.email,
             ...(input.recipients[index]?.occurrenceKey
