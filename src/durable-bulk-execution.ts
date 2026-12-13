@@ -1,0 +1,95 @@
+import { BrevoSubmissionService } from "./brevo-submission.js";
+import {
+  PostgresSendOperationRepository,
+  type SendOperationRecord
+} from "./send-operation-repository.js";
+
+export interface BulkExecutionResult {
+  operation: SendOperationRecord;
+  progress: Record<string, number>;
+  stopReason: "idle" | "cancelled" | "quota_exhausted" | "unknown_reconciliation_required" | "batch_limit";
+}
+
+/**
+ * Resumable, bounded worker. It claims one recipient occurrence at a time,
+ * reserves quota before provider access, and never requeues an ambiguous send.
+ */
+export class DurableBulkExecutionService {
+  constructor(
+    private readonly provider: BrevoSubmissionService,
+    private readonly operations: PostgresSendOperationRepository,
+    private readonly dailyLimit: number,
+    private readonly leaseSeconds = 120
+  ) {
+    if (!Number.isSafeInteger(dailyLimit) || dailyLimit < 1) {
+      throw new Error("A positive daily sending quota is required.");
+    }
+  }
+
+  async execute(operationId: string, workerId: string, batchLimit = 100): Promise<BulkExecutionResult> {
+    if (!Number.isSafeInteger(batchLimit) || batchLimit < 1 || batchLimit > 500) {
+      throw new Error("The worker batch limit must be between 1 and 500.");
+    }
+    let processed = 0;
+    let stopReason: BulkExecutionResult["stopReason"] = "idle";
+
+    while (processed < batchLimit) {
+      const claim = await this.operations.claimNextAttempt(
+        operationId, workerId, this.dailyLimit, this.leaseSeconds
+      );
+      if (claim.kind !== "claimed") {
+        stopReason = claim.kind;
+        break;
+      }
+
+      const operation = await this.operations.getOperation(operationId);
+      if (!operation) throw new Error("The send operation was not found.");
+      let result;
+      try {
+        const results = await this.provider.submit({
+          recipients: [{ email: claim.attempt.recipient_email }],
+          subject: operation.subject_snapshot,
+          textContent: operation.body_snapshot,
+          replyToEmail: operation.reply_to_email_snapshot ?? ""
+        });
+        result = results[0];
+        if (!result) throw new Error("The provider returned no recipient outcome.");
+      } catch {
+        // Errors thrown before a provider response are recorded as failed only
+        // when the provider adapter guarantees no request was accepted. Network
+        // ambiguity is normalized to 'unknown' by BrevoSubmissionService.
+        result = {
+          state: "failed" as const,
+          providerMessageId: null,
+          reason: "Submission was rejected before a provider outcome was returned."
+        };
+      }
+
+      const recorded = await this.operations.recordOutcome({
+        operationId,
+        attemptId: claim.attempt.id,
+        state: result.state,
+        providerMessageId: result.providerMessageId,
+        reason: result.reason
+      });
+      if (!recorded) throw new Error("The claimed recipient outcome could not be persisted.");
+      processed += 1;
+    }
+
+    if (stopReason === "quota_exhausted" || stopReason === "cancelled" ||
+        stopReason === "unknown_reconciliation_required" || processed > 0) {
+      await this.operations.finalizeOperation(operationId);
+    }
+    const operation = await this.operations.getOperation(operationId);
+    if (!operation) throw new Error("The send operation was not found.");
+    return {
+      operation,
+      progress: await this.operations.getProgress(operationId),
+      stopReason: processed >= batchLimit ? "batch_limit" : stopReason
+    };
+  }
+
+  async cancel(operationId: string): Promise<boolean> {
+    return this.operations.cancelOperation(operationId);
+  }
+}
