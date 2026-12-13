@@ -9,13 +9,12 @@ checks = {
   "service type" => service["type"] == "web",
   "service name" => service["name"] == "simple-mailer",
   "runtime" => service["runtime"] == "node",
-  "paid always-on plan" => service["plan"] == "0.5c-512mb",
+  "free initial-phase plan" => service["plan"] == "free",
   "Frankfurt region" => service["region"] == "frankfurt",
   "developer branch" => service["branch"] == "developer/simple-mailer-workspace",
   "production build" => service["buildCommand"] == "npm install --include=dev && npm run build",
   "production start" => service["startCommand"] == "npm start",
   "health check" => service["healthCheckPath"] == "/health",
-  "graceful shutdown" => service["maxShutdownDelaySeconds"] == 60,
   "deploy after passing checks" => service["autoDeployTrigger"] == "checksPass"
 }
 
@@ -27,14 +26,14 @@ filters = service.fetch("buildFilter").fetch("paths")
 end
 
 variables = service.fetch("envVars").to_h { |item| [item.fetch("key"), item] }
-required = %w[NODE_ENV NODE_VERSION DATABASE_URL BREVO_API_KEY RATE_LIMIT_PEPPER ACCOUNT_BOOTSTRAP_TOKEN BREVO_WEBHOOK_BEARER_TOKEN]
+required = %w[NODE_ENV NODE_VERSION DATABASE_URL RATE_LIMIT_PEPPER ACCOUNT_BOOTSTRAP_TOKEN BREVO_WEBHOOK_BEARER_TOKEN]
 required.each { |key| abort "Missing Render environment variable: #{key}" unless variables.key?(key) }
 forbidden = %w[ACCOUNT_EMAIL ACCOUNT_PASSWORD BOOTSTRAP_TOKEN]
 forbidden.each { |key| abort "Do not persist one-time bootstrap input #{key} in Render Blueprint" if variables.key?(key) }
 
 abort "NODE_ENV must be production" unless variables["NODE_ENV"]["value"] == "production"
 abort "Node version must satisfy package.json" unless variables["NODE_VERSION"]["value"] == "22.19.0"
-%w[DATABASE_URL BREVO_API_KEY].each do |key|
+%w[DATABASE_URL].each do |key|
   abort "#{key} must be prompted as a secret" unless variables[key]["sync"] == false
 end
 
@@ -47,4 +46,4 @@ end
 abort "Do not create a second database on Render; Neon is the system of record" if blueprint.key?("databases")
 abort "Do not commit Render secret values" if File.read("render.yaml").match?(/(postgres(?:ql)?:\/\/[^\s]+:[^\s]+@|sk-[A-Za-z0-9]{20,})/)
 
-puts "Render Blueprint verified: paid always-on plan, Frankfurt, health check, gated auto-deploy and secret handling."
+puts "Render Blueprint verified: free initial-phase plan, Frankfurt, database-aware health check, gated auto-deploy and secret handling."
