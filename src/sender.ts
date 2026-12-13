@@ -78,8 +78,8 @@ export class SenderService {
     const replyToEmail = (input.replyToEmail ?? "").trim().toLowerCase() || senderEmail;
     const sendingDomain = input.sendingDomain.trim().toLowerCase().replace(/\.$/, "");
 
-    if (!displayName || displayName.length > 100 || /[\r\n\u0000-\u001f]/.test(displayName)) {
-      throw new SenderError(400, "Enter a sender name between 1 and 100 characters.");
+    if (!displayName || displayName.length > 70 || /[\r\n\u0000-\u001f]/.test(displayName)) {
+      throw new SenderError(400, "Enter a sender name between 1 and 70 characters.");
     }
     if (!validEmail(senderEmail)) {
       throw new SenderError(400, "Enter a valid sender email address.");
