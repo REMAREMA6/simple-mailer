@@ -14,7 +14,7 @@ The system SHALL NOT allow account registration unless a valid invitation token 
 - THEN the system SHALL reject the request and SHALL NOT reveal a usable registration form.
 
 ### Requirement: Administrator issues a specific invitation
-The system SHALL allow only the repository owner, through the owner-only invitation workflow, to create an invitation for one normalized email address. The invitation SHALL have a cryptographically random token, a stored token hash, a creation timestamp and an expiry timestamp.
+The system SHALL allow only a holder of the separate administrator key to create an invitation through the protected HTTPS administrator page, for one normalized email address. The invitation SHALL have a cryptographically random token, a stored token hash, a creation timestamp and an expiry timestamp.
 
 #### Scenario: Invitation created
 - WHEN the administrator creates an invitation for an email address
@@ -57,11 +57,11 @@ The system SHALL NOT provision the developer's GitHub, Render or personal identi
 - THEN the test account SHALL be created through the same invitation rules and SHALL be clearly identified as test-only.
 
 ### Requirement: Separate administrator access
-Invitation creation SHALL require the GitHub repository owner to manually run the invitation workflow. Client accounts SHALL NOT be able to issue invitations.
+Invitation creation and revocation SHALL require the separate `INVITATION_ADMIN_TOKEN`, held in a Render environment secret and submitted only over HTTPS in an Authorization header. Client accounts SHALL NOT be able to issue invitations.
 
-#### Scenario: Non-owner attempts invitation creation
-- WHEN a non-owner attempts to run the invitation workflow
-- THEN the workflow SHALL refuse to create an invitation.
+#### Scenario: Missing or incorrect administrator key
+- WHEN a visitor attempts invitation creation without the valid administrator key
+- THEN the server SHALL reject the request without creating an invitation.
 
 ### Requirement: Single client account boundary
 The initial application SHALL retain its existing single-account model. It SHALL NOT issue another account invitation after the first client account has been created. Supporting multiple staff logins SHALL require a separate approved tenant/account-isolation design.
@@ -84,4 +84,4 @@ The initial application SHALL retain its existing single-account model. It SHALL
 
 ## Current implementation boundary
 
-The first implementation exposes signup at `/signup#token=...` and consumes the token through `POST /auth/signup`. The raw token is in the URL fragment, so it is not sent in the HTTP request or ordinary request logs. The creation workflow is `.github/workflows/create-client-invitation.yml`; it is restricted to the repository owner and stores the generated link in a one-day workflow artifact. The workflow requires the GitHub Actions repository secret `SIMPLE_MAILER_DATABASE_URL`.
+The first implementation exposes signup at `/signup#token=...` and consumes the token through `POST /auth/signup`. The raw token is in the URL fragment, so it is not sent in the HTTP request or ordinary request logs. The administrator page is `/admin/invitations`; its API validates the Render-held `INVITATION_ADMIN_TOKEN`. The raw invitation link is returned only to that authenticated browser session and is not placed in GitHub artifacts, repository files or server logs. The public repository is not used to store invitation links.
