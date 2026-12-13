@@ -247,7 +247,7 @@ test("administrator and signup HTTP routes complete the real PostgreSQL invitati
     );
     assert.equal(account.rowCount, 1);
     assert.equal(account.rows[0]?.email, email);
-    assert.match(account.rows[0]?.password_hash ?? "", /^\\$argon2id\\$/);
+    assert.match(account.rows[0]?.password_hash ?? "", /^\$argon2id\$/);
 
     const consumed = await pool.query(
       "SELECT consumed_at FROM account_signup_invitations WHERE id = $1",
