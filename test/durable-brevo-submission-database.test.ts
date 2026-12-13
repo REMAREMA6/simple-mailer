@@ -82,10 +82,11 @@ test("durable test-send coordinator records each mocked Brevo response before co
       result.operation.attempts.map((attempt) => attempt.status),
       ["accepted", "accepted"]
     );
-    assert.deepEqual(
-      result.operation.attempts.map((attempt) => attempt.provider_message_id),
-      ["mock-message-1", "mock-message-2"]
+    const providerReferences = new Map(
+      result.operation.attempts.map((attempt) => [attempt.occurrence_key, attempt.provider_message_id])
     );
+    assert.equal(providerReferences.get(firstOccurrence), "mock-message-1");
+    assert.equal(providerReferences.get(secondOccurrence), "mock-message-2");
     assert.ok(result.operation.attempts.every((attempt) => attempt.status !== "delivered"));
   } finally {
     await client.query("ROLLBACK");
