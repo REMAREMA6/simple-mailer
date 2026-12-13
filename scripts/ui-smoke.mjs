@@ -100,6 +100,10 @@ try {
     const method = request.method();
     const body = method !== "GET" && method !== "DELETE" ? request.postDataJSON() : null;
 
+    if (url.pathname.startsWith("/admin/api/invitations/") && url.pathname.endsWith("/revoke") && method === "POST") {
+      assert.equal(request.headers()["authorization"], "Bearer test-admin-key");
+      return route.fulfill({ status: 204, body: "" });
+    }
     if (url.pathname === "/admin/api/invitations" && method === "POST") {
       assert.equal(request.headers()["authorization"], "Bearer test-admin-key");
       return route.fulfill({ status: 201, json: {
@@ -369,6 +373,8 @@ try {
   assert.match(await adminPage.locator("#signup-link").inputValue(), /#token=/);
   assert.equal(new URL(adminPage.url()).pathname, "/admin/invitations");
   await adminPage.screenshot({ path: path.join(artifactsDir, "admin-invitations-desktop.png"), fullPage: true });
+  await adminPage.getByRole("button", { name: "Revoke this link" }).click();
+  await adminPage.getByText("Invitation revoked. Its signup link can no longer be used.").waitFor();
   await adminPage.setViewportSize({ width: 390, height: 844 });
   const adminOverflow = await adminPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(adminOverflow, false, "Admin invitation page should not overflow horizontally on mobile.");
