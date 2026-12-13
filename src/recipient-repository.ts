@@ -130,7 +130,7 @@ export class PostgresRecipientRepository implements RecipientRepository {
             OR c.email_normalized LIKE '%' || lower($1) || '%'
             OR COALESCE(c.display_name, '') ILIKE '%' || $1 || '%'
          ORDER BY c.created_at DESC, c.id
-         LIMIT 500`,
+         LIMIT 5000`,
         [search.trim()]
       );
       return result.rows;
