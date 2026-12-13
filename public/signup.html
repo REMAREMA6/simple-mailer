@@ -30,12 +30,12 @@
   </main>
   <script>
     const token = new URLSearchParams(location.hash.slice(1)).get("token") || "";
-    if (token) history.replaceState(null, "", "/signup");
     const form = document.getElementById("signup");
     const status = document.getElementById("status");
     const button = document.getElementById("submit");
     if (/^[A-Za-z0-9_-]{43}$/.test(token)) {
       form.hidden = false;
+      history.replaceState(null, "", "/signup");
     } else {
       status.textContent = "This signup link is missing or invalid. Ask the administrator for a new link.";
     }
