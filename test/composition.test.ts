@@ -248,6 +248,7 @@ test("sender verification state is visible and blocks sending without blocking d
   const repository = new FakeCompositionRepository();
   repository.sender.verification_status = "incomplete";
   repository.sender.domain_verified = false;
+  repository.sender.sender_verified = false;
   const service = new CompositionService(repository);
   const preview = await service.preview({
     mode: "individual",

@@ -49,7 +49,7 @@ test("production sending requires both every prerequisite and explicit owner ena
   assert.doesNotThrow(() => assertProductionSendingAllowed(environment));
 });
 
-test("test sending reports only whether a restricted allowlist is configured, never its contents", () => {
+test("test sending reports only whether sending is switched on", () => {
   const gate = evaluateProductionSendGate({
     BREVO_TEST_SENDS_ENABLED: "true",
     BREVO_TEST_RECIPIENT_ALLOWLIST: "test@example.invalid"

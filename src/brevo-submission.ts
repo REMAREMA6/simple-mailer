@@ -23,7 +23,6 @@ export interface SubmissionObserver {
 
 type SenderReadiness = {
   assertReadyForSend(): Promise<SenderConfig>;
-  assertReadyForTestSend?(): Promise<SenderConfig>;
 };
 
 type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
@@ -35,27 +34,11 @@ export class BrevoSubmissionError extends Error {
   }
 }
 
-/**
- * Parse a comma-separated, owner-controlled test-recipient allowlist.
- * An absent/blank value deliberately produces an empty set (deny all).
- */
-export function parseTestRecipientAllowlist(value?: string): ReadonlySet<string> {
-  if (!value?.trim()) return new Set();
-
-  const addresses = value.split(",").map(normalizeRecipientAddress);
-  if (addresses.some((address) => !isValidRecipientEmail(address))) {
-    throw new Error("BREVO_TEST_RECIPIENT_ALLOWLIST contains an invalid email address.");
-  }
-  return new Set(addresses);
-}
-
 export class BrevoSubmissionService {
   constructor(
     private readonly sender: SenderReadiness,
     private readonly apiKey: string | undefined,
-    private readonly allowedRecipients: ReadonlySet<string>,
-    private readonly fetcher: FetchLike = fetch,
-    private readonly allowUnauthenticatedDomainForTest = false
+    private readonly fetcher: FetchLike = fetch
   ) {}
 
   /** Preflight a complete queued batch before it is durably accepted. */
@@ -69,10 +52,6 @@ export class BrevoSubmissionService {
       if (!isValidRecipientEmail(email)) throw new BrevoSubmissionError(400, "Every recipient must have a valid email address.");
       return { email, ...(typeof recipient.name === "string" && recipient.name.trim() ? { name: recipient.name.trim() } : {}) };
     });
-    if (!this.allowedRecipients.size) throw new BrevoSubmissionError(403, "Test sending is disabled because the recipient allowlist is empty.");
-    if (normalized.some((recipient) => !this.allowedRecipients.has(recipient.email))) {
-      throw new BrevoSubmissionError(403, "The operation contains a recipient outside the configured test allowlist.");
-    }
     if (!this.apiKey?.trim()) throw new BrevoSubmissionError(503, "Brevo sending is unavailable because the API key is not configured.");
     return normalized;
   }
@@ -105,23 +84,14 @@ export class BrevoSubmissionService {
       return { email, ...(typeof recipient.name === "string" && recipient.name.trim() ? { name: recipient.name.trim() } : {}) };
     });
 
-    // Validate the entire operation before checking credentials or making the first provider request.
-    if (!this.allowedRecipients.size) {
-      throw new BrevoSubmissionError(403, "Test sending is disabled because the recipient allowlist is empty.");
-    }
-    const blocked = recipients.filter((recipient) => !this.allowedRecipients.has(recipient.email));
-    if (blocked.length) {
-      throw new BrevoSubmissionError(403, "The operation contains a recipient outside the configured test allowlist.");
-    }
+    // Check credentials before making the first provider request.
     if (!this.apiKey?.trim()) {
       throw new BrevoSubmissionError(503, "Brevo sending is unavailable because the API key is not configured.");
     }
 
     let senderConfig: SenderConfig;
     try {
-      senderConfig = this.allowUnauthenticatedDomainForTest && this.sender.assertReadyForTestSend
-        ? await this.sender.assertReadyForTestSend()
-        : await this.sender.assertReadyForSend();
+      senderConfig = await this.sender.assertReadyForSend();
     } catch (error) {
       if (error instanceof SenderError) {
         throw new BrevoSubmissionError(error.statusCode, error.message);
