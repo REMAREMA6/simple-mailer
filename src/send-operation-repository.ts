@@ -279,7 +279,7 @@ export class PostgresSendOperationRepository {
       if (op.rows[0].status === "cancelled") return true;
       if (["completed", "partial", "failed"].includes(op.rows[0].status)) return false;
       await client.query("UPDATE recipient_attempts SET status = 'not_attempted', failure_reason = 'Operation cancelled before this occurrence was submitted.', updated_at = now() WHERE operation_id = $1 AND status = 'queued'", [operationId]);
-      await client.query("UPDATE send_operations SET cancelled_at = COALESCE(cancelled_at, now()), status = 'cancelled', completed_at = now() WHERE id = $1", [operationId]);
+      await client.query("UPDATE send_operations SET cancelled_at = COALESCE(cancelled_at, now()), status = 'cancelled', completed_at = CASE WHEN EXISTS (SELECT 1 FROM recipient_attempts WHERE operation_id = $1 AND status = 'submitting') THEN NULL ELSE now() END WHERE id = $1", [operationId]);
       return true;
     });
   }
