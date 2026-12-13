@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Pool } from "pg";
-import { BrevoSubmissionService } from "./brevo-submission.js";
+import { BrevoSubmissionService, parseTestRecipientAllowlist } from "./brevo-submission.js";
 import { isWorkerSendingEnabled } from "./worker-config.js";
 import { DurableBulkExecutionService } from "./durable-bulk-execution.js";
 import { PostgresSendOperationRepository } from "./send-operation-repository.js";
@@ -35,6 +35,7 @@ async function main(): Promise<void> {
   const batchLimit = boundedInteger(process.env.BULK_WORKER_BATCH_LIMIT, 100, 1, 500);
   const operationLimit = boundedInteger(process.env.BULK_WORKER_OPERATION_LIMIT, 10, 1, 100);
   const dailyLimit = boundedInteger(process.env.BREVO_DAILY_SEND_LIMIT, 100, 1, 10000);
+  const allowlist = parseTestRecipientAllowlist(process.env.BREVO_TEST_RECIPIENT_ALLOWLIST);
   const testSendingEnabled = isWorkerSendingEnabled(process.env);
   const workerId = process.env.BULK_WORKER_ID?.trim() || randomUUID();
 
