@@ -100,8 +100,6 @@ function normalizeTemplateInput(input: {
 function senderReady(sender: SenderSnapshot): boolean {
   return Boolean(sender.display_name.trim())
     && isValidRecipientEmail(sender.sender_email)
-    && sender.verification_status === "verified"
-    && sender.domain_verified
     && sender.sender_verified;
 }
 

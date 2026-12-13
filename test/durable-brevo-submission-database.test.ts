@@ -37,7 +37,7 @@ test("durable test-send coordinator records each mocked Brevo response before co
     async assertReadyForSend() {
       return sender;
     }
-  }, "mock-only-key", new Set(["owner@example.invalid"]), async (_url, init) => {
+  }, "mock-only-key", async (_url, init) => {
     const payload = JSON.parse(String(init?.body)) as {
       to: Array<{ email: string }>;
       replyTo: { email: string };

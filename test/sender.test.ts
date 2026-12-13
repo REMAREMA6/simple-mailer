@@ -133,7 +133,7 @@ test("Brevo domain and active sender statuses are both required for verification
   assert.ok(calls.some((call) => call.url.endsWith("/v3/senders")));
 });
 
-test("an unverified domain blocks sending even when the sender is active", async () => {
+test("an unverified domain is reported but does not block an active sender", async () => {
   const repository = await configuredRepository();
   const fetcher = async (input: string | URL | Request) => {
     const url = String(input);
@@ -148,10 +148,7 @@ test("an unverified domain blocks sending even when the sender is active", async
   };
   const service = new SenderService(repository, "brevo-secret-test", fetcher);
   await service.refreshVerification();
-  await assert.rejects(
-    service.assertReadyForSend(),
-    (error: unknown) => error instanceof SenderError && error.statusCode === 409
-  );
+  await assert.doesNotReject(service.assertReadyForSend());
   assert.equal(repository.config.sender_verified, true);
   assert.equal(repository.config.domain_verified, false);
 });

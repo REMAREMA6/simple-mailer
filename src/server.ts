@@ -15,7 +15,7 @@ import { CompositionError, CompositionService } from "./composition-service.js";
 import { PostgresCompositionRepository } from "./composition-repository.js";
 import { Pool } from "pg";
 import { InvitationError, InvitationService } from "./invitation-service.js";
-import { BrevoSubmissionError, BrevoSubmissionService, parseTestRecipientAllowlist } from "./brevo-submission.js";
+import { BrevoSubmissionError, BrevoSubmissionService } from "./brevo-submission.js";
 import { PostgresSendOperationRepository } from "./send-operation-repository.js";
 import type { DurableTestRecipient } from "./durable-brevo-submission.js";
 import { DurableBulkExecutionService } from "./durable-bulk-execution.js";
@@ -900,7 +900,7 @@ async function main() {
     : undefined;
   const bulkExecution = process.env.BREVO_TEST_SENDS_ENABLED === "true" && unsubscribe
     ? new DurableBulkExecutionService(
-        new BrevoSubmissionService(sender, process.env.BREVO_API_KEY, parseTestRecipientAllowlist(process.env.BREVO_TEST_RECIPIENT_ALLOWLIST)),
+        new BrevoSubmissionService(sender, process.env.BREVO_API_KEY),
         new PostgresSendOperationRepository(pool),
         Number(process.env.BREVO_DAILY_SEND_LIMIT ?? 100),
         unsubscribe

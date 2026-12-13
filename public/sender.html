@@ -103,7 +103,7 @@
       setStatus("domain-status", config.domain_verified, config.verification_status === "unavailable" ? "Unavailable" : "Not verified");
       setStatus("sender-status", config.sender_verified, config.verification_status === "unavailable" ? "Unavailable" : "Not verified");
       document.getElementById("send-status").textContent =
-        config.verification_status === "verified" && config.domain_verified && config.sender_verified ? "Verified" : "Not verified";
+        config.sender_verified ? "Verified" : "Not verified";
       document.getElementById("details").textContent =
         config.verification_error || (config.verification_status === "verified" ? "Brevo confirms the sender and sending domain." : "Refresh verification after configuring the sender in Brevo.");
       document.getElementById("checked-at").textContent = config.verification_checked_at
@@ -140,7 +140,7 @@
         }
         if (gate.testSendingConfigured) {
           const item = document.createElement("li");
-          item.textContent = "Restricted test sending is configured for an explicit allowlist.";
+          item.textContent = "Sending is switched on.";
           blockers.append(item);
         }
       } catch (error) {

@@ -2,8 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   BrevoSubmissionError,
-  BrevoSubmissionService,
-  parseTestRecipientAllowlist
+  BrevoSubmissionService
 } from "../src/brevo-submission.js";
 import {
   buildBrevoTransactionalPayload,
@@ -41,50 +40,9 @@ const baseInput = {
   replyToEmail: "reply@example.invalid"
 };
 
-function makeService(fetcher: (input: string | URL | Request, init?: RequestInit) => Promise<Response>, allowlist = new Set(["allowed@example.invalid"]), apiKey: string | undefined = "unit-test-key") {
-  return new BrevoSubmissionService(readySender, apiKey, allowlist, fetcher);
+function makeService(fetcher: (input: string | URL | Request, init?: RequestInit) => Promise<Response>, apiKey: string | undefined = "unit-test-key") {
+  return new BrevoSubmissionService(readySender, apiKey, fetcher);
 }
-
-test("test recipient allowlist normalizes addresses and denies all when absent", () => {
-  assert.deepEqual([...parseTestRecipientAllowlist(" Owner@Example.invalid, second@example.invalid ")], [
-    "owner@example.invalid",
-    "second@example.invalid"
-  ]);
-  assert.equal(parseTestRecipientAllowlist().size, 0);
-  assert.throws(() => parseTestRecipientAllowlist("valid@example.invalid,not-an-email"));
-});
-
-test("the entire operation is blocked before the first provider request if any recipient is not allowlisted", async () => {
-  let calls = 0;
-  const service = makeService(async () => {
-    calls += 1;
-    return new Response(JSON.stringify({ messageId: "must-not-exist" }), { status: 201 });
-  });
-  await assert.rejects(
-    service.submit({
-      ...baseInput,
-      recipients: [
-        { email: "allowed@example.invalid" },
-        { email: "outside@example.invalid" }
-      ]
-    }),
-    (error: unknown) => error instanceof BrevoSubmissionError && error.statusCode === 403
-  );
-  assert.equal(calls, 0);
-});
-
-test("an empty allowlist blocks sending before provider access", async () => {
-  let calls = 0;
-  const service = makeService(async () => {
-    calls += 1;
-    return new Response("{}", { status: 201 });
-  }, new Set());
-  await assert.rejects(
-    service.submit(baseInput),
-    (error: unknown) => error instanceof BrevoSubmissionError && error.statusCode === 403 && error.message.includes("allowlist is empty")
-  );
-  assert.equal(calls, 0);
-});
 
 test("bulk submission sends one recipient per provider request with configured From and per-send Reply-To", async () => {
   const requests: Array<{ url: string; payload: Record<string, unknown>; apiKey: string | null }> = [];
@@ -98,7 +56,7 @@ test("bulk submission sends one recipient per provider request with configured F
       status: 201,
       headers: { "content-type": "application/json" }
     });
-  }, new Set(["allowed@example.invalid", "second@example.invalid"]));
+  });
 
   const results = await service.submit({
     ...baseInput,
@@ -167,7 +125,7 @@ test("missing API key and unverified sender both fail before provider access", a
     calls += 1;
     return new Response("{}", { status: 201 });
   };
-  const missingKey = makeService(fetcher, new Set(["allowed@example.invalid"]), "   ");
+  const missingKey = makeService(fetcher, "   ");
   await assert.rejects(
     missingKey.submit(baseInput),
     (error: unknown) => error instanceof BrevoSubmissionError && error.statusCode === 503
@@ -177,7 +135,7 @@ test("missing API key and unverified sender both fail before provider access", a
     async assertReadyForSend() {
       throw new SenderError(409, "Sender is not verified.");
     }
-  }, "unit-test-key", new Set(["allowed@example.invalid"]), fetcher);
+  }, "unit-test-key", fetcher);
   await assert.rejects(
     unverified.submit(baseInput),
     (error: unknown) => error instanceof BrevoSubmissionError && error.statusCode === 409
@@ -204,7 +162,7 @@ test("payload builder refuses multi-recipient To lists", () => {
 
 test("durable test-send feature flag blocks provider access when disabled", async () => {
   let calls = 0;
-  const provider = new BrevoSubmissionService(readySender, "mock-only-key", new Set(["allowed@example.invalid"]), async () => {
+  const provider = new BrevoSubmissionService(readySender, "mock-only-key", async () => {
     calls += 1;
     return new Response(JSON.stringify({ messageId: "must-not-send" }), { status: 201 });
   });
