@@ -43,7 +43,13 @@ test("unauthenticated requests are rejected by default across app, data, send an
     ["POST", "/auth/recovery"],
     ["GET", "/settings/sender"],
     ["GET", "/api/sender"],
-    ["POST", "/api/sender/verification/refresh"]
+    ["POST", "/api/sender/verification/refresh"],
+    ["GET", "/settings/recipients"],
+    ["GET", "/api/contacts"],
+    ["POST", "/api/contacts"],
+    ["GET", "/api/groups"],
+    ["POST", "/api/groups/import/preview"],
+    ["POST", "/api/groups/derived"]
   ] as const;
 
   for (const [method, url] of checks) {
