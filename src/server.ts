@@ -309,7 +309,7 @@ export function buildServer(options: {
     }
   );
 
-  app.get("/api/composition/context", async (_request, reply) => {
+  app.get("/api/composition/context", async (request, reply) => {
     if (!options.composition) return reply.code(503).send({ error: "Composition is unavailable." });
     try {
       return await options.composition.getContext();
