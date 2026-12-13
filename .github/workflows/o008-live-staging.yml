@@ -1,0 +1,44 @@
+name: O-008 live staging unsubscribe acceptance
+
+on:
+  push:
+    branches: [developer/simple-mailer-workspace]
+    paths:
+      - "scripts/staging-unsubscribe-smoke.mjs"
+      - "src/unsubscribe-*.ts"
+      - "src/server.ts"
+      - ".github/workflows/o008-live-staging.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: o008-live-staging-unsubscribe
+  cancel-in-progress: false
+
+jobs:
+  live-staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.INVITATION_TEST_DATABASE_URL }}
+      BASE_URL: https://simple-mailer-invitation-test-tm96.onrender.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+      - name: Install dependencies
+        run: npm install --include=dev --no-audit --no-fund
+      - name: Production build
+        run: npm run build
+      - name: Require isolated Neon database
+        shell: bash
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::INVITATION_TEST_DATABASE_URL must point to the isolated Neon test branch."
+            exit 1
+          fi
+      - name: Exercise live staging unsubscribe lifecycle
+        run: node scripts/staging-unsubscribe-smoke.mjs
