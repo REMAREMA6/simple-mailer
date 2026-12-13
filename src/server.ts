@@ -388,15 +388,14 @@ export function buildServer(options: {
 
   app.post("/api/send-operations/resume-pending", async (_request, reply) => {
     if (!options.bulkExecution?.processRunnableOperations) return reply.code(503).send({ error: "Foreground queue execution is unavailable." });
-    const results = await options.bulkExecution.processRunnableOperations(randomUUID(), 10, 50);
+    const results = await options.bulkExecution.processRunnableOperations(randomUUID(), 3, 10);
     const pending = (await options.bulkExecution.list(100)).filter((operation) =>
       operation.status === "queued" || operation.status === "running"
     );
-    const blocked = results.some((item) =>
-      item.status === "error" || (
-        item.result && ["quota_exhausted", "unknown_reconciliation_required", "suppressed", "cancelled"].includes(item.result.stopReason)
-      )
-    );
+    const isBlocked = (item: (typeof results)[number]) =>
+      item.status === "error" || Boolean(item.result &&
+        ["quota_exhausted", "unknown_reconciliation_required", "suppressed", "cancelled"].includes(item.result.stopReason));
+    const blocked = results.length > 0 && results.every(isBlocked);
     return { processedOperations: results.length, hasPending: pending.length > 0, shouldContinue: pending.length > 0 && !blocked, blocked };
   });
 
