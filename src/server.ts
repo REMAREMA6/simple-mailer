@@ -92,6 +92,10 @@ export function buildServer(options: {
     const session = await options.auth.authenticate(token);
     if (!session) {
       reply.clearCookie(SESSION_COOKIE, { path: "/" });
+      if (request.method === "GET" && !pathname.startsWith("/api/") &&
+          !pathname.startsWith("/auth/") && !pathname.startsWith("/static/")) {
+        return reply.redirect("/login");
+      }
       return reply.code(401).send({ error: "Authentication required." });
     }
     request.authSession = session;
