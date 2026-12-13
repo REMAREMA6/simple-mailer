@@ -214,3 +214,22 @@ test("Brevo payload keeps configured From separate from Reply-To override", () =
   assert.deepEqual(payload.to, [{ email: "customer@example.org", name: "Customer" }]);
   assert.equal(payload.textContent, "A plain text message");
 });
+
+test("an unregistered domain is incomplete rather than an API outage", async () => {
+  const repository = await configuredRepository();
+  const fetcher = async (input: string | URL | Request) => {
+    const url = String(input);
+    if (url.endsWith("/senders/domains/example.com")) {
+      return new Response("not found", { status: 404 });
+    }
+    return new Response(JSON.stringify({
+      senders: [{ id: 42, email: "mailer@example.com", active: true }]
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  const service = new SenderService(repository, "brevo-secret-test", fetcher);
+  const result = await service.refreshVerification();
+  assert.equal(result.verification_status, "incomplete");
+  assert.equal(result.domain_verified, false);
+  assert.equal(result.sender_verified, true);
+  assert.match(result.verification_error ?? "", /not registered/);
+});
