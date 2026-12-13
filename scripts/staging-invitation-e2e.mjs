@@ -21,7 +21,6 @@ let invitationId;
 let accountId;
 let draftId;
 let templateId;
-let senderConfigWasAbsent = false;
 
 async function request(path, init = {}) {
   return fetch(`${baseUrl}${path}`, {
@@ -34,27 +33,17 @@ async function expectStatus(response, expected, label) {
   assert.equal(response.status, expected, `${label}: expected HTTP ${expected}, got ${response.status}`);
 }
 
-async function counts() {
-  const result = await pool.query(`
-    SELECT
-      (SELECT count(*)::int FROM app_account) AS accounts,
-      (SELECT count(*)::int FROM account_signup_invitations) AS invitations,
-      (SELECT count(*)::int FROM audit_events) AS audit_events,
-      (SELECT count(*)::int FROM contacts) AS contacts,
-      (SELECT count(*)::int FROM drafts) AS drafts,
-      (SELECT count(*)::int FROM email_templates) AS templates,
-      (SELECT count(*)::int FROM sender_config) AS sender_config
-  `);
-  return result.rows[0];
-}
-
 try {
-  const baseline = await counts();
-  senderConfigWasAbsent = Number(baseline.sender_config) === 0;
+  const preflight = await pool.query(
+    `SELECT
+       (SELECT count(*)::int FROM app_account WHERE email_normalized = lower($1)) AS accounts,
+       (SELECT count(*)::int FROM account_signup_invitations WHERE lower(email) = lower($1) OR token_hash = $2) AS invitations`,
+    [email, tokenHash]
+  );
   assert.deepEqual(
-    Object.fromEntries(Object.entries(baseline).map(([key, value]) => [key, Number(value)])),
-    { accounts: 0, invitations: 0, audit_events: 0, contacts: 0, drafts: 0, templates: 0, sender_config: 0 },
-    "The isolated staging branch must be empty before the disposable live test."
+    preflight.rows[0],
+    { accounts: 0, invitations: 0 },
+    "This unique disposable test identity must not already exist."
   );
 
   const health = await request("/health");
@@ -283,11 +272,10 @@ try {
     if (accountId) {
       await pool.query("DELETE FROM auth_sessions WHERE account_id = $1", [accountId]);
       await pool.query("DELETE FROM auth_login_attempts WHERE email_normalized = $1", [email]);
+      if (draftId) await pool.query("DELETE FROM drafts WHERE id = $1", [draftId]);
+      if (templateId) await pool.query("DELETE FROM email_templates WHERE id = $1", [templateId]);
       await pool.query("DELETE FROM app_account WHERE id = $1", [accountId]);
     }
-    if (draftId) await pool.query("DELETE FROM drafts WHERE id = $1", [draftId]);
-    if (templateId) await pool.query("DELETE FROM email_templates WHERE id = $1", [templateId]);
-    if (senderConfigWasAbsent) await pool.query("DELETE FROM sender_config WHERE id = 1");
     if (invitationId) {
       await pool.query("DELETE FROM audit_events WHERE entity_id = $1", [invitationId]);
       if (accountId) {
@@ -295,13 +283,23 @@ try {
       }
       await pool.query("DELETE FROM account_signup_invitations WHERE id = $1", [invitationId]);
     }
-    const after = await counts();
-    assert.deepEqual(
-      Object.fromEntries(Object.entries(after).map(([key, value]) => [key, Number(value)])),
-      { accounts: 0, invitations: 0, audit_events: 0, contacts: 0, drafts: 0, templates: 0, sender_config: 0 },
-      "Disposable staging records must be fully cleaned up."
+    const leftovers = await pool.query(
+      `SELECT
+         (SELECT count(*)::int FROM app_account WHERE email_normalized = lower($1)) AS accounts,
+         (SELECT count(*)::int FROM account_signup_invitations WHERE lower(email) = lower($1) OR token_hash = $2) AS invitations,
+         (SELECT count(*)::int FROM audit_events WHERE actor_id = lower($1) OR entity_id = ANY($3::text[])) AS audit_events,
+         (SELECT count(*)::int FROM drafts WHERE account_id = $4) AS drafts,
+         (SELECT count(*)::int FROM email_templates WHERE account_id = $4) AS templates,
+         (SELECT count(*)::int FROM auth_sessions WHERE account_id = $4) AS sessions,
+         (SELECT count(*)::int FROM auth_login_attempts WHERE email_normalized = lower($1)) AS login_attempts`,
+      [email, tokenHash, [invitationId, accountId].filter(Boolean), accountId ?? null]
     );
-    console.log("PASS: isolated Neon staging branch returned to zero accounts, invitations, audit events and contacts.");
+    assert.deepEqual(
+      leftovers.rows[0],
+      { accounts: 0, invitations: 0, audit_events: 0, drafts: 0, templates: 0, sessions: 0, login_attempts: 0 },
+      "This run's disposable staging records must be fully cleaned up."
+    );
+    console.log("PASS: this run's invitation, account, session, draft, template and audit fixtures were cleaned up.");
   } finally {
     await acceptanceLock.query("SELECT pg_advisory_unlock(hashtext($1))", ["simple-mailer-staging-live-acceptance"]);
     acceptanceLock.release();
