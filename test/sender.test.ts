@@ -233,3 +233,40 @@ test("an unregistered domain is incomplete rather than an API outage", async () 
   assert.equal(result.sender_verified, true);
   assert.match(result.verification_error ?? "", /not registered/);
 });
+
+test("blank default Reply-To stays blank instead of inheriting the From address", async () => {
+  const service = new SenderService(new FakeSenderRepository(), "brevo-test-key");
+  const saved = await service.updateConfig({
+    displayName: "Example Team",
+    senderEmail: "mailer@example.com",
+    replyToEmail: "",
+    sendingDomain: "example.com"
+  });
+  assert.equal(saved.reply_to_email, "");
+});
+
+test("Brevo payload requires an explicit per-send Reply-To when no default exists", () => {
+  const sender: SenderConfig = {
+    id: 1,
+    display_name: "Example Team",
+    sender_email: "mailer@example.com",
+    reply_to_email: "",
+    sending_domain: "example.com",
+    domain_verified: true,
+    sender_verified: true,
+    brevo_sender_id: 42,
+    verification_checked_at: new Date(),
+    verification_status: "verified",
+    verification_error: null,
+    updated_at: new Date()
+  };
+  assert.throws(
+    () => buildBrevoTransactionalPayload({
+      sender,
+      recipients: [{ email: "customer@example.org" }],
+      subject: "Hello",
+      textContent: "Message"
+    }),
+    (error: unknown) => error instanceof SenderError && error.statusCode === 400
+  );
+});
