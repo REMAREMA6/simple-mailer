@@ -115,7 +115,9 @@ class FakeCompositionRepository implements CompositionRepository {
     }
     const template: TemplateRecord = {
       id: TEMPLATE_ID,
-      ...input,
+      name: input.name,
+      subject: input.subject,
+      body_text: input.bodyText,
       created_at: new Date(),
       updated_at: new Date()
     };
@@ -125,7 +127,13 @@ class FakeCompositionRepository implements CompositionRepository {
   async updateTemplate(id: string, input: TemplateInput) {
     const index = this.templates.findIndex((template) => template.id === id);
     if (index < 0) return null;
-    this.templates[index] = { ...this.templates[index]!, ...input, updated_at: new Date() };
+    this.templates[index] = {
+      ...this.templates[index]!,
+      name: input.name,
+      subject: input.subject,
+      body_text: input.bodyText,
+      updated_at: new Date()
+    };
     return this.templates[index]!;
   }
   async deleteTemplate(id: string) {
