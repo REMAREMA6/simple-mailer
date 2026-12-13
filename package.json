@@ -12,10 +12,8 @@
     "start": "node dist/src/server.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node --import tsx --test test/*.test.ts",
-    "bootstrap:account": "node dist/scripts/bootstrap-account.js",
     "test:auth": "node --import tsx --test test/auth.test.ts test/auth-database.test.ts test/auth-session-database.test.ts test/bootstrap.test.ts test/server.test.ts",
-    "test:ui": "node scripts/ui-smoke.mjs",
-    "invite:create": "node dist/scripts/create-invitation.js"
+    "test:ui": "node scripts/ui-smoke.mjs"
   },
   "dependencies": {
     "@fastify/cookie": "11.0.2",
