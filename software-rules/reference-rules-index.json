@@ -302,6 +302,60 @@
           "referenceId": "roundcube-1.7.7",
           "referenceName": "Roundcube Webmail",
           "capturePath": "software-rules/captures/roundcube.capture.json"
+        },
+        {
+          "ruleId": "JMAP-SRC-TEMPLATE-MANAGEMENT-001",
+          "facet": "interface",
+          "subject": "Template management operations",
+          "proposition": "The template manager exposes create, edit, delete, duplicate, favourite and search operations, with a confirmation step before deletion.",
+          "reasoning": "Source inspection report dated 2026-12-11; components/templates/template-manager-modal.tsx::TemplateManagerModal wires create/edit/delete/duplicate/favourite/search operations and the delete confirmation flow.",
+          "sourceEvidenceRefs": [
+            "JMAP-EV-SOURCE-INSPECTION"
+          ],
+          "assumptions": [
+            "The inspected repository revision is root-fr/jmap-webmail at fc7b22a74a50877c984b5e3427fe086a434d0ad0."
+          ],
+          "reachability": "established",
+          "buildInclusion": "established",
+          "deployment": "unknown",
+          "execution": "unknown",
+          "verificationState": "unverified",
+          "linkedRuntimeRuleIds": [],
+          "limitations": [
+            "Source-derived only; the browser runtime capture did not exercise the full manager CRUD surface."
+          ],
+          "referenceId": "jmap-webmail-templates",
+          "referenceName": "JMAP Webmail template components",
+          "capturePath": "software-rules/captures/jmap-webmail.capture.json",
+          "kind": "source"
+        },
+        {
+          "ruleId": "JMAP-SRC-TEMPLATE-PICKER-001",
+          "facet": "interface",
+          "subject": "Template picker discovery and placeholder prompt",
+          "proposition": "The template picker exposes search, category, favourite and recent filters; selecting a template with placeholders opens a fill-in step before insertion.",
+          "reasoning": "Source inspection report dated 2026-12-11; components/templates/template-picker.tsx::TemplatePicker and components/templates/placeholder-fill-modal.tsx::PlaceholderFillModal implement the picker filters, recent/favourite discovery and conditional placeholder prompt.",
+          "sourceEvidenceRefs": [
+            "JMAP-EV-SOURCE-INSPECTION"
+          ],
+          "assumptions": [
+            "The inspected repository revision is root-fr/jmap-webmail at fc7b22a74a50877c984b5e3427fe086a434d0ad0."
+          ],
+          "reachability": "established",
+          "buildInclusion": "established",
+          "deployment": "unknown",
+          "execution": "unknown",
+          "verificationState": "runtime-supported",
+          "linkedRuntimeRuleIds": [
+            "JMAP-RULE-ITEM8-REUSE"
+          ],
+          "limitations": [
+            "The browser harness exercised the actual picker selection and placeholder prompt, but not a complete authenticated JMAP Webmail session."
+          ],
+          "referenceId": "jmap-webmail-templates",
+          "referenceName": "JMAP Webmail template components",
+          "capturePath": "software-rules/captures/jmap-webmail.capture.json",
+          "kind": "source"
         }
       ]
     },
@@ -787,6 +841,114 @@
           "referenceId": "smart-mass-mailer",
           "referenceName": "Smart-Mass-Mailer",
           "capturePath": "software-rules/captures/smart-mass-mailer.capture.json"
+        },
+        {
+          "ruleId": "JMAP-SRC-TEMPLATE-APPLY-001",
+          "facet": "behavior",
+          "subject": "Template application to composer state",
+          "proposition": "In new-compose mode, selecting a template substitutes values into subject and body and applies stored default To/Cc/Bcc values when present. In reply/forward modes, the filled template body is prepended to the existing body while subject and recipients are left unchanged; a template sender identity is selected when specified.",
+          "reasoning": "Source inspection report dated 2026-12-11; components/email/email-composer.tsx::handleTemplateSelect implements mode-dependent subject/body/recipient/sender updates after template selection.",
+          "sourceEvidenceRefs": [
+            "JMAP-EV-SOURCE-INSPECTION"
+          ],
+          "assumptions": [
+            "The inspected repository revision is root-fr/jmap-webmail at fc7b22a74a50877c984b5e3427fe086a434d0ad0."
+          ],
+          "reachability": "established",
+          "buildInclusion": "established",
+          "deployment": "unknown",
+          "execution": "unknown",
+          "verificationState": "runtime-supported",
+          "linkedRuntimeRuleIds": [
+            "JMAP-RULE-ITEM8-REUSE"
+          ],
+          "limitations": [
+            "The browser harness verifies subject/body insertion and edit isolation in individual and bulk consumers; reply/forward mode and optional default recipients/sender identity remain source-only."
+          ],
+          "referenceId": "jmap-webmail-templates",
+          "referenceName": "JMAP Webmail template components",
+          "capturePath": "software-rules/captures/jmap-webmail.capture.json",
+          "kind": "source"
+        },
+        {
+          "ruleId": "JMAP-SRC-TEMPLATE-PLACEHOLDERS-001",
+          "facet": "behavior",
+          "subject": "Template placeholder extraction and substitution",
+          "proposition": "The template utility extracts {{name}} variables, preserves unresolved variables when no value is supplied, strips HTML from replacement values using DOMPurify, and supplies date/day-of-week and sender-name autofill values where available; recipient name/company placeholders require supplied user/context values.",
+          "reasoning": "Source inspection report dated 2026-12-11; lib/template-utils.ts::extractTemplateVariables and substitution helpers, together with components/templates/placeholder-fill-modal.tsx, define placeholder extraction, replacement sanitization, unresolved-token retention and autofill.",
+          "sourceEvidenceRefs": [
+            "JMAP-EV-SOURCE-INSPECTION"
+          ],
+          "assumptions": [
+            "The inspected repository revision is root-fr/jmap-webmail at fc7b22a74a50877c984b5e3427fe086a434d0ad0."
+          ],
+          "reachability": "established",
+          "buildInclusion": "established",
+          "deployment": "unknown",
+          "execution": "unknown",
+          "verificationState": "runtime-supported",
+          "linkedRuntimeRuleIds": [
+            "JMAP-RULE-ITEM8-REUSE"
+          ],
+          "limitations": [
+            "The browser harness covers skip, blank, partial and full placeholder inputs; date/day-of-week and sender autofill details are source-derived only."
+          ],
+          "referenceId": "jmap-webmail-templates",
+          "referenceName": "JMAP Webmail template components",
+          "capturePath": "software-rules/captures/jmap-webmail.capture.json",
+          "kind": "source"
+        },
+        {
+          "ruleId": "JMAP-SRC-TEMPLATE-IMPORT-EXPORT-001",
+          "facet": "behavior",
+          "subject": "Template JSON import and export",
+          "proposition": "The settings UI exports templates as JSON and imports JSON files up to 1 MiB; the import utility validates JSON/type/version/array shape and sanitizes textual fields while reporting invalid entries.",
+          "reasoning": "Source inspection report dated 2026-12-11; components/settings/template-settings.tsx and lib/template-utils.ts implement JSON import/export, the 1 MiB file limit, shape/version validation and text sanitization.",
+          "sourceEvidenceRefs": [
+            "JMAP-EV-SOURCE-INSPECTION"
+          ],
+          "assumptions": [
+            "The inspected repository revision is root-fr/jmap-webmail at fc7b22a74a50877c984b5e3427fe086a434d0ad0."
+          ],
+          "reachability": "established",
+          "buildInclusion": "established",
+          "deployment": "unknown",
+          "execution": "unknown",
+          "verificationState": "unverified",
+          "linkedRuntimeRuleIds": [],
+          "limitations": [
+            "Source-derived only; import/export and invalid-file UI outcomes were not covered by the browser runtime capture."
+          ],
+          "referenceId": "jmap-webmail-templates",
+          "referenceName": "JMAP Webmail template components",
+          "capturePath": "software-rules/captures/jmap-webmail.capture.json",
+          "kind": "source"
+        },
+        {
+          "ruleId": "JMAP-SRC-TEMPLATE-SEARCH-001",
+          "facet": "behavior",
+          "subject": "Template search fields",
+          "proposition": "The template manager search filters by template name, subject and category; it does not search the body field.",
+          "reasoning": "Source inspection report dated 2026-12-11; components/templates/template-manager-modal.tsx::filterTemplates and lib/template-utils.ts::filterTemplates define the searchable fields.",
+          "sourceEvidenceRefs": [
+            "JMAP-EV-SOURCE-INSPECTION"
+          ],
+          "assumptions": [
+            "The inspected repository revision is root-fr/jmap-webmail at fc7b22a74a50877c984b5e3427fe086a434d0ad0."
+          ],
+          "reachability": "established",
+          "buildInclusion": "established",
+          "deployment": "unknown",
+          "execution": "unknown",
+          "verificationState": "unverified",
+          "linkedRuntimeRuleIds": [],
+          "limitations": [
+            "Source-derived only; no runtime search matrix was captured."
+          ],
+          "referenceId": "jmap-webmail-templates",
+          "referenceName": "JMAP Webmail template components",
+          "capturePath": "software-rules/captures/jmap-webmail.capture.json",
+          "kind": "source"
         }
       ]
     },
@@ -865,6 +1027,32 @@
           "referenceId": "roundcube-1.7.7",
           "referenceName": "Roundcube Webmail",
           "capturePath": "software-rules/captures/roundcube.capture.json"
+        },
+        {
+          "ruleId": "JMAP-SRC-TEMPLATE-VALIDATION-001",
+          "facet": "business-rules",
+          "subject": "Template form validation and recipient-list parsing",
+          "proposition": "The template form requires a non-empty name with a maximum length of 200 characters, splits optional recipient lists on commas, and passes the resulting values to the save callback.",
+          "reasoning": "Source inspection report dated 2026-12-11; components/templates/template-form.tsx::TemplateForm validates the name, captures category/subject/body and optional default recipients/sender identity, and invokes the supplied save callback.",
+          "sourceEvidenceRefs": [
+            "JMAP-EV-SOURCE-INSPECTION"
+          ],
+          "assumptions": [
+            "The inspected repository revision is root-fr/jmap-webmail at fc7b22a74a50877c984b5e3427fe086a434d0ad0."
+          ],
+          "reachability": "established",
+          "buildInclusion": "established",
+          "deployment": "unknown",
+          "execution": "unknown",
+          "verificationState": "unverified",
+          "linkedRuntimeRuleIds": [],
+          "limitations": [
+            "Source-derived only; runtime form validation and recipient parsing were not independently captured."
+          ],
+          "referenceId": "jmap-webmail-templates",
+          "referenceName": "JMAP Webmail template components",
+          "capturePath": "software-rules/captures/jmap-webmail.capture.json",
+          "kind": "source"
         }
       ]
     },
@@ -965,6 +1153,60 @@
           "referenceId": "roundcube-1.7.7",
           "referenceName": "Roundcube Webmail",
           "capturePath": "software-rules/captures/roundcube.capture.json"
+        },
+        {
+          "ruleId": "JMAP-SRC-TEMPLATE-MODEL-001",
+          "facet": "data",
+          "subject": "Structured email-template record",
+          "proposition": "The template type defines an id, name, subject, body, category, optional default To/Cc/Bcc recipients, optional sender identity, favourite flag and created/updated timestamps.",
+          "reasoning": "Source inspection report dated 2026-12-11; lib/template-types.ts::EmailTemplate defines the structured template record and optional recipient/sender fields.",
+          "sourceEvidenceRefs": [
+            "JMAP-EV-SOURCE-INSPECTION"
+          ],
+          "assumptions": [
+            "The inspected repository revision is root-fr/jmap-webmail at fc7b22a74a50877c984b5e3427fe086a434d0ad0."
+          ],
+          "reachability": "established",
+          "buildInclusion": "established",
+          "deployment": "unknown",
+          "execution": "unknown",
+          "verificationState": "runtime-supported",
+          "linkedRuntimeRuleIds": [
+            "JMAP-RULE-DATA-001"
+          ],
+          "limitations": [
+            "The runtime record observation covers a synthetic browser-local record; it does not establish server-side persistence or cross-device synchronization."
+          ],
+          "referenceId": "jmap-webmail-templates",
+          "referenceName": "JMAP Webmail template components",
+          "capturePath": "software-rules/captures/jmap-webmail.capture.json",
+          "kind": "source"
+        },
+        {
+          "ruleId": "JMAP-SRC-TEMPLATE-USAGE-001",
+          "facet": "data",
+          "subject": "Recent and favourite template state",
+          "proposition": "The template store retains up to five recently used template IDs; favourite state is maintained separately.",
+          "reasoning": "Source inspection report dated 2026-12-11; stores/template-store.ts maintains the recent-use list with a five-item cap and a separate favourites collection.",
+          "sourceEvidenceRefs": [
+            "JMAP-EV-SOURCE-INSPECTION"
+          ],
+          "assumptions": [
+            "The inspected repository revision is root-fr/jmap-webmail at fc7b22a74a50877c984b5e3427fe086a434d0ad0."
+          ],
+          "reachability": "established",
+          "buildInclusion": "established",
+          "deployment": "unknown",
+          "execution": "unknown",
+          "verificationState": "unverified",
+          "linkedRuntimeRuleIds": [],
+          "limitations": [
+            "Source-derived only; recent-list ordering and favourite persistence were not independently captured in runtime."
+          ],
+          "referenceId": "jmap-webmail-templates",
+          "referenceName": "JMAP Webmail template components",
+          "capturePath": "software-rules/captures/jmap-webmail.capture.json",
+          "kind": "source"
         }
       ]
     },
@@ -1144,6 +1386,34 @@
           "referenceId": "snappymail",
           "referenceName": "SnappyMail",
           "capturePath": "software-rules/captures/snappymail.capture.json"
+        },
+        {
+          "ruleId": "JMAP-SRC-TEMPLATE-PERSISTENCE-001",
+          "facet": "persistence",
+          "subject": "Browser-local template persistence",
+          "proposition": "The template store uses Zustand persist middleware with storage key template-storage and version 1; the default browser storage is localStorage.",
+          "reasoning": "Source inspection report dated 2026-12-11; stores/template-store.ts::useTemplateStore configures Zustand persist with name template-storage and version 1; the source report identifies the default localStorage backend.",
+          "sourceEvidenceRefs": [
+            "JMAP-EV-SOURCE-INSPECTION"
+          ],
+          "assumptions": [
+            "The inspected repository revision is root-fr/jmap-webmail at fc7b22a74a50877c984b5e3427fe086a434d0ad0."
+          ],
+          "reachability": "established",
+          "buildInclusion": "established",
+          "deployment": "unknown",
+          "execution": "unknown",
+          "verificationState": "runtime-supported",
+          "linkedRuntimeRuleIds": [
+            "JMAP-RULE-DATA-001"
+          ],
+          "limitations": [
+            "Runtime reload confirms browser-local persistence only; no server-side or cross-device synchronization is established."
+          ],
+          "referenceId": "jmap-webmail-templates",
+          "referenceName": "JMAP Webmail template components",
+          "capturePath": "software-rules/captures/jmap-webmail.capture.json",
+          "kind": "source"
         }
       ]
     },
@@ -2869,7 +3139,7 @@
   ],
   "summary": {
     "runtimeRuleCount": 65,
-    "sourceRuleCount": 51,
-    "totalRuleCount": 116
+    "sourceRuleCount": 61,
+    "totalRuleCount": 126
   }
 }
