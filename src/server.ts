@@ -63,6 +63,8 @@ export function buildServer(options: {
     const pathname = request.url.split("?")[0] ?? request.url;
 
     if ((pathname === "/health" && request.method === "GET")
+      || (pathname === "/" && request.method === "GET")
+      || (pathname === "/demo" && request.method === "GET")
       || (pathname === "/login" && request.method === "GET")
       || (pathname === "/signup" && request.method === "GET")
       || (pathname === "/admin/invitations" && request.method === "GET")
@@ -110,6 +112,20 @@ export function buildServer(options: {
   });
 
   app.get("/login", async (_request, reply) => reply.sendFile("login.html"));
+  app.get("/demo", async (_request, reply) => {
+    const demoPage = await readFile(
+      path.join(options.publicDir ?? path.resolve(process.cwd(), "public"), "demo.html"),
+      "utf8"
+    );
+    return reply
+      .type("text/html; charset=utf-8")
+      .header("Cache-Control", "no-store")
+      .header("Referrer-Policy", "no-referrer")
+      .header("X-Robots-Tag", "noindex, nofollow")
+      .header("X-Content-Type-Options", "nosniff")
+      .header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+      .send(demoPage);
+  });
   app.get("/signup", async (_request, reply) => {
     const signupPage = await readFile(
       path.join(options.publicDir ?? path.resolve(process.cwd(), "public"), "signup.html"),
@@ -850,8 +866,14 @@ export function buildServer(options: {
   });
 
   app.get("/", async (request, reply) => {
+    const session = await options.auth.authenticate(request.cookies[SESSION_COOKIE]);
+    if (!session) {
+      reply.clearCookie(SESSION_COOKIE, { path: "/" });
+      return reply.redirect("/demo");
+    }
+    request.authSession = session;
     reply.type("text/html; charset=utf-8");
-    return reply.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><body><main><h1>Simple Mailer</h1><p>Signed in as ${escapeHtml(request.authSession?.email ?? "")}</p><p><a href="/settings/sender">Sender settings</a> · <a href="/settings/recipients">Contacts & groups</a> · <a href="/compose">Compose</a> · <a href="/history">Send history</a></p><button id="logout">Sign out</button></main><script>document.getElementById("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.href="/login";});</script></body></html>`);
+    return reply.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><body><main><h1>Simple Mailer</h1><p>Signed in as ${escapeHtml(request.authSession.email)}</p><p><a href="/settings/sender">Sender settings</a> · <a href="/settings/recipients">Contacts & groups</a> · <a href="/compose">Compose</a> · <a href="/history">Send history</a></p><button id="logout">Sign out</button></main><script>document.getElementById("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.href="/login";});</script></body></html>`);
   });
 
   return app;
