@@ -90,7 +90,10 @@ jobs:
           contacts_status="$(curl --silent --show-error --connect-timeout 5 --max-time 20 --output "$tmp/contacts.json" --write-out "%{http_code}" "$BASE_URL/api/contacts")"
           test "$contacts_status" = "401"
 
-          echo "Unauthenticated invitation creation (401), invalid signup (400), and protected contacts API (401) all fail closed."
+          test_send_status="$(curl --silent --show-error --connect-timeout 5 --max-time 20 --output "$tmp/test-send.json" --write-out "%{http_code}" --request POST --header 'content-type: application/json' --data '{"recipients":[{"email":"owner@example.invalid"}],"subject":"must not send","textContent":"unauthenticated route check","replyToEmail":"reply@example.invalid"}' "$BASE_URL/api/test-sends")"
+          test "$test_send_status" = "401"
+
+          echo "Unauthenticated invitation creation (401), invalid signup (400), protected contacts API (401), and test-send route (401) all fail closed."
 
       - name: Check out staging acceptance code
         uses: actions/checkout@v4
