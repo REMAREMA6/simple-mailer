@@ -5,6 +5,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { AuthError, AuthService, SESSION_COOKIE, sessionCookieOptions, safeEqual } from "./auth.js";
 import { PostgresAuthRepository } from "./auth-repository.js";
+import { SenderError, SenderService } from "./sender.js";
+import { PostgresSenderRepository } from "./sender-repository.js";
 import { Pool } from "pg";
 
 declare module "fastify" {
@@ -17,6 +19,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 
 export function buildServer(options: {
   auth: Pick<AuthService, "login" | "authenticate" | "logout">;
+  sender?: Pick<SenderService, "getConfig" | "updateConfig" | "refreshVerification">;
   webhookToken?: string;
   production?: boolean;
   publicDir?: string;
@@ -64,6 +67,7 @@ export function buildServer(options: {
   app.get("/health", async () => ({ status: "ok" }));
 
   app.get("/login", async (_request, reply) => reply.sendFile("login.html"));
+  app.get("/settings/sender", async (_request, reply) => reply.sendFile("sender.html"));
 
   app.post<{ Body: { email?: string; password?: string } }>("/auth/login", async (request, reply) => {
     const email = typeof request.body?.email === "string" ? request.body.email : "";
@@ -94,6 +98,41 @@ export function buildServer(options: {
     email: request.authSession?.email
   }));
 
+  app.get("/api/sender", async (_request, reply) => {
+    if (!options.sender) return reply.code(503).send({ error: "Sender settings are unavailable." });
+    return options.sender.getConfig();
+  });
+
+  app.put<{ Body: { displayName?: string; senderEmail?: string; replyToEmail?: string; sendingDomain?: string } }>(
+    "/api/sender",
+    async (request, reply) => {
+      if (!options.sender) return reply.code(503).send({ error: "Sender settings are unavailable." });
+      try {
+        return await options.sender.updateConfig({
+          displayName: request.body?.displayName ?? "",
+          senderEmail: request.body?.senderEmail ?? "",
+          replyToEmail: request.body?.replyToEmail ?? "",
+          sendingDomain: request.body?.sendingDomain ?? ""
+        });
+      } catch (error) {
+        if (error instanceof SenderError) return reply.code(error.statusCode).send({ error: error.message });
+        request.log.error({ err: error }, "Sender settings update failed.");
+        return reply.code(500).send({ error: "Unable to update sender settings." });
+      }
+    }
+  );
+
+  app.post("/api/sender/verification/refresh", async (request, reply) => {
+    if (!options.sender) return reply.code(503).send({ error: "Sender settings are unavailable." });
+    try {
+      return await options.sender.refreshVerification();
+    } catch (error) {
+      request.log.error({ err: error }, "Sender verification refresh failed.");
+      return reply.code(500).send({ error: "Unable to refresh sender verification." });
+    }
+  });
+
+
   app.post("/auth/logout", async (request, reply) => {
     await options.auth.logout(request.cookies[SESSION_COOKIE]);
     reply.clearCookie(SESSION_COOKIE, { path: "/" });
@@ -109,7 +148,7 @@ export function buildServer(options: {
 
   app.get("/", async (request, reply) => {
     reply.type("text/html; charset=utf-8");
-    return reply.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><body><main><h1>Simple Mailer</h1><p>Signed in as ${escapeHtml(request.authSession?.email ?? "")}</p><button id="logout">Sign out</button></main><script>document.getElementById("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.href="/login";});</script></body></html>`);
+    return reply.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><body><main><h1>Simple Mailer</h1><p>Signed in as ${escapeHtml(request.authSession?.email ?? "")}</p><p><a href="/settings/sender">Sender settings</a></p><button id="logout">Sign out</button></main><script>document.getElementById("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.href="/login";});</script></body></html>`);
   });
 
   return app;
@@ -129,8 +168,9 @@ async function main() {
 
   const pool = new Pool({ connectionString: databaseUrl, max: 10, ssl: { rejectUnauthorized: true } });
   const auth = new AuthService(new PostgresAuthRepository(pool), pepper);
+  const sender = new SenderService(new PostgresSenderRepository(pool), process.env.BREVO_API_KEY);
   const webhookToken = process.env.BREVO_WEBHOOK_BEARER_TOKEN;
-  const app = buildServer({ auth, ...(webhookToken ? { webhookToken } : {}) });
+  const app = buildServer({ auth, sender, ...(webhookToken ? { webhookToken } : {}) });
 
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? "0.0.0.0";
