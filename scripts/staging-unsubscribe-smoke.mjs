@@ -90,7 +90,36 @@ try {
   if (row?.active_suppressions !== 1 || row?.unsubscribe_events !== 1 || row?.audit_events !== 1) {
     throw new Error("Persisted suppression/event/audit counts did not match exactly one.");
   }
-  console.log("Live staging unsubscribe acceptance passed: GET is read-only; explicit POST suppresses; repeated POST is idempotent; one event and audit record persisted.");
+  const probeMessageId = `staging-webhook-probe-${suffix}`;
+  const webhookBefore = await pool.query(
+    "SELECT count(*)::int AS count FROM provider_webhook_events WHERE provider_message_id = $1",
+    [probeMessageId]
+  );
+  const webhook = await requestWithWakeRetry(`${baseUrl}/webhooks/brevo`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: "Bearer deliberately-invalid-staging-probe"
+    },
+    body: JSON.stringify({
+      event: "delivered",
+      email,
+      "message-id": probeMessageId,
+      ts_event: Math.floor(Date.now() / 1000),
+      "X-Mailin-custom": `simple-mailer-attempt:${attemptId}`
+    })
+  });
+  if (webhook.status !== 401 && webhook.status !== 503) {
+    throw new Error(`Webhook fail-closed probe returned unexpected HTTP ${webhook.status}.`);
+  }
+  const webhookAfter = await pool.query(
+    "SELECT count(*)::int AS count FROM provider_webhook_events WHERE provider_message_id = $1",
+    [probeMessageId]
+  );
+  if (webhookAfter.rows[0]?.count !== webhookBefore.rows[0]?.count) {
+    throw new Error("Unauthenticated webhook probe changed the provider event ledger.");
+  }
+  console.log(`Live staging unsubscribe lifecycle passed; unauthenticated Brevo webhook probe failed closed with HTTP ${webhook.status} and no ledger change.`);
 } finally {
   if (operationId) {
     const client = await pool.connect();
