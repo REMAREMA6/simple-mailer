@@ -68,8 +68,8 @@ Counts are capture records, not a claim that every property of every facet is co
 | Smart-Mass-Mailer | 2 | Import, recipient processing and batch sender implementation. |
 | Roundcube | 15 | Compose/recipient, message read, saved responses, persistence, API, SMTP send, session/authentication, authorization, security, autosave, integrations and configuration paths. |
 | JMAP Webmail | 0 formal sourceRules | Source inspection is retained in research notes; formal structured source rules have not yet been registered. |
-| Cypht | 9 | SMTP transaction/connection, IMAP search/header retrieval, session/authentication/cookies, scheduled messages, draft attachment restore and user configuration. |
-| Iris | 11 | Parsers, mailer, configuration store, GUI worker and local message writer. |
+| Cypht | 12 | SMTP transaction/connection, IMAP search/header retrieval, session/authentication/cookies, folder operations, scheduled messages, draft attachment restore and user configuration. |
+| Iris | 12 | Parsers, mailer, configuration store, GUI worker, local message writer and offline export. |
 | SnappyMail | 10 | MailSo SMTP/IMAP clients, account model and message actions. |
 
 Full source paths, methods, pinned revisions and limitations are recorded in each capture's evidence array and the reference-specific source inspection reports:
