@@ -100,6 +100,7 @@ jobs:
         with:
           node-version: 22.19.0
 
+      # No package lock exists in this repository; install only the runner's pg dependency.
       - name: Install database test dependency
         run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund pg@8.16.3
 
