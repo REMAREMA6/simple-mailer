@@ -111,7 +111,7 @@ try {
   await demoPage.getByLabel("Search sample contacts").fill("samira");
   assert.equal(await demoPage.locator("#contact-rows tr:visible").count(), 1);
   await demoPage.getByRole("button", { name: "Sender setup" }).click();
-  await demoPage.getByText("updates@demo.example.invalid").waitFor();
+  await demoPage.locator("#view-sender").getByText("updates@demo.example.invalid", { exact: true }).waitFor();
   await demoPage.screenshot({ path: path.join(artifactsDir, "demo-desktop.png"), fullPage: true });
   await demoPage.setViewportSize({ width: 390, height: 844 });
   await demoPage.screenshot({ path: path.join(artifactsDir, "demo-mobile.png"), fullPage: true });
