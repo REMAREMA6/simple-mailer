@@ -1,5 +1,6 @@
 import { BrevoSubmissionService, type ProviderSubmissionResult } from "./brevo-submission.js";
 import { isValidRecipientEmail, normalizeRecipientAddress } from "./recipients.js";
+import type { UnsubscribeService } from "./unsubscribe-service.js";
 import {
   PostgresSendOperationRepository,
   type SendOperationRecord
@@ -8,7 +9,7 @@ import {
 export interface BulkExecutionResult {
   operation: SendOperationRecord;
   progress: Record<string, number>;
-  stopReason: "idle" | "cancelled" | "quota_exhausted" | "unknown_reconciliation_required" | "batch_limit";
+  stopReason: "idle" | "cancelled" | "quota_exhausted" | "unknown_reconciliation_required" | "suppressed" | "batch_limit";
 }
 
 /**
@@ -22,6 +23,7 @@ export class DurableBulkExecutionService {
     private readonly provider: BrevoSubmissionService,
     private readonly operations: PostgresSendOperationRepository,
     private readonly dailyLimit: number,
+    private readonly unsubscribe: Pick<UnsubscribeService, "issueForAttempt">,
     private readonly leaseSeconds = 120
   ) {
     if (!Number.isSafeInteger(dailyLimit) || dailyLimit < 1) {
@@ -31,6 +33,8 @@ export class DurableBulkExecutionService {
 
   async create(input: { recipients: Array<{ email: string; name?: string; occurrenceKey?: string; contactId?: string | null }>; subject: string; textContent: string; replyToEmail: string }): Promise<SendOperationRecord> {
     const recipients = this.provider.assertRecipientsAllowed(input.recipients);
+    const suppressed = await this.operations.findSuppressedRecipients(recipients.map((recipient) => recipient.email));
+    if (suppressed.length) throw new Error("The operation contains one or more suppressed recipients.");
     const replyToEmail = normalizeRecipientAddress(input.replyToEmail);
     if (!isValidRecipientEmail(replyToEmail)) throw new Error("A valid Reply-To address is required.");
     return this.operations.createOperation({
@@ -69,10 +73,16 @@ export class DurableBulkExecutionService {
       if (!operation) throw new Error("The send operation was not found.");
       let result: ProviderSubmissionResult;
       try {
+        if (await this.operations.isSuppressed(claim.attempt.recipient_email)) {
+          await this.operations.markClaimedNotAttempted(operationId, claim.attempt.id, "Recipient became suppressed before provider submission.");
+          processed += 1;
+          continue;
+        }
+        const unsubscribeUrl = await this.unsubscribe.issueForAttempt(claim.attempt.id, claim.attempt.recipient_email);
         const results = await this.provider.submit({
           recipients: [{ email: claim.attempt.recipient_email }],
           subject: operation.subject_snapshot,
-          textContent: operation.body_snapshot,
+          textContent: `${operation.body_snapshot}\\n\\nTo unsubscribe from future emails, visit: ${unsubscribeUrl}`,
           replyToEmail: operation.reply_to_email_snapshot ?? ""
         });
         const firstResult = results[0];
@@ -102,7 +112,7 @@ export class DurableBulkExecutionService {
     }
 
     if (stopReason === "quota_exhausted" || stopReason === "cancelled" ||
-        stopReason === "unknown_reconciliation_required" || processed > 0) {
+        stopReason === "unknown_reconciliation_required" || stopReason === "suppressed" || processed > 0) {
       await this.operations.finalizeOperation(operationId);
     }
     const operation = await this.operations.getOperation(operationId);
