@@ -21,10 +21,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: simple-mailer-neon-acceptance
-  cancel-in-progress: false
-
 jobs:
   recipient-management:
     runs-on: ubuntu-latest
