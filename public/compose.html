@@ -119,6 +119,11 @@
         <p class="muted">This is a preview only. No email is sent from this screen.</p>
         <div id="preview-status" class="status blocked">Sending blocked</div>
         <div id="preview-blocked" class="notice"></div>
+        <div class="actions">
+          <button id="send-test-email" type="button" disabled>Send test email</button>
+          <span id="send-result" class="muted" role="status" aria-live="polite"></span>
+        </div>
+        <p class="muted">Test sending is restricted to owner-approved addresses configured on the server. This does not enable campaign sending to general recipients.</p>
         <div class="preview-grid" style="margin-top:14px">
           <div><strong>From</strong><span id="preview-from"></span></div>
           <div><strong>Reply-To</strong><span id="preview-reply-to"></span></div>
@@ -159,7 +164,8 @@
       drafts: [],
       templates: [],
       draftId: null,
-      templateEditingId: null
+      templateEditingId: null,
+      preview: null
     };
     const $ = (id) => document.getElementById(id);
 
@@ -291,6 +297,9 @@
     async function previewComposition() {
       try {
         const preview = await api("/api/composition/preview", "POST", currentDraftInput());
+        state.preview = preview;
+        $("send-test-email").disabled = !preview.sender.ready || preview.recipientCount === 0;
+        $("send-result").textContent = "";
         $("preview-panel").classList.remove("hidden");
         $("preview-status").textContent = preview.sender.ready && preview.recipientCount > 0 ? "Ready for send workflow" : "Sending blocked";
         $("preview-status").classList.toggle("blocked", !(preview.sender.ready && preview.recipientCount > 0));
@@ -320,6 +329,41 @@
       }
     }
     $("preview-composition").addEventListener("click", previewComposition);
+
+    $("send-test-email").addEventListener("click", async () => {
+      const preview = state.preview;
+      if (!preview || !preview.sender.ready || preview.recipientCount === 0) return;
+      const recipients = preview.recipients.map((recipient) => ({
+        email: recipient.email,
+        ...(recipient.name ? { name: recipient.name } : {}),
+        ...(recipient.occurrenceKey ? { occurrenceKey: recipient.occurrenceKey } : {})
+      }));
+      if (!confirm("Send " + recipients.length + " test message(s) through Brevo? Every recipient must be on the server's owner-controlled test allowlist. No general campaign recipients can be sent from this test action.")) return;
+      const button = $("send-test-email");
+      button.disabled = true;
+      button.textContent = "Sending…";
+      $("send-result").textContent = "Submitting through Brevo. Please keep this page open.";
+      try {
+        const result = await api("/api/test-sends", "POST", {
+          recipients,
+          subject: preview.subject,
+          textContent: preview.bodyText,
+          replyToEmail: preview.replyToEmail
+        });
+        const attempts = result.attempts || [];
+        const accepted = attempts.filter((attempt) => attempt.status === "accepted").length;
+        const failed = attempts.filter((attempt) => attempt.status === "failed").length;
+        const unknown = attempts.filter((attempt) => attempt.status === "unknown").length;
+        $("send-result").textContent = "Brevo accepted " + accepted + " of " + recipients.length + " test message(s). Failed: " + failed + "; unknown: " + unknown + ". Operation: " + result.operationId;
+        $("send-result").style.color = accepted ? "#1f6843" : "#9a302b";
+      } catch (error) {
+        $("send-result").textContent = error.message;
+        $("send-result").style.color = "#9a302b";
+      } finally {
+        button.disabled = false;
+        button.textContent = "Send test email";
+      }
+    });
 
     async function loadDrafts() {
       state.drafts = await api("/api/drafts");
