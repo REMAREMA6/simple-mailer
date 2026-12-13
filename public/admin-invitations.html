@@ -17,7 +17,7 @@
     .result[hidden]{display:none}.result p{margin:0 0 10px;font-size:13px}
     .linkrow{display:flex;gap:8px}.linkrow input{min-width:0}.linkrow button{white-space:nowrap}
     #status{margin-top:16px;font-size:14px;color:#b42318;min-height:20px}
-    .muted{font-size:12px;color:#667085;margin-top:12px}
+    .muted{font-size:12px;color:#667085;margin-top:12px}.danger{margin-top:12px;background:#b42318}
   </style>
 </head>
 <body>
@@ -41,6 +41,7 @@
       </div>
       <p id="expiry" class="muted"></p>
       <p id="invite-id" class="muted"></p>
+      <button id="revoke" class="danger" type="button">Revoke this link</button>
     </section>
     <div id="status" role="status" aria-live="polite"></div>
   </main>
@@ -49,6 +50,7 @@
     const status = document.getElementById("status");
     const result = document.getElementById("result");
     const button = document.getElementById("create");
+    let currentInvitationId = "";
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       button.disabled = true;
@@ -68,6 +70,7 @@
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || "Unable to create invitation.");
+        currentInvitationId = data.id;
         document.getElementById("signup-link").value = data.url;
         document.getElementById("expiry").textContent = "Expires: " + new Date(data.expiresAt).toLocaleString();
         document.getElementById("invite-id").textContent = "Invitation reference: " + data.id;
@@ -79,6 +82,29 @@
         status.textContent = error instanceof Error ? error.message : "Unable to create invitation.";
       } finally {
         button.disabled = false;
+      }
+    });
+
+    document.getElementById("revoke").addEventListener("click", async () => {
+      if (!currentInvitationId) return;
+      const revokeButton = document.getElementById("revoke");
+      revokeButton.disabled = true;
+      try {
+        const response = await fetch("/admin/api/invitations/" + encodeURIComponent(currentInvitationId) + "/revoke", {
+          method: "POST",
+          headers: { "authorization": "Bearer " + document.getElementById("admin-token").value }
+        });
+        const data = response.status === 204 ? {} : await response.json();
+        if (!response.ok) throw new Error(data.error || "Unable to revoke invitation.");
+        currentInvitationId = "";
+        result.hidden = true;
+        status.style.color = "#067647";
+        status.textContent = "Invitation revoked. Its signup link can no longer be used.";
+      } catch (error) {
+        status.style.color = "#b42318";
+        status.textContent = error instanceof Error ? error.message : "Unable to revoke invitation.";
+      } finally {
+        revokeButton.disabled = false;
       }
     });
     document.getElementById("copy").addEventListener("click", async () => {
