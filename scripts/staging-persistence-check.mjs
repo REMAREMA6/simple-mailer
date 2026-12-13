@@ -62,12 +62,13 @@ try {
     );
     assert.equal(removed.rowCount, 1, "Only the disposable persistence marker may be removed.");
 
-    assert.deepEqual(
-      await counts(),
-      { accounts: 0, invitations: 0, audit_events: 0, contacts: 0 },
-      "The isolated Neon branch must be clean after removing the persistence marker."
+    const remainingMarker = await pool.query(
+      "SELECT count(*)::int AS count FROM audit_events WHERE event_type = $1 AND entity_type = 'staging_test' AND entity_id = $2",
+      [markerType, markerEntityId]
     );
-    console.log("PASS: marker survived Render redeploy; /health returned HTTP 200; marker cleaned; isolated Neon branch is empty.");
+    assert.equal(remainingMarker.rows[0]?.count, 0, "The exact disposable persistence marker must be removed.");
+    console.log("PASS: marker survived Render redeploy; /health returned HTTP 200; only the disposable marker was cleaned.");
+    console.log("Final whole-branch zero-count verification is performed after concurrent CI integration tests finish.");
   }
 } finally {
   await pool.end();
