@@ -31,7 +31,15 @@ BEGIN
     RAISE EXCEPTION 'O-004 group membership order must be deterministic';
   END IF;
 
-  IF to_regclass('public.group_members_contact_id_idx') IS NULL THEN
-    RAISE EXCEPTION 'O-004 contact membership lookup index is missing';
+  IF to_regclass('public.contacts_created_at_idx') IS NULL
+    OR to_regclass('public.recipient_groups_created_at_idx') IS NULL
+    OR to_regclass('public.group_members_contact_id_idx') IS NULL THEN
+    RAISE EXCEPTION 'O-004 recipient browsing indexes are missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM schema_migrations WHERE version = '0004_recipient_management'
+  ) THEN
+    RAISE EXCEPTION 'O-004 migration version was not recorded';
   END IF;
 END $$;
