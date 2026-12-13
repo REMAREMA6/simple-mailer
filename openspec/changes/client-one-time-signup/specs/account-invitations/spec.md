@@ -14,7 +14,7 @@ The system SHALL NOT allow account registration unless a valid invitation token 
 - THEN the system SHALL reject the request and SHALL NOT reveal a usable registration form.
 
 ### Requirement: Administrator issues a specific invitation
-The system SHALL allow only an authorized administrator to create an invitation for one normalized email address. The invitation SHALL have a cryptographically random token, a stored token hash, a creation timestamp and an expiry timestamp.
+The system SHALL allow only the repository owner, through the owner-only invitation workflow, to create an invitation for one normalized email address. The invitation SHALL have a cryptographically random token, a stored token hash, a creation timestamp and an expiry timestamp.
 
 #### Scenario: Invitation created
 - WHEN the administrator creates an invitation for an email address
@@ -57,7 +57,18 @@ The system SHALL NOT provision the developer's GitHub, Render or personal identi
 - THEN the test account SHALL be created through the same invitation rules and SHALL be clearly identified as test-only.
 
 ### Requirement: Separate administrator access
-Invitation creation and revocation SHALL require administrator authorization separate from the client application session. Client accounts SHALL NOT be able to issue invitations.
+Invitation creation SHALL require the GitHub repository owner to manually run the invitation workflow. Client accounts SHALL NOT be able to issue invitations.
+
+#### Scenario: Non-owner attempts invitation creation
+- WHEN a non-owner attempts to run the invitation workflow
+- THEN the workflow SHALL refuse to create an invitation.
+
+### Requirement: Single client account boundary
+The initial application SHALL retain its existing single-account model. It SHALL NOT issue another account invitation after the first client account has been created. Supporting multiple staff logins SHALL require a separate approved tenant/account-isolation design.
+
+#### Scenario: Invitation requested after account creation
+- WHEN an administrator requests another account invitation after the initial client account exists
+- THEN the system SHALL reject the request rather than create an account that is not isolated from the first account.
 
 #### Scenario: Client attempts to issue invitation
 - WHEN an authenticated client calls an administrator invitation endpoint
@@ -70,3 +81,7 @@ Invitation creation and revocation SHALL require administrator authorization sep
 - Signup validation and consumption SHALL be enforced server-side.
 - Account insertion and invitation consumption SHALL be atomic.
 - The invitation URL SHALL be shown to the administrator only at creation time.
+
+## Current implementation boundary
+
+The first implementation exposes signup at `/signup#token=...` and consumes the token through `POST /auth/signup`. The raw token is in the URL fragment, so it is not sent in the HTTP request or ordinary request logs. The creation workflow is `.github/workflows/create-client-invitation.yml`; it is restricted to the repository owner and stores the generated link in a one-day workflow artifact. The workflow requires the GitHub Actions repository secret `SIMPLE_MAILER_DATABASE_URL`.
