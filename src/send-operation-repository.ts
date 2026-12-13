@@ -264,7 +264,7 @@ export class PostgresSendOperationRepository {
         [operationId, workerId, leaseSeconds]);
       const attempt = claimed.rows[0];
       if (!attempt) return { kind: "idle" as const };
-      await client.query("UPDATE send_quota_usage SET reserved_count = reserved_count + 1, daily_limit = LEAST(daily_limit, $1), updated_at = now() WHERE quota_day = (now() AT TIME ZONE 'UTC')::date", [dailyLimit]);
+      await client.query("UPDATE send_quota_usage SET reserved_count = reserved_count + 1, updated_at = now() WHERE quota_day = (now() AT TIME ZONE 'UTC')::date", [dailyLimit]);
       await client.query("UPDATE send_operations SET status = 'running', started_at = COALESCE(started_at, now()) WHERE id = $1", [operationId]);
       return { kind: "claimed" as const, attempt };
     });
