@@ -79,16 +79,20 @@
     const message = document.getElementById("message");
     const saveButton = document.getElementById("save");
     const refreshButton = document.getElementById("refresh");
+    const displayNameInput = document.getElementById("displayName");
+    const senderEmailInput = document.getElementById("senderEmail");
+    const sendingDomainInput = document.getElementById("sendingDomain");
+    const replyToEmailInput = document.getElementById("replyToEmail");
 
     function setStatus(id, ok, pendingText) {
       document.getElementById(id).textContent = ok ? "Verified" : pendingText;
     }
 
     function render(config) {
-      form.displayName.value = config.display_name || "";
-      form.senderEmail.value = config.sender_email || "";
-      form.sendingDomain.value = config.sending_domain || "";
-      form.replyToEmail.value = config.reply_to_email || "";
+      displayNameInput.value = config.display_name || "";
+      senderEmailInput.value = config.sender_email || "";
+      sendingDomainInput.value = config.sending_domain || "";
+      replyToEmailInput.value = config.reply_to_email || "";
       setStatus("domain-status", config.domain_verified, config.verification_status === "unavailable" ? "Unavailable" : "Not verified");
       setStatus("sender-status", config.sender_verified, config.verification_status === "unavailable" ? "Unavailable" : "Not verified");
       document.getElementById("send-status").textContent =
@@ -125,10 +129,10 @@
       message.textContent = "";
       try {
         const config = await request("/api/sender", "PUT", {
-          displayName: form.displayName.value,
-          senderEmail: form.senderEmail.value,
-          sendingDomain: form.sendingDomain.value,
-          replyToEmail: form.replyToEmail.value
+          displayName: displayNameInput.value,
+          senderEmail: senderEmailInput.value,
+          sendingDomain: sendingDomainInput.value,
+          replyToEmail: replyToEmailInput.value
         });
         render(config);
         message.textContent = "Sender settings saved. Refresh Brevo verification before sending.";
