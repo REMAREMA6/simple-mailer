@@ -91,10 +91,18 @@ export function buildServer(options: {
   });
 
   app.get("/login", async (_request, reply) => reply.sendFile("login.html"));
-  app.get("/signup", async (_request, reply) => reply.sendFile("signup.html"));
+  app.get("/signup", async (_request, reply) => {
+    reply.header("Cache-Control", "no-store");
+    reply.header("Referrer-Policy", "no-referrer");
+    reply.header("X-Robots-Tag", "noindex, nofollow");
+    reply.header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+    return reply.sendFile("signup.html");
+  });
 
   app.post<{ Body: { token?: string; email?: string; password?: string } }>(
     "/auth/signup", async (request, reply) => {
+      reply.header("Cache-Control", "no-store");
+      reply.header("Referrer-Policy", "no-referrer");
       if (!options.invitations) return reply.code(503).send({ error: "Invitation signup is unavailable." });
       try {
         await options.invitations.redeem(
