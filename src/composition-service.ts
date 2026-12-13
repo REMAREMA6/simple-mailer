@@ -262,6 +262,9 @@ export class CompositionService {
     const selectedGroupIds = input.recipientGroupIds ?? [];
 
     if (input.mode === "individual") {
+      if (Array.isArray(selectedGroupIds) && selectedGroupIds.length) {
+        throw new CompositionError(400, "Individual composition cannot include recipient groups.");
+      }
       if (input.recipientEmail !== undefined && typeof input.recipientEmail !== "string") {
         throw new CompositionError(400, "Recipient email must be text.");
       }
@@ -271,6 +274,10 @@ export class CompositionService {
       if (reason) excluded.push({ email, name: null, groupName: null, reason: `Suppressed: ${reason}` });
       else eligible.push({ email, name: null, groupName: null, occurrenceKey: null });
     } else {
+      if (input.recipientEmail !== undefined && input.recipientEmail !== null
+        && (typeof input.recipientEmail !== "string" || input.recipientEmail.trim() !== "")) {
+        throw new CompositionError(400, "Bulk composition uses recipient groups, not an individual address.");
+      }
       if (!Array.isArray(selectedGroupIds) || selectedGroupIds.length === 0 || selectedGroupIds.length > 200
         || selectedGroupIds.some((id) => typeof id !== "string" || !UUID_PATTERN.test(id))) {
         throw new CompositionError(400, "Select at least one valid recipient group.");
