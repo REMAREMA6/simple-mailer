@@ -400,6 +400,13 @@
     $("create-group").addEventListener("click", () => createGroup(false));
     $("create-derived").addEventListener("click", () => createGroup(true));
 
+    $("csv-file").addEventListener("change", () => {
+      state.preview = null;
+      state.csvText = "";
+      $("import-preview").classList.add("hidden");
+      setMessage("import-message", "File changed. Preview the new CSV before importing.");
+    });
+
     $("preview-import").addEventListener("click", async () => {
       const file = $("csv-file").files[0];
       if (!file) {
