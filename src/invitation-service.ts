@@ -60,7 +60,7 @@ export class InvitationService {
       if (!invitationId) throw new Error("Invitation record was not created.");
       await client.query(
         `INSERT INTO audit_events(actor_type, event_type, entity_type, entity_id, details)
-         VALUES ('system', 'signup_invitation_created', 'signup_invitation', $1, jsonb_build_object('email', $2))`,
+         VALUES ('system', 'signup_invitation_created', 'signup_invitation', $1, jsonb_build_object('email', $2::text))`,
         [invitationId, email]
       );
       await client.query("COMMIT");
