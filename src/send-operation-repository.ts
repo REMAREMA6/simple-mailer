@@ -254,8 +254,9 @@ export class PostgresSendOperationRepository {
         [operationId]);
       if ((expired.rowCount ?? 0) > 0) return { kind: "unknown_reconciliation_required" as const };
       await client.query("INSERT INTO send_quota_usage(quota_day, daily_limit, reserved_count) VALUES ((now() AT TIME ZONE 'UTC')::date, $1, 0) ON CONFLICT (quota_day) DO NOTHING", [dailyLimit]);
-      const quota = await client.query<{ reserved_count: number }>("SELECT reserved_count FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date FOR UPDATE");
-      if ((quota.rows[0]?.reserved_count ?? dailyLimit) >= dailyLimit) {
+      const quota = await client.query<{ reserved_count: number; daily_limit: number }>("SELECT reserved_count, daily_limit FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date FOR UPDATE");
+      const effectiveLimit = Math.min(dailyLimit, quota.rows[0]?.daily_limit ?? dailyLimit);
+      if ((quota.rows[0]?.reserved_count ?? effectiveLimit) >= effectiveLimit) {
         await client.query("UPDATE recipient_attempts SET status = 'not_attempted', failure_reason = 'Daily sending quota exhausted before submission.', updated_at = now() WHERE operation_id = $1 AND status = 'queued'", [operationId]);
         return { kind: "quota_exhausted" as const };
       }
