@@ -98,7 +98,7 @@ jobs:
             senderDomainInventory: { total: domains.length, fullyVerifiedAndAuthenticated: domains.filter((item) => item.verified === true && item.authenticated === true).length },
             accountEligibility: "API accessible; provider eligibility requires manual review",
             policyReview: "pending-owner-review",
-            policyReferences: ["https://www.brevo.com/legal/termsofuse/", "https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan", "https://developers.brevo.com/docs/api-limits"]
+            policyReferences: ["https://help.brevo.com/hc/en-us/articles/209405205-What-is-the-anti-spam-policy-of-Brevo", "https://help.brevo.com/hc/en-us/articles/360021196220-What-are-the-differences-between-marketing-transactional-and-automation-emails", "https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan", "https://developers.brevo.com/docs/api-limits"]
           };
           writeFileSync("artifacts/brevo-account-verification.json", JSON.stringify(report, null, 2));
           console.log(`Brevo plan entries: ${report.accountPlan.length}; transactional relay enabled: ${report.transactionalRelayEnabled}; sender records: ${senders.length}; active senders: ${report.senderInventory.active}; sender domains: ${domains.length}; authenticated domains: ${report.senderDomainInventory.fullyVerifiedAndAuthenticated}.`);
