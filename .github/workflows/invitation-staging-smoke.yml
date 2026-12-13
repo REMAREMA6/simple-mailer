@@ -32,6 +32,7 @@ jobs:
     timeout-minutes: 10
     env:
       BASE_URL: https://simple-mailer-invitation-test-tm96.onrender.com
+      STAGING_PERSISTENCE_MODE: seed
     steps:
       - name: Wait for staging database health
         shell: bash
@@ -105,6 +106,19 @@ jobs:
         run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund pg@8.16.3
 
       - name: Complete disposable live invitation signup and login
+        if: env.STAGING_PERSISTENCE_MODE == 'smoke'
         env:
           INVITATION_TEST_DATABASE_URL: ${{ secrets.INVITATION_TEST_DATABASE_URL }}
         run: node scripts/staging-invitation-e2e.mjs
+
+      - name: Seed disposable Neon persistence marker
+        if: env.STAGING_PERSISTENCE_MODE == 'seed'
+        env:
+          INVITATION_TEST_DATABASE_URL: ${{ secrets.INVITATION_TEST_DATABASE_URL }}
+        run: node scripts/staging-persistence-check.mjs seed
+
+      - name: Verify redeploy persistence and clean marker
+        if: env.STAGING_PERSISTENCE_MODE == 'verify'
+        env:
+          INVITATION_TEST_DATABASE_URL: ${{ secrets.INVITATION_TEST_DATABASE_URL }}
+        run: node scripts/staging-persistence-check.mjs verify
