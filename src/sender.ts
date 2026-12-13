@@ -73,6 +73,12 @@ export class SenderService {
   }
 
   async updateConfig(input: SenderConfigInput): Promise<SenderConfig> {
+    if (typeof input.displayName !== "string"
+      || typeof input.senderEmail !== "string"
+      || typeof input.sendingDomain !== "string"
+      || (input.replyToEmail !== undefined && typeof input.replyToEmail !== "string")) {
+      throw new SenderError(400, "Sender settings must be text values.");
+    }
     const displayName = input.displayName.trim();
     const senderEmail = input.senderEmail.trim().toLowerCase();
     const replyToEmail = (input.replyToEmail ?? "").trim().toLowerCase() || senderEmail;
