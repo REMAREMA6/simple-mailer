@@ -555,7 +555,7 @@ try {
   // Keep the composition surface plain-text only: no attachment, rich-text or embedded editor controls.
   assert.equal(await composePage.locator('input[type="file"]').count(), 0, "Composition must not expose attachment controls.");
   assert.equal(await composePage.locator('[contenteditable="true"], iframe').count(), 0, "Composition must not expose HTML or rich-text editing controls.");
-  await composePage.getByLabel("Recipient email").fill("customer@example.org");
+  await composePage.getByLabel("Recipient emails").fill("customer@example.org");
   await composePage.getByLabel("Reply-To for this send").fill("support@example.net");
   await composePage.getByLabel("Subject").fill("A clear subject");
   await composePage.getByLabel("Plain-text message").fill("First line\\nSecond line");
@@ -571,7 +571,7 @@ try {
 
   // Editing a recipient after preview must invalidate the snapshot. Sending
   // without previewing again must be impossible and must never reuse the old address.
-  await composePage.getByLabel("Recipient email").fill("second-customer@example.org");
+  await composePage.getByLabel("Recipient emails").fill("second-customer@example.org");
   assert.equal(await composePage.locator("#send-test-email").isEnabled(), false,
     "Changing a recipient must invalidate the previous preview.");
   await composePage.getByRole("button", { name: "Preview message" }).click();
@@ -600,7 +600,7 @@ try {
   assert.equal(await composePage.locator("#body-text").inputValue(), "First line\\nSecond line");
   assert.equal(lastTemplateUpdateCount, 0, "Applying a template must not update the saved template.");
 
-  await composePage.getByLabel("Bulk groups").check();
+  await composePage.getByLabel("Select groups").check();
   await composePage.locator(".compose-group").first().check();
   await composePage.locator("#reply-to").fill("support@example.net");
   await composePage.locator("#subject").fill("Bulk subject");

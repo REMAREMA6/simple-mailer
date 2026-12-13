@@ -21,6 +21,32 @@ export class CompositionError extends Error {
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const MAX_PASTED_RECIPIENTS = 5000;
+const MAX_PASTED_RECIPIENT_TEXT = 200000;
+
+/**
+ * Accepts addresses separated by new lines, commas or semicolons. Duplicates
+ * are removed so one paste cannot accidentally send the same person twice.
+ */
+function parseRecipientEmails(raw: string): string[] {
+  const tokens = raw.split(/[\n,;]+/).map((token) => token.trim()).filter(Boolean);
+  const emails: string[] = [];
+  const seen = new Set<string>();
+  for (const token of tokens) {
+    const email = normalizeRecipientAddress(token);
+    if (!isValidRecipientEmail(email)) {
+      throw new CompositionError(400, `"${token}" is not a valid email address.`);
+    }
+    if (!seen.has(email)) {
+      seen.add(email);
+      emails.push(email);
+    }
+  }
+  if (emails.length > MAX_PASTED_RECIPIENTS) {
+    throw new CompositionError(400, `A single send can include at most ${MAX_PASTED_RECIPIENTS} recipients.`);
+  }
+  return emails;
+}
 
 function mapRepositoryError(error: unknown): never {
   if (typeof error === "object" && error !== null && "code" in error) {
@@ -53,9 +79,8 @@ function normalizeDraftInput(input: {
   const subject = textField(input.subject ?? "", "Subject", 255);
   const bodyText = textField(input.bodyText ?? "", "Plain-text body", 100000);
   const replyToEmail = textField(input.replyToEmail ?? "", "Reply-To", 254).trim();
-  const rawRecipient = input.recipientEmail ?? "";
-  if (typeof rawRecipient !== "string") throw new CompositionError(400, "Recipient email must be text.");
-  const recipientEmail = normalizeRecipientAddress(rawRecipient);
+  const rawRecipient = textField(input.recipientEmail ?? "", "Recipient emails", MAX_PASTED_RECIPIENT_TEXT);
+  const recipientEmails = rawRecipient.trim() ? parseRecipientEmails(rawRecipient) : [];
   const groupIds = input.recipientGroupIds ?? [];
 
   if (!Array.isArray(groupIds) || groupIds.length > 200 || groupIds.some((id) => typeof id !== "string" || !UUID_PATTERN.test(id))) {
@@ -63,11 +88,8 @@ function normalizeDraftInput(input: {
   }
   if (input.mode === "individual") {
     if (groupIds.length) throw new CompositionError(400, "Individual drafts cannot contain bulk groups.");
-    if (recipientEmail && !isValidRecipientEmail(recipientEmail)) {
-      throw new CompositionError(400, "Enter a valid individual recipient email address.");
-    }
   } else {
-    if (recipientEmail) throw new CompositionError(400, "Bulk drafts use recipient groups, not an individual address.");
+    if (recipientEmails.length) throw new CompositionError(400, "Bulk drafts use recipient groups, not individual addresses.");
   }
   if (replyToEmail && !isValidRecipientEmail(normalizeRecipientAddress(replyToEmail))) {
     throw new CompositionError(400, "Enter a valid Reply-To email address.");
@@ -77,7 +99,7 @@ function normalizeDraftInput(input: {
     mode: input.mode,
     subject,
     bodyText,
-    recipientEmail: input.mode === "individual" ? recipientEmail || null : null,
+    recipientEmail: input.mode === "individual" && recipientEmails.length ? recipientEmails.join("\n") : null,
     recipientGroupIds: input.mode === "bulk" ? groupIds : [],
     replyToEmail: normalizeRecipientAddress(replyToEmail)
   };
@@ -270,14 +292,14 @@ export class CompositionService {
       if (selectedGroupIds.length) {
         throw new CompositionError(400, "Individual composition cannot include recipient groups.");
       }
-      if (input.recipientEmail !== undefined && typeof input.recipientEmail !== "string") {
-        throw new CompositionError(400, "Recipient email must be text.");
+      const rawRecipient = textField(input.recipientEmail ?? "", "Recipient emails", MAX_PASTED_RECIPIENT_TEXT);
+      const emails = parseRecipientEmails(rawRecipient);
+      if (!emails.length) throw new CompositionError(400, "Enter at least one recipient email address.");
+      for (const email of emails) {
+        const reason = await this.repository.getSuppressionReason(email);
+        if (reason) excluded.push({ email, name: null, groupName: null, reason: `Suppressed: ${reason}` });
+        else eligible.push({ email, name: null, groupName: null, occurrenceKey: null });
       }
-      const email = normalizeRecipientAddress(input.recipientEmail ?? "");
-      if (!isValidRecipientEmail(email)) throw new CompositionError(400, "Enter a valid individual recipient email address.");
-      const reason = await this.repository.getSuppressionReason(email);
-      if (reason) excluded.push({ email, name: null, groupName: null, reason: `Suppressed: ${reason}` });
-      else eligible.push({ email, name: null, groupName: null, occurrenceKey: null });
     } else {
       if (input.recipientEmail !== undefined && input.recipientEmail !== null
         && (typeof input.recipientEmail !== "string" || input.recipientEmail.trim() !== "")) {
@@ -338,7 +360,7 @@ export class CompositionService {
       excludedRecipients: excluded,
       recipientCount: eligible.length,
       messageCount: eligible.length,
-      separateMessages: input.mode === "bulk",
+      separateMessages: input.mode === "bulk" || eligible.length > 1,
       replyToEmail,
       subject,
       bodyText,
