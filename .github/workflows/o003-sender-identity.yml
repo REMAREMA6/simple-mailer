@@ -6,6 +6,7 @@ on:
     paths:
       - "src/**"
       - "scripts/ui-smoke.mjs"
+      - "public/recipients.html"
       - "test/server.test.ts"
       - "public/sender.html"
       - "test/sender*.test.ts"
