@@ -33,6 +33,7 @@ export function buildServer(options: {
     | "listTemplates" | "getTemplate" | "createTemplate" | "updateTemplate" | "deleteTemplate"
   >;
   webhookToken?: string;
+  healthCheck?: () => Promise<unknown>;
   production?: boolean;
   publicDir?: string;
 }) {
@@ -76,7 +77,14 @@ export function buildServer(options: {
     prefix: "/static/"
   });
 
-  app.get("/health", async () => ({ status: "ok" }));
+  app.get("/health", async (_request, reply) => {
+    try {
+      await options.healthCheck?.();
+      return { status: "ok" };
+    } catch {
+      return reply.code(503).send({ status: "unavailable" });
+    }
+  });
 
   app.get("/login", async (_request, reply) => reply.sendFile("login.html"));
   app.get("/settings/sender", async (_request, reply) => reply.sendFile("sender.html"));
@@ -529,7 +537,7 @@ async function main() {
   const recipients = new RecipientService(new PostgresRecipientRepository(pool));
   const composition = new CompositionService(new PostgresCompositionRepository(pool));
   const webhookToken = process.env.BREVO_WEBHOOK_BEARER_TOKEN;
-  const app = buildServer({ auth, sender, recipients, composition, ...(webhookToken ? { webhookToken } : {}) });
+  const app = buildServer({ auth, sender, recipients, composition, healthCheck: () => pool.query("SELECT 1"), ...(webhookToken ? { webhookToken } : {}) });
 
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? "0.0.0.0";
