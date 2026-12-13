@@ -125,7 +125,7 @@ jobs:
           } finally { await pool.end(); }
           NODE
       - name: Run mocked Brevo safety and rollback-only Neon submission persistence tests
-        run: node --import tsx --test test/brevo-submission.test.ts test/send-operation-database.test.ts test/test-send-route.test.ts test/durable-brevo-submission-database.test.ts test/bulk-execution-database.test.ts test/bulk-execution-route.test.ts test/durable-bulk-execution.test.ts test/worker-database.test.ts
+        run: node --import tsx --test test/brevo-submission.test.ts test/send-operation-database.test.ts test/test-send-route.test.ts test/durable-brevo-submission-database.test.ts test/bulk-execution-database.test.ts test/bulk-execution-route.test.ts test/durable-bulk-execution.test.ts test/worker-database.test.ts test/worker-config.test.ts
       - name: Retain sanitized Brevo account verification record
         if: always()
         uses: actions/upload-artifact@v4
