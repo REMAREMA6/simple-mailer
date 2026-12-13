@@ -359,7 +359,14 @@ try {
   await page.locator("#signup").waitFor({ state: "hidden" });
   await page.getByText("This signup link is missing or invalid.").waitFor();
   await page.goto(baseUrl + "/signup#token=" + "a".repeat(43));
-  await page.locator("#signup").waitFor({ state: "visible" });
+  await page.waitForTimeout(250);
+  const signupState = await page.evaluate(() => ({
+    href: location.href,
+    hash: location.hash,
+    formHidden: document.querySelector("#signup")?.hidden,
+    status: document.querySelector("#status")?.textContent
+  }));
+  assert.equal(signupState.formHidden, false, "Valid signup token was not accepted by the page: " + JSON.stringify(signupState));
   assert.equal(new URL(page.url()).hash, "", "Signup token must be removed from the visible browser URL.");
 
   const adminPage = await context.newPage();
