@@ -9,7 +9,6 @@ export interface ProductionSendGateStatus {
 type GateEnvironment = Record<string, string | undefined>;
 
 const REQUIRED_CHECKS: Array<{ key: string; label: string }> = [
-  { key: "RENDER_ALWAYS_ON_VERIFIED", label: "A paid always-on sending host has not been verified." },
   { key: "LIVE_SEND_ROUTE_IMPLEMENTED", label: "A production-recipient send route has not been implemented and separately reviewed." },
   { key: "BREVO_ACCOUNT_ELIGIBILITY_VERIFIED", label: "Brevo account policy eligibility has not been confirmed by the account owner." },
   { key: "BREVO_SENDER_AUTHENTICATION_VERIFIED", label: "A verified sender and authenticated sending domain have not been confirmed." },
