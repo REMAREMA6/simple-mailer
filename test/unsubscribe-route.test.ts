@@ -32,6 +32,7 @@ test("unsubscribe GET is a read-only confirmation page and never applies suppres
     assert.equal(response.headers["cache-control"], "no-store");
     assert.equal(response.headers["referrer-policy"], "no-referrer");
     assert.equal(response.headers["x-robots-tag"], "noindex, nofollow");
+    assert.equal(response.headers["x-content-type-options"], "nosniff");
     assert.match(response.headers["content-security-policy"] ?? "", /default-src 'none'/);
     assert.match(response.body, /Confirm unsubscribe/);
     assert.match(response.body, /method="post"/);
