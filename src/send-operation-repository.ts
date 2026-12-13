@@ -12,6 +12,7 @@ export interface SendOperationRecipientInput {
 export interface SendOperationInput {
   subject: string;
   bodyText: string;
+  replyToEmail?: string;
   recipients: SendOperationRecipientInput[];
 }
 
@@ -35,6 +36,8 @@ export interface SendOperationRecord {
   created_at: Date;
   started_at: Date | null;
   completed_at: Date | null;
+  cancelled_at?: Date | null;
+  reply_to_email_snapshot?: string;
   attempts: SendAttemptRecord[];
 }
 
@@ -46,10 +49,8 @@ export class SendOperationRepositoryError extends Error {
 }
 
 /**
- * Minimal durable recording for the restricted O-006 test-send phase.
- * It records local submission outcomes only; provider acceptance is never
- * represented as delivery. Lease recovery and concurrent resume policy belong
- * to O-007.
+ * Durable per-recipient operation ledger. Provider acceptance is never
+ * represented as delivery. Claims are serialized per operation and quota row.
  */
 export class PostgresSendOperationRepository {
   constructor(private readonly database: Pool | PoolClient) {}
@@ -110,11 +111,11 @@ export class PostgresSendOperationRepository {
 
     return this.withTransaction(async (client) => {
       const operationResult = await client.query<Omit<SendOperationRecord, "attempts">>(
-        `INSERT INTO send_operations(status, subject_snapshot, body_snapshot, recipient_total)
-         VALUES ('queued', $1, $2, $3)
+        `INSERT INTO send_operations(status, subject_snapshot, body_snapshot, reply_to_email_snapshot, recipient_total)
+         VALUES ('queued', $1, $2, $3, $4)
          RETURNING id, status, subject_snapshot, body_snapshot, recipient_total,
                    created_at, started_at, completed_at`,
-        [input.subject, input.bodyText, recipients.length]
+        [input.subject, input.bodyText, input.replyToEmail ?? "", recipients.length]
       );
       const operation = operationResult.rows[0];
       if (!operation) throw new SendOperationRepositoryError("The send operation could not be created.");
@@ -178,6 +179,8 @@ export class PostgresSendOperationRepository {
          SET status = $3,
              provider_message_id = $4,
              failure_reason = $5,
+             lease_owner = NULL,
+             lease_expires_at = NULL,
              updated_at = now()
          WHERE id = $1 AND operation_id = $2 AND status = 'submitting'`,
         [
@@ -210,7 +213,10 @@ export class PostgresSendOperationRepository {
       const unknown = totals.get("unknown") ?? 0;
       const notAttempted = totals.get("not_attempted") ?? 0;
       const terminal = pending === 0;
-      const status = !terminal
+      const opState = await client.query<{ cancelled_at: Date | null }>("SELECT cancelled_at FROM send_operations WHERE id = $1 FOR UPDATE", [operationId]);
+      const status = opState.rows[0]?.cancelled_at
+        ? "cancelled"
+        : !terminal
         ? "running"
         : failed === total
           ? "failed"
@@ -231,11 +237,72 @@ export class PostgresSendOperationRepository {
     });
   }
 
+  /** Atomically claims one queued occurrence and reserves one unit of daily quota. */
+  async claimNextAttempt(operationId: string, workerId: string, dailyLimit: number, leaseSeconds = 120): Promise<
+    { kind: "claimed"; attempt: SendAttemptRecord } |
+    { kind: "idle" | "cancelled" | "quota_exhausted" | "unknown_reconciliation_required" }
+  > {
+    if (!workerId.trim() || workerId.length > 128) throw new SendOperationRepositoryError("A valid worker identifier is required.");
+    if (!Number.isSafeInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 1000000) throw new SendOperationRepositoryError("A valid daily quota limit is required.");
+    if (!Number.isSafeInteger(leaseSeconds) || leaseSeconds < 15 || leaseSeconds > 3600) throw new SendOperationRepositoryError("The claim lease must be between 15 and 3600 seconds.");
+    return this.withTransaction(async (client) => {
+      const op = await client.query<{ cancelled_at: Date | null }>("SELECT cancelled_at FROM send_operations WHERE id = $1 FOR UPDATE", [operationId]);
+      if (!op.rows[0]) throw new SendOperationRepositoryError("The send operation was not found.");
+      if (op.rows[0].cancelled_at) return { kind: "cancelled" as const };
+      const expired = await client.query(
+        "UPDATE recipient_attempts SET status = 'unknown', failure_reason = 'Worker lease expired after submission began; reconcile provider outcome before any retry.', lease_owner = NULL, lease_expires_at = NULL, updated_at = now() WHERE operation_id = $1 AND status = 'submitting' AND lease_expires_at <= now()",
+        [operationId]);
+      if ((expired.rowCount ?? 0) > 0) return { kind: "unknown_reconciliation_required" as const };
+      await client.query("INSERT INTO send_quota_usage(quota_day, daily_limit, reserved_count) VALUES ((now() AT TIME ZONE 'UTC')::date, $1, 0) ON CONFLICT (quota_day) DO NOTHING", [dailyLimit]);
+      const quota = await client.query<{ reserved_count: number }>("SELECT reserved_count FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date FOR UPDATE");
+      if ((quota.rows[0]?.reserved_count ?? dailyLimit) >= dailyLimit) {
+        await client.query("UPDATE recipient_attempts SET status = 'not_attempted', failure_reason = 'Daily sending quota exhausted before submission.', updated_at = now() WHERE operation_id = $1 AND status = 'queued'", [operationId]);
+        return { kind: "quota_exhausted" as const };
+      }
+      const claimed = await client.query<SendAttemptRecord>(
+        "WITH next_attempt AS (SELECT id FROM recipient_attempts WHERE operation_id = $1 AND status = 'queued' ORDER BY created_at, id FOR UPDATE SKIP LOCKED LIMIT 1) UPDATE recipient_attempts a SET status = 'submitting', lease_owner = $2, lease_expires_at = now() + ($3::text || ' seconds')::interval, updated_at = now() FROM next_attempt n WHERE a.id = n.id RETURNING a.id, a.operation_id, a.occurrence_key, a.contact_id, a.recipient_email, a.status, a.provider_message_id, a.failure_reason",
+        [operationId, workerId, leaseSeconds]);
+      const attempt = claimed.rows[0];
+      if (!attempt) return { kind: "idle" as const };
+      await client.query("UPDATE send_quota_usage SET reserved_count = reserved_count + 1, daily_limit = LEAST(daily_limit, $1), updated_at = now() WHERE quota_day = (now() AT TIME ZONE 'UTC')::date", [dailyLimit]);
+      await client.query("UPDATE send_operations SET status = 'running', started_at = COALESCE(started_at, now()) WHERE id = $1", [operationId]);
+      return { kind: "claimed" as const, attempt };
+    });
+  }
+
+  /** Cancellation is cooperative: already-submitting/accepted attempts are never rewritten. */
+  async cancelOperation(operationId: string): Promise<boolean> {
+    return this.withTransaction(async (client) => {
+      const op = await client.query("SELECT id FROM send_operations WHERE id = $1 FOR UPDATE", [operationId]);
+      if (!op.rows[0]) return false;
+      await client.query("UPDATE recipient_attempts SET status = 'not_attempted', failure_reason = 'Operation cancelled before this occurrence was submitted.', updated_at = now() WHERE operation_id = $1 AND status = 'queued'", [operationId]);
+      await client.query("UPDATE send_operations SET cancelled_at = COALESCE(cancelled_at, now()), status = 'cancelled', completed_at = now() WHERE id = $1", [operationId]);
+      return true;
+    });
+  }
+
+  /** Expired submitting attempts become unknown, never queued for automatic retry. */
+  async recoverExpiredAttempts(operationId: string): Promise<number> {
+    return this.withTransaction(async (client) => {
+      const result = await client.query("UPDATE recipient_attempts SET status = 'unknown', failure_reason = 'Worker lease expired; provider outcome requires reconciliation.', lease_owner = NULL, lease_expires_at = NULL, updated_at = now() WHERE operation_id = $1 AND status = 'submitting' AND lease_expires_at <= now()", [operationId]);
+      return result.rowCount ?? 0;
+    });
+  }
+
+  async getProgress(operationId: string): Promise<Record<string, number>> {
+    return this.withClient(async (client) => {
+      const result = await client.query<{ status: string; count: string }>("SELECT status, count(*)::text AS count FROM recipient_attempts WHERE operation_id = $1 GROUP BY status", [operationId]);
+      const progress: Record<string, number> = { queued: 0, submitting: 0, accepted: 0, delivered: 0, failed: 0, not_attempted: 0, unknown: 0, bounced: 0 };
+      for (const row of result.rows) progress[row.status] = Number(row.count);
+      return progress;
+    });
+  }
+
   async getOperation(operationId: string): Promise<SendOperationRecord | null> {
     return this.withClient(async (client) => {
       const operation = await client.query<Omit<SendOperationRecord, "attempts">>(
         `SELECT id, status, subject_snapshot, body_snapshot, recipient_total,
-                created_at, started_at, completed_at
+                created_at, started_at, completed_at, cancelled_at
          FROM send_operations WHERE id = $1`,
         [operationId]
       );
