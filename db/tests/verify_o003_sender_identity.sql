@@ -33,4 +33,13 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'O-003 missing verification status constraint';
   END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.sender_config'::regclass
+      AND conname = 'sender_config_verified_requires_both_check'
+      AND contype = 'c'
+  ) THEN
+    RAISE EXCEPTION 'O-003 verified status must require domain and sender verification';
+  END IF;
 END $$;
