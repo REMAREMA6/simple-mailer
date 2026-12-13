@@ -35,7 +35,6 @@ test("unauthenticated requests are rejected by default across app, data, send an
 
   const checks = [
     ["GET", "/auth/session"],
-    ["GET", "/test/protected"],
     ["POST", "/api/send"],
     ["POST", "/api/send-operations/resume-pending"],
     ["POST", "/auth/recovery"],
@@ -61,13 +60,11 @@ test("unauthenticated requests are rejected by default across app, data, send an
     const response = await app.inject({ method, url });
     assert.equal(response.statusCode, 401, `${method} ${url} must require a session`);
   }
-  for (const url of ["/settings/sender", "/settings/recipients", "/compose", "/history"]) {
+  for (const url of ["/test/protected", "/settings/sender", "/settings/recipients", "/compose", "/history", "/register"]) {
     const response = await app.inject({ method: "GET", url });
     assert.equal(response.statusCode, 302, url + " should redirect signed-out visitors to sign in");
     assert.equal(response.headers.location, "/login");
   }
-  const registration = await app.inject({ method: "GET", url: "/register" });
-  assert.equal(registration.statusCode, 401, "public registration must not exist or be publicly accessible");
   await app.close();
 });
 
