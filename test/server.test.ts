@@ -149,9 +149,15 @@ test("public unsubscribe confirmation route does not require a session", async (
 });
 
 test("Brevo webhook bypasses browser session only with valid bearer authentication", async () => {
-  const app = buildServer({ auth: fakeAuth(), webhookToken: "w".repeat(48) });
+  let calls = 0;
+  const app = buildServer({
+    auth: fakeAuth(),
+    webhookToken: "w".repeat(48),
+    webhook: { async handle() { calls += 1; return { status: "applied" as const, attemptId: "attempt-1" }; } }
+  });
   const denied = await app.inject({ method: "POST", url: "/webhooks/brevo", payload: { event: "delivered" } });
   assert.equal(denied.statusCode, 401);
+  assert.equal(calls, 0);
 
   const accepted = await app.inject({
     method: "POST", url: "/webhooks/brevo",
@@ -159,7 +165,8 @@ test("Brevo webhook bypasses browser session only with valid bearer authenticati
     payload: { event: "delivered" }
   });
   assert.equal(accepted.statusCode, 200);
-  assert.equal(accepted.json().accepted, true);
+  assert.deepEqual(accepted.json(), { accepted: true, status: "applied" });
+  assert.equal(calls, 1);
   await app.close();
 });
 
