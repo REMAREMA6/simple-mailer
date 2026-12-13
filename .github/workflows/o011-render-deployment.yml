@@ -7,6 +7,7 @@ on:
       - "render.yaml"
       - "scripts/verify-render-blueprint.rb"
       - "src/**"
+      - "test/server.test.ts"
       - "public/**"
       - "scripts/*.ts"
       - "package.json"
