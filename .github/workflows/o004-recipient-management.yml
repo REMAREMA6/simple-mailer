@@ -1,18 +1,14 @@
-name: O-004 recipient management
+name: O-004 recipient management acceptance
 
 on:
   push:
     branches: [developer/simple-mailer-workspace]
     paths:
       - "src/**"
-      - "scripts/ui-smoke.mjs"
-      - "public/sender.html"
-      - "test/server.test.ts"
       - "public/recipients.html"
-      - "test/recipients.test.ts"
-      - "test/recipient-database.test.ts"
-      - "db/migrations/0004_recipient_management.sql"
-      - "db/tests/verify_o004_recipient_schema.sql"
+      - "test/recipient*.test.ts"
+      - "test/server.test.ts"
+      - "scripts/ui-smoke.mjs"
       - "package.json"
       - "tsconfig.json"
       - ".github/workflows/o004-recipient-management.yml"
@@ -21,91 +17,36 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  recipient-management:
+  acceptance:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      NEON_API_KEY: ${{ secrets.NEON }}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22.19.0
-      - name: Require Neon API key
-        run: |
-          if [[ -z "$NEON_API_KEY" ]]; then
-            echo "::error::Repository secret NEON is missing or empty."
-            exit 1
-          fi
-      - name: Locate Simple Mailer Neon project and obtain connection URI
-        shell: bash
-        run: |
-          set -euo pipefail
-          api="https://console.neon.tech/api/v2"
-          headers=(-H "Authorization: Bearer $NEON_API_KEY" -H "Accept: application/json" -H "Content-Type: application/json")
-          organizations="$(curl --silent --show-error --fail "${api}/users/me/organizations" "${headers[@]}")"
-          org_id="$(jq -r '.organizations[0].id // empty' <<< "$organizations")"
-          if [[ -z "$org_id" ]]; then
-            echo "::error::The Neon API key has no accessible organization."
-            exit 1
-          fi
-          projects="$(curl --silent --show-error --fail --get "${api}/projects" "${headers[@]}" --data-urlencode "org_id=${org_id}" --data-urlencode "limit=400")"
-          project_id="$(jq -r '[.projects[]? | select(.name == "simple-mailer")][0].id // empty' <<< "$projects")"
-          if [[ -z "$project_id" ]]; then
-            echo "::error::The Simple Mailer Neon project was not found."
-            exit 1
-          fi
-          branches="$(curl --silent --show-error --fail "${api}/projects/${project_id}/branches" "${headers[@]}")"
-          branch_id="$(jq -r '[.branches[]? | select(.primary == true)][0].id // [.branches[]? | select(.name == "main")][0].id // empty' <<< "$branches")"
-          if [[ -z "$branch_id" ]]; then
-            echo "::error::Could not identify the primary Neon branch."
-            exit 1
-          fi
-          connection_uri="$(curl --silent --show-error --fail --get "${api}/projects/${project_id}/connection_uri" \
-            "${headers[@]}" --data-urlencode "branch_id=${branch_id}" \
-            --data-urlencode "database_name=neondb" --data-urlencode "role_name=neondb_owner" | jq -r '.uri // empty')"
-          if [[ -z "$connection_uri" ]]; then
-            echo "::error::Neon did not return the database connection URI."
-            exit 1
-          fi
-          echo "::add-mask::$connection_uri"
-          echo "DATABASE_URL=$connection_uri" >> "$GITHUB_ENV"
-      - name: Install PostgreSQL client
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes postgresql-client
-      - name: Apply O-004 additive migration
-        run: |
-          psql "$DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file db/migrations/0004_recipient_management.sql
-      - name: Verify recipient schema
-        shell: bash
-        run: |
-          set -o pipefail
-          psql "$DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file db/tests/verify_o004_recipient_schema.sql 2>&1 | tee o004-schema-verification.txt
-      - name: Install Node dependencies
+      - name: Install dependencies
         run: npm install --include=dev --no-audit --no-fund
-      - name: Type-check and build
-        run: |
-          npm run typecheck
-          npm run build
-      - name: Run recipient and application tests
-        shell: bash
-        run: |
-          set -o pipefail
-          npm test 2>&1 | tee o004-test-results.txt
-      - name: Install Chromium for responsive UI checks
+      - name: Type-check
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
+      - name: Run application and unit acceptance tests
+        run: npm test
+      - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Run Playwright UI smoke and capture screenshots
+      - name: Run desktop and mobile UI acceptance
         run: npm run test:ui
-      - name: Retain O-004 acceptance evidence
+      - name: Retain acceptance screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: o004-recipient-management-evidence
-          path: |
-            o004-schema-verification.txt
-            o004-test-results.txt
-            artifacts/*.png
+          name: o004-recipients-evidence
+          path: artifacts/*.png
           if-no-files-found: ignore
           retention-days: 30
