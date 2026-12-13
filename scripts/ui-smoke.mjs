@@ -100,14 +100,14 @@ try {
   await demoPage.goto(baseUrl + "/demo");
   await demoPage.getByRole("heading", { name: "Your email workspace, at a glance." }).waitFor();
   await demoPage.getByText("Interactive demo · Sample data").waitFor();
-  await demoPage.getByRole("button", { name: "Compose" }).click();
+  await demoPage.getByRole("button", { name: "Compose", exact: true }).click();
   await demoPage.getByLabel("Subject").fill("Preview from Playwright");
   await demoPage.getByLabel("Plain-text message").fill("A safe local preview.");
   await demoPage.getByRole("button", { name: "Preview message" }).click();
   assert.equal(await demoPage.locator("#preview-subject").textContent(), "Preview from Playwright");
   assert.equal(await demoPage.locator("#preview-body").textContent(), "A safe local preview.");
   assert.equal(await demoPage.getByRole("button", { name: /Send message/ }).isDisabled(), true);
-  await demoPage.getByRole("button", { name: "Contacts" }).click();
+  await demoPage.getByRole("button", { name: "Contacts", exact: true }).click();
   await demoPage.getByLabel("Search sample contacts").fill("samira");
   assert.equal(await demoPage.locator("#contact-rows tr:visible").count(), 1);
   await demoPage.getByRole("button", { name: "Sender setup" }).click();
