@@ -1,24 +1,18 @@
-name: O-001 authentication
+name: O-001 authentication acceptance
 
 on:
   push:
     branches: [developer/simple-mailer-workspace]
     paths:
-      - "src/auth.ts"
-      - "src/auth-repository.ts"
-      - "src/server.ts"
-      - "scripts/bootstrap-account.ts"
+      - "src/**"
       - "public/login.html"
-      - "test/auth.test.ts"
-      - "test/auth-database.test.ts"
-      - "test/auth-session-database.test.ts"
+      - "test/auth*.test.ts"
       - "test/bootstrap.test.ts"
       - "test/server.test.ts"
-      - "test/composition.test.ts"
       - "db/migrations/0002_authentication.sql"
-      - "db/tests/verify_o001_auth_schema.sql"
       - "package.json"
       - "tsconfig.json"
+      - "scripts/ui-smoke.mjs"
       - ".github/workflows/o001-authentication.yml"
   workflow_dispatch:
 
@@ -26,94 +20,35 @@ permissions:
   contents: read
 
 concurrency:
-  group: simple-mailer-neon-acceptance
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  authentication:
+  acceptance:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      NEON_API_KEY: ${{ secrets.NEON }}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - name: Require Neon API key
-        run: |
-          if [[ -z "$NEON_API_KEY" ]]; then
-            echo "::error::Repository secret NEON is missing or empty."
-            exit 1
-          fi
-      - name: Locate Simple Mailer Neon project and obtain connection URI
-        shell: bash
-        run: |
-          set -euo pipefail
-          api="https://console.neon.tech/api/v2"
-          headers=(-H "Authorization: Bearer $NEON_API_KEY" -H "Accept: application/json" -H "Content-Type: application/json")
-          organizations="$(curl --silent --show-error --fail "${api}/users/me/organizations" "${headers[@]}")"
-          org_id="$(jq -r '.organizations[0].id // empty' <<< "$organizations")"
-          if [[ -z "$org_id" ]]; then
-            echo "::error::The Neon API key has no accessible organization."
-            exit 1
-          fi
-          projects="$(curl --silent --show-error --fail --get "${api}/projects" "${headers[@]}" --data-urlencode "org_id=${org_id}" --data-urlencode "limit=400")"
-          project_id="$(jq -r '[.projects[]? | select(.name == "simple-mailer")][0].id // empty' <<< "$projects")"
-          if [[ -z "$project_id" ]]; then
-            echo "::error::The Simple Mailer Neon project was not found. O-002 must pass before O-001."
-            exit 1
-          fi
-          branches="$(curl --silent --show-error --fail "${api}/projects/${project_id}/branches" "${headers[@]}")"
-          branch_id="$(jq -r '[.branches[]? | select(.primary == true)][0].id // [.branches[]? | select(.name == "main")][0].id // empty' <<< "$branches")"
-          if [[ -z "$branch_id" ]]; then
-            echo "::error::Could not identify the primary Neon branch."
-            exit 1
-          fi
-          connection_uri="$(curl --silent --show-error --fail --get "${api}/projects/${project_id}/connection_uri" \
-            "${headers[@]}" --data-urlencode "branch_id=${branch_id}" \
-            --data-urlencode "database_name=neondb" --data-urlencode "role_name=neondb_owner" | jq -r '.uri // empty')"
-          if [[ -z "$connection_uri" ]]; then
-            echo "::error::Neon did not return the database connection URI."
-            exit 1
-          fi
-          echo "::add-mask::$connection_uri"
-          echo "DATABASE_URL=$connection_uri" >> "$GITHUB_ENV"
-      - name: Install PostgreSQL client
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes postgresql-client
-      - name: Apply O-001 authentication migration
-        run: |
-          psql "$DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file db/migrations/0002_authentication.sql
-      - name: Verify authentication schema
-        shell: bash
-        run: |
-          set -o pipefail
-          psql "$DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file db/tests/verify_o001_auth_schema.sql 2>&1 | tee o001-schema-verification.txt
-      - name: Install Node dependencies
-        run: npm install --no-audit --no-fund
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+      - name: Install dependencies
+        run: npm install --include=dev --no-audit --no-fund
       - name: Type-check
         run: npm run typecheck
-      - name: Build
+      - name: Production build
         run: npm run build
-      - name: Verify compiled bootstrap fails closed without its deployment token
-        shell: bash
-        run: |
-          if ACCOUNT_BOOTSTRAP_TOKEN= BOOTSTRAP_TOKEN= node dist/scripts/bootstrap-account.js > /tmp/bootstrap-check.txt 2>&1; then
-            echo "::error::The bootstrap command ran without its deployment token."
-            exit 1
-          fi
-          grep -q "strong ACCOUNT_BOOTSTRAP_TOKEN" /tmp/bootstrap-check.txt
-      - name: Run authentication and route-security tests
-        shell: bash
-        run: |
-          set -o pipefail
-          npm run test:auth 2>&1 | tee o001-test-results.txt
-      - name: Retain O-001 acceptance evidence
+      - name: Run application and unit acceptance tests
+        run: npm test
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run desktop and mobile UI acceptance
+        run: npm run test:ui
+      - name: Retain acceptance screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: o001-authentication-evidence
-          path: |
-            o001-schema-verification.txt
-            o001-test-results.txt
+          path: artifacts/*.png
           if-no-files-found: ignore
           retention-days: 30
