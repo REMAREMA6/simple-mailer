@@ -153,7 +153,7 @@ export class RecipientService {
     duplicatePolicy?: DuplicatePolicy;
     description?: string | null;
   }): Promise<{ group: GroupDetails; preview: RecipientImportPreview; importedOccurrences: number }> {
-    const { name } = validateGroupInput(input.groupName, input.description);
+    const { name, description } = validateGroupInput(input.groupName, input.description);
     const preview = this.previewImport(input.csvText);
     if (preview.duplicateCount > 0 && input.duplicatePolicy !== "allow" && input.duplicatePolicy !== "reject") {
       throw new RecipientError(400, "Choose Allow or Reject for duplicate recipient addresses before finalizing the import.");
@@ -164,7 +164,7 @@ export class RecipientService {
       throw new RecipientError(400, "No valid recipients remain after import validation.");
     }
     try {
-      const group = await this.repository.importGroup(name, rows);
+      const group = await this.repository.importGroup(name, rows, description);
       return { group, preview, importedOccurrences: rows.length };
     } catch (error) {
       mapRepositoryError(error);
