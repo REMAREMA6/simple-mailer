@@ -109,9 +109,9 @@ test("Brevo domain and active sender statuses are both required for verification
   const fetcher = async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input);
     calls.push({ url, apiKey: new Headers(init?.headers).get("api-key") ?? undefined });
-    if (url.endsWith("/senders/domains")) {
+    if (url.endsWith("/senders/domains/example.com")) {
       return new Response(JSON.stringify({
-        domains: [{ domain_name: "example.com", verified: true, authenticated: true }]
+        domain: "example.com", verified: true, authenticated: true
       }), { status: 200, headers: { "content-type": "application/json" } });
     }
     return new Response(JSON.stringify({
@@ -129,7 +129,7 @@ test("Brevo domain and active sender statuses are both required for verification
   assert.equal(ready.sender_email, "mailer@example.com");
   assert.equal(calls.length, 2);
   assert.ok(calls.every((call) => call.apiKey === "brevo-secret-test"));
-  assert.ok(calls.some((call) => call.url.endsWith("/v3/senders/domains")));
+  assert.ok(calls.some((call) => call.url.endsWith("/v3/senders/domains/example.com")));
   assert.ok(calls.some((call) => call.url.endsWith("/v3/senders")));
 });
 
@@ -137,9 +137,9 @@ test("an unverified domain blocks sending even when the sender is active", async
   const repository = await configuredRepository();
   const fetcher = async (input: string | URL | Request) => {
     const url = String(input);
-    if (url.endsWith("/senders/domains")) {
+    if (url.endsWith("/senders/domains/example.com")) {
       return new Response(JSON.stringify({
-        domains: [{ domain_name: "example.com", verified: true, authenticated: false }]
+        domain: "example.com", verified: true, authenticated: false
       }), { status: 200, headers: { "content-type": "application/json" } });
     }
     return new Response(JSON.stringify({
