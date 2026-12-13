@@ -12,7 +12,7 @@ on:
       - "test/brevo-submission.test.ts"
       - "test/durable-brevo-submission-database.test.ts"
       - "test/send-operation-database.test.ts"
-      - "test/test-send-route.test.ts test/durable-brevo-submission-database.test.ts"
+      - "test/test-send-route.test.ts"
       - "package.json"
       - "package-lock.json"
       - "tsconfig.json"
@@ -51,4 +51,4 @@ jobs:
             exit 1
           fi
       - name: Run mocked Brevo safety and rollback-only Neon submission persistence tests
-        run: node --import tsx --test test/brevo-submission.test.ts test/send-operation-database.test.ts test/test-send-route.test.ts
+        run: node --import tsx --test test/brevo-submission.test.ts test/send-operation-database.test.ts test/test-send-route.test.ts test/durable-brevo-submission-database.test.ts
