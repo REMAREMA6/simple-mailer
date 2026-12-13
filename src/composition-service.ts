@@ -1,0 +1,339 @@
+import {
+  isValidRecipientEmail,
+  normalizeRecipientAddress
+} from "./recipients.js";
+import {
+  type CompositionGroup,
+  type CompositionMode,
+  type CompositionRecipient,
+  type CompositionRepository,
+  type DraftInput,
+  type DraftRecord,
+  type SenderSnapshot,
+  type TemplateInput,
+  type TemplateRecord
+} from "./composition-repository.js";
+
+export class CompositionError extends Error {
+  constructor(public readonly statusCode: number, message: string) {
+    super(message);
+    this.name = "CompositionError";
+  }
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function mapRepositoryError(error: unknown): never {
+  if (typeof error === "object" && error !== null && "code" in error) {
+    const code = String((error as { code: unknown }).code);
+    if (code === "23505") throw new CompositionError(409, "A template with that name already exists.");
+    if (code === "22P02") throw new CompositionError(400, "A draft, template or group identifier is invalid.");
+  }
+  throw error;
+}
+
+function textField(value: unknown, label: string, maxLength: number): string {
+  if (typeof value !== "string" || value.length > maxLength) {
+    throw new CompositionError(400, `${label} must be text and no longer than ${maxLength} characters.`);
+  }
+  return value;
+}
+
+function normalizeDraftInput(input: {
+  mode: CompositionMode;
+  subject?: string;
+  bodyText?: string;
+  recipientEmail?: string | null;
+  recipientGroupIds?: string[];
+  replyToEmail?: string;
+}): DraftInput {
+  if (input.mode !== "individual" && input.mode !== "bulk") {
+    throw new CompositionError(400, "Choose individual or bulk composition.");
+  }
+
+  const subject = textField(input.subject ?? "", "Subject", 255);
+  const bodyText = textField(input.bodyText ?? "", "Plain-text body", 100000);
+  const replyToEmail = textField(input.replyToEmail ?? "", "Reply-To", 254).trim();
+  const rawRecipient = input.recipientEmail ?? "";
+  if (typeof rawRecipient !== "string") throw new CompositionError(400, "Recipient email must be text.");
+  const recipientEmail = normalizeRecipientAddress(rawRecipient);
+  const groupIds = input.recipientGroupIds ?? [];
+
+  if (!Array.isArray(groupIds) || groupIds.length > 200 || groupIds.some((id) => typeof id !== "string" || !UUID_PATTERN.test(id))) {
+    throw new CompositionError(400, "One or more selected group identifiers are invalid.");
+  }
+  if (input.mode === "individual") {
+    if (groupIds.length) throw new CompositionError(400, "Individual drafts cannot contain bulk groups.");
+    if (recipientEmail && !isValidRecipientEmail(recipientEmail)) {
+      throw new CompositionError(400, "Enter a valid individual recipient email address.");
+    }
+  } else {
+    if (recipientEmail) throw new CompositionError(400, "Bulk drafts use recipient groups, not an individual address.");
+  }
+  if (replyToEmail && !isValidRecipientEmail(normalizeRecipientAddress(replyToEmail))) {
+    throw new CompositionError(400, "Enter a valid Reply-To email address.");
+  }
+
+  return {
+    mode: input.mode,
+    subject,
+    bodyText,
+    recipientEmail: input.mode === "individual" ? recipientEmail || null : null,
+    recipientGroupIds: input.mode === "bulk" ? groupIds : [],
+    replyToEmail: normalizeRecipientAddress(replyToEmail)
+  };
+}
+
+function normalizeTemplateInput(input: {
+  name?: string;
+  subject?: string;
+  bodyText?: string;
+}): TemplateInput {
+  const name = textField(input.name ?? "", "Template name", 100).trim();
+  const subject = textField(input.subject ?? "", "Template subject", 255);
+  const bodyText = textField(input.bodyText ?? "", "Template body", 100000);
+  if (!name) throw new CompositionError(400, "Enter a template name.");
+  if (!subject.trim()) throw new CompositionError(400, "Template subject is required.");
+  if (!bodyText.trim()) throw new CompositionError(400, "Template body is required.");
+  return { name, subject, bodyText };
+}
+
+function senderReady(sender: SenderSnapshot): boolean {
+  return Boolean(sender.display_name.trim())
+    && isValidRecipientEmail(sender.sender_email)
+    && sender.verification_status === "verified"
+    && sender.domain_verified
+    && sender.sender_verified;
+}
+
+export interface CompositionPreview {
+  mode: CompositionMode;
+  sender: {
+    displayName: string;
+    email: string;
+    domainVerified: boolean;
+    senderVerified: boolean;
+    verificationStatus: string;
+    ready: boolean;
+  };
+  recipients: Array<{
+    email: string;
+    name: string | null;
+    groupName: string | null;
+    occurrenceKey: string | null;
+  }>;
+  excludedRecipients: Array<{
+    email: string;
+    name: string | null;
+    groupName: string | null;
+    reason: string;
+  }>;
+  recipientCount: number;
+  messageCount: number;
+  separateMessages: boolean;
+  replyToEmail: string;
+  subject: string;
+  bodyText: string;
+  sendBlockedReasons: string[];
+  unsubscribeNote: string;
+  sendingLimitNote: string;
+}
+
+export class CompositionService {
+  constructor(private readonly repository: CompositionRepository) {}
+
+  async getContext(): Promise<{ sender: SenderSnapshot; groups: CompositionGroup[] }> {
+    return {
+      sender: await this.repository.getSenderSnapshot(),
+      groups: await this.repository.getGroupsForComposer?.() ?? []
+    };
+  }
+
+  listDrafts(): Promise<DraftRecord[]> {
+    return this.repository.listDrafts();
+  }
+
+  async getDraft(id: string): Promise<DraftRecord> {
+    if (!UUID_PATTERN.test(id)) throw new CompositionError(400, "Draft identifier is invalid.");
+    const draft = await this.repository.getDraft(id);
+    if (!draft) throw new CompositionError(404, "Draft was not found.");
+    return draft;
+  }
+
+  async createDraft(input: {
+    mode: CompositionMode;
+    subject?: string;
+    bodyText?: string;
+    recipientEmail?: string | null;
+    recipientGroupIds?: string[];
+    replyToEmail?: string;
+  }): Promise<DraftRecord> {
+    const normalized = normalizeDraftInput(input);
+    try {
+      return await this.repository.createDraft(normalized);
+    } catch (error) {
+      mapRepositoryError(error);
+    }
+  }
+
+  async updateDraft(id: string, input: {
+    mode: CompositionMode;
+    subject?: string;
+    bodyText?: string;
+    recipientEmail?: string | null;
+    recipientGroupIds?: string[];
+    replyToEmail?: string;
+  }): Promise<DraftRecord> {
+    if (!UUID_PATTERN.test(id)) throw new CompositionError(400, "Draft identifier is invalid.");
+    const normalized = normalizeDraftInput(input);
+    try {
+      const draft = await this.repository.updateDraft(id, normalized);
+      if (!draft) throw new CompositionError(404, "Draft was not found.");
+      return draft;
+    } catch (error) {
+      if (error instanceof CompositionError) throw error;
+      mapRepositoryError(error);
+    }
+  }
+
+  async deleteDraft(id: string): Promise<void> {
+    if (!UUID_PATTERN.test(id)) throw new CompositionError(400, "Draft identifier is invalid.");
+    if (!await this.repository.deleteDraft(id)) throw new CompositionError(404, "Draft was not found.");
+  }
+
+  listTemplates(): Promise<TemplateRecord[]> {
+    return this.repository.listTemplates();
+  }
+
+  async getTemplate(id: string): Promise<TemplateRecord> {
+    if (!UUID_PATTERN.test(id)) throw new CompositionError(400, "Template identifier is invalid.");
+    const template = await this.repository.getTemplate(id);
+    if (!template) throw new CompositionError(404, "Template was not found.");
+    return template;
+  }
+
+  async createTemplate(input: { name?: string; subject?: string; bodyText?: string }): Promise<TemplateRecord> {
+    const normalized = normalizeTemplateInput(input);
+    try {
+      return await this.repository.createTemplate(normalized);
+    } catch (error) {
+      mapRepositoryError(error);
+    }
+  }
+
+  async updateTemplate(id: string, input: { name?: string; subject?: string; bodyText?: string }): Promise<TemplateRecord> {
+    if (!UUID_PATTERN.test(id)) throw new CompositionError(400, "Template identifier is invalid.");
+    const normalized = normalizeTemplateInput(input);
+    try {
+      const template = await this.repository.updateTemplate(id, normalized);
+      if (!template) throw new CompositionError(404, "Template was not found.");
+      return template;
+    } catch (error) {
+      if (error instanceof CompositionError) throw error;
+      mapRepositoryError(error);
+    }
+  }
+
+  async deleteTemplate(id: string): Promise<void> {
+    if (!UUID_PATTERN.test(id)) throw new CompositionError(400, "Template identifier is invalid.");
+    if (!await this.repository.deleteTemplate(id)) throw new CompositionError(404, "Template was not found.");
+  }
+
+  async preview(input: {
+    mode: CompositionMode;
+    recipientEmail?: string;
+    recipientGroupIds?: string[];
+    replyToEmail?: string;
+    subject?: string;
+    bodyText?: string;
+  }): Promise<CompositionPreview> {
+    if (input.mode !== "individual" && input.mode !== "bulk") {
+      throw new CompositionError(400, "Choose individual or bulk composition.");
+    }
+    const subject = textField(input.subject ?? "", "Subject", 255);
+    const bodyText = textField(input.bodyText ?? "", "Plain-text body", 100000);
+    const replyToEmail = normalizeRecipientAddress(textField(input.replyToEmail ?? "", "Reply-To", 254));
+    if (!subject.trim()) throw new CompositionError(400, "Subject is required before preview.");
+    if (!bodyText.trim()) throw new CompositionError(400, "Plain-text body is required before preview.");
+    if (!isValidRecipientEmail(replyToEmail)) throw new CompositionError(400, "A valid per-send Reply-To address is required.");
+
+    const sender = await this.repository.getSenderSnapshot();
+    const eligible: CompositionPreview["recipients"] = [];
+    const excluded: CompositionPreview["excludedRecipients"] = [];
+    const selectedGroupIds = input.recipientGroupIds ?? [];
+
+    if (input.mode === "individual") {
+      const email = normalizeRecipientAddress(input.recipientEmail ?? "");
+      if (!isValidRecipientEmail(email)) throw new CompositionError(400, "Enter a valid individual recipient email address.");
+      const reason = await this.repository.getSuppressionReason(email);
+      if (reason) excluded.push({ email, name: null, groupName: null, reason: `Suppressed: ${reason}` });
+      else eligible.push({ email, name: null, groupName: null, occurrenceKey: null });
+    } else {
+      if (!Array.isArray(selectedGroupIds) || selectedGroupIds.length === 0 || selectedGroupIds.length > 200
+        || selectedGroupIds.some((id) => typeof id !== "string" || !UUID_PATTERN.test(id))) {
+        throw new CompositionError(400, "Select at least one valid recipient group.");
+      }
+      const groups = await this.repository.getGroups(selectedGroupIds);
+      const foundIds = new Set(groups.map((group) => group.id));
+      if (selectedGroupIds.some((id) => !foundIds.has(id))) {
+        throw new CompositionError(404, "One or more selected recipient groups no longer exist.");
+      }
+      const rows = await this.repository.getGroupRecipients(selectedGroupIds);
+      for (const row of rows) {
+        const email = normalizeRecipientAddress(row.email);
+        if (!isValidRecipientEmail(email)) {
+          excluded.push({
+            email: row.email,
+            name: row.display_name,
+            groupName: row.group_name,
+            reason: "Invalid email address."
+          });
+        } else if (row.suppressed) {
+          excluded.push({
+            email,
+            name: row.display_name,
+            groupName: row.group_name,
+            reason: `Suppressed: ${row.suppression_reason ?? "suppressed"}`
+          });
+        } else {
+          eligible.push({
+            email,
+            name: row.display_name,
+            groupName: row.group_name,
+            occurrenceKey: row.occurrence_key
+          });
+        }
+      }
+    }
+
+    const ready = senderReady(sender);
+    const blocked: string[] = [];
+    if (!ready) blocked.push("Sender identity is not fully configured and verified.");
+    if (!eligible.length) blocked.push("There are no eligible recipients in this composition.");
+
+    return {
+      mode: input.mode,
+      sender: {
+        displayName: sender.display_name,
+        email: sender.sender_email,
+        domainVerified: sender.domain_verified,
+        senderVerified: sender.sender_verified,
+        verificationStatus: sender.verification_status,
+        ready
+      },
+      recipients: eligible,
+      excludedRecipients: excluded,
+      recipientCount: eligible.length,
+      messageCount: eligible.length,
+      separateMessages: input.mode === "bulk",
+      replyToEmail,
+      subject,
+      bodyText,
+      sendBlockedReasons: blocked,
+      unsubscribeNote: input.mode === "bulk"
+        ? "A unique unsubscribe link will be added to each recipient's separate message before sending."
+        : "Unsubscribe handling is applied by the send workflow before submission.",
+      sendingLimitNote: `${eligible.length} separate message submission(s). Per-recipient sending limits are checked before any send operation.`
+    };
+  }
+}
