@@ -20,13 +20,15 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: simple-mailer-invitation-db-acceptance
   cancel-in-progress: false
 
 jobs:
   acceptance:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      DATABASE_URL: ${{ secrets.INVITATION_TEST_DATABASE_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,7 +40,13 @@ jobs:
         run: npm run typecheck
       - name: Production build
         run: npm run build
-      - name: Run application and unit acceptance tests
+      - name: Require isolated Neon test database
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::INVITATION_TEST_DATABASE_URL must be configured with the isolated Neon test branch connection string."
+            exit 1
+          fi
+      - name: Run application, unit and rollback-only Neon integration acceptance tests
         run: npm test
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
