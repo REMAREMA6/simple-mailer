@@ -363,6 +363,27 @@ export class PostgresSendOperationRepository {
     });
   }
 
+  async listRunnableOperations(limit = 10): Promise<string[]> {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+      throw new SendOperationRepositoryError("Worker operation batch must be between 1 and 100.");
+    }
+    return this.withClient(async (client) => {
+      const result = await client.query<{ id: string }>(
+        `SELECT operation.id
+         FROM send_operations operation
+         WHERE operation.status IN ('queued', 'running')
+           AND EXISTS (
+             SELECT 1 FROM recipient_attempts attempt
+             WHERE attempt.operation_id = operation.id AND attempt.status = 'queued'
+           )
+         ORDER BY operation.created_at ASC, operation.id ASC
+         LIMIT $1`,
+        [limit]
+      );
+      return result.rows.map((row) => row.id);
+    });
+  }
+
   async listOperations(limit = 50): Promise<SendOperationSummary[]> {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
       throw new SendOperationRepositoryError("History page size must be between 1 and 100.");
