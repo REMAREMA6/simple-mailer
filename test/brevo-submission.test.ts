@@ -79,7 +79,7 @@ test("an empty allowlist blocks sending before provider access", async () => {
   }, new Set());
   await assert.rejects(
     service.submit(baseInput),
-    (error: unknown) => error instanceof BrevoSubmissionError && error.statusCode === 403
+    (error: unknown) => error instanceof BrevoSubmissionError && error.statusCode === 403 && error.message.includes("allowlist is empty")
   );
   assert.equal(calls, 0);
 });
@@ -165,7 +165,7 @@ test("missing API key and unverified sender both fail before provider access", a
     calls += 1;
     return new Response("{}", { status: 201 });
   };
-  const missingKey = makeService(fetcher, new Set(["allowed@example.invalid"]), "");
+  const missingKey = makeService(fetcher, new Set(["allowed@example.invalid"]), "   ");
   await assert.rejects(
     missingKey.submit(baseInput),
     (error: unknown) => error instanceof BrevoSubmissionError && error.statusCode === 503
