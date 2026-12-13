@@ -374,7 +374,7 @@ try {
   adminPage.on("pageerror", (error) => pageErrors.push(error.message));
   await adminPage.goto(baseUrl + "/admin/invitations");
   await adminPage.getByRole("heading", { name: "Create a client signup link" }).waitFor();
-  await adminPage.getByLabel("Administrator key").fill("test-admin-key");
+  await adminPage.getByLabel("Administrator key").fill("test-admin-key-0123456789-abcdef-0123456789");
   await adminPage.getByLabel("Person's email address").fill("client@example.test");
   await adminPage.getByRole("button", { name: "Create one-time link" }).click();
   await adminPage.waitForFunction(() => {
