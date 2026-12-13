@@ -70,6 +70,7 @@ test("Neon persists individual/bulk drafts, per-send Reply-To and independent te
     });
     assert.equal((await repository.getTemplate(template.id))?.body_text, "Reusable body");
 
+    await client.query("SAVEPOINT duplicate_template_attempt");
     let duplicateRejected = false;
     try {
       await repository.createTemplate({
@@ -82,6 +83,8 @@ test("Neon persists individual/bulk drafts, per-send Reply-To and independent te
         && "code" in error && (error as { code: unknown }).code === "23505";
     }
     assert.equal(duplicateRejected, true);
+    await client.query("ROLLBACK TO SAVEPOINT duplicate_template_attempt");
+    await client.query("RELEASE SAVEPOINT duplicate_template_attempt");
 
     const updatedTemplate = await repository.updateTemplate(template.id, {
       name: templateName + " revised",
