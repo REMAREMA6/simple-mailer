@@ -9,7 +9,8 @@
 - [x] 7. Add unit, database, HTTP-route and browser tests for expiry, email binding, replay, concurrency and unauthorized admin access.
 - [x] 8. Remove obsolete single-account owner bootstrap code, tests, package command and workflow.
 - [x] 9. Update deployment environment documentation and outcome evidence.
-- [ ] 10. Deploy a dedicated Render staging service against the isolated Neon test branch and verify the complete signup/login flow before creating a real client invitation.
+- [x] 10a. Create and deploy dedicated Render Free staging service against isolated Neon test branch. Service `srv-dcf4t556e07s73bj8jpg` (`simple-mailer-invitation-test-tm96`) is live at deploy `dep-dcf4v3etlv9c73cdr2t0`, commit `692b73b3455ef4fa028348def92c0c2cd6f0dc80`; isolated Neon branch compute became active after app startup, and branch currently has zero accounts, invitations, audit events and contacts.
+- [ ] 10b. Verify `/health` HTTP 200 with database readiness; verify signup/admin pages, unauthenticated invitation creation rejection, invalid signup rejection and protected contacts API; complete disposable invitation signup/login lifecycle; verify persistence across restart/redeploy and clean up test records. Never create the real client's account or invitation.
 
 ## Owner decision still needed
 
