@@ -9,6 +9,7 @@ on:
       - "public/sender.html"
       - "public/recipients.html"
       - "test/composition*.test.ts"
+      - "test/brevo-submission.test.ts"
       - "test/server.test.ts"
       - "scripts/ui-smoke.mjs"
       - "package.json"
