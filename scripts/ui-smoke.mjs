@@ -22,7 +22,9 @@ const server = createServer(async (request, response) => {
       ? "sender.html"
       : pathname === "/compose" || pathname === "/compose.html"
         ? "compose.html"
-        : null;
+        : pathname === "/history"
+          ? "history.html"
+          : null;
   if (!file) {
     response.writeHead(404);
     response.end("Not found");
@@ -100,6 +102,26 @@ try {
     const method = request.method();
     const body = method !== "GET" && method !== "DELETE" ? request.postDataJSON() : null;
 
+    if (url.pathname === "/api/send-operations" && method === "GET") {
+      return route.fulfill({ json: { operations: [{
+        operationId: "operation-ui-1", status: "partial", subject: "Demo campaign",
+        recipientTotal: 2, createdAt: new Date().toISOString()
+      }] } });
+    }
+    if (url.pathname === "/api/send-operations/operation-ui-1" && method === "GET") {
+      return route.fulfill({ json: {
+        operationId: "operation-ui-1", status: "partial", subject: "Demo campaign", recipientTotal: 2,
+        createdAt: new Date().toISOString(), progress: { accepted: 1, delivered: 1, failed: 1 },
+        recipients: [{
+          attemptId: "attempt-ui-1", email: "recipient@example.com", status: "delivered",
+          providerMessageId: "<provider-ui-id>", failureReason: null, providerEventAt: new Date().toISOString()
+        }],
+        providerEvents: [{
+          eventType: "delivered", email: "recipient@example.com", providerMessageId: "<provider-ui-id>",
+          occurredAt: new Date().toISOString(), applied: true
+        }]
+      } });
+    }
     if (url.pathname.startsWith("/admin/api/invitations/") && url.pathname.endsWith("/revoke") && method === "POST") {
       assert.equal(request.headers()["authorization"], "Bearer test-admin-key-0123456789-abcdef-0123456789");
       return route.fulfill({ status: 204, body: "" });
@@ -522,8 +544,24 @@ try {
   const composeOverflow = await composePage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(composeOverflow, false, "Composer page should not overflow horizontally on mobile.");
 
+  // Persisted operational history and provider event provenance.
+  const historyPage = await context.newPage();
+  historyPage.on("pageerror", (error) => pageErrors.push(error.message));
+  await historyPage.goto(baseUrl + "/history");
+  await historyPage.getByRole("heading", { name: "Send history" }).waitFor();
+  await historyPage.getByText("Demo campaign").waitFor();
+  await historyPage.getByRole("button", { name: "View details" }).click();
+  await historyPage.getByRole("heading", { name: "Operation details" }).waitFor();
+  await historyPage.getByText("provider-ui-id").waitFor();
+  await historyPage.getByText("Provider event provenance").waitFor();
+  await historyPage.screenshot({ path: path.join(artifactsDir, "history-desktop.png"), fullPage: true });
+  await historyPage.setViewportSize({ width: 390, height: 844 });
+  await historyPage.screenshot({ path: path.join(artifactsDir, "history-mobile.png"), fullPage: true });
+  const historyOverflow = await historyPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  assert.equal(historyOverflow, false, "History page should not overflow horizontally on mobile.");
+
   assert.deepEqual(pageErrors, [], "UI pages should not throw browser-side JavaScript errors.");
-  console.log("Playwright UI smoke passed: contact creation, derived groups, CSV duplicate policy, sender verification and desktop/mobile screenshots.");
+  console.log("Playwright UI smoke passed: contacts, derived groups, CSV import, sender verification, composition, send history and desktop/mobile screenshots.");
 } finally {
   await browser.close();
   await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
