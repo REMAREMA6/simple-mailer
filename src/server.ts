@@ -791,7 +791,12 @@ export function buildServer(options: {
   });
 
   app.get<{ Params: { token: string } }>("/unsubscribe/:token", async (request, reply) => {
-    reply.type("text/html; charset=utf-8");
+    reply
+      .type("text/html; charset=utf-8")
+      .header("Cache-Control", "no-store")
+      .header("Referrer-Policy", "no-referrer")
+      .header("X-Robots-Tag", "noindex, nofollow")
+      .header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
     if (!options.unsubscribe) {
       return reply.code(503).send("<main><h1>Unsubscribe unavailable</h1><p>Please try again later.</p></main>");
     }
@@ -803,7 +808,12 @@ export function buildServer(options: {
   });
 
   app.post<{ Params: { token: string } }>("/unsubscribe/:token/confirm", async (request, reply) => {
-    reply.type("text/html; charset=utf-8");
+    reply
+      .type("text/html; charset=utf-8")
+      .header("Cache-Control", "no-store")
+      .header("Referrer-Policy", "no-referrer")
+      .header("X-Robots-Tag", "noindex, nofollow")
+      .header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
     if (!options.unsubscribe) {
       return reply.code(503).send("<main><h1>Unsubscribe unavailable</h1><p>Please try again later.</p></main>");
     }
