@@ -23,6 +23,7 @@ export interface SubmissionObserver {
 
 type SenderReadiness = {
   assertReadyForSend(): Promise<SenderConfig>;
+  assertReadyForTestSend?(): Promise<SenderConfig>;
 };
 
 type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
@@ -53,7 +54,8 @@ export class BrevoSubmissionService {
     private readonly sender: SenderReadiness,
     private readonly apiKey: string | undefined,
     private readonly allowedRecipients: ReadonlySet<string>,
-    private readonly fetcher: FetchLike = fetch
+    private readonly fetcher: FetchLike = fetch,
+    private readonly allowUnauthenticatedDomainForTest = false
   ) {}
 
   /** Preflight a complete queued batch before it is durably accepted. */
@@ -117,7 +119,9 @@ export class BrevoSubmissionService {
 
     let senderConfig: SenderConfig;
     try {
-      senderConfig = await this.sender.assertReadyForSend();
+      senderConfig = this.allowUnauthenticatedDomainForTest && this.sender.assertReadyForTestSend
+        ? await this.sender.assertReadyForTestSend()
+        : await this.sender.assertReadyForSend();
     } catch (error) {
       if (error instanceof SenderError) {
         throw new BrevoSubmissionError(error.statusCode, error.message);
