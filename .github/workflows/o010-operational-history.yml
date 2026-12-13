@@ -6,6 +6,7 @@ on:
     paths:
       - "src/send-operation-repository.ts"
       - "src/durable-bulk-execution.ts"
+      - "src/worker.ts"
       - "src/brevo-webhook-repository.ts"
       - "src/brevo-webhook-service.ts"
       - "src/server.ts"
@@ -15,6 +16,7 @@ on:
       - "public/sender.html"
       - "scripts/ui-smoke.mjs"
       - "test/operational-history-database.test.ts"
+      - "test/worker-database.test.ts"
       - "test/bulk-execution-route.test.ts"
       - "test/test-send-route.test.ts"
       - "package.json"
@@ -66,7 +68,7 @@ jobs:
           }
           NODE
       - name: Run restart, per-occurrence, provider-event and route acceptance
-        run: node --import tsx --test test/operational-history-database.test.ts test/bulk-execution-route.test.ts test/test-send-route.test.ts
+        run: node --import tsx --test test/operational-history-database.test.ts test/worker-database.test.ts test/bulk-execution-route.test.ts test/test-send-route.test.ts
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Run desktop and mobile history UI smoke
