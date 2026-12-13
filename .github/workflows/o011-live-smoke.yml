@@ -1,4 +1,5 @@
 name: O-011 live Render smoke
+# Re-run live checks after the admin/signup routes were deployed.
 
 on:
   workflow_dispatch:
