@@ -10,6 +10,7 @@ on:
       - public/**
       - package.json
       - package-lock.json
+      - scripts/staging-invitation-e2e.mjs
   workflow_dispatch:
 
 permissions:
@@ -84,3 +85,19 @@ jobs:
           test "$contacts_status" = "401"
 
           echo "Unauthenticated invitation creation (401), invalid signup (400), and protected contacts API (401) all fail closed."
+
+      - name: Check out staging acceptance code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+
+      - name: Install database test dependency
+        run: npm ci --no-audit --no-fund
+
+      - name: Complete disposable live invitation signup and login
+        env:
+          INVITATION_TEST_DATABASE_URL: ${{ secrets.INVITATION_TEST_DATABASE_URL }}
+        run: node scripts/staging-invitation-e2e.mjs
