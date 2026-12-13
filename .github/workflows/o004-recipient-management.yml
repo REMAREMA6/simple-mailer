@@ -79,9 +79,17 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes postgresql-client
-      - name: Apply O-004 recipient management migration
+      - name: Apply ordered additive migrations
         run: |
-          psql "$DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file db/migrations/0004_recipient_management.sql
+          set -euo pipefail
+          for migration in \
+            db/migrations/0001_initial_persistence.sql \
+            db/migrations/0002_authentication.sql \
+            db/migrations/0003_sender_identity.sql \
+            db/migrations/0004_recipient_management.sql \
+            db/migrations/0005_composition_drafts_templates.sql; do
+            psql "$DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file "$migration"
+          done
       - name: Verify recipient schema
         shell: bash
         run: |
