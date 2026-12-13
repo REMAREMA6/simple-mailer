@@ -87,7 +87,7 @@ test("bulk execution claims are quota-limited, cancellable, recover conservative
     assert.equal(resumed.kind, "unknown_reconciliation_required");
     const recovered = await repository.getOperation(recoveryOperation.id);
     assert.equal(recovered?.attempts[0]?.status, "unknown");
-    assert.equal(recovered?.attempts[0]?.status === "queued", false, "an ambiguous attempt must never be blindly retried");
+    assert.notEqual(recovered?.attempts[0]?.status, "queued", "an ambiguous attempt must never be blindly retried");
   } finally {
     await client.query("ROLLBACK");
     client.release();
