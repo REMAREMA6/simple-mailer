@@ -11,6 +11,8 @@ const GROUP_B = "22222222-2222-4222-8222-222222222222";
 const DRAFT_ID = "33333333-3333-4333-8333-333333333333";
 const TEMPLATE_ID = "44444444-4444-4444-8444-444444444444";
 
+let nextFakeDraftId = 0;
+
 class FakeCompositionRepository implements CompositionRepository {
   sender: SenderSnapshot = {
     display_name: "Mailer Team",
@@ -62,7 +64,6 @@ class FakeCompositionRepository implements CompositionRepository {
   suppressedEmails = new Map<string, string>([["blocked@example.com", "unsubscribe"]]);
   drafts: DraftRecord[] = [];
   templates: TemplateRecord[] = [];
-  private draftSequence = 0;
 
   async getSenderSnapshot() { return { ...this.sender }; }
   async getSuppressionReason(email: string) { return this.suppressedEmails.get(email) ?? null; }
@@ -75,7 +76,7 @@ class FakeCompositionRepository implements CompositionRepository {
   async getDraft(id: string) { return this.drafts.find((draft) => draft.id === id) ?? null; }
   async createDraft(input: DraftInput) {
     const draft: DraftRecord = {
-      id: this.draftSequence++ === 0 ? DRAFT_ID : "55555555-5555-4555-8555-555555555555",
+      id: nextFakeDraftId++ === 0 ? DRAFT_ID : "55555555-5555-4555-8555-555555555555",
       composition_mode: input.mode,
       subject: input.subject,
       body_text: input.bodyText,
