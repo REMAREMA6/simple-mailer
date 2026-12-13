@@ -1,5 +1,5 @@
 name: O-008 live staging unsubscribe acceptance
-# Re-run against the latest deployed staging version after token-page security headers.
+# Post-deploy rerun: unsubscribe preview/confirmation headers and invalid webhook fail-closed probe.
 
 on:
   push:
