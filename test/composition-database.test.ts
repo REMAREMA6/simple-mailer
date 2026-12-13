@@ -24,7 +24,7 @@ test("Neon persists individual/bulk drafts, per-send Reply-To and independent te
     await client.query("BEGIN");
     const individual = await repository.createDraft({
       mode: "individual",
-      subject: "Individual draft",
+      subject: `Individual draft ${suffix}`,
       bodyText: "Plain text only",
       recipientEmail: "person@example.invalid",
       recipientGroupIds: [],
@@ -38,7 +38,7 @@ test("Neon persists individual/bulk drafts, per-send Reply-To and independent te
     const groupIds = [randomUUID(), randomUUID()];
     const bulk = await repository.createDraft({
       mode: "bulk",
-      subject: "Bulk draft",
+      subject: `Bulk draft ${suffix}`,
       bodyText: "Shared plain-text body",
       recipientEmail: null,
       recipientGroupIds: groupIds,
@@ -51,7 +51,7 @@ test("Neon persists individual/bulk drafts, per-send Reply-To and independent te
 
     const updated = await repository.updateDraft(bulk.id, {
       mode: "bulk",
-      subject: "Updated bulk draft",
+      subject: `Updated bulk draft ${suffix}`,
       bodyText: "Updated body",
       recipientEmail: null,
       recipientGroupIds: [groupIds[1]!],
@@ -59,7 +59,7 @@ test("Neon persists individual/bulk drafts, per-send Reply-To and independent te
     });
     assert.equal(updated?.subject, "Updated bulk draft");
     assert.deepEqual(updated?.recipient_group_ids, [groupIds[1]]);
-    assert.equal((await repository.listDrafts()).length, 2);
+    assert.equal((await repository.listDrafts()).filter((draft) => draft.subject.includes(suffix)).length, 2);
     assert.equal(await repository.deleteDraft(individual.id), true);
 
     const templateName = `O005 template ${suffix}`;
@@ -78,7 +78,7 @@ test("Neon persists individual/bulk drafts, per-send Reply-To and independent te
       bodyText: "Revised body"
     });
     assert.equal(updatedTemplate?.subject, "Revised subject");
-    assert.equal((await repository.listTemplates()).length, 1);
+    assert.equal((await repository.listTemplates()).filter((item) => item.name === templateName + " revised").length, 1);
     assert.equal(await repository.deleteTemplate(template.id), true);
 
     const after = await client.query<{ count: string }>("SELECT count(*)::text AS count FROM send_operations");
