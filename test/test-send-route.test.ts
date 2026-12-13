@@ -116,13 +116,15 @@ test("test-send API delegates to quota-aware execution and returns persisted out
       status: string;
       recipientTotal: number;
       attempts: Array<{ status: string; providerMessageId: string | null }>;
+      progress: { delivered: number };
     };
     assert.equal(body.operationId, operationId);
     assert.equal(body.status, "completed");
     assert.equal(body.recipientTotal, 1);
     assert.equal(body.attempts[0]?.status, "accepted");
     assert.equal(body.attempts[0]?.providerMessageId, "brevo-reference-1");
-    assert.equal(JSON.stringify(body).includes("delivered"), false);
+    assert.notEqual(body.attempts[0]?.status, "delivered");
+    assert.equal(body.progress.delivered, 0);
     assert.equal(JSON.stringify(body).includes("body_snapshot"), false);
   } finally {
     await app.close();
