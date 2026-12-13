@@ -121,6 +121,7 @@ export function buildServer(options: {
       .header("Referrer-Policy", "no-referrer")
       .header("X-Robots-Tag", "noindex, nofollow")
       .header("X-Content-Type-Options", "nosniff")
+      .header("X-Content-Type-Options", "nosniff")
       .header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
       .send(signupPage);
   });
@@ -135,6 +136,7 @@ export function buildServer(options: {
       .header("Cache-Control", "no-store")
       .header("Referrer-Policy", "no-referrer")
       .header("X-Robots-Tag", "noindex, nofollow")
+      .header("X-Content-Type-Options", "nosniff")
       .header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
       .send(adminPage);
   });
@@ -797,6 +799,7 @@ export function buildServer(options: {
       .header("Cache-Control", "no-store")
       .header("Referrer-Policy", "no-referrer")
       .header("X-Robots-Tag", "noindex, nofollow")
+      .header("X-Content-Type-Options", "nosniff")
       .header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
     if (!options.unsubscribe) {
       return reply.code(503).send("<main><h1>Unsubscribe unavailable</h1><p>Please try again later.</p></main>");
@@ -814,6 +817,7 @@ export function buildServer(options: {
       .header("Cache-Control", "no-store")
       .header("Referrer-Policy", "no-referrer")
       .header("X-Robots-Tag", "noindex, nofollow")
+      .header("X-Content-Type-Options", "nosniff")
       .header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
     if (!options.unsubscribe) {
       return reply.code(503).send("<main><h1>Unsubscribe unavailable</h1><p>Please try again later.</p></main>");
