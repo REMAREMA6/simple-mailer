@@ -52,14 +52,20 @@ jobs:
           set -euo pipefail
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
-          for route in signup admin/invitations; do
-            status="$(curl --silent --show-error --connect-timeout 5 --max-time 20 --dump-header "$tmp/headers" --output "$tmp/body" --write-out "%{http_code}" "$BASE_URL/$route")"
-            test "$status" = "200"
-            grep -qi '^cache-control:.*no-store' "$tmp/headers"
-            grep -qi '^referrer-policy:.*no-referrer' "$tmp/headers"
-          done
-          grep -q 'Create your account' "$tmp/body" || true
-          echo "Signup and administrator pages return HTTP 200 with no-store and no-referrer headers."
+
+          status="$(curl --silent --show-error --connect-timeout 5 --max-time 20 --dump-header "$tmp/signup.headers" --output "$tmp/signup.body" --write-out "%{http_code}" "$BASE_URL/signup")"
+          test "$status" = "200"
+          grep -qi '^cache-control:.*no-store' "$tmp/signup.headers"
+          grep -qi '^referrer-policy:.*no-referrer' "$tmp/signup.headers"
+          grep -q 'Create your account' "$tmp/signup.body"
+
+          status="$(curl --silent --show-error --connect-timeout 5 --max-time 20 --dump-header "$tmp/admin.headers" --output "$tmp/admin.body" --write-out "%{http_code}" "$BASE_URL/admin/invitations")"
+          test "$status" = "200"
+          grep -qi '^cache-control:.*no-store' "$tmp/admin.headers"
+          grep -qi '^referrer-policy:.*no-referrer' "$tmp/admin.headers"
+          grep -q 'Create a client signup link' "$tmp/admin.body"
+
+          echo "Signup and administrator pages return HTTP 200, expected page content, no-store and no-referrer headers."
 
       - name: Verify invitation and client APIs fail closed
         shell: bash
