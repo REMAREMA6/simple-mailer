@@ -160,6 +160,11 @@ try {
   console.log("PASS: staging health, signup/admin pages, security headers, unauthenticated rejection, email binding, one-time redemption, replay rejection, Argon2id persistence, login, session and protected contacts API.");
 } finally {
   try {
+    const createdAccount = await pool.query(
+      "SELECT id FROM app_account WHERE email_normalized = $1",
+      [email]
+    );
+    accountId = accountId ?? createdAccount.rows[0]?.id;
     if (accountId) {
       await pool.query("DELETE FROM auth_sessions WHERE account_id = $1", [accountId]);
       await pool.query("DELETE FROM auth_login_attempts WHERE email_normalized = $1", [email]);
