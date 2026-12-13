@@ -26,6 +26,24 @@ export class DurableBulkExecutionService {
     }
   }
 
+  async create(input: { recipients: Array<{ email: string; name?: string; occurrenceKey?: string; contactId?: string | null }>; subject: string; textContent: string; replyToEmail: string }): Promise<SendOperationRecord> {
+    const recipients = this.provider.assertRecipientsAllowed(input.recipients);
+    return this.operations.createOperation({
+      subject: input.subject,
+      bodyText: input.textContent,
+      replyToEmail: input.replyToEmail,
+      recipients: recipients.map((recipient, index) => ({
+        email: recipient.email,
+        ...(input.recipients[index]?.occurrenceKey ? { occurrenceKey: input.recipients[index]!.occurrenceKey } : {}),
+        ...(input.recipients[index]?.contactId ? { contactId: input.recipients[index]!.contactId } : {})
+      }))
+    });
+  }
+
+  async get(operationId: string): Promise<{ operation: SendOperationRecord | null; progress: Record<string, number> }> {
+    return { operation: await this.operations.getOperation(operationId), progress: await this.operations.getProgress(operationId) };
+  }
+
   async execute(operationId: string, workerId: string, batchLimit = 100): Promise<BulkExecutionResult> {
     if (!Number.isSafeInteger(batchLimit) || batchLimit < 1 || batchLimit > 500) {
       throw new Error("The worker batch limit must be between 1 and 500.");
