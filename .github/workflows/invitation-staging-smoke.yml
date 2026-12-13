@@ -1,4 +1,5 @@
 name: Invitation staging live smoke
+# Re-run after the public demo and bearer-token page protections reached staging.
 
 on:
   push:
