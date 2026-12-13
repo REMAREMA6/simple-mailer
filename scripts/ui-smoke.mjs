@@ -369,7 +369,8 @@ try {
   await page.getByLabel("Allow duplicates").check();
   await page.locator("#import-group-name").fill("Imported audience");
   await page.getByRole("button", { name: "Create recipient group" }).click();
-  await page.getByText(/Created Imported audience with 2 recipient occurrences/).waitFor();
+  await page.locator("#group-message").waitFor({ state: "visible" });
+  assert.match(await page.locator("#group-message").textContent(), /Created Imported audience with 2 recipient occurrences/);
   assert.equal(lastImport?.duplicatePolicy, "allow");
   assert.equal(lastImport?.groupName, "Imported audience");
 
