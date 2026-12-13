@@ -189,6 +189,17 @@ export function previewRecipientCsv(csvText: string): RecipientImportPreview {
       });
       continue;
     }
+    if (name.length > 120) {
+      rows.push({
+        rowNumber: record.lineNumber,
+        rawEmail,
+        email: null,
+        name,
+        status: "invalid",
+        reason: "Name exceeds 120 characters."
+      });
+      continue;
+    }
 
     const firstRow = seen.get(email);
     if (firstRow !== undefined) {
