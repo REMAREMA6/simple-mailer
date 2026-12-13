@@ -19,8 +19,9 @@ test("test-send API requires an authenticated application session", async () => 
     async create() { calls += 1; throw new Error("Must not be called."); },
     async execute() { calls += 1; throw new Error("Must not be called."); },
     async cancel() { calls += 1; return true; },
-    async get() { calls += 1; return { operation: null, progress: {} }; }
-  } as unknown as Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get">;
+    async get() { calls += 1; return { operation: null, progress: {}, providerEvents: [] }; },
+    async list() { calls += 1; return []; }
+  } as unknown as Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get" | "list">;
   const app = buildServer({
     auth: { ...authSession(), authenticate: async () => null },
     bulkExecution,
@@ -84,12 +85,14 @@ test("test-send API delegates to quota-aware execution and returns persisted out
       return {
         operation: { ...operation, status: "completed" },
         progress: { queued: 0, submitting: 0, accepted: 1, delivered: 0, failed: 0, not_attempted: 0, unknown: 0, bounced: 0 },
+        providerEvents: [],
         stopReason: "idle"
       };
     },
     async cancel() { return true; },
-    async get() { return { operation, progress: {} }; }
-  } as unknown as Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get">;
+    async get() { return { operation, progress: {}, providerEvents: [] }; },
+    async list() { return []; }
+  } as unknown as Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get" | "list">;
   const app = buildServer({ auth: authSession(), bulkExecution, publicDir: path.resolve(process.cwd(), "public") });
 
   try {
