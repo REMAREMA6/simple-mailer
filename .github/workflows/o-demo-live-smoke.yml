@@ -65,4 +65,15 @@ jobs:
           test "$status" = "200"
           grep -q 'Open the interactive demo' "$tmp/login.html"
 
-          echo "Public demo, security headers, signed-out root redirect and sign-in link all passed. No database writes or email sends were performed."
+          status="$(curl --silent --show-error --connect-timeout 5 --max-time 20 --dump-header "$tmp/unsubscribe.headers" --output "$tmp/unsubscribe.body" --write-out "%{http_code}" "$BASE_URL/unsubscribe/not-a-real-token")"
+          test "$status" = "404"
+          grep -qi '^cache-control:.*no-store' "$tmp/unsubscribe.headers"
+          grep -qi '^referrer-policy:.*no-referrer' "$tmp/unsubscribe.headers"
+          grep -qi '^x-robots-tag:.*noindex, nofollow' "$tmp/unsubscribe.headers"
+          grep -qi '^x-content-type-options:.*nosniff' "$tmp/unsubscribe.headers"
+          grep -qi "^content-security-policy:.*default-src 'none'" "$tmp/unsubscribe.headers"
+
+          status="$(curl --silent --show-error --connect-timeout 5 --max-time 20 --output "$tmp/webhook.body" --write-out "%{http_code}" --request POST --header 'content-type: application/json' --header 'authorization: Bearer deliberately-invalid-demo-probe' --data '{"event":"delivered","email":"demo@example.invalid","message-id":"demo-probe"}' "$BASE_URL/webhooks/brevo")"
+          test "$status" = "503"
+
+          echo "Public demo, signed-out redirect, unsubscribe bearer-token headers and unauthenticated webhook fail-closed boundary all passed. No database writes or email sends were performed."
