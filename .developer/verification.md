@@ -5,19 +5,18 @@ CI and acceptance checks enforce Simple Mailer's approved software rules. Refere
 ## Required practice
 1. Derive checks from approved outcomes, architecture requirements or approved software rules.
 2. Add checks with the implementation they protect.
-3. Run checks in GitHub Actions for relevant pushes and pull requests.
+3. Run code checks in GitHub Actions for relevant pushes and pull requests.
 4. Retain test output and acceptance evidence as Actions artifacts.
 5. Link workflow runs and evidence from the corresponding outcome issue and tracker.
 6. A failed or missing required check blocks completion.
 7. O-006 provider tests must use only owner-controlled test recipients and reject the entire operation before submission if any recipient is outside the explicit allowlist.
 
 ## Neon execution boundary
-- All Neon operations MUST execute in GitHub Actions using the repository's existing Neon secret.
-- This includes connectivity checks, applying migrations, schema changes, database setup/seeding and database-backed acceptance tests.
-- Do not run Neon CLI, psql, SQL or database mutations from a local/agent terminal.
-- Reference the secret in workflow environment variables; never echo it, print it, put it in artifacts, or commit it.
-- Workflows must fail clearly when the expected secret is unavailable, without displaying its value.
-- Database migrations must be versioned in the repository and applied by an explicit, reviewable Actions workflow. Do not run destructive/reset operations against the shared Neon database.
+- Use the connected Neon integration for direct database inspection and approved additive migrations; do not run SQL or Neon CLI from a local/agent terminal.
+- GitHub Actions runs code CI. Database-backed Actions tests require a deliberately configured database connection secret; they must not assume an API token is a PostgreSQL connection URL.
+- Never print credentials, include them in artifacts, or commit them.
+- Keep migrations versioned, additive and reviewable. Do not run destructive/reset operations against the shared Neon database.
+- Record whether each DB verification ran through the Neon integration or Actions.
 
 ## Evidence classes
 - Automated: unit, integration, database, security, API and end-to-end checks.
