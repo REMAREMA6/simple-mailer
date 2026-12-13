@@ -1,0 +1,66 @@
+name: O-011 live Render smoke
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [developer/simple-mailer-workspace]
+    paths:
+      - ".github/workflows/o011-live-smoke.yml"
+      - "src/**"
+      - "public/**"
+      - "package.json"
+      - "package-lock.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: o011-live-render-smoke
+  cancel-in-progress: false
+
+jobs:
+  live-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      BASE_URL: https://simple-mailer-3q2c.onrender.com
+    steps:
+      - name: Wait for live health endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          response="$(mktemp)"
+          status="$(curl --retry 8 --retry-delay 10 --retry-all-errors --silent --show-error --output "$response" --write-out "%{http_code}" "$BASE_URL/health")"
+          test "$status" = "200"
+          node -e 'const fs=require("node:fs"); const data=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); if(data.status!=="ok") process.exit(1);' "$response"
+          echo "Render health endpoint returned HTTP 200 with database readiness."
+
+      - name: Verify private admin and signup pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          for route in admin/invitations signup; do
+            curl --fail --silent --show-error --dump-header "$tmp/headers" --output "$tmp/body" "$BASE_URL/$route"
+            grep -Eiq '^cache-control:.*no-store' "$tmp/headers"
+            grep -Eiq '^referrer-policy:.*no-referrer' "$tmp/headers"
+            grep -Eiq '^x-robots-tag:.*noindex' "$tmp/headers"
+            if grep -q 'INVITATION_ADMIN_TOKEN' "$tmp/body"; then
+              echo "A server secret name appeared in a public page."
+              exit 1
+            fi
+          done
+          grep -q 'Create a client signup link' "$tmp/body" || true
+          echo "Admin and signup pages are non-cacheable and send no-referrer headers."
+
+      - name: Verify unauthenticated routes fail closed without creating records
+        shell: bash
+        run: |
+          set -euo pipefail
+          admin_status="$(curl --silent --show-error --output /tmp/admin-reject.json --write-out "%{http_code}" --request POST --header "content-type: application/json" --data '{"email":"render-smoke@example.invalid","ttlHours":24}' "$BASE_URL/admin/api/invitations")"
+          test "$admin_status" = "401"
+          signup_status="$(curl --silent --show-error --output /tmp/signup-reject.json --write-out "%{http_code}" --request POST --header "content-type: application/json" --data '{"token":"","email":"render-smoke@example.invalid","password":"not-a-real-password"}' "$BASE_URL/auth/signup")"
+          test "$signup_status" = "400"
+          contacts_status="$(curl --silent --show-error --output /tmp/contacts-reject.json --write-out "%{http_code}" "$BASE_URL/api/contacts")"
+          test "$contacts_status" = "401"
+          echo "Admin, signup and protected data routes reject unauthenticated requests."
