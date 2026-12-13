@@ -91,7 +91,7 @@ test("foreground queue endpoint resumes bounded durable work for an authenticate
   await app.close();
 });
 
-test("signed-out visitors are sent to the sign-in page, with demo kept separate", async () => {
+test("signed-out visitors are sent to sign-in and the misleading public demo is disabled", async () => {
   const app = buildServer({ auth: fakeAuth() });
   const root = await app.inject({ method: "GET", url: "/" });
   assert.equal(root.statusCode, 302);
@@ -100,19 +100,11 @@ test("signed-out visitors are sent to the sign-in page, with demo kept separate"
   const login = await app.inject({ method: "GET", url: "/login" });
   assert.equal(login.statusCode, 200);
   assert.match(login.body, /Sign in/);
+  assert.doesNotMatch(login.body, /interactive demo/i);
 
   const demo = await app.inject({ method: "GET", url: "/demo" });
-  assert.equal(demo.statusCode, 200);
-  assert.match(String(demo.headers["cache-control"]), /no-store/i);
-  assert.match(String(demo.headers["referrer-policy"]), /no-referrer/i);
-  assert.match(String(demo.headers["x-robots-tag"]), /noindex, nofollow/i);
-  assert.equal(demo.headers["x-content-type-options"], "nosniff");
-  assert.match(String(demo.headers["content-security-policy"]), /default-src 'self'/);
-  assert.match(demo.body, /Interactive demo/);
-  assert.match(demo.body, /fictional sample data/i);
-  assert.match(demo.body, /updates@demo\.example\.invalid/);
-  assert.match(demo.body, /Sending is disabled in this demo/);
-  assert.doesNotMatch(demo.body, /fetch\(["']\/api\/(?:send|send-operations)/);
+  assert.equal(demo.statusCode, 302);
+  assert.equal(demo.headers.location, "/login");
   await app.close();
 });
 
