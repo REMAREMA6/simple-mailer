@@ -17,8 +17,9 @@ test("bulk operation routes require an authenticated application session", async
     async create() { calls += 1; throw new Error("Must not execute."); },
     async execute() { calls += 1; throw new Error("Must not execute."); },
     async cancel() { calls += 1; return true; },
-    async get() { calls += 1; return { operation: null, progress: {} }; }
-  } as unknown as Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get">;
+    async get() { calls += 1; return { operation: null, progress: {}, providerEvents: [] }; },
+    async list() { calls += 1; return []; }
+  } as unknown as Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get" | "list">;
   const app = buildServer({
     auth: { ...auth, authenticate: async () => null },
     bulkExecution: bulk,
