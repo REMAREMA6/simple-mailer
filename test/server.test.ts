@@ -204,6 +204,7 @@ test("invitation signup page is public but protected by no-store and no-referrer
   assert.match(String(response.headers["cache-control"]), /no-store/i);
   assert.equal(response.headers["referrer-policy"], "no-referrer");
   assert.match(response.body, /Create your account/);
+  assert.match(response.body, /<form id="signup" hidden>/);
   await app.close();
 });
 
