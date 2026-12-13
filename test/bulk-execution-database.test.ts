@@ -13,7 +13,7 @@ test("bulk execution claims are quota-limited, cancellable, recover conservative
   const client = await pool.connect();
   const repository = new PostgresSendOperationRepository(client);
   const suffix = randomUUID();
-  const quotaScope = `test-${suffix}`;
+  const quotaScope = `test_${suffix}`;
   let operationId = "";
   try {
     await client.query("BEGIN");
@@ -104,7 +104,7 @@ test("concurrent workers cannot claim the same queued recipient occurrence", {
 }, async () => {
   const pool = new Pool({ connectionString: databaseUrl, max: 4, ssl: { rejectUnauthorized: true } });
   const suffix = randomUUID();
-  const quotaScope = `test-${suffix}`;
+  const quotaScope = `test_${suffix}`;
   let operationId = "";
   try {
     const repository = new PostgresSendOperationRepository(pool);
