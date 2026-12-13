@@ -91,6 +91,7 @@ let groups = [{
 let lastImport = null;
 let lastDerived = null;
 let lastCompositionPreview = null;
+let lastTestSend = null;
 let lastTemplateUpdateCount = 0;
 let drafts = [];
 let templates = [];
@@ -280,6 +281,7 @@ try {
       return route.fulfill({ json: { sender: senderConfig, groups } });
     }
     if (url.pathname === "/api/test-sends" && method === "POST") {
+      lastTestSend = body;
       return route.fulfill({ status: 201, json: {
         operationId: "test-operation-1",
         status: "completed",
@@ -566,6 +568,19 @@ try {
   assert.equal(await composePage.getByRole("button", { name: "Send test email" }).isEnabled(), true);
   await composePage.getByRole("button", { name: "Send test email" }).click();
   await composePage.getByText(/Brevo accepted 1 of 1 test message/).waitFor();
+
+  // Editing a recipient after preview must invalidate the snapshot. Sending
+  // without previewing again must be impossible and must never reuse the old address.
+  await composePage.getByLabel("Recipient email").fill("second-customer@example.org");
+  assert.equal(await composePage.getByRole("button", { name: "Send test email" }).isEnabled(), false,
+    "Changing a recipient must invalidate the previous preview.");
+  await composePage.getByRole("button", { name: "Preview message" }).click();
+  await composePage.getByRole("heading", { name: "Final review" }).waitFor();
+  assert.equal(await composePage.locator("#preview-recipients").textContent(), "second-customer@example.org");
+  await composePage.getByRole("button", { name: "Send test email" }).click();
+  await composePage.getByText(/Brevo accepted 1 of 1 test message/).waitFor();
+  assert.equal(lastTestSend?.recipients?.[0]?.email, "second-customer@example.org",
+    "The second send must use the newly previewed recipient, not the previous recipient.");
 
   await composePage.getByRole("button", { name: "Save draft" }).click();
   await composePage.getByText("Draft saved.").waitFor();
