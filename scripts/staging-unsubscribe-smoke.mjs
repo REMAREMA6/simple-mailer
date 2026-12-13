@@ -37,6 +37,12 @@ async function requestWithWakeRetry(url, init) {
 }
 
 try {
+  const health = await requestWithWakeRetry(`${baseUrl}/health`, { method: "GET" });
+  const healthBody = await health.text();
+  if (health.status !== 200 || !healthBody.includes('"status":"ok"')) {
+    throw new Error(`Staging health did not become database-ready: HTTP ${health.status}.`);
+  }
+
   const operations = new PostgresSendOperationRepository(pool);
   const unsubscribe = new UnsubscribeService(
     new PostgresUnsubscribeRepository(pool),
