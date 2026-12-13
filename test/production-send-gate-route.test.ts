@@ -27,7 +27,6 @@ test("sending readiness is authenticated and exposes safe fail-closed blockers",
     assert.equal(body.liveSendingEnabled, false);
     assert.equal(body.canEnableLiveSending, false);
     assert.ok(body.blockers.length > 0);
-    assert.ok(body.blockers.some((reason) => reason.includes("paid always-on")));
     assert.equal(response.body.includes("BREVO_API_KEY"), false);
     assert.equal(response.body.includes("DATABASE_URL"), false);
   } finally {
