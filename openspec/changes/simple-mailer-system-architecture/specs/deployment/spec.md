@@ -2,16 +2,19 @@
 
 ## Purpose
 
-Defines the production hosting and always-on runtime requirements.
+Defines the initial Render hosting and later production-runtime requirements.
 
 ## ADDED Requirements
 
-### Requirement: Deploy on paid always-on Render hosting
-The application SHALL run on a paid Render service configured to remain available without free-tier sleep. The approximate owner budget is US$7/month; the actual current plan price and limits SHALL be verified before deployment and SHALL NOT be treated as a fixed contract.
+### Requirement: Deploy on Render free tier for initial development
+The application SHALL use the Render free web-service plan for the initial development and testing phase, accepting inactivity sleep and cold starts. This temporary choice SHALL NOT be treated as approval for production-recipient sending or as the final always-on hosting decision.
 
-#### Scenario: Production runtime is configured
-- **WHEN** the production service is deployed
-- **THEN** it SHALL use a paid always-on Render plan and its verified configuration SHALL be recorded.
+#### Scenario: Initial development runtime is configured
+- **WHEN** the initial service is deployed
+- **THEN** it SHALL use the free Render web-service plan, its region and runtime limits SHALL be recorded, and tests SHALL account for sleep and cold starts.
+
+### Requirement: Upgrade hosting before production sending
+Before production-recipient sending is enabled, the owner SHALL review the current paid always-on Render price and approve any upgrade. The application design SHALL keep durable state in Neon so the hosting plan can change without data loss.
 
 ### Requirement: Keep send execution durable across restarts
 The system SHALL persist send operations and recipient attempt state in Neon and SHALL NOT depend on in-memory process state as the only record or queue.
