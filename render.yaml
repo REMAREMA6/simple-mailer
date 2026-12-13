@@ -40,7 +40,5 @@ services:
         sync: false
       - key: BREVO_TEST_SENDS_ENABLED
         value: "false"
-      - key: BREVO_TEST_RECIPIENT_ALLOWLIST
-        sync: false
       - key: BREVO_DAILY_SEND_LIMIT
         value: "100"
