@@ -469,7 +469,7 @@
           csvText: state.csvText,
           duplicatePolicy: policy
         });
-        setMessage("import-message", "Created " + result.group.name + " with " + result.importedOccurrences + " recipient occurrences.", true);
+        setMessage("group-message", "Created " + result.group.name + " with " + result.importedOccurrences + " recipient occurrences.", true);
         state.preview = null;
         $("import-preview").classList.add("hidden");
         $("csv-file").value = "";
