@@ -46,7 +46,7 @@ export interface RecipientRepository {
   deleteContact(id: string): Promise<boolean>;
   listGroups(): Promise<GroupRecord[]>;
   getGroup(id: string): Promise<GroupDetails | null>;
-  importGroup(name: string, rows: Array<{ email: string; name: string }>): Promise<GroupDetails>;
+  importGroup(name: string, rows: Array<{ email: string; name: string }>, description: string | null): Promise<GroupDetails>;
   createGroupFromContacts(name: string, description: string | null, contactIds: string[]): Promise<GroupDetails>;
   createDerivedGroup(name: string, description: string | null, sourceGroupIds: string[], contactIds: string[]): Promise<GroupDetails>;
 }
@@ -213,11 +213,11 @@ export class PostgresRecipientRepository implements RecipientRepository {
     return this.withClient((client) => this.getGroupWithClient(client, id));
   }
 
-  async importGroup(name: string, rows: Array<{ email: string; name: string }>): Promise<GroupDetails> {
+  async importGroup(name: string, rows: Array<{ email: string; name: string }>, description: string | null): Promise<GroupDetails> {
     return this.withClient(async (client) => {
       const groupResult = await client.query<{ id: string }>(
-        "INSERT INTO recipient_groups(name, source_kind) VALUES ($1, 'csv_import') RETURNING id",
-        [name]
+        "INSERT INTO recipient_groups(name, description, source_kind) VALUES ($1, $2, 'csv_import') RETURNING id",
+        [name, description]
       );
       const groupId = groupResult.rows[0]?.id;
       if (!groupId) throw new Error("Recipient group insert returned no ID.");
