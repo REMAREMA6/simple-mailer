@@ -15,6 +15,7 @@ export interface BulkExecutionResult {
  * Resumable, bounded worker. It claims one recipient occurrence at a time,
  * reserves quota before provider access, and never requeues an ambiguous send.
  * Recovery favors an explicit unknown outcome over a duplicate provider submission.
+ * Both the dedicated bulk API and the restricted test-send route use this worker.
  */
 export class DurableBulkExecutionService {
   constructor(
