@@ -23,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: invitation-staging-live-smoke
+  group: simple-mailer-invitation-db-acceptance
   cancel-in-progress: false
 
 jobs:
