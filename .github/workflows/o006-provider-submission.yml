@@ -21,6 +21,17 @@ on:
       - "package-lock.json"
       - "tsconfig.json"
       - ".github/workflows/o006-provider-submission.yml"
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+    paths:
+      - "src/**"
+      - "db/migrations/0007_durable_bulk_recovery.sql"
+      - "test/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - ".github/workflows/o006-provider-submission.yml"
   workflow_dispatch:
 
 permissions:
