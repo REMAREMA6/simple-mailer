@@ -125,6 +125,8 @@ test("Brevo domain and active sender statuses are both required for verification
   assert.equal(result.domain_verified, true);
   assert.equal(result.sender_verified, true);
   assert.equal(result.brevo_sender_id, 42);
+  const ready = await service.assertReadyForSend();
+  assert.equal(ready.sender_email, "mailer@example.com");
   assert.equal(calls.length, 2);
   assert.ok(calls.every((call) => call.apiKey === "brevo-secret-test"));
   assert.ok(calls.some((call) => call.url.endsWith("/v3/senders/domains")));
