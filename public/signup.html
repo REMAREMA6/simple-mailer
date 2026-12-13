@@ -33,7 +33,8 @@
     const form = document.getElementById("signup");
     const status = document.getElementById("status");
     const button = document.getElementById("submit");
-    if (/^[A-Za-z0-9_-]{43}$/.test(token)) {
+    const tokenIsValid = token.length === 43 && token.split("").every((character) => "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-".includes(character));
+    if (tokenIsValid) {
       form.hidden = false;
       history.replaceState(null, "", "/signup");
     } else {
