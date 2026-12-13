@@ -197,7 +197,7 @@ test("each successful login rotates the opaque session token", async () => {
 test("invitation signup page is public but protected by no-store and no-referrer headers", async () => {
   const app = buildServer({
     auth: fakeAuth(),
-    invitations: { async redeem() {} }
+    invitations: { async redeem() {}, async create() { return { id: "invite-1", email: "client@example.test", token: "a".repeat(43), expiresAt: new Date(Date.now() + 3600000) }; }, async revoke() { return true; } }
   });
   const response = await app.inject({ method: "GET", url: "/signup" });
   assert.equal(response.statusCode, 200);
@@ -214,7 +214,9 @@ test("invitation signup endpoint redeems a link without requiring a prior sessio
     invitations: {
       async redeem(token: string, email: string, password: string) {
         redeemed.push(token, email, password);
-      }
+      },
+      async create() { return { id: "invite-1", email: "client@example.test", token: "a".repeat(43), expiresAt: new Date(Date.now() + 3600000) }; },
+      async revoke() { return true; }
     }
   });
   const response = await app.inject({
@@ -228,6 +230,57 @@ test("invitation signup endpoint redeems a link without requiring a prior sessio
   });
   assert.equal(response.statusCode, 201);
   assert.deepEqual(redeemed, ["a".repeat(43), "client@example.test", "a-strong-test-password"]);
+  await app.close();
+});
+
+
+test("administrator invitation API rejects requests without the admin key", async () => {
+  let createCalls = 0;
+  const app = buildServer({
+    auth: fakeAuth(),
+    invitationAdminToken: "k".repeat(64),
+    publicAppUrl: "https://simple-mailer.example.test",
+    invitations: {
+      async redeem() {},
+      async create() {
+        createCalls += 1;
+        return { id: "invite-1", email: "client@example.test", token: "a".repeat(43), expiresAt: new Date(Date.now() + 3600000) };
+      },
+      async revoke() { return true; }
+    }
+  });
+  const denied = await app.inject({
+    method: "POST", url: "/admin/api/invitations",
+    payload: { email: "client@example.test", ttlHours: 72 }
+  });
+  assert.equal(denied.statusCode, 401);
+  assert.equal(createCalls, 0);
+
+  const accepted = await app.inject({
+    method: "POST", url: "/admin/api/invitations",
+    headers: { authorization: "Bearer " + "k".repeat(64) },
+    payload: { email: "client@example.test", ttlHours: 72 }
+  });
+  assert.equal(accepted.statusCode, 201);
+  assert.equal(accepted.json().url, "https://simple-mailer.example.test/signup#token=" + "a".repeat(43));
+  assert.equal(createCalls, 1);
+  await app.close();
+});
+
+test("administrator invitation page is non-cacheable and does not expose the admin key", async () => {
+  const app = buildServer({
+    auth: fakeAuth(),
+    invitations: {
+      async redeem() {},
+      async create() { return { id: "invite-1", email: "client@example.test", token: "a".repeat(43), expiresAt: new Date() }; },
+      async revoke() { return true; }
+    }
+  });
+  const response = await app.inject({ method: "GET", url: "/admin/invitations" });
+  assert.equal(response.statusCode, 200);
+  assert.match(String(response.headers["cache-control"]), /no-store/i);
+  assert.equal(response.headers["referrer-policy"], "no-referrer");
+  assert.doesNotMatch(response.body, /INVITATION_ADMIN_TOKEN/);
   await app.close();
 });
 
