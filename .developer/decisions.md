@@ -47,3 +47,18 @@ Append dated entries. Keep observations separate from decisions; link evidence a
 - `render.yaml` configures Node 22.19.0, paid web service, `/health`, 60-second graceful shutdown, checks-gated auto-deploy, build filters and secret-safe environment variables. Neon remains the only database.
 - O-011 CI run [49043349363](https://github.com/REMAREMA6/simple-mailer/actions/runs/49043349363) passed Blueprint validation, typecheck/build and app tests; evidence artifact retained.
 - Actual Render service creation, runtime health/restart verification and owner bootstrap are pending Render account connection. Do not mark O-011 complete until verified on a live service.
+
+
+## 2026-12-13 — Neon project provisioning and authenticated Actions access
+- Observation: the owner confirmed the repository secret is named `NEON` and contains a Neon API key, and authorized using it to provision the Simple Mailer database.
+- Result: GitHub Actions successfully authenticated to Neon, found/provisioned the `simple-mailer` project, retrieved its primary branch connection URI, and applied the additive schema. The API key and connection URI remain masked.
+- Safety boundary: all Neon database operations stay inside GitHub Actions. The secret is used only by workflow runtime; no secret values are copied into source or logs.
+
+## 2026-12-13 — Outcome-specific migration isolation
+- Observation: running the same full migration chain concurrently in several outcome workflows caused PostgreSQL schema-lock contention and a deadlock.
+- Decision: each outcome workflow applies only its own additive migration after the established O-002/O-001 base is present. Each workflow retains schema and application acceptance checks. This avoids concurrent reapplication of unrelated DDL.
+- Decision: application test fixtures use unique draft IDs; database CRUD acceptance avoids intentionally aborting a transaction except where a savepoint is explicitly tested.
+
+## 2026-12-13 — Shared Playwright browser context
+- Observation: UI smoke tests created multiple pages but attached API mocks to only the first page. Later sender/composer pages bypassed the mocks and attempted unauthenticated API requests.
+- Decision: create one browser context and attach route mocks to the context so all tested pages share the same deterministic API fixtures. UI assertions target the visible panel or element, not hidden duplicate text.
