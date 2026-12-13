@@ -7,7 +7,7 @@
 - Protocol and platform contracts are catalogued separately in [DECLARED-CONTRACTS.md](DECLARED-CONTRACTS.md).
 - Conflicting or different behaviours are deliberately preserved under their respective references. They are not resolved into a product decision here.
 
-**Current index:** 65 runtime rules + 51 source-derived rules = 116 reference rules across 6 pinned applications.
+**Current index:** 65 runtime rules + 61 source-derived rules = 126 reference rules across 6 pinned applications.
 
 ## 1. Interface
 
@@ -115,6 +115,24 @@ The GUI starts batch sending in a daemon thread, passes a per-recipient result c
 - Runtime verification state: unverified
 - Capture: [iris.capture.json](software-rules/captures/iris.capture.json)
 - Limits: Source-derived only; not evidence of a Simple Mailer requirement.
+
+#### `JMAP-SRC-TEMPLATE-MANAGEMENT-001` — JMAP Webmail template components
+
+The template manager exposes create, edit, delete, duplicate, favourite and search operations, with a confirmation step before deletion.
+
+- Source locations: `components/templates/template-manager-modal.tsx::TemplateManagerModal`.
+- Source evidence: `JMAP-EV-SOURCE-INSPECTION`, pinned revision `fc7b22a74a50877c984b5e3427fe086a434d0ad0`.
+- Verification: source-derived only; the browser runtime capture did not exercise the full manager CRUD surface.
+
+#### `JMAP-SRC-TEMPLATE-PICKER-001` — JMAP Webmail template components
+
+The template picker exposes search, category, favourite and recent filters; selecting a template with placeholders opens a fill-in step before insertion.
+
+- Source locations: `components/templates/template-picker.tsx::TemplatePicker`; `components/templates/placeholder-fill-modal.tsx::PlaceholderFillModal`.
+- Source evidence: `JMAP-EV-SOURCE-INSPECTION`.
+- Runtime link: `JMAP-RULE-ITEM8-REUSE` verifies picker selection and the placeholder prompt in the bounded component harness.
+- Limitation: no complete authenticated JMAP Webmail session was captured.
+
 
 ## 2. Behaviour
 
@@ -308,6 +326,41 @@ Folder create, rename and delete handlers require an existing authenticated mail
 - Limits: Source-derived only; runtime mutation outcomes have not yet been exercised.
 
 
+#### `JMAP-SRC-TEMPLATE-APPLY-001` — JMAP Webmail template components
+
+In new-compose mode, selecting a template substitutes values into subject and body and applies stored default To/Cc/Bcc values when present. In reply/forward modes, the filled template body is prepended to the existing body while subject and recipients are left unchanged; a template sender identity is selected when specified.
+
+- Source location: `components/email/email-composer.tsx::handleTemplateSelect`.
+- Source evidence: `JMAP-EV-SOURCE-INSPECTION`.
+- Runtime link: `JMAP-RULE-ITEM8-REUSE` verifies subject/body insertion and edit isolation for the tested individual and bulk consumers.
+- Limitation: reply/forward mode and optional default recipients/sender identity remain source-only.
+
+#### `JMAP-SRC-TEMPLATE-PLACEHOLDERS-001` — JMAP Webmail template components
+
+Template utilities extract `{{name}}` variables, preserve unresolved variables when no value is supplied, strip HTML from replacement values using DOMPurify, and supply date/day-of-week and sender-name autofill values where available; recipient name/company placeholders require supplied context values.
+
+- Source locations: `lib/template-utils.ts::extractTemplateVariables` and substitution helpers; `components/templates/placeholder-fill-modal.tsx`.
+- Source evidence: `JMAP-EV-SOURCE-INSPECTION`.
+- Runtime link: `JMAP-RULE-ITEM8-REUSE` covers skip, blank, partial and full placeholder inputs.
+- Limitation: date/day-of-week and sender autofill details remain source-derived only.
+
+#### `JMAP-SRC-TEMPLATE-IMPORT-EXPORT-001` — JMAP Webmail template components
+
+The settings UI exports templates as JSON and imports JSON files up to 1 MiB; the import utility validates JSON/type/version/array shape and sanitizes textual fields while reporting invalid entries.
+
+- Source locations: `components/settings/template-settings.tsx`; `lib/template-utils.ts`.
+- Source evidence: `JMAP-EV-SOURCE-INSPECTION`.
+- Limitation: import/export and invalid-file UI outcomes were not covered by the browser runtime capture.
+
+#### `JMAP-SRC-TEMPLATE-SEARCH-001` — JMAP Webmail template components
+
+Template-manager search filters by template name, subject and category; it does not search the body field.
+
+- Source locations: `components/templates/template-manager-modal.tsx::filterTemplates`; `lib/template-utils.ts::filterTemplates`.
+- Source evidence: `JMAP-EV-SOURCE-INSPECTION`.
+- Limitation: no runtime search matrix was captured.
+
+
 ## 3. Business Rules
 
 ### Runtime-observed rules
@@ -343,6 +396,15 @@ Email addresses are normalized by trimming whitespace and angle brackets and rem
 - Capture: [iris.capture.json](software-rules/captures/iris.capture.json)
 - Limits: Source-derived only; not evidence of a Simple Mailer requirement.
 
+
+
+#### `JMAP-SRC-TEMPLATE-VALIDATION-001` — JMAP Webmail template components
+
+The template form requires a non-empty name with a maximum length of 200 characters, splits optional recipient lists on commas, and passes the resulting values to the save callback.
+
+- Source location: `components/templates/template-form.tsx::TemplateForm`.
+- Source evidence: `JMAP-EV-SOURCE-INSPECTION`.
+- Limitation: source-derived only; runtime form validation and recipient parsing were not independently captured.
 
 
 ## 4. Data
@@ -389,6 +451,24 @@ The IMAP header retrieval method requests FLAGS, INTERNALDATE and BODY[HEADER] u
 - Runtime verification state: unverified
 - Capture: [cypht.capture.json](software-rules/captures/cypht.capture.json)
 - Limits: Source-derived only. Runtime behaviour has not yet been verified.
+
+#### `JMAP-SRC-TEMPLATE-MODEL-001` — JMAP Webmail template components
+
+The template type defines an id, name, subject, body, category, optional default To/Cc/Bcc recipients, optional sender identity, favourite flag and created/updated timestamps.
+
+- Source location: `lib/template-types.ts::EmailTemplate`.
+- Source evidence: `JMAP-EV-SOURCE-INSPECTION`.
+- Runtime link: `JMAP-RULE-DATA-001` verifies a synthetic browser-local record with id, name, subject, body, category, favourite and timestamp fields.
+- Limitation: the runtime record does not establish server-side persistence or cross-device synchronization.
+
+#### `JMAP-SRC-TEMPLATE-USAGE-001` — JMAP Webmail template components
+
+The template store retains up to five recently used template IDs; favourite state is maintained separately.
+
+- Source location: `stores/template-store.ts::useTemplateStore`.
+- Source evidence: `JMAP-EV-SOURCE-INSPECTION`.
+- Limitation: recent-list ordering and favourite persistence were not independently captured in runtime.
+
 
 ## 5. Persistence
 
@@ -464,6 +544,16 @@ DoSendMessage builds and filters the message, serializes it, submits it through 
 - Runtime verification state: unverified
 - Capture: [snappymail.capture.json](software-rules/captures/snappymail.capture.json)
 - Limits: Source-derived only; runtime verification is pending.
+
+#### `JMAP-SRC-TEMPLATE-PERSISTENCE-001` — JMAP Webmail template components
+
+The template store uses Zustand persist middleware with storage key `template-storage` and version 1; the default browser storage is localStorage.
+
+- Source location: `stores/template-store.ts::useTemplateStore`.
+- Source evidence: `JMAP-EV-SOURCE-INSPECTION`.
+- Runtime link: `JMAP-RULE-DATA-001` confirms persistence across reload in the browser harness.
+- Limitation: runtime reload confirms browser-local persistence only; no server-side or cross-device synchronization is established.
+
 
 ## 6. API
 
