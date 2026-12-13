@@ -46,6 +46,14 @@ jobs:
         run: npm run typecheck
       - name: Production build
         run: npm run build
+      - name: Require isolated invitation test database
+        env:
+          INVITATION_TEST_DATABASE_URL: ${{ secrets.INVITATION_TEST_DATABASE_URL }}
+        run: |
+          if [ -z "$INVITATION_TEST_DATABASE_URL" ]; then
+            echo "::error::INVITATION_TEST_DATABASE_URL must be configured with the isolated Neon test branch connection string."
+            exit 1
+          fi
       - name: Run application and unit acceptance tests
         env:
           INVITATION_TEST_DATABASE_URL: ${{ secrets.INVITATION_TEST_DATABASE_URL }}
