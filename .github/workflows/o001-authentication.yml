@@ -10,6 +10,7 @@ on:
       - "public/admin-invitations.html"
       - "test/auth*.test.ts"
       - "test/invitation-service.test.ts"
+      - "test/invitation-service-database.test.ts"
       - "test/server.test.ts"
       - "db/migrations/0002_authentication.sql"
       - "db/migrations/0006_client_signup_invitations.sql"
@@ -46,6 +47,8 @@ jobs:
       - name: Production build
         run: npm run build
       - name: Run application and unit acceptance tests
+        env:
+          INVITATION_TEST_DATABASE_URL: ${{ secrets.INVITATION_TEST_DATABASE_URL }}
         run: npm test
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
