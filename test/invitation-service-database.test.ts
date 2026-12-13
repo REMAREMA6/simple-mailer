@@ -22,7 +22,6 @@ test("invitation service integrates with an isolated PostgreSQL database", {
   const successEmail = `success-${suffix}@example.invalid`;
   const emails = [mismatchEmail, expiredEmail, revokedEmail, successEmail];
   const invitationIds: string[] = [];
-  let accountId: string | null = null;
 
   try {
     const preflight = await pool.query<{
@@ -107,7 +106,6 @@ test("invitation service integrates with an isolated PostgreSQL database", {
     assert.equal(createdAccount.rowCount, 1);
     assert.equal(createdAccount.rows[0]?.email, success.email);
     assert.match(createdAccount.rows[0]?.password_hash ?? "", /^\\$argon2id\\$/);
-    accountId = createdAccount.rows[0]?.id ?? null;
 
     const consumed = await pool.query(
       "SELECT consumed_at FROM account_signup_invitations WHERE id = $1",
@@ -135,10 +133,10 @@ test("invitation service integrates with an isolated PostgreSQL database", {
     await pool.query("BEGIN");
     try {
       await pool.query(
-        "DELETE FROM audit_events WHERE entity_id = ANY($1::text[]) OR details->>'invitation_id' = ANY($1::text[])",
-        [[...invitationIds, ...(accountId ? [accountId] : [])]]
+        "DELETE FROM audit_events WHERE entity_id = ANY($1::text[]) OR entity_id IN (SELECT id::text FROM app_account WHERE email = $2) OR details->>'invitation_id' = ANY($1::text[])",
+        [invitationIds, successEmail]
       );
-      if (accountId) await pool.query("DELETE FROM app_account WHERE id = $1", [accountId]);
+      await pool.query("DELETE FROM app_account WHERE email = $1", [successEmail]);
       await pool.query("DELETE FROM account_signup_invitations WHERE id = ANY($1::uuid[])", [invitationIds]);
       await pool.query("COMMIT");
     } catch (error) {
@@ -147,7 +145,5 @@ test("invitation service integrates with an isolated PostgreSQL database", {
     } finally {
       await pool.end();
     }
-    const residue = await pool.query("SELECT 1").catch(() => null);
-    assert.equal(residue, null);
   }
 });
