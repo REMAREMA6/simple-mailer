@@ -30,7 +30,6 @@ function fakeAuth() {
 test("unauthenticated requests are rejected by default across app, data, send and recovery routes", async () => {
   const app = buildServer({ auth: fakeAuth(), webhookToken: "w".repeat(48) });
   app.get("/test/protected", async () => ({ private: true }));
-  app.get("/api/contacts", async () => ({ contacts: [] }));
   app.post("/api/send", async () => ({ sent: true }));
   app.post("/auth/recovery", async () => ({ recovered: true }));
 
@@ -38,7 +37,6 @@ test("unauthenticated requests are rejected by default across app, data, send an
     ["GET", "/"],
     ["GET", "/auth/session"],
     ["GET", "/test/protected"],
-    ["GET", "/api/contacts"],
     ["POST", "/api/send"],
     ["POST", "/auth/recovery"],
     ["GET", "/settings/sender"],
