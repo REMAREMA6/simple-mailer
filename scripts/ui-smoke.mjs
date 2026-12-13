@@ -236,7 +236,7 @@ try {
   await page.locator(".contact-select").first().check();
   await page.getByRole("button", { name: "Groups", exact: true }).click();
   await page.locator(".source-group-select").first().check();
-  await page.getByLabel("Group name").fill("Combined audience");
+  await page.locator("#group-name").fill("Combined audience");
   await page.getByRole("button", { name: "Create combined group" }).click();
   await page.getByRole("heading", { name: /Combined audience/ }).waitFor();
   assert.equal(lastDerived?.name, "Combined audience");
@@ -252,7 +252,7 @@ try {
   await page.getByRole("button", { name: "Preview CSV" }).click();
   await page.getByText("Duplicate addresses detected.").waitFor();
   await page.getByLabel("Allow duplicates").check();
-  await page.getByLabel("New group name").fill("Imported audience");
+  await page.locator("#import-group-name").fill("Imported audience");
   await page.getByRole("button", { name: "Create recipient group" }).click();
   await page.getByText(/Created Imported audience with 2 recipient occurrences/).waitFor();
   assert.equal(lastImport?.duplicatePolicy, "allow");
