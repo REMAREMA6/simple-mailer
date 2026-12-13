@@ -176,13 +176,13 @@ export class PostgresSendOperationRepository {
     return this.withTransaction(async (client) => {
       const result = await client.query(
         `UPDATE recipient_attempts
-         SET status = $3,
-             provider_message_id = $4,
-             failure_reason = $5,
+         SET status = CASE WHEN status IN ('delivered', 'bounced') THEN status ELSE $3 END,
+             provider_message_id = COALESCE($4, provider_message_id),
+             failure_reason = CASE WHEN status IN ('delivered', 'bounced') THEN failure_reason ELSE $5 END,
              lease_owner = NULL,
              lease_expires_at = NULL,
              updated_at = now()
-         WHERE id = $1 AND operation_id = $2 AND status = 'submitting'`,
+         WHERE id = $1 AND operation_id = $2 AND status IN ('submitting', 'delivered', 'bounced')`,
         [
           input.attemptId,
           input.operationId,
