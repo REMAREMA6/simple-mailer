@@ -29,6 +29,8 @@ end
 variables = service.fetch("envVars").to_h { |item| [item.fetch("key"), item] }
 required = %w[NODE_ENV NODE_VERSION DATABASE_URL RATE_LIMIT_PEPPER ACCOUNT_BOOTSTRAP_TOKEN BREVO_WEBHOOK_BEARER_TOKEN]
 required.each { |key| abort "Missing Render environment variable: #{key}" unless variables.key?(key) }
+forbidden = %w[ACCOUNT_EMAIL ACCOUNT_PASSWORD BOOTSTRAP_TOKEN]
+forbidden.each { |key| abort "Do not persist one-time bootstrap input #{key} in Render Blueprint" if variables.key?(key) }
 
 abort "NODE_ENV must be production" unless variables["NODE_ENV"]["value"] == "production"
 abort "Node version must satisfy package.json" unless variables["NODE_VERSION"]["value"] == "22.19.0"
