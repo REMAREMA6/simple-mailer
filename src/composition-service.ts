@@ -5,7 +5,6 @@ import {
 import {
   type CompositionGroup,
   type CompositionMode,
-  type CompositionRecipient,
   type CompositionRepository,
   type DraftInput,
   type DraftRecord,
@@ -145,7 +144,7 @@ export class CompositionService {
   async getContext(): Promise<{ sender: SenderSnapshot; groups: CompositionGroup[] }> {
     return {
       sender: await this.repository.getSenderSnapshot(),
-      groups: await this.repository.getGroupsForComposer?.() ?? []
+      groups: await this.repository.listGroupsForComposer()
     };
   }
 
@@ -263,6 +262,9 @@ export class CompositionService {
     const selectedGroupIds = input.recipientGroupIds ?? [];
 
     if (input.mode === "individual") {
+      if (input.recipientEmail !== undefined && typeof input.recipientEmail !== "string") {
+        throw new CompositionError(400, "Recipient email must be text.");
+      }
       const email = normalizeRecipientAddress(input.recipientEmail ?? "");
       if (!isValidRecipientEmail(email)) throw new CompositionError(400, "Enter a valid individual recipient email address.");
       const reason = await this.repository.getSuppressionReason(email);
