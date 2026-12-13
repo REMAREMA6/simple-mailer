@@ -70,7 +70,7 @@ test("queued bulk creation preflights the whole recipient batch before persisten
     creates += 1;
     return original(...args);
   };
-  const service = new DurableBulkExecutionService(f.provider, f.repository, 10);
+  const service = new DurableBulkExecutionService(f.provider, f.repository, 10, { async issueForAttempt() { return "https://demo.example.invalid/unsubscribe/mock-token"; } });
   await assert.rejects(service.create({
     recipients: [{ email: "owner@example.invalid" }, { email: "outside@example.invalid" }],
     subject: "Queued demo", textContent: "Plain text", replyToEmail: "reply@example.invalid"
