@@ -389,9 +389,15 @@ try {
   await senderPage.getByLabel("Sender email").fill("updates@example.com");
   await senderPage.getByLabel("Sending domain").fill("example.com");
   await senderPage.getByLabel("Default Reply-To email").fill("support@example.net");
+  const senderSaveResponse = senderPage.waitForResponse((response) =>
+    response.url().endsWith("/api/sender") && response.request().method() === "PUT"
+  );
   await senderPage.getByRole("button", { name: "Save sender settings" }).click();
-  await senderPage.locator("#message").waitFor({ state: "visible" });
-  assert.match(await senderPage.locator("#message").textContent() ?? "", /Sender settings saved\./, "Sender settings save response should be shown in the sender form.");
+  const senderSave = await senderSaveResponse;
+  assert.equal(senderSave.status(), 200, "Sender settings API should save successfully.");
+  await senderPage.waitForFunction(() =>
+    document.querySelector("#message")?.textContent?.includes("Sender settings saved.") === true
+  );
   await senderPage.getByRole("button", { name: "Refresh Brevo verification" }).click();
   await senderPage.getByText("Brevo verification status refreshed.").waitFor();
   await senderPage.getByText("Allowed", { exact: true }).waitFor();
