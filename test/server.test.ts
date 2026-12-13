@@ -193,3 +193,41 @@ test("each successful login rotates the opaque session token", async () => {
   assert.notEqual(firstCookie.split(";")[0], secondCookie.split(";")[0]);
   await app.close();
 });
+
+test("invitation signup page is public but protected by no-store and no-referrer headers", async () => {
+  const app = buildServer({
+    auth: fakeAuth(),
+    invitations: { async redeem() {} }
+  });
+  const response = await app.inject({ method: "GET", url: "/signup" });
+  assert.equal(response.statusCode, 200);
+  assert.match(String(response.headers["cache-control"]), /no-store/i);
+  assert.equal(response.headers["referrer-policy"], "no-referrer");
+  assert.match(response.body, /Create your account/);
+  await app.close();
+});
+
+test("invitation signup endpoint redeems a link without requiring a prior session", async () => {
+  const redeemed: string[] = [];
+  const app = buildServer({
+    auth: fakeAuth(),
+    invitations: {
+      async redeem(token: string, email: string, password: string) {
+        redeemed.push(token, email, password);
+      }
+    }
+  });
+  const response = await app.inject({
+    method: "POST",
+    url: "/auth/signup",
+    payload: {
+      token: "a".repeat(43),
+      email: "client@example.test",
+      password: "a-strong-test-password"
+    }
+  });
+  assert.equal(response.statusCode, 201);
+  assert.deepEqual(redeemed, ["a".repeat(43), "client@example.test", "a-strong-test-password"]);
+  await app.close();
+});
+
