@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: simple-mailer-invitation-test
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: developer/simple-mailer-workspace
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - src/**
+        - public/**
+        - package.json
+        - package-lock.json
+        - tsconfig.json
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22.19.0"
+      - key: DATABASE_URL
+        sync: false
+      - key: RATE_LIMIT_PEPPER
+        generateValue: true
+      - key: INVITATION_ADMIN_TOKEN
+        generateValue: true
