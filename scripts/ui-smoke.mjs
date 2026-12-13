@@ -390,7 +390,8 @@ try {
   await senderPage.getByLabel("Sending domain").fill("example.com");
   await senderPage.getByLabel("Default Reply-To email").fill("support@example.net");
   await senderPage.getByRole("button", { name: "Save sender settings" }).click();
-  await senderPage.getByText("Sender settings saved.").waitFor();
+  await senderPage.locator("#message").waitFor({ state: "visible" });
+  assert.match(await senderPage.locator("#message").textContent() ?? "", /Sender settings saved\./, "Sender settings save response should be shown in the sender form.");
   await senderPage.getByRole("button", { name: "Refresh Brevo verification" }).click();
   await senderPage.getByText("Brevo verification status refreshed.").waitFor();
   await senderPage.getByText("Allowed", { exact: true }).waitFor();
