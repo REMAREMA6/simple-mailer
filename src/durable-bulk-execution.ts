@@ -3,7 +3,9 @@ import { isValidRecipientEmail, normalizeRecipientAddress } from "./recipients.j
 import type { UnsubscribeService } from "./unsubscribe-service.js";
 import {
   PostgresSendOperationRepository,
-  type SendOperationRecord
+  type SendOperationRecord,
+  type SendOperationSummary,
+  type ProviderEventRecord
 } from "./send-operation-repository.js";
 
 export interface BulkExecutionResult {
@@ -49,8 +51,19 @@ export class DurableBulkExecutionService {
     });
   }
 
-  async get(operationId: string): Promise<{ operation: SendOperationRecord | null; progress: Record<string, number> }> {
-    return { operation: await this.operations.getOperation(operationId), progress: await this.operations.getProgress(operationId) };
+  async list(limit = 50): Promise<SendOperationSummary[]> {
+    return this.operations.listOperations(limit);
+  }
+
+  async get(operationId: string): Promise<{
+    operation: SendOperationRecord | null;
+    progress: Record<string, number>;
+    providerEvents: ProviderEventRecord[];
+  }> {
+    const operation = await this.operations.getOperation(operationId);
+    if (!operation) return { operation: null, progress: {}, providerEvents: [] };
+    const providerEvents = await this.operations.getOperationEvents(operation.attempts.map((attempt) => attempt.id));
+    return { operation, progress: await this.operations.getProgress(operationId), providerEvents };
   }
 
   async execute(operationId: string, workerId: string, batchLimit = 100): Promise<BulkExecutionResult> {
