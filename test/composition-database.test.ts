@@ -57,7 +57,7 @@ test("Neon persists individual/bulk drafts, per-send Reply-To and independent te
       recipientGroupIds: [groupIds[1]!],
       replyToEmail: "updated@example.invalid"
     });
-    assert.equal(updated?.subject, "Updated bulk draft");
+    assert.equal(updated?.subject, `Updated bulk draft ${suffix}`);
     assert.deepEqual(updated?.recipient_group_ids, [groupIds[1]]);
     assert.equal((await repository.listDrafts()).filter((draft) => draft.subject.includes(suffix)).length, 2);
     assert.equal(await repository.deleteDraft(individual.id), true);
