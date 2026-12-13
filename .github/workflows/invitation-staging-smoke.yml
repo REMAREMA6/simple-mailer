@@ -23,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: simple-mailer-invitation-db-acceptance
+  group: simple-mailer-staging-db-live
   cancel-in-progress: false
 
 jobs:
