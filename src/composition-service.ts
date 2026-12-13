@@ -97,12 +97,11 @@ function normalizeTemplateInput(input: {
   return { name, subject, bodyText };
 }
 
-function senderReady(sender: SenderSnapshot): boolean {
+function senderReady(sender: SenderSnapshot, allowUnauthenticatedDomainForTest = false): boolean {
   return Boolean(sender.display_name.trim())
     && isValidRecipientEmail(sender.sender_email)
-    && sender.verification_status === "verified"
-    && sender.domain_verified
-    && sender.sender_verified;
+    && sender.sender_verified
+    && (sender.domain_verified || allowUnauthenticatedDomainForTest);
 }
 
 export interface CompositionPreview {
@@ -139,12 +138,20 @@ export interface CompositionPreview {
 }
 
 export class CompositionService {
-  constructor(private readonly repository: CompositionRepository) {}
+  constructor(
+    private readonly repository: CompositionRepository,
+    private readonly allowUnauthenticatedDomainForTest = false
+  ) {}
 
-  async getContext(): Promise<{ sender: SenderSnapshot; groups: CompositionGroup[] }> {
+  async getContext(): Promise<{
+    sender: SenderSnapshot;
+    groups: CompositionGroup[];
+    testSenderCanUseBrevoRewrite: boolean;
+  }> {
     return {
       sender: await this.repository.getSenderSnapshot(),
-      groups: await this.repository.listGroupsForComposer()
+      groups: await this.repository.listGroupsForComposer(),
+      testSenderCanUseBrevoRewrite: this.allowUnauthenticatedDomainForTest
     };
   }
 
@@ -318,7 +325,7 @@ export class CompositionService {
       }
     }
 
-    const ready = senderReady(sender);
+    const ready = senderReady(sender, this.allowUnauthenticatedDomainForTest);
     const blocked: string[] = [];
     if (!ready) blocked.push("Sender identity is not fully configured and verified.");
     if (!eligible.length) blocked.push("There are no eligible recipients in this composition.");
