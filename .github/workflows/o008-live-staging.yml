@@ -1,4 +1,5 @@
 name: O-008 live staging unsubscribe acceptance
+# Re-run against the latest deployed staging version after token-page security headers.
 
 on:
   push:
