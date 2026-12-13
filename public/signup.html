@@ -29,7 +29,7 @@
     <div id="status" role="status" aria-live="polite"></div>
   </main>
   <script>
-    const token = new URLSearchParams(location.hash.slice(1)).get("token") || "";
+    const token = location.hash.startsWith("#token=") ? location.hash.slice(7) : "";
     const form = document.getElementById("signup");
     const status = document.getElementById("status");
     const button = document.getElementById("submit");
