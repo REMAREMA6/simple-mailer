@@ -34,8 +34,9 @@ Dependencies in the outcome register remain binding.
 - An outcome is complete only when all acceptance evidence passes and is retained.
 - Never report architecture as implementation evidence or claim an unrun test passed.
 - Add automated checks with the functionality they protect; CI enforces Simple Mailer's own rules.
-- **All Neon database operations (connection checks, migrations, schema changes, seeding and database acceptance tests) MUST run through GitHub Actions using the repository's existing Neon secret. Never run Neon CLI/SQL/database operations from a local or agent terminal. Never print or expose the secret.**
-- Use GitHub Actions for CLI-related operations. Record workflow run links and outcomes in the relevant issue.
+- Use the connected Neon integration for direct database inspection and approved additive migrations. Do not use a local/agent terminal for Neon SQL or CLI operations. Never expose credentials.
+- GitHub Actions remains the code CI and evidence runner. Database-backed CI requires a deliberately configured, masked connection secret; do not assume the Neon API token is a database URL or add secrets without owner approval.
+- Record the exact execution surface (Actions or connected Neon integration) with each database verification.
 - Keep secrets out of source control. Use synthetic data and owner-controlled test recipients only.
 - Real-recipient sending remains blocked until O-012 prerequisites and provider/policy gates are verified.
 - Do not claim exactly-once delivery or legal compliance without evidence.
