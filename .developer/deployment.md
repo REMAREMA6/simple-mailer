@@ -31,8 +31,9 @@ Sources:
 2. In Render, create a new Blueprint from repository `REMAREMA6/simple-mailer`.
 3. Select branch `developer/simple-mailer-workspace` and Blueprint file `render.yaml`.
 4. Supply `DATABASE_URL` using the Neon project's pooled PostgreSQL connection string. Do not use the Neon API key as the database URL.
-5. Render generates `RATE_LIMIT_PEPPER`, `ACCOUNT_BOOTSTRAP_TOKEN`, and `BREVO_WEBHOOK_BEARER_TOKEN`. Do not copy their values into GitHub or repository files.
-6. Deploy and confirm the service's `/health` check passes.
+5. Supply `BREVO_API_KEY` as a server-only secret. The sender verification screen uses it to read Brevo domain and sender status; no key is sent to the browser.
+6. Render generates `RATE_LIMIT_PEPPER`, `ACCOUNT_BOOTSTRAP_TOKEN`, and `BREVO_WEBHOOK_BEARER_TOKEN`. Do not copy their values into GitHub or repository files.
+7. Deploy and confirm the service's `/health` check passes.
 
 ## One-time owner account bootstrap
 
