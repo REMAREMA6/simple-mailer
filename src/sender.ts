@@ -199,6 +199,19 @@ export class SenderService {
     }
     return config;
   }
+
+  /**
+   * Restricted test sends may use a Brevo-verified sender on a free email domain.
+   * Brevo can rewrite the visible From address when the domain is unauthenticated.
+   * Live sending continues to require assertReadyForSend().
+   */
+  async assertReadyForTestSend(): Promise<SenderConfig> {
+    const config = await this.repository.getConfig();
+    if (!config.sender_verified || config.brevo_sender_id === null) {
+      throw new SenderError(409, "Verify the sender address in Brevo before sending a test email.");
+    }
+    return config;
+  }
 }
 
 export interface BrevoRecipient {
