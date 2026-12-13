@@ -9,6 +9,7 @@ if (!databaseUrl || !baseUrl) {
 }
 
 // This runner is intentionally bound to the isolated Neon test branch secret in GitHub Actions.
+// The live test runner uses only the isolated staging Neon connection.
 const pool = new Pool({ connectionString: databaseUrl, max: 2 });
 const token = randomBytes(32).toString("base64url");
 const tokenHash = createHash("sha256").update(token).digest("hex");
