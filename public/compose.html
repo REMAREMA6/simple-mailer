@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Compose · Simple Mailer</title>
+  <style>
+    :root { font-family: Inter, ui-sans-serif, system-ui, sans-serif; color: #17211f; background: #f3f5f3; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px 18px 56px; }
+    main { width: min(1120px, 100%); margin: 0 auto; }
+    a { color: #1f6843; }
+    h1 { margin: 18px 0 8px; font-size: 1.9rem; letter-spacing: -.04em; }
+    h2 { margin: 0 0 10px; font-size: 1.2rem; }
+    h3 { margin: 0 0 8px; font-size: 1rem; }
+    p { color: #58645e; line-height: 1.5; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 22px 0; }
+    .tab { min-height: 40px; padding: 0 15px; border: 1px solid #d6e0d8; border-radius: 9px; background: white; color: #31523e; font: inherit; font-weight: 650; cursor: pointer; }
+    .tab[aria-selected="true"] { background: #1f6843; color: white; border-color: #1f6843; }
+    .panel { background: white; border: 1px solid #e1e7e2; border-radius: 15px; padding: 22px; margin-bottom: 18px; }
+    .hidden { display: none !important; }
+    label { display: block; margin: 13px 0 6px; font-size: .9rem; font-weight: 650; }
+    input, textarea { width: 100%; min-height: 43px; border: 1px solid #cbd5ce; border-radius: 8px; padding: 9px 11px; font: inherit; }
+    textarea { min-height: 220px; resize: vertical; line-height: 1.5; }
+    input:focus, textarea:focus { outline: 3px solid #9ac8ad66; border-color: #32764f; }
+    button { min-height: 40px; border: 0; border-radius: 8px; padding: 0 14px; background: #1f6843; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #e8efe9; color: #1f5136; }
+    button.danger { background: #f8e9e7; color: #913b34; }
+    button:disabled { opacity: .55; cursor: wait; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 15px; }
+    .grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+    .mode { display: flex; flex-wrap: wrap; gap: 18px; margin: 12px 0 18px; }
+    .mode label { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; }
+    .mode input, .group-options input { width: 17px; min-height: 17px; margin: 0; }
+    .group-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin-top: 10px; }
+    .group-options label { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px; background: #f5f8f5; border-radius: 8px; font-weight: 500; }
+    .notice { min-height: 1.5em; color: #9a302b; }
+    .muted { color: #68756e; font-size: .9rem; }
+    .status { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #edf2ee; color: #3d5546; font-size: .78rem; font-weight: 700; }
+    .status.blocked { background: #fae8e6; color: #913b34; }
+    .item { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid #edf0ed; }
+    .item:last-child { border-bottom: 0; }
+    .item strong { display: block; }
+    .item small { display: block; color: #68756e; margin-top: 3px; }
+    .preview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .preview-grid > div { background: #f5f8f5; border: 1px solid #e6ece7; border-radius: 9px; padding: 13px; min-width: 0; }
+    .preview-grid strong { display: block; color: #58645e; font-size: .78rem; margin-bottom: 5px; }
+    .preview-grid span { overflow-wrap: anywhere; }
+    .recipient-list { max-height: 240px; overflow: auto; border: 1px solid #e5ebe6; border-radius: 9px; padding: 10px 14px; }
+    .recipient-list p { margin: 5px 0; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.55; background: #f5f8f5; border-radius: 9px; padding: 14px; }
+    @media (max-width: 680px) { .grid, .group-options, .preview-grid { grid-template-columns: 1fr; } .panel { padding: 17px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="/">← Simple Mailer</a>
+    <h1>Compose a message</h1>
+    <p>Write once, preview the final message, and save unfinished work. All content is plain text. Bulk delivery is one separate message per recipient occurrence.</p>
+
+    <nav class="tabs" aria-label="Composition sections">
+      <button class="tab" data-tab="compose" aria-selected="true">Compose</button>
+      <button class="tab" data-tab="drafts" aria-selected="false">Drafts</button>
+      <button class="tab" data-tab="templates" aria-selected="false">Templates</button>
+    </nav>
+
+    <section id="compose-panel">
+      <div class="panel">
+        <div class="actions" style="justify-content:space-between;margin-top:0">
+          <h2 id="compose-title">New composition</h2>
+          <button id="new-composition" class="secondary" type="button">New composition</button>
+        </div>
+        <div id="sender-context" class="muted">Loading sender settings…</div>
+
+        <div class="mode" role="group" aria-label="Composition mode">
+          <label><input type="radio" name="mode" value="individual" checked> Individual</label>
+          <label><input type="radio" name="mode" value="bulk"> Bulk groups</label>
+        </div>
+
+        <div id="individual-recipient">
+          <label for="recipient-email">Recipient email</label>
+          <input id="recipient-email" type="email" maxlength="254" placeholder="person@example.com">
+        </div>
+        <div id="bulk-recipients" class="hidden">
+          <label>Recipient groups</label>
+          <div id="group-options" class="group-options"></div>
+          <p class="muted">Each eligible group occurrence becomes a separate message. Duplicate occurrences are preserved.</p>
+        </div>
+
+        <div class="grid">
+          <div><label for="reply-to">Reply-To for this send</label><input id="reply-to" type="email" maxlength="254" required placeholder="reply@example.com"></div>
+          <div><label for="subject">Subject</label><input id="subject" maxlength="255" required></div>
+        </div>
+        <label for="body-text">Plain-text message</label>
+        <textarea id="body-text" required placeholder="Write your message here. HTML and attachments are not supported."></textarea>
+
+        <div class="actions">
+          <button id="save-draft" class="secondary" type="button">Save draft</button>
+          <button id="preview-composition" type="button">Preview message</button>
+          <button id="save-template" class="secondary" type="button">Save as template</button>
+        </div>
+        <p id="compose-message" class="notice" role="alert" aria-live="polite"></p>
+      </div>
+
+      <div id="template-editor" class="panel hidden">
+        <h2 id="template-editor-title">Save template</h2>
+        <label for="template-name">Template name</label><input id="template-name" maxlength="100">
+        <div class="actions">
+          <button id="template-save" type="button">Save template</button>
+          <button id="template-cancel" class="secondary" type="button">Cancel</button>
+        </div>
+        <p id="template-message" class="notice" role="alert" aria-live="polite"></p>
+      </div>
+
+      <div id="preview-panel" class="panel hidden">
+        <h2>Final review</h2>
+        <p class="muted">This is a preview only. No email is sent from this screen.</p>
+        <div id="preview-status" class="status blocked">Sending blocked</div>
+        <div id="preview-blocked" class="notice"></div>
+        <div class="preview-grid" style="margin-top:14px">
+          <div><strong>From</strong><span id="preview-from"></span></div>
+          <div><strong>Reply-To</strong><span id="preview-reply-to"></span></div>
+          <div><strong>Eligible recipients</strong><span id="preview-count"></span></div>
+          <div><strong>Separate message count</strong><span id="preview-message-count"></span></div>
+        </div>
+        <h3 style="margin-top:18px">Recipients</h3>
+        <div id="preview-recipients" class="recipient-list"></div>
+        <p id="preview-exclusions" class="muted"></p>
+        <p id="preview-delivery-note" class="muted"></p>
+        <h3>Subject</h3><pre id="preview-subject"></pre>
+        <h3>Plain-text body</h3><pre id="preview-body"></pre>
+        <p id="preview-limit-note" class="muted"></p>
+      </div>
+    </section>
+
+    <section id="drafts-panel" class="hidden">
+      <div class="panel">
+        <h2>Saved drafts</h2>
+        <div id="draft-list">Loading drafts…</div>
+      </div>
+    </section>
+
+    <section id="templates-panel" class="hidden">
+      <div class="panel">
+        <h2>Reusable templates</h2>
+        <p class="muted">Applying a template copies its subject and body into the editor. Saved templates remain unchanged.</p>
+        <div id="template-list">Loading templates…</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      mode: "individual",
+      sender: null,
+      groups: [],
+      drafts: [],
+      templates: [],
+      draftId: null,
+      templateEditingId: null
+    };
+    const $ = (id) => document.getElementById(id);
+
+    async function api(url, method = "GET", body) {
+      const response = await fetch(url, {
+        method,
+        headers: body ? { "content-type": "application/json" } : {},
+        body: body ? JSON.stringify(body) : undefined
+      });
+      if (response.status === 204) return null;
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Request failed.");
+      return result;
+    }
+
+    function setMessage(id, message, success = false) {
+      $(id).textContent = message;
+      $(id).style.color = success ? "#1f6843" : "#9a302b";
+    }
+
+    function node(tag, text, className) {
+      const result = document.createElement(tag);
+      if (text !== undefined) result.textContent = text;
+      if (className) result.className = className;
+      return result;
+    }
+
+    function tab(name) {
+      for (const button of document.querySelectorAll(".tab")) {
+        const active = button.dataset.tab === name;
+        button.setAttribute("aria-selected", String(active));
+      }
+      $("compose-panel").classList.toggle("hidden", name !== "compose");
+      $("drafts-panel").classList.toggle("hidden", name !== "drafts");
+      $("templates-panel").classList.toggle("hidden", name !== "templates");
+    }
+    for (const button of document.querySelectorAll(".tab")) {
+      button.addEventListener("click", () => tab(button.dataset.tab));
+    }
+
+    function selectedGroupIds() {
+      return [...document.querySelectorAll(".compose-group:checked")].map((item) => item.value);
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      for (const input of document.querySelectorAll('input[name="mode"]')) input.checked = input.value === mode;
+      $("individual-recipient").classList.toggle("hidden", mode !== "individual");
+      $("bulk-recipients").classList.toggle("hidden", mode !== "bulk");
+      $("recipient-email").value = mode === "individual" ? $("recipient-email").value : "";
+      if (mode === "individual") {
+        for (const input of document.querySelectorAll(".compose-group")) input.checked = false;
+      }
+      $("preview-panel").classList.add("hidden");
+    }
+    for (const input of document.querySelectorAll('input[name="mode"]')) {
+      input.addEventListener("change", () => setMode(input.value));
+    }
+
+    function renderGroups() {
+      const list = $("group-options");
+      list.replaceChildren();
+      for (const group of state.groups) {
+        const label = node("label");
+        const input = document.createElement("input");
+        input.type = "checkbox";
+        input.className = "compose-group";
+        input.value = group.id;
+        label.append(input, document.createTextNode(group.name));
+        list.append(label);
+      }
+      if (!state.groups.length) list.append(node("p", "No recipient groups are available yet."));
+    }
+
+    async function loadContext() {
+      const context = await api("/api/composition/context");
+      state.sender = context.sender;
+      state.groups = context.groups;
+      const ready = context.sender.verification_status === "verified"
+        && context.sender.domain_verified && context.sender.sender_verified;
+      $("sender-context").textContent = context.sender.display_name && context.sender.sender_email
+        ? "From: " + context.sender.display_name + " <" + context.sender.sender_email + "> · " + (ready ? "Verified" : "Sending blocked until verified")
+        : "Sender identity has not been configured yet. Configure it in Sender settings before sending.";
+      $("reply-to").value = context.sender.reply_to_email || context.sender.sender_email || "";
+      renderGroups();
+    }
+
+    function currentDraftInput() {
+      return {
+        mode: state.mode,
+        recipientEmail: state.mode === "individual" ? $("recipient-email").value : null,
+        recipientGroupIds: state.mode === "bulk" ? selectedGroupIds() : [],
+        replyToEmail: $("reply-to").value,
+        subject: $("subject").value,
+        bodyText: $("body-text").value
+      };
+    }
+
+    function clearComposition() {
+      state.draftId = null;
+      $("compose-title").textContent = "New composition";
+      $("recipient-email").value = "";
+      $("subject").value = "";
+      $("body-text").value = "";
+      for (const input of document.querySelectorAll(".compose-group")) input.checked = false;
+      $("reply-to").value = state.sender?.reply_to_email || state.sender?.sender_email || "";
+      $("preview-panel").classList.add("hidden");
+      $("save-draft").textContent = "Save draft";
+      setMode("individual");
+      setMessage("compose-message", "");
+    }
+
+    async function saveDraft() {
+      try {
+        const saved = state.draftId
+          ? await api("/api/drafts/" + state.draftId, "PATCH", currentDraftInput())
+          : await api("/api/drafts", "POST", currentDraftInput());
+        state.draftId = saved.id;
+        $("compose-title").textContent = "Editing draft";
+        $("save-draft").textContent = "Update draft";
+        setMessage("compose-message", "Draft saved.", true);
+        await loadDrafts();
+      } catch (error) {
+        setMessage("compose-message", error.message);
+      }
+    }
+    $("save-draft").addEventListener("click", saveDraft);
+
+    async function previewComposition() {
+      try {
+        const preview = await api("/api/composition/preview", "POST", currentDraftInput());
+        $("preview-panel").classList.remove("hidden");
+        $("preview-status").textContent = preview.sender.ready && preview.recipientCount > 0 ? "Ready for send workflow" : "Sending blocked";
+        $("preview-status").classList.toggle("blocked", !(preview.sender.ready && preview.recipientCount > 0));
+        $("preview-blocked").textContent = preview.sendBlockedReasons.join(" ");
+        $("preview-from").textContent = preview.sender.displayName + " <" + preview.sender.email + ">";
+        $("preview-reply-to").textContent = preview.replyToEmail;
+        $("preview-count").textContent = String(preview.recipientCount);
+        $("preview-message-count").textContent = String(preview.messageCount);
+        const recipients = $("preview-recipients");
+        recipients.replaceChildren();
+        for (const recipient of preview.recipients) {
+          recipients.append(node("p", (recipient.name ? recipient.name + " · " : "") + recipient.email + (recipient.groupName ? " · " + recipient.groupName : "")));
+        }
+        if (!preview.recipients.length) recipients.append(node("p", "No eligible recipients."));
+        $("preview-exclusions").textContent = preview.excludedRecipients.length
+          ? preview.excludedRecipients.length + " excluded: " + preview.excludedRecipients.map((item) => item.email + " (" + item.reason + ")").join("; ")
+          : "No recipients excluded.";
+        $("preview-delivery-note").textContent = preview.mode === "bulk"
+          ? "Each recipient occurrence receives one separate message. No CC or BCC is used. " + preview.unsubscribeNote
+          : preview.unsubscribeNote;
+        $("preview-subject").textContent = preview.subject;
+        $("preview-body").textContent = preview.bodyText;
+        $("preview-limit-note").textContent = preview.sendingLimitNote;
+        $("preview-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (error) {
+        setMessage("compose-message", error.message);
+      }
+    }
+    $("preview-composition").addEventListener("click", previewComposition);
+
+    async function loadDrafts() {
+      state.drafts = await api("/api/drafts");
+      const list = $("draft-list");
+      list.replaceChildren();
+      if (!state.drafts.length) {
+        list.append(node("p", "No drafts saved yet."));
+        return;
+      }
+      for (const draft of state.drafts) {
+        const item = node("div", undefined, "item");
+        const info = node("div");
+        info.append(node("strong", draft.subject || "Untitled draft"));
+        info.append(node("small", draft.composition_mode + " · Updated " + new Date(draft.updated_at).toLocaleString()));
+        const actions = node("div");
+        const open = node("button", "Open", "secondary");
+        open.type = "button";
+        open.addEventListener("click", () => openDraft(draft.id));
+        const remove = node("button", "Delete", "danger");
+        remove.type = "button";
+        remove.style.marginLeft = "6px";
+        remove.addEventListener("click", () => deleteDraft(draft.id));
+        actions.append(open, remove);
+        item.append(info, actions);
+        list.append(item);
+      }
+    }
+
+    async function openDraft(id) {
+      try {
+        const draft = await api("/api/drafts/" + id);
+        state.draftId = draft.id;
+        $("compose-title").textContent = "Editing draft";
+        $("save-draft").textContent = "Update draft";
+        setMode(draft.composition_mode);
+        $("recipient-email").value = draft.recipient_email || "";
+        for (const input of document.querySelectorAll(".compose-group")) {
+          input.checked = draft.recipient_group_ids.includes(input.value);
+        }
+        $("reply-to").value = draft.reply_to_email || "";
+        $("subject").value = draft.subject;
+        $("body-text").value = draft.body_text;
+        $("preview-panel").classList.add("hidden");
+        setMessage("compose-message", "Draft restored. Nothing has been sent.", true);
+        tab("compose");
+      } catch (error) {
+        setMessage("compose-message", error.message);
+      }
+    }
+
+    async function deleteDraft(id) {
+      if (!confirm("Delete this draft?")) return;
+      try {
+        await api("/api/drafts/" + id, "DELETE");
+        if (state.draftId === id) clearComposition();
+        await loadDrafts();
+      } catch (error) {
+        setMessage("compose-message", error.message);
+      }
+    }
+
+    function renderTemplates() {
+      const list = $("template-list");
+      list.replaceChildren();
+      if (!state.templates.length) {
+        list.append(node("p", "No templates saved yet."));
+        return;
+      }
+      for (const template of state.templates) {
+        const item = node("div", undefined, "item");
+        const info = node("div");
+        info.append(node("strong", template.name));
+        info.append(node("small", template.subject));
+        const actions = node("div");
+        const apply = node("button", "Apply", "secondary");
+        apply.type = "button";
+        apply.addEventListener("click", () => applyTemplate(template));
+        const edit = node("button", "Edit", "secondary");
+        edit.type = "button";
+        edit.style.marginLeft = "5px";
+        edit.addEventListener("click", () => editTemplate(template));
+        const remove = node("button", "Delete", "danger");
+        remove.type = "button";
+        remove.style.marginLeft = "5px";
+        remove.addEventListener("click", () => deleteTemplate(template.id));
+        actions.append(apply, edit, remove);
+        item.append(info, actions);
+        list.append(item);
+      }
+    }
+
+    function applyTemplate(template) {
+      $("subject").value = template.subject;
+      $("body-text").value = template.body_text;
+      $("preview-panel").classList.add("hidden");
+      setMessage("compose-message", "Template applied to this composition. The saved template was not changed.", true);
+      tab("compose");
+    }
+
+    function editTemplate(template) {
+      state.templateEditingId = template.id;
+      $("template-editor-title").textContent = "Edit template";
+      $("template-name").value = template.name;
+      $("subject").value = template.subject;
+      $("body-text").value = template.body_text;
+      $("template-editor").classList.remove("hidden");
+      $("template-save").textContent = "Update template";
+      tab("compose");
+    }
+
+    async function loadTemplates() {
+      state.templates = await api("/api/templates");
+      renderTemplates();
+    }
+
+    $("save-template").addEventListener("click", () => {
+      state.templateEditingId = null;
+      $("template-editor-title").textContent = "Save template";
+      $("template-name").value = "";
+      $("template-save").textContent = "Save template";
+      $("template-editor").classList.remove("hidden");
+    });
+
+    $("template-cancel").addEventListener("click", () => {
+      state.templateEditingId = null;
+      $("template-editor").classList.add("hidden");
+      $("template-name").value = "";
+    });
+
+    $("template-save").addEventListener("click", async () => {
+      const body = {
+        name: $("template-name").value,
+        subject: $("subject").value,
+        bodyText: $("body-text").value
+      };
+      try {
+        if (state.templateEditingId) {
+          await api("/api/templates/" + state.templateEditingId, "PATCH", body);
+          setMessage("template-message", "Template updated.", true);
+        } else {
+          await api("/api/templates", "POST", body);
+          setMessage("template-message", "Template saved.", true);
+        }
+        state.templateEditingId = null;
+        $("template-editor").classList.add("hidden");
+        await loadTemplates();
+      } catch (error) {
+        setMessage("template-message", error.message);
+      }
+    });
+
+    async function deleteTemplate(id) {
+      if (!confirm("Delete this template?")) return;
+      try {
+        await api("/api/templates/" + id, "DELETE");
+        await loadTemplates();
+      } catch (error) {
+        setMessage("template-message", error.message);
+      }
+    }
+
+    $("new-composition").addEventListener("click", clearComposition);
+
+    Promise.all([loadContext(), loadDrafts(), loadTemplates()]).catch((error) => {
+      setMessage("compose-message", error.message);
+    });
+  </script>
+</body>
+</html>
