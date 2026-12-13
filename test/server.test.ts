@@ -162,6 +162,14 @@ test("health endpoint is public and missing webhook configuration fails closed",
   await app.close();
 });
 
+test("health endpoint reports database connectivity failures as unavailable", async () => {
+  const app = buildServer({ auth: fakeAuth(), healthCheck: async () => { throw new Error("database unavailable"); } });
+  const health = await app.inject({ method: "GET", url: "/health" });
+  assert.equal(health.statusCode, 503);
+  assert.deepEqual(health.json(), { status: "unavailable" });
+  await app.close();
+});
+
 test("login page is public without creating a registration route", async () => {
   const app = buildServer({ auth: fakeAuth(), webhookToken: "w".repeat(48) });
   const response = await app.inject({ method: "GET", url: "/login" });
