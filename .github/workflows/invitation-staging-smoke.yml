@@ -32,7 +32,7 @@ jobs:
     timeout-minutes: 10
     env:
       BASE_URL: https://simple-mailer-invitation-test-tm96.onrender.com
-      STAGING_PERSISTENCE_MODE: seed
+      STAGING_PERSISTENCE_MODE: verify
     steps:
       - name: Wait for staging database health
         shell: bash
