@@ -32,6 +32,7 @@ jobs:
     timeout-minutes: 20
     env:
       DATABASE_URL: ${{ secrets.INVITATION_TEST_DATABASE_URL }}
+      BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -43,6 +44,14 @@ jobs:
         run: npm run typecheck
       - name: Production build
         run: npm run build
+      - name: Verify Brevo API key is configured without exposing it
+        shell: bash
+        run: |
+          if [ -z "$BREVO_API_KEY" ]; then
+            echo "::error::BREVO_API_KEY is missing or empty in GitHub Actions secrets."
+            exit 1
+          fi
+          echo "BREVO_API_KEY is configured. Its value was not printed."
       - name: Require isolated Neon test database
         shell: bash
         run: |
