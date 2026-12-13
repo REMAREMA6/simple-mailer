@@ -288,11 +288,11 @@ try {
          (SELECT count(*)::int FROM app_account WHERE email_normalized = lower($1)) AS accounts,
          (SELECT count(*)::int FROM account_signup_invitations WHERE lower(email) = lower($1) OR token_hash = $2) AS invitations,
          (SELECT count(*)::int FROM audit_events WHERE actor_id = lower($1) OR entity_id = ANY($3::text[])) AS audit_events,
-         (SELECT count(*)::int FROM drafts WHERE account_id = $4) AS drafts,
-         (SELECT count(*)::int FROM email_templates WHERE account_id = $4) AS templates,
+         (SELECT count(*)::int FROM drafts WHERE id = $5) AS drafts,
+         (SELECT count(*)::int FROM email_templates WHERE id = $6) AS templates,
          (SELECT count(*)::int FROM auth_sessions WHERE account_id = $4) AS sessions,
          (SELECT count(*)::int FROM auth_login_attempts WHERE email_normalized = lower($1)) AS login_attempts`,
-      [email, tokenHash, [invitationId, accountId].filter(Boolean), accountId ?? null]
+      [email, tokenHash, [invitationId, accountId].filter(Boolean), accountId ?? null, draftId ?? null, templateId ?? null]
     );
     assert.deepEqual(
       leftovers.rows[0],
