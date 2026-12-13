@@ -64,6 +64,10 @@ let groups = [{
 }];
 let lastImport = null;
 let lastDerived = null;
+let lastCompositionPreview = null;
+let lastTemplateUpdateCount = 0;
+let drafts = [];
+let templates = [];
 let senderConfig = {
   id: 1,
   display_name: "Example Team",
@@ -190,6 +194,115 @@ try {
         ]
       } });
     }
+    if (url.pathname === "/api/composition/context" && method === "GET") {
+      return route.fulfill({ json: { sender: senderConfig, groups } });
+    }
+    if (url.pathname === "/api/composition/preview" && method === "POST") {
+      lastCompositionPreview = body;
+      const bulk = body.mode === "bulk";
+      return route.fulfill({ json: {
+        mode: body.mode,
+        sender: {
+          displayName: senderConfig.display_name,
+          email: senderConfig.sender_email,
+          domainVerified: true,
+          senderVerified: true,
+          verificationStatus: "verified",
+          ready: true
+        },
+        recipients: bulk
+          ? [
+              { email: "first@example.com", name: "First Contact", groupName: "Existing group", occurrenceKey: "occ-1" },
+              { email: "first@example.com", name: "First Contact", groupName: "Existing group", occurrenceKey: "occ-2" }
+            ]
+          : [{ email: body.recipientEmail, name: null, groupName: null, occurrenceKey: null }],
+        excludedRecipients: bulk
+          ? [{ email: "second@example.com", name: "Second Contact", groupName: "Existing group", reason: "Suppressed: unsubscribe" }]
+          : [],
+        recipientCount: bulk ? 2 : 1,
+        messageCount: bulk ? 2 : 1,
+        separateMessages: bulk,
+        replyToEmail: body.replyToEmail,
+        subject: body.subject,
+        bodyText: body.bodyText,
+        sendBlockedReasons: [],
+        unsubscribeNote: "A unique unsubscribe link will be added to each recipient's separate message before sending.",
+        sendingLimitNote: (bulk ? 2 : 1) + " separate message submission(s)."
+      } });
+    }
+    if (url.pathname === "/api/drafts" && method === "GET") {
+      return route.fulfill({ json: drafts });
+    }
+    if (url.pathname === "/api/drafts" && method === "POST") {
+      const draft = {
+        id: "88888888-8888-4888-8888-888888888888",
+        composition_mode: body.mode,
+        subject: body.subject,
+        body_text: body.bodyText,
+        recipient_email: body.recipientEmail,
+        recipient_group_ids: body.recipientGroupIds,
+        reply_to_email: body.replyToEmail,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+      drafts.push(draft);
+      return route.fulfill({ status: 201, json: draft });
+    }
+    if (url.pathname.startsWith("/api/drafts/") && method === "GET") {
+      const id = url.pathname.split("/").at(-1);
+      return route.fulfill({ json: drafts.find((draft) => draft.id === id) });
+    }
+    if (url.pathname.startsWith("/api/drafts/") && method === "PATCH") {
+      const id = url.pathname.split("/").at(-1);
+      drafts = drafts.map((draft) => draft.id === id ? {
+        ...draft,
+        composition_mode: body.mode,
+        subject: body.subject,
+        body_text: body.bodyText,
+        recipient_email: body.recipientEmail,
+        recipient_group_ids: body.recipientGroupIds,
+        reply_to_email: body.replyToEmail,
+        updated_at: new Date().toISOString()
+      } : draft);
+      return route.fulfill({ json: drafts.find((draft) => draft.id === id) });
+    }
+    if (url.pathname.startsWith("/api/drafts/") && method === "DELETE") {
+      const id = url.pathname.split("/").at(-1);
+      drafts = drafts.filter((draft) => draft.id !== id);
+      return route.fulfill({ status: 204, body: "" });
+    }
+    if (url.pathname === "/api/templates" && method === "GET") {
+      return route.fulfill({ json: templates });
+    }
+    if (url.pathname === "/api/templates" && method === "POST") {
+      const template = {
+        id: "99999999-9999-4999-8999-999999999999",
+        name: body.name,
+        subject: body.subject,
+        body_text: body.bodyText,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+      templates.push(template);
+      return route.fulfill({ status: 201, json: template });
+    }
+    if (url.pathname.startsWith("/api/templates/") && method === "PATCH") {
+      lastTemplateUpdateCount += 1;
+      const id = url.pathname.split("/").at(-1);
+      templates = templates.map((template) => template.id === id ? {
+        ...template,
+        name: body.name,
+        subject: body.subject,
+        body_text: body.bodyText,
+        updated_at: new Date().toISOString()
+      } : template);
+      return route.fulfill({ json: templates.find((template) => template.id === id) });
+    }
+    if (url.pathname.startsWith("/api/templates/") && method === "DELETE") {
+      const id = url.pathname.split("/").at(-1);
+      templates = templates.filter((template) => template.id !== id);
+      return route.fulfill({ status: 204, body: "" });
+    }
     if (url.pathname === "/api/sender" && method === "GET") {
       return route.fulfill({ json: senderConfig });
     }
@@ -283,6 +396,57 @@ try {
   await senderPage.screenshot({ path: path.join(artifactsDir, "sender-mobile.png"), fullPage: true });
   const senderOverflow = await senderPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(senderOverflow, false, "Sender page should not overflow horizontally on mobile.");
+
+
+  // Plain-text composition, draft restore, template isolation and bulk preview.
+  const composePage = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  composePage.on("pageerror", (error) => pageErrors.push(error.message));
+  await composePage.goto(baseUrl + "/compose");
+  await composePage.getByRole("heading", { name: "Compose a message" }).waitFor();
+  await composePage.getByLabel("Recipient email").fill("customer@example.org");
+  await composePage.getByLabel("Reply-To for this send").fill("support@example.net");
+  await composePage.getByLabel("Subject").fill("A clear subject");
+  await composePage.getByLabel("Plain-text message").fill("First line\\nSecond line");
+  await composePage.getByRole("button", { name: "Preview message" }).click();
+  await composePage.getByRole("heading", { name: "Final review" }).waitFor();
+  assert.equal(await composePage.locator("#preview-subject").textContent(), "A clear subject");
+  assert.equal(await composePage.locator("#preview-body").textContent(), "First line\\nSecond line");
+  assert.equal(await composePage.locator("#preview-message-count").textContent(), "1");
+  assert.equal(lastCompositionPreview?.replyToEmail, "support@example.net");
+
+  await composePage.getByRole("button", { name: "Save draft" }).click();
+  await composePage.getByText("Draft saved.").waitFor();
+  await composePage.getByRole("button", { name: "Drafts", exact: true }).click();
+  await composePage.getByText("A clear subject").waitFor();
+  await composePage.getByRole("button", { name: "Open" }).click();
+  await composePage.getByText("Draft restored. Nothing has been sent.").waitFor();
+  assert.equal(await composePage.locator("#body-text").inputValue(), "First line\\nSecond line");
+
+  await composePage.getByRole("button", { name: "Save as template" }).click();
+  await composePage.locator("#template-name").fill("Welcome template");
+  await composePage.getByRole("button", { name: "Save template" }).click();
+  await composePage.getByText("Template saved.").waitFor();
+  await composePage.getByRole("button", { name: "Templates", exact: true }).click();
+  await composePage.getByRole("button", { name: "Apply" }).click();
+  assert.equal(await composePage.locator("#subject").inputValue(), "A clear subject");
+  assert.equal(await composePage.locator("#body-text").inputValue(), "First line\\nSecond line");
+  assert.equal(lastTemplateUpdateCount, 0, "Applying a template must not update the saved template.");
+
+  await composePage.getByLabel("Bulk groups").check();
+  await composePage.locator(".compose-group").first().check();
+  await composePage.locator("#reply-to").fill("support@example.net");
+  await composePage.locator("#subject").fill("Bulk subject");
+  await composePage.locator("#body-text").fill("Same text for each recipient");
+  await composePage.getByRole("button", { name: "Preview message" }).click();
+  await composePage.getByRole("heading", { name: "Final review" }).waitFor();
+  assert.equal(await composePage.locator("#preview-count").textContent(), "2");
+  assert.equal(await composePage.locator("#preview-message-count").textContent(), "2");
+  assert.equal(await composePage.getByRole("button", { name: /Send/ }).count(), 0, "O-005 must not expose a send action.");
+  await composePage.screenshot({ path: path.join(artifactsDir, "compose-desktop.png"), fullPage: true });
+  await composePage.setViewportSize({ width: 390, height: 844 });
+  await composePage.screenshot({ path: path.join(artifactsDir, "compose-mobile.png"), fullPage: true });
+  const composeOverflow = await composePage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  assert.equal(composeOverflow, false, "Composer page should not overflow horizontally on mobile.");
 
   assert.deepEqual(pageErrors, [], "UI pages should not throw browser-side JavaScript errors.");
   console.log("Playwright UI smoke passed: contact creation, derived groups, CSV duplicate policy, sender verification and desktop/mobile screenshots.");
