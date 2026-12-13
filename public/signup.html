@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Create your Simple Mailer account</title>
+  <style>
+    :root{color-scheme:light;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f5f6f8;color:#17202a}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px}
+    main{width:min(100%,420px);background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:32px;box-shadow:0 12px 36px #10182812}
+    h1{font-size:24px;margin:0 0 8px}p{color:#667085;line-height:1.5;margin:0 0 24px}
+    label{display:block;font-size:14px;font-weight:600;margin:16px 0 7px}
+    input{width:100%;padding:12px 13px;border:1px solid #d0d5dd;border-radius:9px;font:inherit}
+    button{width:100%;margin-top:22px;padding:13px;border:0;border-radius:9px;background:#182230;color:white;font:inherit;font-weight:650;cursor:pointer}
+    button:disabled{opacity:.55;cursor:not-allowed}#status{margin-top:16px;font-size:14px;color:#b42318;min-height:20px}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Create your account</h1>
+    <p>This private signup link was issued to you. It can be used once and will expire.</p>
+    <form id="signup" hidden>
+      <label for="email">Email address</label>
+      <input id="email" name="email" type="email" autocomplete="email" required maxlength="320">
+      <label for="password">Create a password</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" minlength="14" maxlength="1024" required>
+      <button id="submit" type="submit">Create account</button>
+    </form>
+    <div id="status" role="status" aria-live="polite"></div>
+  </main>
+  <script>
+    const tokenMatch = location.hash.match(/^#token=([A-Za-z0-9_-]{43})$/);
+    const token = tokenMatch?.[1] || "";
+    const form = document.getElementById("signup");
+    const status = document.getElementById("status");
+    const button = document.getElementById("submit");
+    // Keep the one-time credential in memory only; remove it from browser history immediately.
+    const hasTokenFragment = Boolean(tokenMatch);
+    if (hasTokenFragment) {
+      form.hidden = false;
+      history.replaceState(null, "", "/signup");
+    } else {
+      status.textContent = "This signup link is missing or invalid. Ask the administrator for a new link.";
+    }
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      button.disabled = true;
+      status.textContent = "Creating your account…";
+      try {
+        const response = await fetch("/auth/signup", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            token,
+            email: document.getElementById("email").value,
+            password: document.getElementById("password").value
+          })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Signup could not be completed.");
+        history.replaceState(null, "", "/signup");
+        form.hidden = true;
+        status.style.color = "#067647";
+        status.textContent = "Your account is ready. You can now sign in.";
+        const link = document.createElement("a");
+        link.href = "/login";
+        link.textContent = "Go to sign in";
+        status.append(" ", link);
+      } catch (error) {
+        status.textContent = error instanceof Error ? error.message : "Signup could not be completed.";
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

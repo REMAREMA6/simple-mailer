@@ -1,0 +1,56 @@
+name: O-011 Render deployment contract
+
+on:
+  push:
+    branches: [developer/simple-mailer-workspace]
+    paths:
+      - "render.yaml"
+      - "render.invitation-test.yaml"
+      - "scripts/verify-render-blueprint.rb"
+      - "src/**"
+      - "scripts/ui-smoke.mjs"
+      - "test/server.test.ts"
+      - "public/**"
+      - "scripts/*.ts"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - ".github/workflows/o011-render-deployment.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-render-deployment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+      - name: Validate Render Blueprint and hosting contract
+        shell: bash
+        run: |
+          ruby scripts/verify-render-blueprint.rb | tee o011-blueprint-verification.txt
+      - name: Install application dependencies
+        run: npm install --include=dev --no-audit --no-fund
+      - name: Type-check and build production server
+        run: |
+          npm run typecheck
+          npm run build
+      - name: Install Chromium for responsive UI checks
+        run: npx playwright install --with-deps chromium
+      - name: Run Playwright UI smoke and capture screenshots
+        run: npm run test:ui
+      - name: Retain O-011 verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: o011-render-deployment-evidence
+          path: |
+            o011-blueprint-verification.txt
+            artifacts/*.png
+          if-no-files-found: ignore
+          retention-days: 30
