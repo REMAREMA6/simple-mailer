@@ -260,9 +260,13 @@ export class CompositionService {
     const eligible: CompositionPreview["recipients"] = [];
     const excluded: CompositionPreview["excludedRecipients"] = [];
     const selectedGroupIds = input.recipientGroupIds ?? [];
+    if (!Array.isArray(selectedGroupIds) || selectedGroupIds.length > 200
+      || selectedGroupIds.some((id) => typeof id !== "string" || !UUID_PATTERN.test(id))) {
+      throw new CompositionError(400, "One or more selected group identifiers are invalid.");
+    }
 
     if (input.mode === "individual") {
-      if (Array.isArray(selectedGroupIds) && selectedGroupIds.length) {
+      if (selectedGroupIds.length) {
         throw new CompositionError(400, "Individual composition cannot include recipient groups.");
       }
       if (input.recipientEmail !== undefined && typeof input.recipientEmail !== "string") {
@@ -278,8 +282,7 @@ export class CompositionService {
         && (typeof input.recipientEmail !== "string" || input.recipientEmail.trim() !== "")) {
         throw new CompositionError(400, "Bulk composition uses recipient groups, not an individual address.");
       }
-      if (!Array.isArray(selectedGroupIds) || selectedGroupIds.length === 0 || selectedGroupIds.length > 200
-        || selectedGroupIds.some((id) => typeof id !== "string" || !UUID_PATTERN.test(id))) {
+      if (selectedGroupIds.length === 0) {
         throw new CompositionError(400, "Select at least one valid recipient group.");
       }
       const groups = await this.repository.getGroups(selectedGroupIds);
