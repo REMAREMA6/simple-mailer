@@ -5,6 +5,7 @@ on:
     branches: [developer/simple-mailer-workspace]
     paths:
       - "src/**"
+      - "test/server.test.ts"
       - "public/sender.html"
       - "test/sender*.test.ts"
       - "db/migrations/0003_sender_identity.sql"
