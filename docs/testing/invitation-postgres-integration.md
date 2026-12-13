@@ -46,22 +46,29 @@ clean afterward (zero accounts, invitations, and invitation audit events).
 
 The existing Render service `simple-mailer-3q2c` is connected to the
 production database and must not be used for disposable signup testing. The
-production database has not received migration 0006. Use a separate Render
-web service for the test branch:
+production database has not received migration 0006.
 
-1. Create a new Node web service from
-   `REMAREMA6/simple-mailer`, branch
-   `developer/simple-mailer-workspace`, Frankfurt region, free plan.
-2. Build command: `npm install --include=dev && npm run build`.
-3. Start command: `npm start`; health check path: `/health`.
-4. Set `DATABASE_URL` to the connection string copied from the
+A dedicated, free-tier staging Blueprint has been created and planned:
+- Blueprint: `simple-mailer-invitation-test`
+- Blueprint ID: `exs-dcf4pud6e07s73bis3d0`
+- Planned service: `simple-mailer-invitation-test-tm96`
+- [Review and approve the staging Blueprint sync](https://dashboard.render.com/blueprint/exs-dcf4pud6e07s73bis3d0/sync/exe-dcf4pul6e07s73bis4ag)
+- Source file: `render.invitation-test.yaml`
+
+No staging service has been created yet. The sync plan creates one separate
+Frankfurt free web service and leaves the existing production-connected
+service unchanged. It requires exactly one manual environment value:
+
+1. Open the Blueprint sync link above and review the planned new service.
+2. Approve the sync in the Render Dashboard. When prompted for
+   `DATABASE_URL`, paste the connection string from the
    `simple-mailer-invitations-test` Neon branch above. Never use the
    production connection string.
-5. Set `NODE_ENV=production`, a newly generated `RATE_LIMIT_PEPPER` of at
-   least 32 characters, a separate `INVITATION_ADMIN_TOKEN` of at least 32
-   characters, and `APP_BASE_URL` to the new Render service's HTTPS URL.
-   Enter secrets directly in the Render Dashboard; do not commit or post them.
-6. After the service is live, verify `/health`, open
+3. Render generates `RATE_LIMIT_PEPPER` and
+   `INVITATION_ADMIN_TOKEN` automatically. The service sets
+   `NODE_ENV=production`; the application derives `APP_BASE_URL` from
+   Render's documented `RENDER_EXTERNAL_URL` platform variable.
+4. After the service is live, verify `/health`, open
    `/admin/invitations`, create a link for an owner-controlled disposable
    address, complete signup and login, then verify the account and consumed
    invitation in the isolated branch. Remove only that disposable account and
