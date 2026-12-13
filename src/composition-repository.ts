@@ -68,6 +68,7 @@ export interface CompositionRepository {
   getSenderSnapshot(): Promise<SenderSnapshot>;
   getSuppressionReason(email: string): Promise<string | null>;
   getGroups(ids: string[]): Promise<CompositionGroup[]>;
+  listGroupsForComposer(): Promise<CompositionGroup[]>;
   getGroupRecipients(ids: string[]): Promise<CompositionRecipient[]>;
   listDrafts(): Promise<DraftRecord[]>;
   getDraft(id: string): Promise<DraftRecord | null>;
@@ -126,6 +127,15 @@ export class PostgresCompositionRepository implements CompositionRepository {
       const result = await client.query<CompositionGroup>(
         "SELECT id, name FROM recipient_groups WHERE id = ANY($1::uuid[])",
         [ids]
+      );
+      return result.rows;
+    });
+  }
+
+  async listGroupsForComposer(): Promise<CompositionGroup[]> {
+    return this.withClient(async (client) => {
+      const result = await client.query<CompositionGroup>(
+        "SELECT id, name FROM recipient_groups ORDER BY lower(name), created_at LIMIT 200"
       );
       return result.rows;
     });
