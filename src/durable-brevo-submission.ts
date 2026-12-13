@@ -84,7 +84,7 @@ export class DurableBrevoSubmissionService {
       }
     });
 
-    const current = operation;
+    const current = state.operation;
     if (!current) throw new Error("The send operation was not durably created.");
     await this.operations.finalizeOperation(current.id);
     const persisted = await this.operations.getOperation(current.id);
