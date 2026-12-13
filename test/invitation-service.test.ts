@@ -45,7 +45,7 @@ function fakePool() {
     }
     if (sql.includes("INSERT INTO app_account")) {
       account = { email: String(params[0]), passwordHash: String(params[1]) };
-      return { rows: [], rowCount: 1 };
+      return { rows: [{ id: "account-1" }], rowCount: 1 };
     }
     if (sql.includes("UPDATE account_signup_invitations SET consumed_at = now()")) {
       const row = invitations.find((item) => item.id === params[0]);
