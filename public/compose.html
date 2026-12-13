@@ -457,10 +457,10 @@
       try {
         if (state.templateEditingId) {
           await api("/api/templates/" + state.templateEditingId, "PATCH", body);
-          setMessage("template-message", "Template updated.", true);
+          setMessage("compose-message", "Template updated.", true);
         } else {
           await api("/api/templates", "POST", body);
-          setMessage("template-message", "Template saved.", true);
+          setMessage("compose-message", "Template saved.", true);
         }
         state.templateEditingId = null;
         $("template-editor").classList.add("hidden");
