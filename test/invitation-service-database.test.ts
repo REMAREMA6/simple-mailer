@@ -146,3 +146,146 @@ test("invitation service integrates with an isolated PostgreSQL database", {
     }
   }
 });
+
+
+test("administrator and signup HTTP routes complete the real PostgreSQL invitation lifecycle", {
+  skip: !databaseUrl
+}, async () => {
+  const { randomBytes } = await import("node:crypto");
+  const path = await import("node:path");
+  const { buildServer } = await import("../src/server.js");
+  const pool = new Pool({
+    connectionString: databaseUrl,
+    max: 2,
+    ssl: { rejectUnauthorized: true }
+  });
+  const service = new InvitationService(pool);
+  const email = "http-e2e-" + randomUUID() + "@example.invalid";
+  const adminToken = randomBytes(32).toString("base64url");
+  const invitationIds: string[] = [];
+  const app = buildServer({
+    auth: {
+      login: async () => { throw new Error("Login is not part of this signup test."); },
+      authenticate: async () => null,
+      logout: async () => {}
+    },
+    invitations: service,
+    invitationAdminToken: adminToken,
+    publicAppUrl: "https://simple-mailer-test.invalid",
+    publicDir: path.resolve(process.cwd(), "public"),
+    production: true
+  });
+
+  try {
+    const preflight = await pool.query(
+      "SELECT (SELECT count(*)::int FROM app_account) AS accounts, (SELECT count(*)::int FROM account_signup_invitations) AS invitations"
+    );
+    assert.equal(preflight.rows[0]?.accounts, 0, "HTTP integration database must start without an account");
+    assert.equal(preflight.rows[0]?.invitations, 0, "HTTP integration database must start without invitations");
+    await app.ready();
+
+    const adminPage = await app.inject({ method: "GET", url: "/admin/invitations" });
+    assert.equal(adminPage.statusCode, 200);
+    assert.equal(adminPage.headers["cache-control"], "no-store");
+    assert.equal(adminPage.headers["referrer-policy"], "no-referrer");
+    assert.match(adminPage.body, /Create a client signup link/);
+
+    const unauthorized = await app.inject({
+      method: "POST",
+      url: "/admin/api/invitations",
+      payload: { email, ttlHours: 24 }
+    });
+    assert.equal(unauthorized.statusCode, 401);
+
+    const created = await app.inject({
+      method: "POST",
+      url: "/admin/api/invitations",
+      headers: { authorization: "Bearer " + adminToken },
+      payload: { email, ttlHours: 24 }
+    });
+    assert.equal(created.statusCode, 201, created.body);
+    const invitation = JSON.parse(created.body) as { id: string; email: string; url: string; expiresAt: string };
+    invitationIds.push(invitation.id);
+    assert.equal(invitation.email, email);
+    assert.match(invitation.url, /^https:\/\/simple-mailer-test\.invalid\/signup#token=/);
+    const tokenMatch = new URL(invitation.url).hash.match(/^#token=([A-Za-z0-9_-]{43})$/);
+    assert.ok(tokenMatch, "administrator response must contain a URL-fragment signup token");
+    const token = tokenMatch[1];
+
+    const stored = await pool.query(
+      "SELECT token_hash FROM account_signup_invitations WHERE id = $1",
+      [invitation.id]
+    );
+    assert.equal(stored.rowCount, 1);
+    assert.notEqual(stored.rows[0]?.token_hash, token);
+
+    const signupPage = await app.inject({ method: "GET", url: "/signup" });
+    assert.equal(signupPage.statusCode, 200);
+    assert.equal(signupPage.headers["cache-control"], "no-store");
+    assert.equal(signupPage.headers["referrer-policy"], "no-referrer");
+    assert.match(signupPage.body, /location\.hash/);
+
+    const mismatch = await app.inject({
+      method: "POST",
+      url: "/auth/signup",
+      payload: { token, email: "wrong-" + email, password: "integration-password-14" }
+    });
+    assert.equal(mismatch.statusCode, 400);
+    assert.match(mismatch.body, /email address this link was issued to/);
+
+    const redeemed = await app.inject({
+      method: "POST",
+      url: "/auth/signup",
+      payload: { token, email: email.toUpperCase(), password: "integration-password-14" }
+    });
+    assert.equal(redeemed.statusCode, 201, redeemed.body);
+    assert.equal(redeemed.headers["cache-control"], "no-store");
+
+    const account = await pool.query<{ id: string; email: string; password_hash: string }>(
+      "SELECT id, email, password_hash FROM app_account WHERE email = $1",
+      [email]
+    );
+    assert.equal(account.rowCount, 1);
+    assert.equal(account.rows[0]?.email, email);
+    assert.match(account.rows[0]?.password_hash ?? "", /^\\$argon2id\\$/);
+
+    const consumed = await pool.query(
+      "SELECT consumed_at FROM account_signup_invitations WHERE id = $1",
+      [invitation.id]
+    );
+    assert.ok(consumed.rows[0]?.consumed_at instanceof Date);
+
+    const replay = await app.inject({
+      method: "POST",
+      url: "/auth/signup",
+      payload: { token, email, password: "integration-password-14" }
+    });
+    assert.equal(replay.statusCode, 400);
+    assert.match(replay.body, /already been used/);
+
+    const secondInvitation = await app.inject({
+      method: "POST",
+      url: "/admin/api/invitations",
+      headers: { authorization: "Bearer " + adminToken },
+      payload: { email: "second-" + email, ttlHours: 24 }
+    });
+    assert.equal(secondInvitation.statusCode, 409, "single-account protection must remain enforced");
+  } finally {
+    await app.close();
+    try {
+      await pool.query("BEGIN");
+      await pool.query(
+        "DELETE FROM audit_events WHERE entity_id = ANY($1::text[]) OR entity_id IN (SELECT id::text FROM app_account WHERE email = $2) OR details->>'invitation_id' = ANY($1::text[])",
+        [invitationIds, email]
+      );
+      await pool.query("DELETE FROM app_account WHERE email = $1", [email]);
+      await pool.query("DELETE FROM account_signup_invitations WHERE id = ANY($1::uuid[])", [invitationIds]);
+      await pool.query("COMMIT");
+    } catch (error) {
+      await pool.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally {
+      await pool.end();
+    }
+  }
+});
