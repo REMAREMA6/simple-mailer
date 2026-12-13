@@ -14,8 +14,6 @@ test("invitation service integrates with an isolated PostgreSQL database", {
     max: 2,
     ssl: { rejectUnauthorized: true }
   });
-  const acceptanceLock = await pool.connect();
-  await acceptanceLock.query("SELECT pg_advisory_lock(hashtext($1))", ["simple-mailer-staging-live-acceptance"]);
   const service = new InvitationService(pool);
   const suffix = randomUUID();
   const mismatchEmail = `mismatch-${suffix}@example.invalid`;
@@ -144,8 +142,6 @@ test("invitation service integrates with an isolated PostgreSQL database", {
       await pool.query("ROLLBACK").catch(() => undefined);
       throw error;
     } finally {
-      await acceptanceLock.query("SELECT pg_advisory_unlock(hashtext($1))", ["simple-mailer-staging-live-acceptance"]);
-      acceptanceLock.release();
       await pool.end();
     }
   }
