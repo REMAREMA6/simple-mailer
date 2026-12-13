@@ -68,11 +68,15 @@ test("unauthenticated requests are rejected by default across app, data, send an
   await app.close();
 });
 
-test("signed-out visitors are sent to the public interactive demo", async () => {
+test("signed-out visitors are sent to the sign-in page, with demo kept separate", async () => {
   const app = buildServer({ auth: fakeAuth() });
   const root = await app.inject({ method: "GET", url: "/" });
   assert.equal(root.statusCode, 302);
-  assert.equal(root.headers.location, "/demo");
+  assert.equal(root.headers.location, "/login");
+
+  const login = await app.inject({ method: "GET", url: "/login" });
+  assert.equal(login.statusCode, 200);
+  assert.match(login.body, /Sign in/);
 
   const demo = await app.inject({ method: "GET", url: "/demo" });
   assert.equal(demo.statusCode, 200);
