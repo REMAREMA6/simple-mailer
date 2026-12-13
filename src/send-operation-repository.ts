@@ -374,7 +374,8 @@ export class PostgresSendOperationRepository {
          WHERE operation.status IN ('queued', 'running')
            AND EXISTS (
              SELECT 1 FROM recipient_attempts attempt
-             WHERE attempt.operation_id = operation.id AND attempt.status = 'queued'
+             WHERE attempt.operation_id = operation.id
+               AND (attempt.status = 'queued' OR (attempt.status = 'submitting' AND attempt.lease_expires_at <= now()))
            )
          ORDER BY operation.created_at ASC, operation.id ASC
          LIMIT $1`,
