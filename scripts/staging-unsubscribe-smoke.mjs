@@ -66,6 +66,13 @@ try {
 
   const preview = await requestWithWakeRetry(link, { method: "GET", redirect: "manual" });
   const previewHtml = await preview.text();
+  if (preview.headers.get("cache-control") !== "no-store"
+    || preview.headers.get("referrer-policy") !== "no-referrer"
+    || preview.headers.get("x-robots-tag") !== "noindex, nofollow"
+    || preview.headers.get("x-content-type-options") !== "nosniff"
+    || !/default-src 'none'/.test(preview.headers.get("content-security-policy") ?? "")) {
+    throw new Error("Unsubscribe preview is missing bearer-token page security headers.");
+  }
   if (preview.status !== 200 || !previewHtml.includes("Confirm unsubscribe")) {
     throw new Error(`Unsubscribe preview failed: HTTP ${preview.status}.`);
   }
@@ -78,6 +85,12 @@ try {
   const confirmationUrl = `${baseUrl}/unsubscribe/${token}/confirm`;
   const first = await requestWithWakeRetry(confirmationUrl, { method: "POST", redirect: "manual" });
   const firstHtml = await first.text();
+  if (first.headers.get("cache-control") !== "no-store"
+    || first.headers.get("referrer-policy") !== "no-referrer"
+    || first.headers.get("x-robots-tag") !== "noindex, nofollow"
+    || first.headers.get("x-content-type-options") !== "nosniff") {
+    throw new Error("Unsubscribe confirmation is missing bearer-token page security headers.");
+  }
   if (first.status !== 200 || !firstHtml.includes("You are unsubscribed")) {
     throw new Error(`Explicit unsubscribe confirmation failed: HTTP ${first.status}.`);
   }
