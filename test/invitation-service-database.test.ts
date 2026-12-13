@@ -69,7 +69,7 @@ test("invitation service integrates with an isolated PostgreSQL database", {
     const expired = await service.create(expiredEmail, "integration-test", 24);
     invitationIds.push(expired.id);
     await pool.query(
-      "UPDATE account_signup_invitations SET expires_at = now() - interval '1 minute' WHERE id = $1",
+      "UPDATE account_signup_invitations SET created_at = now() - interval '2 minutes', expires_at = now() - interval '1 minute' WHERE id = $1",
       [expired.id]
     );
     await assert.rejects(
