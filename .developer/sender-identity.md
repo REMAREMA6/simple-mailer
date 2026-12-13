@@ -3,7 +3,7 @@
 ## Application configuration
 
 The authenticated owner configures:
-- Display name (From name)
+- Display name (From name, maximum 70 characters per Brevo)
 - Sender email address
 - Sending domain (must match the sender email domain)
 - Default Reply-To email (falls back to the sender address)
