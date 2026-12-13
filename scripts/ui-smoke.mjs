@@ -358,6 +358,7 @@ try {
   await page.goto(baseUrl + "/signup");
   await page.locator("#signup").waitFor({ state: "hidden" });
   await page.getByText("This signup link is missing or invalid.").waitFor();
+  await page.goto("about:blank");
   await page.goto(baseUrl + "/signup#token=" + "a".repeat(43));
   await page.waitForTimeout(100);
   const signupState = await page.evaluate(() => ({
