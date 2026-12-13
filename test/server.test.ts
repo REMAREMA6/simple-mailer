@@ -265,6 +265,15 @@ test("administrator invitation API rejects requests without the admin key", asyn
   assert.equal(accepted.statusCode, 201);
   assert.equal(accepted.json().url, "https://simple-mailer.example.test/signup#token=" + "a".repeat(43));
   assert.equal(createCalls, 1);
+
+  const revokeDenied = await app.inject({ method: "POST", url: "/admin/api/invitations/invite-1/revoke" });
+  assert.equal(revokeDenied.statusCode, 401);
+  const revokeAccepted = await app.inject({
+    method: "POST",
+    url: "/admin/api/invitations/invite-1/revoke",
+    headers: { authorization: "Bearer " + "k".repeat(64) }
+  });
+  assert.equal(revokeAccepted.statusCode, 204);
   await app.close();
 });
 
