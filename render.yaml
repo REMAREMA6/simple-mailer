@@ -2,7 +2,7 @@ services:
   - type: web
     name: simple-mailer
     runtime: node
-    plan: 0.5c-512mb
+    plan: free
     region: frankfurt
     branch: developer/simple-mailer-workspace
     buildCommand: npm install --include=dev && npm run build
@@ -26,8 +26,6 @@ services:
       - key: NODE_VERSION
         value: "22.19.0"
       - key: DATABASE_URL
-        sync: false
-      - key: BREVO_API_KEY
         sync: false
       - key: RATE_LIMIT_PEPPER
         generateValue: true
