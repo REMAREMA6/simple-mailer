@@ -8,6 +8,13 @@ export class PostgresSenderRepository implements SenderRepository {
     await this.pool.query("INSERT INTO sender_config DEFAULT VALUES ON CONFLICT (id) DO NOTHING");
   }
 
+  private mapRow(row: SenderConfig): SenderConfig {
+    return {
+      ...row,
+      brevo_sender_id: row.brevo_sender_id === null ? null : Number(row.brevo_sender_id)
+    };
+  }
+
   async getConfig(): Promise<SenderConfig> {
     await this.ensureRow();
     const result = await this.pool.query<SenderConfig>(
@@ -18,7 +25,7 @@ export class PostgresSenderRepository implements SenderRepository {
     );
     const row = result.rows[0];
     if (!row) throw new Error("Sender configuration row could not be loaded.");
-    return row;
+    return this.mapRow(row);
   }
 
   async updateConfig(input: {
@@ -49,7 +56,7 @@ export class PostgresSenderRepository implements SenderRepository {
     );
     const row = result.rows[0];
     if (!row) throw new Error("Sender configuration could not be updated.");
-    return row;
+    return this.mapRow(row);
   }
 
   async saveVerification(input: SenderVerification): Promise<SenderConfig> {
@@ -71,6 +78,6 @@ export class PostgresSenderRepository implements SenderRepository {
     );
     const row = result.rows[0];
     if (!row) throw new Error("Sender verification state could not be saved.");
-    return row;
+    return this.mapRow(row);
   }
 }
