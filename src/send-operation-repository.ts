@@ -25,6 +25,31 @@ export interface SendAttemptRecord {
   status: string;
   provider_message_id: string | null;
   failure_reason: string | null;
+  created_at?: Date;
+  updated_at?: Date;
+  provider_event_at?: Date | null;
+  provider_event_type?: string | null;
+}
+
+export interface SendOperationSummary {
+  id: string;
+  status: string;
+  subject_snapshot: string;
+  recipient_total: number;
+  created_at: Date;
+  started_at: Date | null;
+  completed_at: Date | null;
+  cancelled_at: Date | null;
+}
+
+export interface ProviderEventRecord {
+  event_type: string;
+  provider_message_id: string;
+  email_normalized: string;
+  provider_event_at: Date;
+  received_at: Date;
+  applied: boolean;
+  recipient_attempt_id: string;
 }
 
 export interface SendOperationRecord {
@@ -337,6 +362,34 @@ export class PostgresSendOperationRepository {
     });
   }
 
+  async listOperations(limit = 50): Promise<SendOperationSummary[]> {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+      throw new SendOperationRepositoryError("History page size must be between 1 and 100.");
+    }
+    return this.withClient(async (client) => {
+      const result = await client.query<SendOperationSummary>(
+        `SELECT id, status, subject_snapshot, recipient_total, created_at, started_at, completed_at, cancelled_at
+         FROM send_operations ORDER BY created_at DESC, id DESC LIMIT $1`,
+        [limit]
+      );
+      return result.rows;
+    });
+  }
+
+  async getOperationEvents(attemptIds: string[]): Promise<ProviderEventRecord[]> {
+    if (!attemptIds.length) return [];
+    return this.withClient(async (client) => {
+      const result = await client.query<ProviderEventRecord>(
+        `SELECT event_type, provider_message_id, email_normalized, provider_event_at,
+                received_at, applied, recipient_attempt_id
+         FROM provider_webhook_events WHERE recipient_attempt_id = ANY($1::uuid[])
+         ORDER BY provider_event_at, received_at`,
+        [attemptIds]
+      );
+      return result.rows;
+    });
+  }
+
   async getOperation(operationId: string): Promise<SendOperationRecord | null> {
     return this.withClient(async (client) => {
       const operation = await client.query<Omit<SendOperationRecord, "attempts">>(
@@ -349,7 +402,8 @@ export class PostgresSendOperationRepository {
       if (!row) return null;
       const attempts = await client.query<SendAttemptRecord>(
         `SELECT id, operation_id, occurrence_key, contact_id, recipient_email,
-                status, provider_message_id, failure_reason
+                status, provider_message_id, failure_reason, created_at, updated_at,
+                provider_event_at, provider_event_type
          FROM recipient_attempts
          WHERE operation_id = $1
          ORDER BY created_at, id`,
