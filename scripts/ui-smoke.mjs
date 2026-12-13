@@ -12,8 +12,10 @@ mkdirSync(artifactsDir, { recursive: true });
 
 const server = createServer(async (request, response) => {
   const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
-  const file = pathname === "/signup"
-    ? "signup.html"
+  const file = pathname === "/demo"
+    ? "demo.html"
+    : pathname === "/signup"
+      ? "signup.html"
     : pathname === "/admin/invitations"
       ? "admin-invitations.html"
       : pathname === "/settings/recipients" || pathname === "/recipients.html"
@@ -93,6 +95,30 @@ const browser = await chromium.launch({ headless: true });
 const pageErrors = [];
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const demoPage = await context.newPage();
+  demoPage.on("pageerror", (error) => pageErrors.push(error.message));
+  await demoPage.goto(baseUrl + "/demo");
+  await demoPage.getByRole("heading", { name: "Your email workspace, at a glance." }).waitFor();
+  await demoPage.getByText("Interactive demo · Sample data").waitFor();
+  await demoPage.getByRole("button", { name: "Compose" }).click();
+  await demoPage.getByLabel("Subject").fill("Preview from Playwright");
+  await demoPage.getByLabel("Plain-text message").fill("A safe local preview.");
+  await demoPage.getByRole("button", { name: "Preview message" }).click();
+  assert.equal(await demoPage.locator("#preview-subject").textContent(), "Preview from Playwright");
+  assert.equal(await demoPage.locator("#preview-body").textContent(), "A safe local preview.");
+  assert.equal(await demoPage.getByRole("button", { name: /Send message/ }).isDisabled(), true);
+  await demoPage.getByRole("button", { name: "Contacts" }).click();
+  await demoPage.getByLabel("Search sample contacts").fill("samira");
+  assert.equal(await demoPage.locator("#contact-rows tr:visible").count(), 1);
+  await demoPage.getByRole("button", { name: "Sender setup" }).click();
+  await demoPage.getByText("updates@demo.example.invalid").waitFor();
+  await demoPage.screenshot({ path: path.join(artifactsDir, "demo-desktop.png"), fullPage: true });
+  await demoPage.setViewportSize({ width: 390, height: 844 });
+  await demoPage.screenshot({ path: path.join(artifactsDir, "demo-mobile.png"), fullPage: true });
+  const demoOverflow = await demoPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  assert.equal(demoOverflow, false, "Public demo should not overflow horizontally on mobile.");
+  await demoPage.close();
+
   const page = await context.newPage();
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
@@ -569,7 +595,7 @@ try {
   assert.equal(historyOverflow, false, "History page should not overflow horizontally on mobile.");
 
   assert.deepEqual(pageErrors, [], "UI pages should not throw browser-side JavaScript errors.");
-  console.log("Playwright UI smoke passed: contacts, derived groups, CSV import, sender verification, composition, send history and desktop/mobile screenshots.");
+  console.log("Playwright UI smoke passed: public interactive demo, contacts, derived groups, CSV import, sender verification, composition, send history and desktop/mobile screenshots.");
 } finally {
   await browser.close();
   await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
