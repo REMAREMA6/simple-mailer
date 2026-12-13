@@ -49,8 +49,11 @@ jobs:
               echo "A server secret name appeared in a public page."
               exit 1
             fi
+            case "$route" in
+              admin/invitations) grep -q 'Create a client signup link' "$tmp/body" ;;
+              signup) grep -q 'Create your account' "$tmp/body" ;;
+            esac
           done
-          grep -q 'Create a client signup link' "$tmp/body" || true
           echo "Admin and signup pages are non-cacheable and send no-referrer headers."
 
       - name: Verify unauthenticated routes fail closed without creating records
