@@ -43,7 +43,7 @@ export function buildServer(options: {
     "getContext" | "preview" | "listDrafts" | "getDraft" | "createDraft" | "updateDraft" | "deleteDraft"
     | "listTemplates" | "getTemplate" | "createTemplate" | "updateTemplate" | "deleteTemplate"
   >;
-  bulkExecution?: Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get">;
+  bulkExecution?: Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get" | "list">;
   unsubscribe?: Pick<UnsubscribeService, "getConfirmation" | "confirm">;
   webhookToken?: string;
   webhook?: Pick<BrevoWebhookService, "handle">;
@@ -350,11 +350,64 @@ export function buildServer(options: {
     }
   );
 
+  app.get<{ Querystring: { limit?: string } }>("/api/send-operations", async (request, reply) => {
+    if (!options.bulkExecution) return reply.code(503).send({ error: "Bulk execution is unavailable." });
+    const limit = request.query.limit === undefined ? 50 : Number(request.query.limit);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) {
+      return reply.code(400).send({ error: "History limit must be between 1 and 100." });
+    }
+    const operations = await options.bulkExecution.list(limit);
+    return {
+      operations: operations.map((operation) => ({
+        operationId: operation.id,
+        status: operation.status,
+        subject: operation.subject_snapshot,
+        recipientTotal: operation.recipient_total,
+        createdAt: operation.created_at,
+        startedAt: operation.started_at,
+        completedAt: operation.completed_at,
+        cancelledAt: operation.cancelled_at
+      }))
+    };
+  });
+
   app.get<{ Params: { id: string } }>("/api/send-operations/:id", async (request, reply) => {
     if (!options.bulkExecution) return reply.code(503).send({ error: "Bulk execution is unavailable." });
     const result = await options.bulkExecution.get(request.params.id);
     if (!result.operation) return reply.code(404).send({ error: "Send operation not found." });
-    return { operationId: result.operation.id, status: result.operation.status, recipientTotal: result.operation.recipient_total, progress: result.progress };
+    return {
+      operationId: result.operation.id,
+      status: result.operation.status,
+      subject: result.operation.subject_snapshot,
+      recipientTotal: result.operation.recipient_total,
+      createdAt: result.operation.created_at,
+      startedAt: result.operation.started_at,
+      completedAt: result.operation.completed_at,
+      cancelledAt: result.operation.cancelled_at,
+      progress: result.progress,
+      recipients: result.operation.attempts.map((attempt) => ({
+        attemptId: attempt.id,
+        occurrenceKey: attempt.occurrence_key,
+        contactId: attempt.contact_id,
+        email: attempt.recipient_email,
+        status: attempt.status,
+        providerMessageId: attempt.provider_message_id,
+        failureReason: attempt.failure_reason,
+        createdAt: attempt.created_at,
+        updatedAt: attempt.updated_at,
+        providerEventAt: attempt.provider_event_at,
+        providerEventType: attempt.provider_event_type
+      })),
+      providerEvents: result.providerEvents.map((event) => ({
+        eventType: event.event_type,
+        email: event.email_normalized,
+        providerMessageId: event.provider_message_id,
+        occurredAt: event.provider_event_at,
+        receivedAt: event.received_at,
+        applied: event.applied,
+        attemptId: event.recipient_attempt_id
+      }))
+    };
   });
 
   app.post<{ Params: { id: string } }>("/api/send-operations/:id/resume", async (request, reply) => {
