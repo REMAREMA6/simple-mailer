@@ -69,23 +69,41 @@ jobs:
             exit 1
           fi
           echo "BREVO_API_KEY is configured. Its value was not printed."
-      - name: Verify Brevo API authentication and inspect demo readiness (read-only)
+      - name: Verify Brevo API authentication, account plan and sender readiness (read-only)
         shell: bash
         run: |
+          mkdir -p artifacts
           node --input-type=module <<'NODE'
+          import { writeFileSync } from "node:fs";
           const headers = { accept: "application/json", "api-key": process.env.BREVO_API_KEY?.trim() };
-          const [sendersResponse, domainsResponse] = await Promise.all([
+          const [accountResponse, sendersResponse, domainsResponse] = await Promise.all([
+            fetch("https://api.brevo.com/v3/account", { headers }),
             fetch("https://api.brevo.com/v3/senders", { headers }),
             fetch("https://api.brevo.com/v3/senders/domains", { headers })
           ]);
+          console.log(`Brevo read-only account request returned HTTP ${accountResponse.status}.`);
           console.log(`Brevo read-only sender-list request returned HTTP ${sendersResponse.status}.`);
           console.log(`Brevo read-only domain-list request returned HTTP ${domainsResponse.status}.`);
-          if (!sendersResponse.ok || !domainsResponse.ok) process.exit(1);
-          const [sendersBody, domainsBody] = await Promise.all([sendersResponse.json(), domainsResponse.json()]);
+          if (!accountResponse.ok || !sendersResponse.ok || !domainsResponse.ok) process.exit(1);
+          const [account, sendersBody, domainsBody] = await Promise.all([accountResponse.json(), sendersResponse.json(), domainsResponse.json()]);
           const senders = Array.isArray(sendersBody.senders) ? sendersBody.senders : [];
           const domains = Array.isArray(domainsBody.domains) ? domainsBody.domains : [];
-          console.log(`Brevo account readiness: ${senders.length} sender(s), ${senders.filter(x => x.active === true).length} active sender(s), ${domains.length} domain(s), ${domains.filter(x => x.verified === true && x.authenticated === true).length} fully authenticated domain(s).`);
-          console.log("Sender addresses and domain names were intentionally not printed.");
+          const report = {
+            checkedAt: new Date().toISOString(),
+            apiAuthentication: "verified",
+            accountPlan: (Array.isArray(account.plan) ? account.plan : []).map((item) => ({ type: item.type ?? null, creditsType: item.creditsType ?? null, credits: item.credits ?? null })),
+            planVerticals: (Array.isArray(account.planVerticals) ? account.planVerticals : []).map((item) => ({ category: item.planCategory ?? null, planType: item.planType ?? null, name: item.name ?? null, status: item.status ?? null, credits: item.credits ?? null })),
+            transactionalRelayEnabled: account.relay?.enabled === true,
+            senderInventory: { total: senders.length, active: senders.filter((item) => item.active === true).length },
+            senderDomainInventory: { total: domains.length, fullyVerifiedAndAuthenticated: domains.filter((item) => item.verified === true && item.authenticated === true).length },
+            accountEligibility: "API accessible; provider eligibility requires manual review",
+            policyReview: "pending-owner-review",
+            policyReferences: ["https://www.brevo.com/legal/termsofuse/", "https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan", "https://developers.brevo.com/docs/api-limits"]
+          };
+          writeFileSync("artifacts/brevo-account-verification.json", JSON.stringify(report, null, 2));
+          console.log(`Brevo plan entries: ${report.accountPlan.length}; transactional relay enabled: ${report.transactionalRelayEnabled}; sender records: ${senders.length}; active senders: ${report.senderInventory.active}; sender domains: ${domains.length}; authenticated domains: ${report.senderDomainInventory.fullyVerifiedAndAuthenticated}.`);
+          console.log("Account names, email addresses, organization IDs, sender addresses, domain names and API credentials were not printed or retained.");
+          console.log("A successful API response is not treated as provider-policy approval or sender verification.");
           NODE
       - name: Require isolated Neon test database
         shell: bash
@@ -108,3 +126,11 @@ jobs:
           NODE
       - name: Run mocked Brevo safety and rollback-only Neon submission persistence tests
         run: node --import tsx --test test/brevo-submission.test.ts test/send-operation-database.test.ts test/test-send-route.test.ts test/durable-brevo-submission-database.test.ts test/bulk-execution-database.test.ts test/bulk-execution-route.test.ts test/durable-bulk-execution.test.ts
+      - name: Retain sanitized Brevo account verification record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: brevo-account-verification
+          path: artifacts/brevo-account-verification.json
+          if-no-files-found: ignore
+          retention-days: 90
