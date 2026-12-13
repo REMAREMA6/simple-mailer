@@ -83,7 +83,8 @@ export class DurableBulkExecutionService {
           recipients: [{ email: claim.attempt.recipient_email }],
           subject: operation.subject_snapshot,
           textContent: `${operation.body_snapshot}\\n\\nTo unsubscribe from future emails, visit: ${unsubscribeUrl}`,
-          replyToEmail: operation.reply_to_email_snapshot ?? ""
+          replyToEmail: operation.reply_to_email_snapshot ?? "",
+          correlationId: claim.attempt.id
         });
         const firstResult = results[0];
         if (!firstResult) throw new Error("The provider returned no recipient outcome.");
