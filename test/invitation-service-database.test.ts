@@ -129,8 +129,8 @@ test("invitation service integrates with an isolated PostgreSQL database", {
     assert.equal(finalAccountCount.rows[0]?.count, 1);
   } finally {
     // This test is opt-in and requires a clean, disposable database. Remove only its own records.
-    await pool.query("BEGIN");
     try {
+      await pool.query("BEGIN");
       await pool.query(
         "DELETE FROM audit_events WHERE entity_id = ANY($1::text[]) OR entity_id IN (SELECT id::text FROM app_account WHERE email = $2) OR details->>'invitation_id' = ANY($1::text[])",
         [invitationIds, successEmail]
@@ -139,7 +139,7 @@ test("invitation service integrates with an isolated PostgreSQL database", {
       await pool.query("DELETE FROM account_signup_invitations WHERE id = ANY($1::uuid[])", [invitationIds]);
       await pool.query("COMMIT");
     } catch (error) {
-      await pool.query("ROLLBACK");
+      await pool.query("ROLLBACK").catch(() => undefined);
       throw error;
     } finally {
       await pool.end();
