@@ -101,11 +101,11 @@ try {
     const body = method !== "GET" && method !== "DELETE" ? request.postDataJSON() : null;
 
     if (url.pathname.startsWith("/admin/api/invitations/") && url.pathname.endsWith("/revoke") && method === "POST") {
-      assert.equal(request.headers()["authorization"], "Bearer test-admin-key");
+      assert.equal(request.headers()["authorization"], "Bearer test-admin-key-0123456789-abcdef-0123456789");
       return route.fulfill({ status: 204, body: "" });
     }
     if (url.pathname === "/admin/api/invitations" && method === "POST") {
-      assert.equal(request.headers()["authorization"], "Bearer test-admin-key");
+      assert.equal(request.headers()["authorization"], "Bearer test-admin-key-0123456789-abcdef-0123456789");
       return route.fulfill({ status: 201, json: {
         id: "invite-ui-1",
         email: body.email,
