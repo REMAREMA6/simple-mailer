@@ -44,7 +44,7 @@ export function buildServer(options: {
     "getContext" | "preview" | "listDrafts" | "getDraft" | "createDraft" | "updateDraft" | "deleteDraft"
     | "listTemplates" | "getTemplate" | "createTemplate" | "updateTemplate" | "deleteTemplate"
   >;
-  bulkExecution?: Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get" | "list">;
+  bulkExecution?: Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get" | "list" | "processRunnableOperations">;
   unsubscribe?: Pick<UnsubscribeService, "getConfirmation" | "confirm">;
   webhookToken?: string;
   webhook?: Pick<BrevoWebhookService, "handle">;
@@ -381,6 +381,20 @@ export function buildServer(options: {
       }
     }
   );
+
+  app.post("/api/send-operations/resume-pending", async (_request, reply) => {
+    if (!options.bulkExecution) return reply.code(503).send({ error: "Bulk execution is unavailable." });
+    const results = await options.bulkExecution.processRunnableOperations(randomUUID(), 10, 50);
+    const pending = (await options.bulkExecution.list(100)).filter((operation) =>
+      operation.status === "queued" || operation.status === "running"
+    );
+    const blocked = results.some((item) =>
+      item.status === "error" || (
+        item.result && ["quota_exhausted", "unknown_reconciliation_required", "suppressed", "cancelled"].includes(item.result.stopReason)
+      )
+    );
+    return { processedOperations: results.length, hasPending: pending.length > 0, shouldContinue: pending.length > 0 && !blocked, blocked };
+  });
 
   app.get<{ Querystring: { limit?: string } }>("/api/send-operations", async (request, reply) => {
     if (!options.bulkExecution) return reply.code(503).send({ error: "Bulk execution is unavailable." });
@@ -869,11 +883,11 @@ export function buildServer(options: {
     const session = await options.auth.authenticate(request.cookies[SESSION_COOKIE]);
     if (!session) {
       reply.clearCookie(SESSION_COOKIE, { path: "/" });
-      return reply.redirect("/demo");
+      return reply.redirect("/login");
     }
     request.authSession = session;
     reply.type("text/html; charset=utf-8");
-    return reply.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><body><main><h1>Simple Mailer</h1><p>Signed in as ${escapeHtml(request.authSession.email)}</p><p><a href="/settings/sender">Sender settings</a> · <a href="/settings/recipients">Contacts & groups</a> · <a href="/compose">Compose</a> · <a href="/history">Send history</a></p><button id="logout">Sign out</button></main><script>document.getElementById("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.href="/login";});</script></body></html>`);
+    return reply.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><body><main><h1>Simple Mailer</h1><p>Signed in as ${escapeHtml(request.authSession.email)}</p><p><a href="/settings/sender">Sender settings</a> · <a href="/settings/recipients">Contacts & groups</a> · <a href="/compose">Compose</a> · <a href="/history">Send history</a></p><button id="logout">Sign out</button></main><script src="/static/queue-runner.js" defer></script><script>document.getElementById("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.href="/login";});</script></body></html>`);
   });
 
   return app;
