@@ -155,7 +155,7 @@ export class SenderService {
         (item) => item.email?.toLowerCase() === config.sender_email.toLowerCase()
       );
 
-      const domainVerified = domain?.verified === true && domain.authenticated === true;
+      const domainVerified = domain?.verified === true && domain?.authenticated === true;
       const senderVerified = sender?.active === true;
       const errors: string[] = [];
       if (!domain) errors.push("The sending domain is not registered in Brevo.");
