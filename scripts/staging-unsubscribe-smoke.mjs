@@ -23,7 +23,7 @@ let attemptId;
 
 async function requestWithWakeRetry(url, init) {
   let lastError;
-  for (let attempt = 0; attempt < 7; attempt += 1) {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
     try {
       const response = await fetch(url, init);
       if (response.status !== 502 && response.status !== 503 && response.status !== 504) return response;
@@ -31,7 +31,7 @@ async function requestWithWakeRetry(url, init) {
     } catch (error) {
       lastError = error;
     }
-    await new Promise((resolve) => setTimeout(resolve, 8000));
+    await new Promise((resolve) => setTimeout(resolve, 10000));
   }
   throw lastError ?? new Error("Staging did not become reachable.");
 }
