@@ -1,3 +1,5 @@
+import { isValidRecipientEmail } from "./recipients.js";
+
 export type VerificationStatus = "not_checked" | "verified" | "incomplete" | "unavailable";
 
 export interface SenderConfig {
@@ -81,7 +83,7 @@ export class SenderService {
     }
     const displayName = input.displayName.trim();
     const senderEmail = input.senderEmail.trim().toLowerCase();
-    const replyToEmail = (input.replyToEmail ?? "").trim().toLowerCase() || senderEmail;
+    const replyToEmail = (input.replyToEmail ?? "").trim().toLowerCase();
     const sendingDomain = input.sendingDomain.trim().toLowerCase().replace(/\.$/, "");
 
     if (!displayName || displayName.length > 70 || /[\r\n\u0000-\u001f]/.test(displayName)) {
@@ -90,7 +92,7 @@ export class SenderService {
     if (!validEmail(senderEmail)) {
       throw new SenderError(400, "Enter a valid sender email address.");
     }
-    if (!validEmail(replyToEmail)) {
+    if (replyToEmail && !validEmail(replyToEmail)) {
       throw new SenderError(400, "Enter a valid Reply-To email address.");
     }
     if (!validDomain(sendingDomain)) {
@@ -211,9 +213,10 @@ export function buildBrevoTransactionalPayload(input: {
   textContent: string;
   replyToEmail?: string;
 }) {
-  const replyToEmail = input.replyToEmail?.trim().toLowerCase()
-    || input.sender.reply_to_email
-    || input.sender.sender_email;
+  const replyToEmail = input.replyToEmail?.trim().toLowerCase() || input.sender.reply_to_email;
+  if (!isValidRecipientEmail(replyToEmail)) {
+    throw new SenderError(400, "A valid per-send Reply-To address is required.");
+  }
 
   return {
     sender: {
