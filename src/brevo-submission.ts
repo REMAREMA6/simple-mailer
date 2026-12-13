@@ -80,6 +80,7 @@ export class BrevoSubmissionService {
     subject: string;
     textContent: string;
     replyToEmail: string;
+    correlationId?: string;
   }, observer?: SubmissionObserver): Promise<ProviderSubmissionResult[]> {
     if (!Array.isArray(input.recipients) || input.recipients.length === 0) {
       throw new BrevoSubmissionError(400, "At least one recipient is required.");
@@ -142,7 +143,8 @@ export class BrevoSubmissionService {
         recipients: [recipient],
         subject: input.subject,
         textContent: input.textContent,
-        replyToEmail
+        replyToEmail,
+        ...(input.correlationId ? { correlationId: input.correlationId } : {})
       });
 
       let result: ProviderSubmissionResult;
