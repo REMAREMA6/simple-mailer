@@ -145,7 +145,7 @@ export class InvitationService {
       );
       await client.query(
         `INSERT INTO audit_events(actor_type, event_type, entity_type, entity_id, details)
-         VALUES ('system', 'client_account_created_from_invitation', 'account', $2, jsonb_build_object('invitation_id', $1))`,
+         VALUES ('system', 'client_account_created_from_invitation', 'account', $2, jsonb_build_object('invitation_id', $1::text))`,
         [row.id, accountId]
       );
       await client.query("COMMIT");
