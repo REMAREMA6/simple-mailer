@@ -302,7 +302,7 @@ export class PostgresSendOperationRepository {
     return this.withClient(async (client) => {
       const operation = await client.query<Omit<SendOperationRecord, "attempts">>(
         `SELECT id, status, subject_snapshot, body_snapshot, recipient_total,
-                created_at, started_at, completed_at, cancelled_at
+                created_at, started_at, completed_at, cancelled_at, reply_to_email_snapshot
          FROM send_operations WHERE id = $1`,
         [operationId]
       );
