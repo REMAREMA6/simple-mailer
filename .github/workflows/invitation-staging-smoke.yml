@@ -6,8 +6,6 @@ on:
       - developer/simple-mailer-workspace
     paths:
       - .github/workflows/invitation-staging-smoke.yml
-      - src/**
-      - public/**
       - package.json
       - package-lock.json
       - scripts/staging-invitation-e2e.mjs
