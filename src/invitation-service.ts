@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import type { Pool, PoolClient } from "pg";
+import type { Pool } from "pg";
 import { hashPassword, normalizeEmail } from "./auth.js";
 
 export class InvitationError extends Error {
@@ -56,13 +56,15 @@ export class InvitationService {
          VALUES ($1, $2, $3, $4) RETURNING id`,
         [email, tokenHash(token), createdBy.trim(), expiresAt]
       );
+      const invitationId = result.rows[0]?.id;
+      if (!invitationId) throw new Error("Invitation record was not created.");
       await client.query(
         `INSERT INTO audit_events(actor_type, event_type, entity_type, entity_id, details)
          VALUES ('system', 'signup_invitation_created', 'signup_invitation', $1, jsonb_build_object('email', $2))`,
-        [result.rows[0].id, email]
+        [invitationId, email]
       );
       await client.query("COMMIT");
-      return { id: result.rows[0].id, email, token, expiresAt };
+      return { id: invitationId, email, token, expiresAt };
     } catch (error) {
       await client.query("ROLLBACK");
       throw error;
