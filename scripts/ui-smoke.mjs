@@ -304,6 +304,18 @@ try {
     if (url.pathname === "/api/composition/context" && method === "GET") {
       return route.fulfill({ json: { sender: senderConfig, groups } });
     }
+    if (url.pathname === "/api/test-sends" && method === "POST") {
+      return route.fulfill({ status: 201, json: {
+        operationId: "test-operation-1",
+        status: "completed",
+        recipientTotal: body.recipients.length,
+        attempts: body.recipients.map((recipient) => ({
+          recipient: recipient.email, status: "accepted", providerMessageId: "mock-brevo-id"
+        })),
+        progress: { accepted: body.recipients.length },
+        stopReason: "idle"
+      } });
+    }
     if (url.pathname === "/api/composition/preview" && method === "POST") {
       lastCompositionPreview = body;
       const bulk = body.mode === "bulk";
@@ -575,6 +587,9 @@ try {
   assert.equal(await composePage.locator("#preview-body").textContent(), "First line\\nSecond line");
   assert.equal(await composePage.locator("#preview-message-count").textContent(), "1");
   assert.equal(lastCompositionPreview?.replyToEmail, "support@example.net");
+  assert.equal(await composePage.getByRole("button", { name: "Send test email" }).isEnabled(), true);
+  await composePage.getByRole("button", { name: "Send test email" }).click();
+  await composePage.getByText(/Brevo accepted 1 of 1 test message/).waitFor();
 
   await composePage.getByRole("button", { name: "Save draft" }).click();
   await composePage.getByText("Draft saved.").waitFor();
@@ -603,7 +618,7 @@ try {
   await composePage.getByRole("heading", { name: "Final review" }).waitFor();
   assert.equal(await composePage.locator("#preview-count").textContent(), "2");
   assert.equal(await composePage.locator("#preview-message-count").textContent(), "2");
-  assert.equal(await composePage.getByRole("button", { name: /Send/ }).count(), 0, "O-005 must not expose a send action.");
+  assert.equal(await composePage.getByRole("button", { name: "Send test email" }).count(), 1, "Composer must expose the restricted Brevo test-send action.");
   await composePage.screenshot({ path: path.join(artifactsDir, "compose-desktop.png"), fullPage: true });
   await composePage.setViewportSize({ width: 390, height: 844 });
   await composePage.screenshot({ path: path.join(artifactsDir, "compose-mobile.png"), fullPage: true });
