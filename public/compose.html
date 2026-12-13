@@ -225,6 +225,17 @@
       input.addEventListener("change", () => setMode(input.value));
     }
 
+    // A preview is a snapshot. Any edit makes it stale, so never let the send
+    // button submit recipients from an earlier preview.
+    function invalidatePreview() {
+      state.preview = null;
+      $("preview-panel").classList.add("hidden");
+      $("send-test-email").disabled = true;
+      $("send-result").textContent = "";
+    }
+    $("compose-panel").addEventListener("input", invalidatePreview);
+    $("compose-panel").addEventListener("change", invalidatePreview);
+
     function renderGroups() {
       const list = $("group-options");
       list.replaceChildren();
