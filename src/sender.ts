@@ -125,13 +125,16 @@ export class SenderService {
 
     try {
       const headers = { accept: "application/json", "api-key": this.brevoApiKey };
-      const [domainsResponse, sendersResponse] = await Promise.all([
-        this.fetcher("https://api.brevo.com/v3/senders/domains", { headers }),
+      const domainUrl = `https://api.brevo.com/v3/senders/domains/${encodeURIComponent(config.sending_domain)}`;
+      const [domainResponse, sendersResponse] = await Promise.all([
+        this.fetcher(domainUrl, { headers }),
         this.fetcher("https://api.brevo.com/v3/senders", { headers })
       ]);
 
-      if (!domainsResponse.ok || !sendersResponse.ok) {
-        const statusCode = !domainsResponse.ok ? domainsResponse.status : sendersResponse.status;
+      if ((!domainResponse.ok && domainResponse.status !== 404) || !sendersResponse.ok) {
+        const statusCode = !domainResponse.ok && domainResponse.status !== 404
+          ? domainResponse.status
+          : sendersResponse.status;
         return this.repository.saveVerification({
           domainVerified: false,
           senderVerified: false,
@@ -141,16 +144,13 @@ export class SenderService {
         });
       }
 
-      const domains = await domainsResponse.json() as {
-        domains?: Array<{ domain_name?: string; authenticated?: boolean; verified?: boolean }>;
-      };
+      const domain = domainResponse.ok
+        ? await domainResponse.json() as { domain?: string; authenticated?: boolean; verified?: boolean }
+        : null;
       const senders = await sendersResponse.json() as {
         senders?: Array<{ id?: number; email?: string; active?: boolean }>;
       };
 
-      const domain = domains.domains?.find(
-        (item) => item.domain_name?.toLowerCase() === config.sending_domain.toLowerCase()
-      );
       const sender = senders.senders?.find(
         (item) => item.email?.toLowerCase() === config.sender_email.toLowerCase()
       );
