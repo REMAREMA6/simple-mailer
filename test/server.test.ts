@@ -121,6 +121,9 @@ test("protected session route requires a valid session cookie", async () => {
   });
   assert.equal(accepted.statusCode, 200);
   assert.equal(accepted.json().email, "owner@example.test");
+  const home = await app.inject({ method: "GET", url: "/", headers: { cookie } });
+  assert.equal(home.statusCode, 200);
+  assert.match(home.body, /Signed in as owner@example\.test/);
   await app.close();
 });
 
