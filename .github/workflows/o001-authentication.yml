@@ -45,7 +45,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: simple-mailer-invitation-db-acceptance
+  group: simple-mailer-isolated-neon-live-acceptance
   cancel-in-progress: false
 
 jobs:
