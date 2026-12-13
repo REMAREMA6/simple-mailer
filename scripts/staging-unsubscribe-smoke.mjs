@@ -16,8 +16,6 @@ const pool = new Pool({
   max: 3,
   ssl: { rejectUnauthorized: true }
 });
-const acceptanceLock = await pool.connect();
-await acceptanceLock.query("SELECT pg_advisory_lock(hashtext($1))", ["simple-mailer-staging-live-acceptance"]);
 const suffix = randomUUID();
 const email = `unsubscribe-smoke-${suffix}@example.invalid`;
 let operationId;
@@ -170,7 +168,5 @@ try {
       client.release();
     }
   }
-  await acceptanceLock.query("SELECT pg_advisory_unlock(hashtext($1))", ["simple-mailer-staging-live-acceptance"]);
-  acceptanceLock.release();
   await pool.end();
 }
