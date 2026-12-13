@@ -64,6 +64,9 @@ test("bulk execution claims are quota-limited, cancellable, recover conservative
     const inFlight = await repository.claimNextAttempt(cancelledOperation.id, "worker-cancel", 10, 120);
     assert.equal(inFlight.kind, "claimed");
     assert.equal(await repository.cancelOperation(cancelledOperation.id), true);
+    const cancelling = await repository.getOperation(cancelledOperation.id);
+    assert.equal(cancelling?.status, "cancelled");
+    assert.equal(cancelling?.completed_at, null, "in-flight provider work must remain visible until it settles");
     if (inFlight.kind !== "claimed") throw new Error("Expected an in-flight attempt.");
     assert.equal(await repository.recordOutcome({
       operationId: cancelledOperation.id, attemptId: inFlight.attempt.id, state: "accepted", providerMessageId: "accepted-before-cancel"
