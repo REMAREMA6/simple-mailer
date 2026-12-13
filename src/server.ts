@@ -15,7 +15,7 @@ import { CompositionError, CompositionService } from "./composition-service.js";
 import { PostgresCompositionRepository } from "./composition-repository.js";
 import { Pool } from "pg";
 import { InvitationError, InvitationService } from "./invitation-service.js";
-import { BrevoSubmissionError, BrevoSubmissionService, parseTestRecipientAllowlist } from "./brevo-submission.js";
+import { BrevoSubmissionError, BrevoSubmissionService } from "./brevo-submission.js";
 import { PostgresSendOperationRepository } from "./send-operation-repository.js";
 import type { DurableTestRecipient } from "./durable-brevo-submission.js";
 import { DurableBulkExecutionService } from "./durable-bulk-execution.js";
@@ -901,29 +901,16 @@ async function main() {
   const unsubscribe = publicAppUrl
     ? new UnsubscribeService(new PostgresUnsubscribeRepository(pool), publicAppUrl)
     : undefined;
-  const testRecipientAllowlist = parseTestRecipientAllowlist(process.env.BREVO_TEST_RECIPIENT_ALLOWLIST);
-  const allowUnauthenticatedDomainForTest = process.env.BREVO_TEST_SENDS_ENABLED === "true"
-    && process.env.BREVO_ALLOW_UNAUTHENTICATED_TEST_SENDER === "true"
-    && testRecipientAllowlist.size > 0;
   const bulkExecution = process.env.BREVO_TEST_SENDS_ENABLED === "true" && unsubscribe
     ? new DurableBulkExecutionService(
-        new BrevoSubmissionService(
-          sender,
-          process.env.BREVO_API_KEY,
-          testRecipientAllowlist,
-          fetch,
-          allowUnauthenticatedDomainForTest
-        ),
+        new BrevoSubmissionService(sender, process.env.BREVO_API_KEY),
         new PostgresSendOperationRepository(pool),
         Number(process.env.BREVO_DAILY_SEND_LIMIT ?? 100),
         unsubscribe
       )
     : undefined;
   const recipients = new RecipientService(new PostgresRecipientRepository(pool));
-  const composition = new CompositionService(
-    new PostgresCompositionRepository(pool),
-    allowUnauthenticatedDomainForTest
-  );
+  const composition = new CompositionService(new PostgresCompositionRepository(pool));
   const webhook = new BrevoWebhookService(new PostgresBrevoWebhookRepository(pool));
   const invitations = new InvitationService(pool);
   const webhookToken = process.env.BREVO_WEBHOOK_BEARER_TOKEN;

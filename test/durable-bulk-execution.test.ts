@@ -58,29 +58,13 @@ function fixture() {
     verification_checked_at: now, verification_status: "verified", verification_error: null, updated_at: now
   };
   const provider = new BrevoSubmissionService({ async assertReadyForSend() { return sender; } },
-    "mock-provider-key", new Set(["owner@example.invalid"]), async (_url, init) => {
+    "mock-provider-key", async (_url, init) => {
       const payload = JSON.parse(String(init?.body)) as { to: Array<{ email: string }>; replyTo: { email: string }; textContent: string; headers?: Record<string, string> };
       calls.push(payload);
       return new Response(JSON.stringify({ messageId: `mock-${calls.length}` }), { status: 201 });
     });
   return { operation, attempts, calls, repository, provider };
 }
-
-test("queued bulk creation preflights the whole recipient batch before persistence", async () => {
-  const f = fixture();
-  let creates = 0;
-  const original = f.repository.createOperation.bind(f.repository);
-  f.repository.createOperation = async (...args: Parameters<typeof original>) => {
-    creates += 1;
-    return original(...args);
-  };
-  const service = new DurableBulkExecutionService(f.provider, f.repository, 10, { async issueForAttempt() { return "https://demo.example.invalid/unsubscribe/mock-token"; } });
-  await assert.rejects(service.create({
-    recipients: [{ email: "owner@example.invalid" }, { email: "outside@example.invalid" }],
-    subject: "Queued demo", textContent: "Plain text", replyToEmail: "reply@example.invalid"
-  }), /outside the configured test allowlist/);
-  assert.equal(creates, 0);
-});
 
 test("bulk worker submits one recipient per request and persists each accepted outcome", async () => {
   const f = fixture();

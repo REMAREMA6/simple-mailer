@@ -103,15 +103,14 @@
       setStatus("domain-status", config.domain_verified, config.verification_status === "unavailable" ? "Unavailable" : "Not verified");
       setStatus("sender-status", config.sender_verified, config.verification_status === "unavailable" ? "Unavailable" : "Not verified");
       document.getElementById("send-status").textContent =
-        config.sender_verified && config.domain_verified
-          ? "Verified"
-          : config.sender_verified
-            ? "Test-only ready"
-            : "Not verified";
+        config.sender_verified ? "Verified" : "Not verified";
       document.getElementById("details").textContent =
-        config.sender_verified && !config.domain_verified
-          ? "Brevo has verified this sender address. Restricted test emails can use it, but Brevo may replace the Gmail From address. Live sending stays disabled until you authenticate a domain you own."
-          : config.verification_error || (config.verification_status === "verified" ? "Brevo confirms the sender and sending domain." : "Add this sender in Brevo, verify the email address, then refresh verification.");
+        config.verification_error
+          || (config.sender_verified
+            ? (config.domain_verified
+              ? "Brevo confirms the sender and sending domain."
+              : "Brevo confirms the sender address. Brevo may replace the From address when the domain is not authenticated.")
+            : "Add this sender in Brevo, verify the email address, then refresh verification.");
       document.getElementById("checked-at").textContent = config.verification_checked_at
         ? "Last checked: " + new Date(config.verification_checked_at).toLocaleString()
         : "Not checked yet";
@@ -146,7 +145,7 @@
         }
         if (gate.testSendingConfigured) {
           const item = document.createElement("li");
-          item.textContent = "Restricted test sending is configured for an explicit allowlist.";
+          item.textContent = "Sending is switched on.";
           blockers.append(item);
         }
       } catch (error) {

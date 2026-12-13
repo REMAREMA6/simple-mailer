@@ -139,10 +139,8 @@ export class SenderService {
         this.fetcher("https://api.brevo.com/v3/senders", { headers })
       ]);
 
-      if ((!domainResponse.ok && domainResponse.status !== 404) || !sendersResponse.ok) {
-        const statusCode = !domainResponse.ok && domainResponse.status !== 404
-          ? domainResponse.status
-          : sendersResponse.status;
+      if (!sendersResponse.ok) {
+        const statusCode = sendersResponse.status;
         return this.repository.saveVerification({
           domainVerified: false,
           senderVerified: false,
@@ -192,23 +190,8 @@ export class SenderService {
 
   async assertReadyForSend(): Promise<SenderConfig> {
     const config = await this.repository.getConfig();
-    if (config.verification_status !== "verified"
-      || !config.domain_verified
-      || !config.sender_verified) {
-      throw new SenderError(409, "Sending is disabled until the sender domain and sender address are verified in Brevo.");
-    }
-    return config;
-  }
-
-  /**
-   * Restricted test sends may use a Brevo-verified sender on a free email domain.
-   * Brevo can rewrite the visible From address when the domain is unauthenticated.
-   * Live sending continues to require assertReadyForSend().
-   */
-  async assertReadyForTestSend(): Promise<SenderConfig> {
-    const config = await this.repository.getConfig();
-    if (!config.sender_verified || config.brevo_sender_id === null) {
-      throw new SenderError(409, "Verify the sender address in Brevo before sending a test email.");
+    if (!config.sender_verified) {
+      throw new SenderError(409, "Sending is disabled until the sender address is verified in Brevo.");
     }
     return config;
   }

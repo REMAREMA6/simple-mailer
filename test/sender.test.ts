@@ -133,7 +133,7 @@ test("Brevo domain and active sender statuses are both required for verification
   assert.ok(calls.some((call) => call.url.endsWith("/v3/senders")));
 });
 
-test("an unverified domain blocks sending even when the sender is active", async () => {
+test("an unverified domain is reported but does not block an active sender", async () => {
   const repository = await configuredRepository();
   const fetcher = async (input: string | URL | Request) => {
     const url = String(input);
@@ -148,15 +148,12 @@ test("an unverified domain blocks sending even when the sender is active", async
   };
   const service = new SenderService(repository, "brevo-secret-test", fetcher);
   await service.refreshVerification();
-  await assert.rejects(
-    service.assertReadyForSend(),
-    (error: unknown) => error instanceof SenderError && error.statusCode === 409
-  );
+  await assert.doesNotReject(service.assertReadyForSend());
   assert.equal(repository.config.sender_verified, true);
   assert.equal(repository.config.domain_verified, false);
 });
 
-test("a verified free-email sender is permitted only through the restricted test readiness method", async () => {
+test("a verified free-email sender can send without a domain", async () => {
   const repository = await configuredRepository();
   const fetcher = async (input: string | URL | Request) => {
     const url = String(input);
@@ -171,9 +168,7 @@ test("a verified free-email sender is permitted only through the restricted test
   await service.refreshVerification();
   assert.equal(repository.config.sender_verified, true);
   assert.equal(repository.config.domain_verified, false);
-  await assert.rejects(service.assertReadyForSend(), SenderError);
-  const testReady = await service.assertReadyForTestSend();
-  assert.equal(testReady.sender_email, "mailer@example.com");
+  await assert.doesNotReject(service.assertReadyForSend());
 });
 
 test("missing Brevo API key fails closed and records unavailable status", async () => {
