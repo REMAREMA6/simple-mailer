@@ -6,8 +6,10 @@
 - Runtime: Node.js 22.19.0
 - Region: Frankfurt, matching the Neon project in `aws-eu-central-1`
 - Compute plan: `0.5c-512mb` (legacy name: Starter), 0.5 CPU / 512 MB RAM
-- Current published compute price: **$7/month**, prorated by the second. Paid web services do not spin down due to inactivity.
-- Workspace plan: Hobby is sufficient for one service; workspace plan is separate from compute charges.
+- Current published compute price: **$7/month per instance**, prorated by the second. The plan provides 0.5 CPU and 512 MB RAM. Paid web services do not spin down due to inactivity; free web services can spin down after 15 minutes without traffic.
+- Workspace plan: Hobby is $0/month; compute charges are separate.
+- Background worker capability: Render supports continuously running background workers on the same `0.5c-512mb` plan. A separate worker instance would add its own compute charge (currently $7/month). Do not create it until O-007 implements the durable worker; the queue state must remain in Neon.
+- Render's service filesystem is ephemeral. Do not store application data, queue state or send progress in process memory or local files; Neon remains the durable source of truth.
 - Health check: `GET /health`
 - Build: `npm install --include=dev && npm run build`
 - Start: `npm start`
@@ -19,6 +21,8 @@ Sources:
 - Render pricing: https://render.com/pricing
 - Render Blueprint reference: https://render.com/docs/blueprint-spec
 - Health checks: https://render.com/docs/health-checks
+- Background workers: https://render.com/docs/background-workers
+- Free vs paid spin-down behaviour: https://render.com/docs/faq
 - Environment variables and secrets: https://render.com/docs/configure-environment-variables
 
 ## Initial Blueprint setup
