@@ -62,6 +62,7 @@ class FakeCompositionRepository implements CompositionRepository {
   suppressedEmails = new Map<string, string>([["blocked@example.com", "unsubscribe"]]);
   drafts: DraftRecord[] = [];
   templates: TemplateRecord[] = [];
+  private draftSequence = 0;
 
   async getSenderSnapshot() { return { ...this.sender }; }
   async getSuppressionReason(email: string) { return this.suppressedEmails.get(email) ?? null; }
@@ -74,7 +75,7 @@ class FakeCompositionRepository implements CompositionRepository {
   async getDraft(id: string) { return this.drafts.find((draft) => draft.id === id) ?? null; }
   async createDraft(input: DraftInput) {
     const draft: DraftRecord = {
-      id: DRAFT_ID,
+      id: this.draftSequence++ === 0 ? DRAFT_ID : "55555555-5555-4555-8555-555555555555",
       composition_mode: input.mode,
       subject: input.subject,
       body_text: input.bodyText,
