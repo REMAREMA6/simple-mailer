@@ -29,13 +29,13 @@
     <div id="status" role="status" aria-live="polite"></div>
   </main>
   <script>
-    const fragment = new URLSearchParams(location.hash.slice(1));
-    const token = fragment.get("token") || "";
+    const tokenMatch = location.hash.match(/^#token=([A-Za-z0-9_-]{43})$/);
+    const token = tokenMatch?.[1] || "";
     const form = document.getElementById("signup");
     const status = document.getElementById("status");
     const button = document.getElementById("submit");
     // Keep the one-time credential in memory only; remove it from browser history immediately.
-    const hasTokenFragment = /^[A-Za-z0-9_-]{43}$/.test(token);
+    const hasTokenFragment = Boolean(tokenMatch);
     if (hasTokenFragment) {
       form.hidden = false;
       history.replaceState(null, "", "/signup");
