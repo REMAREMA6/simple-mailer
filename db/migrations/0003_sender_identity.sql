@@ -29,7 +29,7 @@ BEGIN
       ADD CONSTRAINT sender_config_verified_requires_both_check
       CHECK (verification_status <> 'verified' OR (domain_verified AND sender_verified));
   END IF;
-END $;
+END $$;
 
 INSERT INTO schema_migrations(version) VALUES ('0003_sender_identity')
 ON CONFLICT (version) DO NOTHING;
