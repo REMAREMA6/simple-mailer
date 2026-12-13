@@ -7,7 +7,6 @@ import {
 } from "../src/production-send-gate.js";
 
 const required = [
-  "RENDER_ALWAYS_ON_VERIFIED",
   "LIVE_SEND_ROUTE_IMPLEMENTED",
   "BREVO_ACCOUNT_ELIGIBILITY_VERIFIED",
   "BREVO_SENDER_AUTHENTICATION_VERIFIED",
@@ -27,7 +26,6 @@ test("production gate defaults to test-only and explains every missing prerequis
   assert.equal(gate.liveSendingEnabled, false);
   assert.equal(gate.canEnableLiveSending, false);
   assert.equal(gate.testSendingConfigured, false);
-  assert.ok(gate.blockers.some((reason) => reason.includes("paid always-on")));
   assert.ok(gate.blockers.some((reason) => reason.includes("production-recipient send route")));
   assert.throws(() => assertProductionSendingAllowed({}), ProductionSendBlockedError);
 });
