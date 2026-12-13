@@ -51,6 +51,25 @@ export class DurableBulkExecutionService {
     });
   }
 
+  async processRunnableOperations(
+    workerId: string,
+    operationLimit = 10,
+    batchLimit = 100
+  ): Promise<Array<{ operationId: string; status: "processed" | "error"; result?: BulkExecutionResult }>> {
+    const operationIds = await this.operations.listRunnableOperations(operationLimit);
+    const results: Array<{ operationId: string; status: "processed" | "error"; result?: BulkExecutionResult }> = [];
+    for (const operationId of operationIds) {
+      try {
+        const result = await this.execute(operationId, workerId, batchLimit);
+        results.push({ operationId, status: "processed", result });
+      } catch {
+        // Isolate failures to one operation; the repository's leases and persisted state govern safe recovery.
+        results.push({ operationId, status: "error" });
+      }
+    }
+    return results;
+  }
+
   async list(limit = 50): Promise<SendOperationSummary[]> {
     return this.operations.listOperations(limit);
   }
