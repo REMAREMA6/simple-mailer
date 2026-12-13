@@ -167,6 +167,30 @@ test("individual preview matches text and applies the selected Reply-To", async 
   assert.equal(preview.sendBlockedReasons.length, 0);
 });
 
+test("preview rejects an empty subject or plain-text body", async () => {
+  const service = new CompositionService(new FakeCompositionRepository());
+  await assert.rejects(
+    service.preview({
+      mode: "individual",
+      recipientEmail: "person@example.com",
+      replyToEmail: "reply@example.net",
+      subject: "   ",
+      bodyText: "A message"
+    }),
+    (error: unknown) => error instanceof CompositionError && error.statusCode === 400
+  );
+  await assert.rejects(
+    service.preview({
+      mode: "individual",
+      recipientEmail: "person@example.com",
+      replyToEmail: "reply@example.net",
+      subject: "A subject",
+      bodyText: " \n "
+    }),
+    (error: unknown) => error instanceof CompositionError && error.statusCode === 400
+  );
+});
+
 test("individual preview excludes a suppressed address and blocks an empty eligible send", async () => {
   const service = new CompositionService(new FakeCompositionRepository());
   const preview = await service.preview({
