@@ -240,7 +240,7 @@ export class PostgresSendOperationRepository {
   /** Atomically claims one queued occurrence and reserves one unit of daily quota. */
   async claimNextAttempt(operationId: string, workerId: string, dailyLimit: number, leaseSeconds = 120): Promise<
     { kind: "claimed"; attempt: SendAttemptRecord } |
-    { kind: "idle" | "cancelled" | "quota_exhausted" | "unknown_reconciliation_required" }
+    { kind: "idle" | "cancelled" | "quota_exhausted" | "unknown_reconciliation_required" | "suppressed" }
   > {
     if (!workerId.trim() || workerId.length > 128) throw new SendOperationRepositoryError("A valid worker identifier is required.");
     if (!Number.isSafeInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 1000000) throw new SendOperationRepositoryError("A valid daily quota limit is required.");
@@ -249,6 +249,9 @@ export class PostgresSendOperationRepository {
       const op = await client.query<{ cancelled_at: Date | null }>("SELECT cancelled_at FROM send_operations WHERE id = $1 FOR UPDATE", [operationId]);
       if (!op.rows[0]) throw new SendOperationRepositoryError("The send operation was not found.");
       if (op.rows[0].cancelled_at) return { kind: "cancelled" as const };
+      const suppressedQueued = await client.query(
+        "UPDATE recipient_attempts a SET status = 'not_attempted', failure_reason = 'Recipient is actively suppressed; this occurrence was not submitted.', lease_owner = NULL, lease_expires_at = NULL, updated_at = now() WHERE a.operation_id = $1 AND a.status = 'queued' AND EXISTS (SELECT 1 FROM suppression_entries s WHERE s.email_normalized = lower(btrim(a.recipient_email)) AND s.removed_at IS NULL)",
+        [operationId]);
       const expired = await client.query(
         "UPDATE recipient_attempts SET status = 'unknown', failure_reason = 'Worker lease expired after submission began; reconcile provider outcome before any retry.', lease_owner = NULL, lease_expires_at = NULL, updated_at = now() WHERE operation_id = $1 AND status = 'submitting' AND lease_expires_at <= now()",
         [operationId]);
@@ -264,7 +267,7 @@ export class PostgresSendOperationRepository {
         "WITH next_attempt AS (SELECT id FROM recipient_attempts WHERE operation_id = $1 AND status = 'queued' ORDER BY created_at, id FOR UPDATE SKIP LOCKED LIMIT 1) UPDATE recipient_attempts a SET status = 'submitting', lease_owner = $2, lease_expires_at = now() + ($3::text || ' seconds')::interval, updated_at = now() FROM next_attempt n WHERE a.id = n.id RETURNING a.id, a.operation_id, a.occurrence_key, a.contact_id, a.recipient_email, a.status, a.provider_message_id, a.failure_reason",
         [operationId, workerId, leaseSeconds]);
       const attempt = claimed.rows[0];
-      if (!attempt) return { kind: "idle" as const };
+      if (!attempt) return (suppressedQueued.rowCount ?? 0) > 0 ? { kind: "suppressed" as const } : { kind: "idle" as const };
       await client.query("UPDATE send_quota_usage SET reserved_count = reserved_count + 1, updated_at = now() WHERE quota_day = (now() AT TIME ZONE 'UTC')::date");
       await client.query("UPDATE send_operations SET status = 'running', started_at = COALESCE(started_at, now()) WHERE id = $1", [operationId]);
       return { kind: "claimed" as const, attempt };
@@ -289,6 +292,39 @@ export class PostgresSendOperationRepository {
     return this.withTransaction(async (client) => {
       const result = await client.query("UPDATE recipient_attempts SET status = 'unknown', failure_reason = 'Worker lease expired; provider outcome requires reconciliation.', lease_owner = NULL, lease_expires_at = NULL, updated_at = now() WHERE operation_id = $1 AND status = 'submitting' AND lease_expires_at <= now()", [operationId]);
       return result.rowCount ?? 0;
+    });
+  }
+
+  async findSuppressedRecipients(emails: string[]): Promise<string[]> {
+    const normalized = [...new Set(emails.map((email) => email.trim().toLowerCase()))];
+    if (!normalized.length) return [];
+    return this.withClient(async (client) => {
+      const result = await client.query<{ email_normalized: string }>(
+        "SELECT email_normalized FROM suppression_entries WHERE email_normalized = ANY($1::text[]) AND removed_at IS NULL",
+        [normalized]
+      );
+      return result.rows.map((row) => row.email_normalized);
+    });
+  }
+
+  async isSuppressed(email: string): Promise<boolean> {
+    const normalized = email.trim().toLowerCase();
+    return this.withClient(async (client) => {
+      const result = await client.query(
+        "SELECT 1 FROM suppression_entries WHERE email_normalized = $1 AND removed_at IS NULL LIMIT 1",
+        [normalized]
+      );
+      return result.rowCount === 1;
+    });
+  }
+
+  async markClaimedNotAttempted(operationId: string, attemptId: string, reason: string): Promise<boolean> {
+    return this.withClient(async (client) => {
+      const result = await client.query(
+        "UPDATE recipient_attempts SET status = 'not_attempted', failure_reason = $3, lease_owner = NULL, lease_expires_at = NULL, updated_at = now() WHERE operation_id = $1 AND id = $2 AND status = 'submitting'",
+        [operationId, attemptId, reason]
+      );
+      return result.rowCount === 1;
     });
   }
 
