@@ -6,7 +6,7 @@ on:
     paths:
       - "src/**"
       - "public/sender.html"
-      - "test/sender.test.ts"
+      - "test/sender*.test.ts"
       - "db/migrations/0003_sender_identity.sql"
       - "db/tests/verify_o003_sender_identity.sql"
       - "package.json"
