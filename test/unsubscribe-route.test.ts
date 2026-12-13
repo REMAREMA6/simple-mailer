@@ -29,6 +29,10 @@ test("unsubscribe GET is a read-only confirmation page and never applies suppres
     await app.ready();
     const response = await app.inject({ method: "GET", url: `/unsubscribe/${"A".repeat(43)}` });
     assert.equal(response.statusCode, 200);
+    assert.equal(response.headers["cache-control"], "no-store");
+    assert.equal(response.headers["referrer-policy"], "no-referrer");
+    assert.equal(response.headers["x-robots-tag"], "noindex, nofollow");
+    assert.match(response.headers["content-security-policy"] ?? "", /default-src 'none'/);
     assert.match(response.body, /Confirm unsubscribe/);
     assert.match(response.body, /method="post"/);
     assert.equal(reads, 1);
@@ -53,6 +57,9 @@ test("unsubscribe confirmation POST applies the explicit confirmation", async ()
     await app.ready();
     const response = await app.inject({ method: "POST", url: `/unsubscribe/${"B".repeat(43)}/confirm` });
     assert.equal(response.statusCode, 200);
+    assert.equal(response.headers["cache-control"], "no-store");
+    assert.equal(response.headers["referrer-policy"], "no-referrer");
+    assert.equal(response.headers["x-robots-tag"], "noindex, nofollow");
     assert.match(response.body, /You are unsubscribed/);
     assert.equal(confirmations, 1);
   } finally {
