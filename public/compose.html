@@ -244,10 +244,12 @@
       const context = await api("/api/composition/context");
       state.sender = context.sender;
       state.groups = context.groups;
-      const ready = context.sender.verification_status === "verified"
-        && context.sender.domain_verified && context.sender.sender_verified;
+      const ready = context.sender.sender_verified
+        && (context.sender.domain_verified || context.testSenderCanUseBrevoRewrite === true);
       $("sender-context").textContent = context.sender.display_name && context.sender.sender_email
-        ? "From: " + context.sender.display_name + " <" + context.sender.sender_email + "> · " + (ready ? "Verified" : "Sending blocked until verified")
+        ? "From: " + context.sender.display_name + " <" + context.sender.sender_email + "> · " + (ready
+          ? (context.sender.domain_verified ? "Verified" : "Test-only ready; Brevo may replace the From address")
+          : "Sending blocked until sender address is verified")
         : "Sender identity has not been configured yet. Configure it in Sender settings before sending.";
       $("reply-to").value = context.sender.reply_to_email || "";
       renderGroups();
