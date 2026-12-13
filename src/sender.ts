@@ -212,6 +212,7 @@ export function buildBrevoTransactionalPayload(input: {
   subject: string;
   textContent: string;
   replyToEmail?: string;
+  correlationId?: string;
 }) {
   if (input.recipients.length !== 1) {
     throw new SenderError(400, "Exactly one recipient is allowed per Brevo message request.");
@@ -232,6 +233,7 @@ export function buildBrevoTransactionalPayload(input: {
     })),
     subject: input.subject,
     textContent: input.textContent,
-    replyTo: { email: replyToEmail }
+    replyTo: { email: replyToEmail },
+    ...(input.correlationId ? { headers: { "X-Mailin-custom": `simple-mailer-attempt:${input.correlationId}` } } : {})
   };
 }
