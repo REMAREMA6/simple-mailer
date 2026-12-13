@@ -7,6 +7,8 @@ on:
       - "src/brevo-submission.ts"
       - "src/durable-brevo-submission.ts"
       - "src/durable-bulk-execution.ts"
+      - "src/worker.ts"
+      - "src/worker-config.ts"
       - "db/migrations/0007_durable_bulk_recovery.sql"
       - "db/migrations/0010_quota_scope_isolation.sql"
       - "src/server.ts"
