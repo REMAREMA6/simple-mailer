@@ -122,6 +122,13 @@ try {
         }]
       } });
     }
+    if (url.pathname === "/api/sending/readiness" && method === "GET") {
+      return route.fulfill({ json: {
+        mode: "test-only", liveSendingEnabled: false, canEnableLiveSending: false,
+        testSendingConfigured: false,
+        blockers: ["A paid always-on sending host has not been verified.", "A production-recipient send route has not been implemented and separately reviewed."]
+      } });
+    }
     if (url.pathname.startsWith("/admin/api/invitations/") && url.pathname.endsWith("/revoke") && method === "POST") {
       assert.equal(request.headers()["authorization"], "Bearer test-admin-key-0123456789-abcdef-0123456789");
       return route.fulfill({ status: 204, body: "" });
@@ -482,7 +489,8 @@ try {
   );
   await senderPage.getByRole("button", { name: "Refresh Brevo verification" }).click();
   await senderPage.getByText("Brevo verification status refreshed.").waitFor();
-  await senderPage.getByText("Allowed", { exact: true }).waitFor();
+  await senderPage.getByText("Verified", { exact: true }).first().waitFor();
+  await senderPage.getByText("Live sending blocked — test-only mode").waitFor();
   await senderPage.screenshot({ path: path.join(artifactsDir, "sender-desktop.png"), fullPage: true });
 
   await senderPage.setViewportSize({ width: 390, height: 844 });
