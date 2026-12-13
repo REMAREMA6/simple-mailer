@@ -572,6 +572,7 @@ try {
   // Plain-text composition, draft restore, template isolation and bulk preview.
   const composePage = await context.newPage();
   composePage.on("pageerror", (error) => pageErrors.push(error.message));
+  composePage.on("dialog", (dialog) => dialog.accept());
   await composePage.goto(baseUrl + "/compose");
   await composePage.getByRole("heading", { name: "Compose a message" }).waitFor();
   // Keep the composition surface plain-text only: no attachment, rich-text or embedded editor controls.
