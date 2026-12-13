@@ -235,6 +235,7 @@ test("invitation signup endpoint redeems a link without requiring a prior sessio
 });
 
 
+// CI validation marker for the protected invitation UI and API.
 test("administrator invitation API rejects requests without the admin key", async () => {
   let createCalls = 0;
   const app = buildServer({
