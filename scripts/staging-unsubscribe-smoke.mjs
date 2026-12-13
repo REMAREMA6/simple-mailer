@@ -95,7 +95,7 @@ try {
     "SELECT count(*)::int AS count FROM provider_webhook_events WHERE provider_message_id = $1",
     [probeMessageId]
   );
-  const webhook = await requestWithWakeRetry(`${baseUrl}/webhooks/brevo`, {
+  const webhook = await fetch(`${baseUrl}/webhooks/brevo`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
