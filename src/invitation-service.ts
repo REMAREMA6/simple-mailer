@@ -114,7 +114,7 @@ export class InvitationService {
       if (!row) throw new InvitationError("invalid");
       if (row.consumed_at) throw new InvitationError("used");
       if (row.revoked_at) throw new InvitationError("invalid");
-      if (new Date(row.expires_at).getTime() <= Date.now()) throw new InvitationError("expired");
+      if (row.expires_at.getTime() <= Date.now()) throw new InvitationError("expired");
       if (row.email_normalized !== email) throw new InvitationError("email_mismatch");
 
       await client.query("SELECT pg_advisory_xact_lock(81024001)");
