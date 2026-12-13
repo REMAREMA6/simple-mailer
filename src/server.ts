@@ -2,6 +2,7 @@ import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import cookie from "@fastify/cookie";
 import fastifyStatic from "@fastify/static";
 import path from "node:path";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { AuthError, AuthService, SESSION_COOKIE, sessionCookieOptions, safeEqual } from "./auth.js";
 import { PostgresAuthRepository } from "./auth-repository.js";
@@ -92,11 +93,17 @@ export function buildServer(options: {
 
   app.get("/login", async (_request, reply) => reply.sendFile("login.html"));
   app.get("/signup", async (_request, reply) => {
-    reply.header("Cache-Control", "no-store");
-    reply.header("Referrer-Policy", "no-referrer");
-    reply.header("X-Robots-Tag", "noindex, nofollow");
-    reply.header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
-    return reply.sendFile("signup.html");
+    const signupPage = await readFile(
+      path.join(options.publicDir ?? path.resolve(process.cwd(), "public"), "signup.html"),
+      "utf8"
+    );
+    return reply
+      .type("text/html; charset=utf-8")
+      .header("Cache-Control", "no-store")
+      .header("Referrer-Policy", "no-referrer")
+      .header("X-Robots-Tag", "noindex, nofollow")
+      .header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+      .send(signupPage);
   });
 
   app.post<{ Body: { token?: string; email?: string; password?: string } }>(
