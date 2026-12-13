@@ -14,6 +14,7 @@ on:
       - "test/auth-session-database.test.ts"
       - "test/bootstrap.test.ts"
       - "test/server.test.ts"
+      - "test/composition.test.ts"
       - "db/migrations/0002_authentication.sql"
       - "db/tests/verify_o001_auth_schema.sql"
       - "package.json"
