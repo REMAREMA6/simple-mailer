@@ -13,7 +13,6 @@
     color: "#174d35", boxShadow: "0 8px 28px #17251f18",
     font: "600 13px/1.45 system-ui, sans-serif"
   });
-  document.addEventListener("DOMContentLoaded", () => document.body.append(banner));
   if (document.body) document.body.append(banner);
 
   function show(message) {
