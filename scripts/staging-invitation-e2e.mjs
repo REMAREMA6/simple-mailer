@@ -11,6 +11,8 @@ if (!databaseUrl || !baseUrl) {
 // This runner is intentionally bound to the isolated Neon test branch secret in GitHub Actions.
 // The live test runner uses only the isolated staging Neon connection.
 const pool = new Pool({ connectionString: databaseUrl, max: 2 });
+const acceptanceLock = await pool.connect();
+await acceptanceLock.query("SELECT pg_advisory_lock(hashtext($1))", ["simple-mailer-staging-live-acceptance"]);
 const token = randomBytes(32).toString("base64url");
 const tokenHash = createHash("sha256").update(token).digest("hex");
 const email = `staging-e2e-${randomUUID()}@example.invalid`;
@@ -301,6 +303,8 @@ try {
     );
     console.log("PASS: isolated Neon staging branch returned to zero accounts, invitations, audit events and contacts.");
   } finally {
+    await acceptanceLock.query("SELECT pg_advisory_unlock(hashtext($1))", ["simple-mailer-staging-live-acceptance"]);
+    acceptanceLock.release();
     await pool.end();
   }
 }
