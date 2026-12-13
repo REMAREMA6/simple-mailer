@@ -13,7 +13,7 @@ The configuration is stored in the singleton Neon `sender_config` row. Changing 
 ## Provider status
 
 The server uses `BREVO_API_KEY` (server-only) to query:
-- `GET https://api.brevo.com/v3/senders/domains`: the matching domain must have both `verified=true` and `authenticated=true`.
+- `GET https://api.brevo.com/v3/senders/domains/{domainName}`: the configured domain must match the response and have both `verified=true` and `authenticated=true`.
 - `GET https://api.brevo.com/v3/senders`: the exact configured sender email must exist with `active=true`.
 
 The application stores the provider status, sender ID, check timestamp and a sanitized explanation. Missing API key, API errors or network errors produce `unavailable` and clear both verified flags. Sending remains blocked unless status is `verified` and both flags are true.
