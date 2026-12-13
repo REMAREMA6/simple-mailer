@@ -265,7 +265,7 @@ export class PostgresSendOperationRepository {
         [operationId, workerId, leaseSeconds]);
       const attempt = claimed.rows[0];
       if (!attempt) return { kind: "idle" as const };
-      await client.query("UPDATE send_quota_usage SET reserved_count = reserved_count + 1, updated_at = now() WHERE quota_day = (now() AT TIME ZONE 'UTC')::date", [dailyLimit]);
+      await client.query("UPDATE send_quota_usage SET reserved_count = reserved_count + 1, updated_at = now() WHERE quota_day = (now() AT TIME ZONE 'UTC')::date");
       await client.query("UPDATE send_operations SET status = 'running', started_at = COALESCE(started_at, now()) WHERE id = $1", [operationId]);
       return { kind: "claimed" as const, attempt };
     });
@@ -274,8 +274,10 @@ export class PostgresSendOperationRepository {
   /** Cancellation is cooperative: already-submitting/accepted attempts are never rewritten. */
   async cancelOperation(operationId: string): Promise<boolean> {
     return this.withTransaction(async (client) => {
-      const op = await client.query("SELECT id FROM send_operations WHERE id = $1 FOR UPDATE", [operationId]);
+      const op = await client.query<{ id: string; status: string }>("SELECT id, status FROM send_operations WHERE id = $1 FOR UPDATE", [operationId]);
       if (!op.rows[0]) return false;
+      if (op.rows[0].status === "cancelled") return true;
+      if (["completed", "partial", "failed"].includes(op.rows[0].status)) return false;
       await client.query("UPDATE recipient_attempts SET status = 'not_attempted', failure_reason = 'Operation cancelled before this occurrence was submitted.', updated_at = now() WHERE operation_id = $1 AND status = 'queued'", [operationId]);
       await client.query("UPDATE send_operations SET cancelled_at = COALESCE(cancelled_at, now()), status = 'cancelled', completed_at = now() WHERE id = $1", [operationId]);
       return true;
