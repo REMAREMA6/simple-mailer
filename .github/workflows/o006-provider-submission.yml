@@ -1,0 +1,50 @@
+name: O-006 provider submission contract
+
+on:
+  push:
+    branches: [developer/simple-mailer-workspace]
+    paths:
+      - "src/brevo-submission.ts"
+      - "src/send-operation-repository.ts"
+      - "src/sender.ts"
+      - "test/brevo-submission.test.ts"
+      - "test/send-operation-database.test.ts"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - ".github/workflows/o006-provider-submission.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: o006-provider-submission-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.INVITATION_TEST_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+      - name: Install dependencies
+        run: npm install --include=dev --no-audit --no-fund
+      - name: Type-check
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
+      - name: Require isolated Neon test database
+        shell: bash
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::INVITATION_TEST_DATABASE_URL must be configured with the isolated Neon test branch connection string."
+            exit 1
+          fi
+      - name: Run mocked Brevo safety and rollback-only Neon submission persistence tests
+        run: node --import tsx --test test/brevo-submission.test.ts test/send-operation-database.test.ts
