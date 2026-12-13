@@ -80,7 +80,7 @@ test("queued bulk creation preflights the whole recipient batch before persisten
 
 test("bulk worker submits one recipient per request and persists each accepted outcome", async () => {
   const f = fixture();
-  const service = new DurableBulkExecutionService(f.provider, f.repository, 10);
+  const service = new DurableBulkExecutionService(f.provider, f.repository, 10, { async issueForAttempt() { return "https://demo.example.invalid/unsubscribe/mock-token"; } });
   const result = await service.execute(f.operation.id, "worker-unit-test", 10);
   assert.equal(f.calls.length, 2);
   assert.ok(f.calls.every((call) => call.to.length === 1));
