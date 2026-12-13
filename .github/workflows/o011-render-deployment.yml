@@ -43,10 +43,6 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run Playwright UI smoke and capture screenshots
         run: npm run test:ui
-      - name: Install Chromium for responsive UI checks
-        run: npx playwright install --with-deps chromium
-      - name: Run Playwright UI smoke and capture screenshots
-        run: npm run test:ui
       - name: Retain O-011 verification evidence
         if: always()
         uses: actions/upload-artifact@v4
