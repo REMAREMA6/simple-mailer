@@ -54,7 +54,7 @@ export function buildServer(options: {
       || (pathname === "/signup" && request.method === "GET")
       || (pathname === "/admin/invitations" && request.method === "GET")
       || (pathname === "/admin/api/invitations" && request.method === "POST")
-      || (request.method === "POST" && /^\\/admin\\/api\\/invitations\\/[^/]+\\/revoke$/.test(pathname))
+      || (request.method === "POST" && pathname.startsWith("/admin/api/invitations/") && pathname.endsWith("/revoke"))
       || (pathname === "/auth/login" && request.method === "POST")
       || (pathname === "/auth/signup" && request.method === "POST")) return;
 
@@ -142,7 +142,8 @@ export function buildServer(options: {
       const ttlHours = typeof request.body?.ttlHours === "number" ? request.body.ttlHours : 72;
       try {
         const invitation = await options.invitations.create(email, "application-admin", ttlHours);
-        const baseUrl = options.publicAppUrl.replace(/\\/+$/, "");
+        let baseUrl = options.publicAppUrl;
+        while (baseUrl.endsWith("/")) baseUrl = baseUrl.slice(0, -1);
         return reply.code(201).send({
           id: invitation.id,
           email: invitation.email,
