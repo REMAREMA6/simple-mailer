@@ -12,6 +12,17 @@ mkdirSync(artifactsDir, { recursive: true });
 
 const server = createServer(async (request, response) => {
   const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
+  if (pathname === "/static/queue-runner.js") {
+    try {
+      const script = await readFile(path.join(publicDir, "queue-runner.js"));
+      response.writeHead(200, { "content-type": "application/javascript; charset=utf-8" });
+      response.end(script);
+    } catch {
+      response.writeHead(404);
+      response.end("Not found");
+    }
+    return;
+  }
   const file = pathname === "/demo"
     ? "demo.html"
     : pathname === "/signup"
@@ -146,6 +157,9 @@ try {
     const method = request.method();
     const body = method !== "GET" && method !== "DELETE" ? request.postDataJSON() : null;
 
+    if (url.pathname === "/api/send-operations/resume-pending" && method === "POST") {
+      return route.fulfill({ json: { processedOperations: 0, hasPending: false, shouldContinue: false, blocked: false } });
+    }
     if (url.pathname === "/api/send-operations" && method === "GET") {
       return route.fulfill({ json: { operations: [{
         operationId: "operation-ui-1", status: "partial", subject: "Demo campaign",
@@ -170,7 +184,7 @@ try {
       return route.fulfill({ json: {
         mode: "test-only", liveSendingEnabled: false, canEnableLiveSending: false,
         testSendingConfigured: false,
-        blockers: ["A paid always-on sending host has not been verified.", "A production-recipient send route has not been implemented and separately reviewed."]
+        blockers: ["A production-recipient send route has not been implemented and separately reviewed."]
       } });
     }
     if (url.pathname.startsWith("/admin/api/invitations/") && url.pathname.endsWith("/revoke") && method === "POST") {
