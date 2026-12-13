@@ -6,6 +6,7 @@ on:
     paths:
       - "src/**"
       - "db/migrations/0001_initial_persistence.sql"
+      - "db/migrations/0010_quota_scope_isolation.sql"
       - "db/tests/verify_o002_schema.sql"
       - "test/**"
       - "package.json"
