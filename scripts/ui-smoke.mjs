@@ -12,8 +12,12 @@ mkdirSync(artifactsDir, { recursive: true });
 
 const server = createServer(async (request, response) => {
   const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
-  const file = pathname === "/settings/recipients" || pathname === "/recipients.html"
-    ? "recipients.html"
+  const file = pathname === "/signup"
+    ? "signup.html"
+    : pathname === "/admin/invitations"
+      ? "admin-invitations.html"
+      : pathname === "/settings/recipients" || pathname === "/recipients.html"
+        ? "recipients.html"
     : pathname === "/settings/sender" || pathname === "/sender.html"
       ? "sender.html"
       : pathname === "/compose" || pathname === "/compose.html"
@@ -96,6 +100,15 @@ try {
     const method = request.method();
     const body = method !== "GET" && method !== "DELETE" ? request.postDataJSON() : null;
 
+    if (url.pathname === "/admin/api/invitations" && method === "POST") {
+      assert.equal(request.headers()["authorization"], "Bearer test-admin-key");
+      return route.fulfill({ status: 201, json: {
+        id: "invite-ui-1",
+        email: body.email,
+        expiresAt: new Date(Date.now() + 3600000).toISOString(),
+        url: baseUrl + "/signup#token=" + "a".repeat(43)
+      } });
+    }
     if (url.pathname === "/api/contacts" && method === "GET") {
       return route.fulfill({ json: contacts.filter((contact) => {
         const search = (url.searchParams.get("search") ?? "").toLowerCase();
@@ -336,6 +349,30 @@ try {
 
     return route.fulfill({ status: 404, json: { error: "Unmocked UI API request: " + method + " " + url.pathname } });
   });
+
+  // Private signup and administrator invitation screens.
+  await page.goto(baseUrl + "/signup");
+  await page.locator("#signup").waitFor({ state: "hidden" });
+  await page.getByText("This signup link is missing or invalid.").waitFor();
+  await page.goto(baseUrl + "/signup#token=" + "a".repeat(43));
+  await page.locator("#signup").waitFor({ state: "visible" });
+  assert.equal(new URL(page.url()).hash, "", "Signup token must be removed from the visible browser URL.");
+
+  const adminPage = await context.newPage();
+  adminPage.on("pageerror", (error) => pageErrors.push(error.message));
+  await adminPage.goto(baseUrl + "/admin/invitations");
+  await adminPage.getByRole("heading", { name: "Create a client signup link" }).waitFor();
+  await adminPage.getByLabel("Administrator key").fill("test-admin-key");
+  await adminPage.getByLabel("Person's email address").fill("client@example.test");
+  await adminPage.getByRole("button", { name: "Create one-time link" }).click();
+  await adminPage.locator("#signup-link").waitFor({ state: "visible" });
+  assert.match(await adminPage.locator("#signup-link").inputValue(), /#token=/);
+  assert.equal(new URL(adminPage.url()).pathname, "/admin/invitations");
+  await adminPage.screenshot({ path: path.join(artifactsDir, "admin-invitations-desktop.png"), fullPage: true });
+  await adminPage.setViewportSize({ width: 390, height: 844 });
+  const adminOverflow = await adminPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  assert.equal(adminOverflow, false, "Admin invitation page should not overflow horizontally on mobile.");
+  await adminPage.close();
 
   // Contacts, derived groups and CSV preview/finalization.
   await page.goto(baseUrl + "/settings/recipients");
