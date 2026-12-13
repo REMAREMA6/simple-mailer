@@ -25,11 +25,12 @@
       <label for="password">Create a password</label>
       <input id="password" name="password" type="password" autocomplete="new-password" minlength="14" maxlength="1024" required>
       <button id="submit" type="submit">Create account</button>
-      <div id="status" role="status" aria-live="polite"></div>
     </form>
+    <div id="status" role="status" aria-live="polite"></div>
   </main>
   <script>
     const token = new URLSearchParams(location.search).get("token") || "";
+    if (token) history.replaceState(null, "", "/signup");
     const form = document.getElementById("signup");
     const status = document.getElementById("status");
     const button = document.getElementById("submit");
