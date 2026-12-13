@@ -5,6 +5,7 @@ on:
     branches: [developer/simple-mailer-workspace]
     paths:
       - "render.yaml"
+      - "render.invitation-test.yaml"
       - "scripts/verify-render-blueprint.rb"
       - "src/**"
       - "scripts/ui-smoke.mjs"
@@ -50,7 +51,6 @@ jobs:
           name: o011-render-deployment-evidence
           path: |
             o011-blueprint-verification.txt
-            artifacts/*.png
             artifacts/*.png
           if-no-files-found: ignore
           retention-days: 30
