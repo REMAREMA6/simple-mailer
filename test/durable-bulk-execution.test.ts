@@ -18,7 +18,7 @@ function fixture() {
     reply_to_email_snapshot: "reply@example.invalid", recipient_total: attempts.length,
     created_at: now, started_at: null, completed_at: null, attempts
   };
-  const calls: Array<{ to: Array<{ email: string }>; replyTo: { email: string }; textContent: string }> = [];
+  const calls: Array<{ to: Array<{ email: string }>; replyTo: { email: string }; textContent: string; headers?: Record<string, string> }> = [];
   const repository = {
     async findSuppressedRecipients() { return []; },
     async isSuppressed() { return false; },
@@ -58,7 +58,7 @@ function fixture() {
   };
   const provider = new BrevoSubmissionService({ async assertReadyForSend() { return sender; } },
     "mock-provider-key", new Set(["owner@example.invalid"]), async (_url, init) => {
-      const payload = JSON.parse(String(init?.body)) as { to: Array<{ email: string }>; replyTo: { email: string }; textContent: string };
+      const payload = JSON.parse(String(init?.body)) as { to: Array<{ email: string }>; replyTo: { email: string }; textContent: string; headers?: Record<string, string> };
       calls.push(payload);
       return new Response(JSON.stringify({ messageId: `mock-${calls.length}` }), { status: 201 });
     });
@@ -90,6 +90,7 @@ test("bulk worker submits one recipient per request and persists each accepted o
   assert.ok(f.calls.every((call) => call.to[0]?.email === "owner@example.invalid"));
   assert.ok(f.calls.every((call) => call.replyTo.email === "reply@example.invalid"));
   assert.ok(f.calls.every((call) => call.textContent.includes("https://demo.example.invalid/unsubscribe/")));
+  assert.deepEqual(f.calls.map((call) => call.headers?.["X-Mailin-custom"]), f.attempts.map((attempt) => `simple-mailer-attempt:${attempt.id}`));
   assert.deepEqual(f.attempts.map((attempt) => attempt.status), ["accepted", "accepted"]);
   assert.deepEqual(result.progress, {
     queued: 0, submitting: 0, accepted: 2, delivered: 0, failed: 0, not_attempted: 0, unknown: 0, bounced: 0
