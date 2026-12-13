@@ -1,18 +1,18 @@
 # Developer Handoff
 
 **Current branch:** `developer/simple-mailer-workspace`  
-**Current phase:** O-002 complete; O-001 implementation and automated acceptance verified. O-011 Blueprint and CI are verified; actual Render provisioning awaits the owner's Render connection.  
-**Next outcome:** O-011 — Render paid always-on deployment (GitHub issue #22).
+**Current phase:** O-002 complete; O-001 automated acceptance passed; O-003/O-004/O-005 implementations and Neon migrations are in place, with final responsive UI acceptance being rerun.  
+**Next gated work:** Finish O-005 acceptance, then complete live O-011 deployment before O-006 sending.
 
 ## Continue from here
-1. Read `.developer/README.md`, `.developer/outcome-tracker.md` and `.developer/verification.md`.
-2. Read the O-002 architecture and issue #13.
-3. The additive O-002 schema migration, structural checks and Actions workflow are committed.
-4. O-002 migration `0001_initial_persistence` is applied to the Neon `simple-mailer` project. Workflow run [49042152681](https://github.com/REMAREMA6/simple-mailer/actions/runs/49042152681) passed schema constraints, unique attempt identity, committed state transition, fresh-connection durability, compute restart persistence and test-data cleanup.
-5. O-002 is complete. O-001 implementation and automated acceptance are verified in Actions run [49043045941](https://github.com/REMAREMA6/simple-mailer/actions/runs/49043045941): typecheck/build, compiled bootstrap fail-closed check and 22/22 tests passed. Neon-backed throttling and session integration tests passed; test mutations were rolled back. Evidence artifact `o001-authentication-evidence` is attached.
-6. The real owner account has not been provisioned. Keep issue #12 open until O-011 creates the Render service and the owner supplies the intended account email/password and deployment-only bootstrap token securely. Never invent credentials or seed a placeholder account.
-7. O-011 Blueprint and CI are now complete. Actions run [49043349363](https://github.com/REMAREMA6/simple-mailer/actions/runs/49043349363) passed Blueprint validation, typecheck/build and app tests; artifact `o011-render-deployment-evidence` is retained. Current plan verified: `0.5c-512mb`, 0.5 CPU/512 MB, $7/month per instance; paid web services do not spin down; background workers are available continuously on the same plan (separate compute charge).
-8. Actual Render service creation is blocked until the Render account integration is connected. Do not pretend the service is deployed. Once connected: create the Blueprint from `render.yaml`, set the Neon pooled `DATABASE_URL` without logging it, deploy, verify `/health`, test a Render restart/recovery against Neon, then run the one-time owner bootstrap after the owner supplies intended credentials. Do not expose the Neon API key, database URI or other secret values. All Neon operations remain in GitHub Actions.
+1. Read `.developer/README.md`, `.developer/outcome-tracker.md`, `.developer/verification.md`, and the relevant outcome notes.
+2. O-002 is complete. The Neon project `simple-mailer` was provisioned via GitHub Actions using the repository secret `NEON`; the initial schema and durability acceptance passed in run [49042152681](https://github.com/REMAREMA6/simple-mailer/actions/runs/49042152681).
+3. O-001 authentication and route-security acceptance passed in run [49046314886](https://github.com/REMAREMA6/simple-mailer/actions/runs/49046314886). Do not provision the actual owner account until Render is live and the owner provides intended credentials plus a one-time bootstrap token.
+4. O-003 sender identity, O-004 recipient management and O-005 composition/drafts/templates are implemented with additive Neon migrations, application tests and responsive Playwright checks. The latest combined acceptance runs are recorded in `.developer/outcome-tracker.md`. Review failures and rerun until green before advancing.
+5. All Neon operations must continue through GitHub Actions using `NEON`; never run database commands from a local or agent terminal. The workflows retrieve and mask the connection URI at runtime. Do not log secrets or use destructive resets.
+6. O-011 Blueprint validation and production build are implemented. Render currently exposes one workspace named `Rema6's workspace`, but no workspace has been selected. Ask the owner to confirm this is the intended workspace before creating the service or changing any Render resource. Then follow the Render deploy skill, inject the Neon pooled connection URL as a secret environment variable, deploy, verify `/health`, and test restart/recovery.
+7. O-006 must not start live sends until O-005 and live O-011 pass. Use only an explicit allowlist of owner-controlled test addresses. Never send to real recipients. A Brevo API key and test-address allowlist will be needed for real provider acceptance; the Neon key is not a Brevo credential.
+8. Continue O-007 through O-013 in the architecture registry order. Update each GitHub issue and this workspace tracker as work proceeds. Do not close issues or mark outcomes complete without all acceptance evidence.
 
 ## Safety boundaries
 - No real-recipient email sending.
@@ -20,4 +20,4 @@
 - No destructive database reset against the shared Neon database.
 - Do not alter the Architect's branch.
 - Do not mark an outcome complete without its required evidence.
-- Ask the owner only for a genuine product decision or missing access; do not interrupt for routine engineering choices.
+- Ask the owner only for genuine product decisions or missing access; do not interrupt for routine engineering choices.
