@@ -24,7 +24,7 @@ permissions:
 
 concurrency:
   group: invitation-staging-live-smoke
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   staging-live-smoke:
