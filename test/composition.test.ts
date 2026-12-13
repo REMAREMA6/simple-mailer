@@ -63,6 +63,7 @@ class FakeCompositionRepository implements CompositionRepository {
   drafts: DraftRecord[] = [];
   templates: TemplateRecord[] = [];
   private draftSequence = 0;
+  private draftSequence = 0;
 
   async getSenderSnapshot() { return { ...this.sender }; }
   async getSuppressionReason(email: string) { return this.suppressedEmails.get(email) ?? null; }
