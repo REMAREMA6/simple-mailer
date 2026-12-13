@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: simple-mailer-invitation-db-acceptance
+  group: o005-composition-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
