@@ -93,7 +93,8 @@ assert.ok(!evidence.includes("| Iris | 11 |"), "Stale Iris source count remains 
 
 for (const [name, file] of captureFiles) {
   const record = perReference.get(name);
-  const label = name === "Roundcube Webmail 1.7.7" ? "Roundcube Webmail" : name;
+  const label = name === "Roundcube Webmail 1.7.7" ? "Roundcube Webmail"
+    : name === "JMAP Webmail 1.7.3" ? "JMAP Webmail template components" : name;
   const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const row = new RegExp(`\\| \\[?${escaped}\\]?[^\\n]*\\| ${record.runtimeRules} runtime rules, ${record.sourceRules} source rules`);
   assert.match(readme, row, `README count mismatch for ${name}`);
