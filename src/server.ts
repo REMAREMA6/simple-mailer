@@ -19,6 +19,8 @@ import { BrevoSubmissionError, BrevoSubmissionService, parseTestRecipientAllowli
 import { PostgresSendOperationRepository } from "./send-operation-repository.js";
 import type { DurableTestRecipient } from "./durable-brevo-submission.js";
 import { DurableBulkExecutionService } from "./durable-bulk-execution.js";
+import { PostgresUnsubscribeRepository } from "./unsubscribe-repository.js";
+import { UnsubscribeService } from "./unsubscribe-service.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -40,6 +42,7 @@ export function buildServer(options: {
     | "listTemplates" | "getTemplate" | "createTemplate" | "updateTemplate" | "deleteTemplate"
   >;
   bulkExecution?: Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get">;
+  unsubscribe?: Pick<UnsubscribeService, "getConfirmation" | "confirm">;
   webhookToken?: string;
   invitations?: Pick<InvitationService, "create" | "redeem" | "revoke">;
   invitationAdminToken?: string;
@@ -718,9 +721,28 @@ export function buildServer(options: {
     return reply.code(204).send();
   });
 
-  app.get("/unsubscribe/:token", async (_request, reply) => {
+  app.get<{ Params: { token: string } }>("/unsubscribe/:token", async (request, reply) => {
     reply.type("text/html; charset=utf-8");
-    return reply.send("<main><h1>Unsubscribe confirmation</h1><p>Unsubscribe processing is implemented in the unsubscribe outcome.</p></main>");
+    if (!options.unsubscribe) {
+      return reply.code(503).send("<main><h1>Unsubscribe unavailable</h1><p>Please try again later.</p></main>");
+    }
+    const status = await options.unsubscribe.getConfirmation(request.params.token);
+    if (status === "invalid") return reply.code(404).send("<main><h1>Invalid link</h1><p>This unsubscribe link is not valid.</p></main>");
+    if (status === "expired") return reply.code(410).send("<main><h1>Link expired</h1><p>This unsubscribe link has expired.</p></main>");
+    if (status === "already_unsubscribed") return reply.send("<main><h1>Already unsubscribed</h1><p>This address is already unsubscribed.</p></main>");
+    return reply.send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confirm unsubscribe</title></head><body><main><h1>Confirm unsubscribe</h1><p>Confirm that you want to stop receiving future emails from this sender.</p><form method="post" action="/unsubscribe/${request.params.token}/confirm"><button type="submit">Unsubscribe</button></form></main></body></html>`);
+  });
+
+  app.post<{ Params: { token: string } }>("/unsubscribe/:token/confirm", async (request, reply) => {
+    reply.type("text/html; charset=utf-8");
+    if (!options.unsubscribe) {
+      return reply.code(503).send("<main><h1>Unsubscribe unavailable</h1><p>Please try again later.</p></main>");
+    }
+    const result = await options.unsubscribe.confirm(request.params.token);
+    if (result.status === "invalid") return reply.code(404).send("<main><h1>Invalid link</h1><p>This unsubscribe link is not valid.</p></main>");
+    if (result.status === "expired") return reply.code(410).send("<main><h1>Link expired</h1><p>This unsubscribe link has expired.</p></main>");
+    if (result.status === "already_unsubscribed") return reply.send("<main><h1>Already unsubscribed</h1><p>This address is already unsubscribed.</p></main>");
+    return reply.send("<main><h1>You are unsubscribed</h1><p>This email address will no longer receive campaign messages.</p></main>");
   });
 
   app.post("/webhooks/brevo", async () => ({ accepted: true }));
@@ -748,11 +770,16 @@ async function main() {
   const pool = new Pool({ connectionString: databaseUrl, max: 10, ssl: { rejectUnauthorized: true } });
   const auth = new AuthService(new PostgresAuthRepository(pool), pepper);
   const sender = new SenderService(new PostgresSenderRepository(pool), process.env.BREVO_API_KEY);
-  const bulkExecution = process.env.BREVO_TEST_SENDS_ENABLED === "true"
+  const publicAppUrl = process.env.APP_BASE_URL ?? process.env.RENDER_EXTERNAL_URL;
+  const unsubscribe = publicAppUrl
+    ? new UnsubscribeService(new PostgresUnsubscribeRepository(pool), publicAppUrl)
+    : undefined;
+  const bulkExecution = process.env.BREVO_TEST_SENDS_ENABLED === "true" && unsubscribe
     ? new DurableBulkExecutionService(
         new BrevoSubmissionService(sender, process.env.BREVO_API_KEY, parseTestRecipientAllowlist(process.env.BREVO_TEST_RECIPIENT_ALLOWLIST)),
         new PostgresSendOperationRepository(pool),
-        Number(process.env.BREVO_DAILY_SEND_LIMIT ?? 100)
+        Number(process.env.BREVO_DAILY_SEND_LIMIT ?? 100),
+        unsubscribe
       )
     : undefined;
   const recipients = new RecipientService(new PostgresRecipientRepository(pool));
@@ -760,8 +787,7 @@ async function main() {
   const invitations = new InvitationService(pool);
   const webhookToken = process.env.BREVO_WEBHOOK_BEARER_TOKEN;
   const invitationAdminToken = process.env.INVITATION_ADMIN_TOKEN;
-  const publicAppUrl = process.env.APP_BASE_URL ?? process.env.RENDER_EXTERNAL_URL;
-  const app = buildServer({ auth, sender, recipients, composition, ...(bulkExecution ? { bulkExecution } : {}), invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
+  const app = buildServer({ auth, sender, recipients, composition, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
 
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? "0.0.0.0";
