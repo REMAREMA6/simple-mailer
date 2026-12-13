@@ -145,7 +145,7 @@ export class PostgresSendOperationRepository {
       const result = await client.query<{ id: string }>(
         `WITH claimed AS (
            UPDATE recipient_attempts
-           SET status = 'submitting', updated_at = now()
+           SET status = 'submitting', lease_owner = 'legacy-test-submit', lease_expires_at = now() + interval '120 seconds', updated_at = now()
            WHERE id = $1 AND operation_id = $2 AND status = 'queued'
            RETURNING operation_id
          )
