@@ -36,7 +36,7 @@ export class DurableBrevoSubmissionService {
       throw new BrevoSubmissionError(503, "Test sending is disabled on this service.");
     }
 
-    let operation: SendOperationRecord | null = null;
+    const state: { operation: SendOperationRecord | null } = { operation: null };
     const results = await this.provider.submit({
       recipients: input.recipients,
       subject: input.subject,
@@ -44,25 +44,29 @@ export class DurableBrevoSubmissionService {
       replyToEmail: input.replyToEmail
     }, {
       onPrepared: async (preparedRecipients) => {
-        operation = await this.operations.createOperation({
+        state.operation = await this.operations.createOperation({
           subject: input.subject,
           bodyText: input.textContent,
           recipients: preparedRecipients.map((recipient, index) => ({
             email: recipient.email,
-            occurrenceKey: input.recipients[index]?.occurrenceKey,
-            contactId: input.recipients[index]?.contactId ?? null
+            ...(input.recipients[index]?.occurrenceKey
+              ? { occurrenceKey: input.recipients[index]!.occurrenceKey }
+              : {}),
+            ...(input.recipients[index]?.contactId
+              ? { contactId: input.recipients[index]!.contactId }
+              : {})
           }))
         });
       },
       beforeRecipient: async (_recipient, index) => {
-        const current = operation;
+        const current = state.operation;
         const attempt = current?.attempts[index];
         if (!current || !attempt || !await this.operations.markSubmitting(current.id, attempt.id)) {
           throw new Error("The recipient attempt could not be claimed for submission.");
         }
       },
       afterRecipient: async (result, index) => {
-        const current = operation;
+        const current = state.operation;
         const attempt = current?.attempts[index];
         if (!current || !attempt) {
           throw new Error("The recipient attempt could not be found after submission.");
