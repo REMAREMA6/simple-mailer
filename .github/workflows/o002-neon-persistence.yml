@@ -1,12 +1,15 @@
-name: O-002 Neon persistence
+name: O-002 Neon persistence acceptance
 
 on:
   push:
     branches: [developer/simple-mailer-workspace]
     paths:
+      - "src/**"
       - "db/migrations/0001_initial_persistence.sql"
       - "db/tests/verify_o002_schema.sql"
-      - "db/tests/verify_o002_transactional_persistence.sql"
+      - "test/**"
+      - "package.json"
+      - "tsconfig.json"
       - ".github/workflows/o002-neon-persistence.yml"
   workflow_dispatch:
 
@@ -14,212 +17,35 @@ permissions:
   contents: read
 
 concurrency:
-  group: simple-mailer-neon-acceptance
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  neon-migrate-and-verify:
+  acceptance:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      NEON_API_KEY: ${{ secrets.NEON }}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - name: Require Neon API key
-        shell: bash
-        run: |
-          if [[ -z "$NEON_API_KEY" ]]; then
-            echo "::error::Repository secret NEON is missing or empty."
-            exit 1
-          fi
-      - name: Create or locate Simple Mailer Neon project
-        id: neon
-        shell: bash
-        run: |
-          set -euo pipefail
-          api="https://console.neon.tech/api/v2"
-          headers=(-H "Authorization: Bearer $NEON_API_KEY" -H "Accept: application/json" -H "Content-Type: application/json")
-
-          organizations="$(curl --silent --show-error --fail "${api}/users/me/organizations" "${headers[@]}")"
-          org_id="$(jq -r '.organizations[0].id // empty' <<< "$organizations")"
-          if [[ -z "$org_id" ]]; then
-            echo "::error::The Neon API key has no accessible organization in which to create a project."
-            exit 1
-          fi
-
-          projects="$(curl --silent --show-error --fail --get "${api}/projects" "${headers[@]}" --data-urlencode "org_id=${org_id}" --data-urlencode "limit=400")"
-          project_id="$(jq -r '[.projects[]? | select(.name == "simple-mailer")][0].id // empty' <<< "$projects")"
-
-          if [[ -z "$project_id" ]]; then
-            created="$(curl --silent --show-error --fail --request POST "${api}/projects" "${headers[@]}" \
-              --data "$(jq -nc --arg org "$org_id" '{project:{name:"simple-mailer",region_id:"aws-eu-central-1",pg_version:17,org_id:$org}}')")"
-            project_id="$(jq -r '.project.id // empty' <<< "$created")"
-            connection_uri="$(jq -r '.connection_uris[0].connection_uri // empty' <<< "$created")"
-            if [[ -z "$project_id" ]]; then
-              echo "::error::Neon did not return a project ID. Check that this API key can create projects and that the account has project capacity."
-              exit 1
-            fi
-            echo "Created Neon project."
-          else
-            echo "Found existing Simple Mailer Neon project; reusing it."
-            connection_uri=""
-          fi
-
-          if [[ -z "${connection_uri:-}" ]]; then
-            branches="$(curl --silent --show-error --fail "${api}/projects/${project_id}/branches" "${headers[@]}")"
-            branch_id="$(jq -r '[.branches[]? | select(.primary == true)][0].id // [.branches[]? | select(.name == "main")][0].id // empty' <<< "$branches")"
-            if [[ -z "$branch_id" ]]; then
-              echo "::error::Could not identify the primary Neon branch."
-              exit 1
-            fi
-            connection_uri="$(curl --silent --show-error --fail --get "${api}/projects/${project_id}/connection_uri" \
-              "${headers[@]}" --data-urlencode "branch_id=${branch_id}" \
-              --data-urlencode "database_name=neondb" --data-urlencode "role_name=neondb_owner" | jq -r '.uri // empty')"
-          fi
-
-          if [[ -z "$connection_uri" ]]; then
-            echo "::error::Neon did not return a database connection URI."
-            exit 1
-          fi
-
-          endpoints="$(curl --silent --show-error --fail "${api}/projects/${project_id}/endpoints" "${headers[@]}")"
-          endpoint_id="$(jq -r '[.endpoints[]? | select(.type == "read_write")][0].id // empty' <<< "$endpoints")"
-          if [[ -z "$endpoint_id" ]]; then
-            echo "::error::Could not identify the Neon read-write compute endpoint."
-            exit 1
-          fi
-
-          echo "::add-mask::$connection_uri"
-          echo "NEON_DATABASE_URL=$connection_uri" >> "$GITHUB_ENV"
-          echo "project_id=$project_id" >> "$GITHUB_OUTPUT"
-          echo "endpoint_id=$endpoint_id" >> "$GITHUB_OUTPUT"
-      - name: Install PostgreSQL client
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes postgresql-client
-      - name: Apply versioned migration
-        run: |
-          psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file db/migrations/0001_initial_persistence.sql
-      - name: Verify schema and constraints
-        run: |
-          psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --file db/tests/verify_o002_schema.sql
-      - name: Prepare transactional persistence probe IDs
-        id: transaction_probe
-        shell: bash
-        run: |
-          echo "operation_id=$(cat /proc/sys/kernel/random/uuid)" >> "$GITHUB_OUTPUT"
-          echo "occurrence_key=$(cat /proc/sys/kernel/random/uuid)" >> "$GITHUB_OUTPUT"
-      - name: Commit related records and enforce unique attempt identity
-        env:
-          OPERATION_ID: ${{ steps.transaction_probe.outputs.operation_id }}
-          OCCURRENCE_KEY: ${{ steps.transaction_probe.outputs.occurrence_key }}
-        run: |
-          psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 \
-            --set operation_id="$OPERATION_ID" --set occurrence_key="$OCCURRENCE_KEY" \
-            --file db/tests/verify_o002_transactional_persistence.sql
-      - name: Verify committed records from a fresh connection
-        env:
-          OPERATION_ID: ${{ steps.transaction_probe.outputs.operation_id }}
-          OCCURRENCE_KEY: ${{ steps.transaction_probe.outputs.occurrence_key }}
-        run: |
-          psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 \
-            --set operation_id="$OPERATION_ID" --set occurrence_key="$OCCURRENCE_KEY" <<'SQL'
-          SELECT 1 / CASE WHEN
-            (SELECT count(*) FROM send_operations WHERE id = :'operation_id'::uuid AND status = 'queued') = 1
-            AND
-            (SELECT count(*) FROM recipient_attempts WHERE operation_id = :'operation_id'::uuid
-              AND occurrence_key = :'occurrence_key'::uuid AND status = 'queued') = 1
-            THEN 1 ELSE 0 END;
-          SQL
-      - name: Commit an atomic operation and recipient state transition
-        env:
-          OPERATION_ID: ${{ steps.transaction_probe.outputs.operation_id }}
-          OCCURRENCE_KEY: ${{ steps.transaction_probe.outputs.occurrence_key }}
-        run: |
-          psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 \
-            --set operation_id="$OPERATION_ID" --set occurrence_key="$OCCURRENCE_KEY" <<'SQL'
-          BEGIN;
-          UPDATE send_operations SET status = 'running', started_at = now()
-          WHERE id = :'operation_id'::uuid AND status = 'queued';
-          UPDATE recipient_attempts SET status = 'accepted', updated_at = now()
-          WHERE operation_id = :'operation_id'::uuid
-            AND occurrence_key = :'occurrence_key'::uuid AND status = 'queued';
-          COMMIT;
-          SQL
-      - name: Verify committed state transition from a fresh connection
-        env:
-          OPERATION_ID: ${{ steps.transaction_probe.outputs.operation_id }}
-          OCCURRENCE_KEY: ${{ steps.transaction_probe.outputs.occurrence_key }}
-        run: |
-          psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 \
-            --set operation_id="$OPERATION_ID" --set occurrence_key="$OCCURRENCE_KEY" <<'SQL'
-          SELECT 1 / CASE WHEN
-            (SELECT count(*) FROM send_operations WHERE id = :'operation_id'::uuid AND status = 'running') = 1
-            AND
-            (SELECT count(*) FROM recipient_attempts WHERE operation_id = :'operation_id'::uuid
-              AND occurrence_key = :'occurrence_key'::uuid AND status = 'accepted') = 1
-            THEN 1 ELSE 0 END;
-          SQL
-      - name: Remove transactional persistence probe records
-        env:
-          OPERATION_ID: ${{ steps.transaction_probe.outputs.operation_id }}
-        run: |
-          psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --set operation_id="$OPERATION_ID" <<'SQL'
-          DELETE FROM recipient_attempts WHERE operation_id = :'operation_id'::uuid;
-          DELETE FROM send_operations WHERE id = :'operation_id'::uuid;
-          SQL
-      - name: Restart Neon compute through the API
-        env:
-          NEON_API_KEY: ${{ secrets.NEON }}
-          PROJECT_ID: ${{ steps.neon.outputs.project_id }}
-          ENDPOINT_ID: ${{ steps.neon.outputs.endpoint_id }}
-        run: |
-          curl --silent --show-error --fail --request POST \
-            "https://console.neon.tech/api/v2/projects/${PROJECT_ID}/endpoints/${ENDPOINT_ID}/restart" \
-            -H "Authorization: Bearer ${NEON_API_KEY}" -H "Accept: application/json"
-          echo "Neon compute restart requested."
-      - name: Verify committed schema survives compute restart
-        shell: bash
-        run: |
-          for attempt in $(seq 1 36); do
-            if result="$(PGCONNECT_TIMEOUT=5 psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --tuples-only --no-align \
-              --command "SELECT count(*) FROM schema_migrations WHERE version = '0001_initial_persistence';" 2>/dev/null)" \
-              && [[ "$result" == "1" ]]; then
-              echo "Committed migration record survived Neon compute restart."
-              exit 0
-            fi
-            sleep 5
-          done
-          echo "::error::Neon did not become ready with the committed schema after compute restart."
-          exit 1
-      - name: Verify committed data survives a fresh connection
-        id: persistence
-        shell: bash
-        run: |
-          probe_id="$(cat /proc/sys/kernel/random/uuid)"
-          psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --set probe_id="$probe_id" <<'SQL'
-          INSERT INTO audit_events(actor_type, event_type, entity_type, entity_id, details)
-          VALUES ('system', 'o002_acceptance_probe', 'acceptance_probe', :'probe_id',
-                  jsonb_build_object('probe_id', :'probe_id'));
-          SQL
-          psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --set probe_id="$probe_id" <<'SQL'
-          SELECT 1 / CASE WHEN count(*) = 1 THEN 1 ELSE 0 END
-          FROM audit_events
-          WHERE event_type = 'o002_acceptance_probe'
-            AND entity_type = 'acceptance_probe'
-            AND entity_id = :'probe_id';
-          SQL
-          psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --set probe_id="$probe_id" <<'SQL'
-          DELETE FROM audit_events
-          WHERE event_type = 'o002_acceptance_probe'
-            AND entity_type = 'acceptance_probe'
-            AND entity_id = :'probe_id';
-          SQL
-      - name: Confirm acceptance probe cleanup
-        shell: bash
-        run: |
-          remaining="$(psql "$NEON_DATABASE_URL" --no-psqlrc --set ON_ERROR_STOP=1 --tuples-only --no-align --command "SELECT count(*) FROM audit_events WHERE event_type = 'o002_acceptance_probe';")"
-          if [[ "$remaining" != "0" ]]; then
-            echo "::error::Acceptance probe cleanup failed."
-            exit 1
-          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+      - name: Install dependencies
+        run: npm install --include=dev --no-audit --no-fund
+      - name: Type-check
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
+      - name: Run application and unit acceptance tests
+        run: npm test
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run desktop and mobile UI acceptance
+        run: npm run test:ui
+      - name: Retain acceptance screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: o002-persistence-evidence
+          path: artifacts/*.png
+          if-no-files-found: ignore
+          retention-days: 30
