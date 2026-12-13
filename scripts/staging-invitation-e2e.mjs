@@ -61,7 +61,7 @@ try {
   assert.match(demoHtml, /updates@demo\.example\.invalid/);
   assert.match(demoHtml, /Sending is disabled in this demo/);
 
-  const signedOutHome = await request("/");
+  const signedOutHome = await request("/", { redirect: "manual" });
   await expectStatus(signedOutHome, 302, "signed-out root redirect");
   assert.equal(signedOutHome.headers.get("location"), "/demo");
 
