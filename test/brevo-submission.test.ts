@@ -1,0 +1,200 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  BrevoSubmissionError,
+  BrevoSubmissionService,
+  parseTestRecipientAllowlist
+} from "../src/brevo-submission.js";
+import {
+  buildBrevoTransactionalPayload,
+  SenderError,
+  type SenderConfig
+} from "../src/sender.js";
+
+const senderConfig: SenderConfig = {
+  id: 1,
+  display_name: "Owner Test Sender",
+  sender_email: "mailer@example.invalid",
+  reply_to_email: "reply@example.invalid",
+  sending_domain: "example.invalid",
+  domain_verified: true,
+  sender_verified: true,
+  brevo_sender_id: 1,
+  verification_checked_at: new Date(),
+  verification_status: "verified",
+  verification_error: null,
+  updated_at: new Date()
+};
+
+const readySender = {
+  async assertReadyForSend() {
+    return senderConfig;
+  }
+};
+
+const baseInput = {
+  recipients: [{ email: "allowed@example.invalid" }],
+  subject: "A test subject",
+  textContent: "A plain-text test message.",
+  replyToEmail: "reply@example.invalid"
+};
+
+function makeService(fetcher: (input: string | URL | Request, init?: RequestInit) => Promise<Response>, allowlist = new Set(["allowed@example.invalid"]), apiKey: string | undefined = "unit-test-key") {
+  return new BrevoSubmissionService(readySender, apiKey, allowlist, fetcher);
+}
+
+test("test recipient allowlist normalizes addresses and denies all when absent", () => {
+  assert.deepEqual([...parseTestRecipientAllowlist(" Owner@Example.invalid, second@example.invalid ")], [
+    "owner@example.invalid",
+    "second@example.invalid"
+  ]);
+  assert.equal(parseTestRecipientAllowlist().size, 0);
+  assert.throws(() => parseTestRecipientAllowlist("valid@example.invalid,not-an-email"));
+});
+
+test("the entire operation is blocked before the first provider request if any recipient is not allowlisted", async () => {
+  let calls = 0;
+  const service = makeService(async () => {
+    calls += 1;
+    return new Response(JSON.stringify({ messageId: "must-not-exist" }), { status: 201 });
+  });
+  await assert.rejects(
+    service.submit({
+      ...baseInput,
+      recipients: [
+        { email: "allowed@example.invalid" },
+        { email: "outside@example.invalid" }
+      ]
+    }),
+    (error: unknown) => error instanceof BrevoSubmissionError && error.statusCode === 403
+  );
+  assert.equal(calls, 0);
+});
+
+test("an empty allowlist blocks sending before provider access", async () => {
+  let calls = 0;
+  const service = makeService(async () => {
+    calls += 1;
+    return new Response("{}", { status: 201 });
+  }, new Set());
+  await assert.rejects(
+    service.submit(baseInput),
+    (error: unknown) => error instanceof BrevoSubmissionError && error.statusCode === 403
+  );
+  assert.equal(calls, 0);
+});
+
+test("bulk submission sends one recipient per provider request with configured From and per-send Reply-To", async () => {
+  const requests: Array<{ url: string; payload: Record<string, unknown>; apiKey: string | null }> = [];
+  const service = makeService(async (url, init) => {
+    requests.push({
+      url: String(url),
+      payload: JSON.parse(String(init?.body)) as Record<string, unknown>,
+      apiKey: new Headers(init?.headers).get("api-key")
+    });
+    return new Response(JSON.stringify({ messageId: "provider-message-" + requests.length }), {
+      status: 201,
+      headers: { "content-type": "application/json" }
+    });
+  }, new Set(["allowed@example.invalid", "second@example.invalid"]));
+
+  const results = await service.submit({
+    ...baseInput,
+    recipients: [
+      { email: "ALLOWED@example.invalid", name: "First" },
+      { email: "second@example.invalid", name: "Second" }
+    ],
+    replyToEmail: "custom-reply@example.invalid"
+  });
+
+  assert.equal(results.length, 2);
+  assert.ok(results.every((result) => result.state === "accepted"));
+  assert.deepEqual(results.map((result) => result.providerMessageId), ["provider-message-1", "provider-message-2"]);
+  assert.equal(requests.length, 2);
+  for (const request of requests) {
+    assert.equal(request.url, "https://api.brevo.com/v3/smtp/email");
+    assert.equal(request.apiKey, "unit-test-key");
+    const payload = request.payload as {
+      sender: { name: string; email: string };
+      to: Array<{ email: string }>;
+      replyTo: { email: string };
+      textContent: string;
+      cc?: unknown;
+      bcc?: unknown;
+    };
+    assert.deepEqual(payload.sender, { name: "Owner Test Sender", email: "mailer@example.invalid" });
+    assert.equal(payload.to.length, 1);
+    assert.equal(payload.replyTo.email, "custom-reply@example.invalid");
+    assert.equal(payload.textContent, "A plain-text test message.");
+    assert.equal(payload.cc, undefined);
+    assert.equal(payload.bcc, undefined);
+  }
+});
+
+test("provider rejection is failed while server errors and network failures are unknown and never retried", async () => {
+  const statuses = [400, 503];
+  let calls = 0;
+  const service = makeService(async () => {
+    const status = statuses[calls] ?? 201;
+    calls += 1;
+    return new Response("provider response", { status });
+  });
+  const results = await service.submit({
+    ...baseInput,
+    recipients: [
+      { email: "allowed@example.invalid" },
+      { email: "allowed@example.invalid" }
+    ]
+  });
+  assert.deepEqual(results.map((result) => result.state), ["failed", "unknown"]);
+  assert.equal(calls, 2, "Ambiguous provider outcomes must not be retried.");
+
+  let networkCalls = 0;
+  const networkService = makeService(async () => {
+    networkCalls += 1;
+    throw new Error("network failure");
+  });
+  const networkResult = await networkService.submit(baseInput);
+  assert.equal(networkResult[0]?.state, "unknown");
+  assert.equal(networkCalls, 1);
+});
+
+test("missing API key and unverified sender both fail before provider access", async () => {
+  let calls = 0;
+  const fetcher = async () => {
+    calls += 1;
+    return new Response("{}", { status: 201 });
+  };
+  const missingKey = makeService(fetcher, new Set(["allowed@example.invalid"]), undefined);
+  await assert.rejects(
+    missingKey.submit(baseInput),
+    (error: unknown) => error instanceof BrevoSubmissionError && error.statusCode === 503
+  );
+
+  const unverified = new BrevoSubmissionService({
+    async assertReadyForSend() {
+      throw new SenderError(409, "Sender is not verified.");
+    }
+  }, "unit-test-key", new Set(["allowed@example.invalid"]), fetcher);
+  await assert.rejects(
+    unverified.submit(baseInput),
+    (error: unknown) => error instanceof BrevoSubmissionError && error.statusCode === 409
+  );
+  assert.equal(calls, 0);
+});
+
+test("payload builder refuses multi-recipient To lists", () => {
+  assert.throws(
+    () => buildBrevoTransactionalPayload({
+      sender: senderConfig,
+      recipients: [
+        { email: "allowed@example.invalid" },
+        { email: "second@example.invalid" }
+      ],
+      subject: "Subject",
+      textContent: "Body",
+      replyToEmail: "reply@example.invalid"
+    }),
+    (error: unknown) => error instanceof SenderError && error.statusCode === 400
+  );
+});
