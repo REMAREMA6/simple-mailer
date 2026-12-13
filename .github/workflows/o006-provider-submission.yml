@@ -8,6 +8,7 @@ on:
       - "src/durable-brevo-submission.ts"
       - "src/durable-bulk-execution.ts"
       - "db/migrations/0007_durable_bulk_recovery.sql"
+      - "db/migrations/0010_quota_scope_isolation.sql"
       - "src/server.ts"
       - "src/send-operation-repository.ts"
       - "test/bulk-execution-database.test.ts"
@@ -93,5 +94,17 @@ jobs:
             echo "::error::INVITATION_TEST_DATABASE_URL must be configured with the isolated Neon test branch connection string."
             exit 1
           fi
+      - name: Verify scoped daily quota migration
+        run: |
+          node --input-type=module <<'NODE'
+          import pg from "pg";
+          const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: true } });
+          try {
+            const migration = await pool.query("SELECT 1 FROM schema_migrations WHERE version = $1", ["0010_quota_scope_isolation"]);
+            const scope = await pool.query("SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1 AND column_name = $2", ["send_quota_usage", "quota_scope"]);
+            if (migration.rowCount !== 1 || scope.rowCount !== 1) process.exit(1);
+            console.log("Scoped quota ledger schema verified.");
+          } finally { await pool.end(); }
+          NODE
       - name: Run mocked Brevo safety and rollback-only Neon submission persistence tests
         run: node --import tsx --test test/brevo-submission.test.ts test/send-operation-database.test.ts test/test-send-route.test.ts test/durable-brevo-submission-database.test.ts test/bulk-execution-database.test.ts test/bulk-execution-route.test.ts test/durable-bulk-execution.test.ts
