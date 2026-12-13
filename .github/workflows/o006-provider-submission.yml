@@ -6,8 +6,11 @@ on:
     paths:
       - "src/brevo-submission.ts"
       - "src/durable-brevo-submission.ts"
+      - "src/durable-bulk-execution.ts"
+      - "db/migrations/0007_durable_bulk_recovery.sql"
       - "src/server.ts"
       - "src/send-operation-repository.ts"
+      - "test/bulk-execution-database.test.ts"
       - "src/sender.ts"
       - "test/brevo-submission.test.ts"
       - "test/durable-brevo-submission-database.test.ts"
@@ -78,4 +81,4 @@ jobs:
             exit 1
           fi
       - name: Run mocked Brevo safety and rollback-only Neon submission persistence tests
-        run: node --import tsx --test test/brevo-submission.test.ts test/send-operation-database.test.ts test/test-send-route.test.ts test/durable-brevo-submission-database.test.ts
+        run: node --import tsx --test test/brevo-submission.test.ts test/send-operation-database.test.ts test/test-send-route.test.ts test/durable-brevo-submission-database.test.ts test/bulk-execution-database.test.ts
