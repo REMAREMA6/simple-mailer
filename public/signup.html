@@ -33,8 +33,9 @@
     const form = document.getElementById("signup");
     const status = document.getElementById("status");
     const button = document.getElementById("submit");
-    const tokenIsValid = token.length === 43 && token.split("").every((character) => "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-".includes(character));
-    if (tokenIsValid) {
+    // The server performs the authoritative token-format and invitation checks.
+    const hasTokenFragment = location.hash.startsWith("#token=") && token.length > 0;
+    if (hasTokenFragment) {
       form.hidden = false;
       history.replaceState(null, "", "/signup");
     } else {
