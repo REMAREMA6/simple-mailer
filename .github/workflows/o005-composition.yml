@@ -1,6 +1,8 @@
 name: O-005 composition acceptance
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [developer/simple-mailer-workspace]
     paths:
