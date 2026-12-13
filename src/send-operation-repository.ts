@@ -81,34 +81,46 @@ export class PostgresSendOperationRepository {
   }
 
   async createOperation(input: SendOperationInput): Promise<SendOperationRecord> {
-    if (!input.subject.trim() || input.subject.length > 255) {
+    if (typeof input.subject !== "string" || !input.subject.trim() || input.subject.length > 255) {
       throw new SendOperationRepositoryError("A valid subject is required.");
     }
-    if (!input.bodyText.trim() || input.bodyText.length > 100000) {
+    if (typeof input.bodyText !== "string" || !input.bodyText.trim() || input.bodyText.length > 100000) {
       throw new SendOperationRepositoryError("A valid plain-text body is required.");
     }
     if (!Array.isArray(input.recipients) || input.recipients.length < 1 || input.recipients.length > 5000) {
       throw new SendOperationRepositoryError("The operation must contain between 1 and 5000 recipient occurrences.");
     }
 
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    const seenOccurrenceKeys = new Set<string>();
+    const recipients = input.recipients.map((recipient) => {
+      if (!recipient || typeof recipient.email !== "string" || !recipient.email.trim() || recipient.email.length > 254) {
+        throw new SendOperationRepositoryError("Every recipient occurrence must have a valid email address.");
+      }
+      const occurrenceKey = recipient.occurrenceKey ?? randomUUID();
+      if (!uuidPattern.test(occurrenceKey) || seenOccurrenceKeys.has(occurrenceKey)) {
+        throw new SendOperationRepositoryError("Each recipient occurrence must have a unique valid occurrence key.");
+      }
+      seenOccurrenceKeys.add(occurrenceKey);
+      if (recipient.contactId !== undefined && recipient.contactId !== null && !uuidPattern.test(recipient.contactId)) {
+        throw new SendOperationRepositoryError("A recipient contact identifier is invalid.");
+      }
+      return { ...recipient, occurrenceKey };
+    });
+
     return this.withTransaction(async (client) => {
-      const operationResult = await client.query<{ id: string }>(
+      const operationResult = await client.query<Omit<SendOperationRecord, "attempts">>(
         `INSERT INTO send_operations(status, subject_snapshot, body_snapshot, recipient_total)
          VALUES ('queued', $1, $2, $3)
-         RETURNING id`,
-        [input.subject, input.bodyText, input.recipients.length]
+         RETURNING id, status, subject_snapshot, body_snapshot, recipient_total,
+                   created_at, started_at, completed_at`,
+        [input.subject, input.bodyText, recipients.length]
       );
-      const operationId = operationResult.rows[0]?.id;
-      if (!operationId) throw new SendOperationRepositoryError("The send operation could not be created.");
+      const operation = operationResult.rows[0];
+      if (!operation) throw new SendOperationRepositoryError("The send operation could not be created.");
 
       const attempts: SendAttemptRecord[] = [];
-      const seenOccurrenceKeys = new Set<string>();
-      for (const recipient of input.recipients) {
-        const occurrenceKey = recipient.occurrenceKey ?? randomUUID();
-        if (seenOccurrenceKeys.has(occurrenceKey)) {
-          throw new SendOperationRepositoryError("Each recipient occurrence must have a unique occurrence key.");
-        }
-        seenOccurrenceKeys.add(occurrenceKey);
+      for (const recipient of recipients) {
         const result = await client.query<SendAttemptRecord>(
           `INSERT INTO recipient_attempts(
              operation_id, occurrence_key, contact_id, recipient_email, status
@@ -116,25 +128,14 @@ export class PostgresSendOperationRepository {
            VALUES ($1, $2, $3, $4, 'queued')
            RETURNING id, operation_id, occurrence_key, contact_id, recipient_email,
                      status, provider_message_id, failure_reason`,
-          [operationId, occurrenceKey, recipient.contactId ?? null, recipient.email]
+          [operation.id, recipient.occurrenceKey, recipient.contactId ?? null, recipient.email]
         );
         const attempt = result.rows[0];
         if (!attempt) throw new SendOperationRepositoryError("A recipient attempt could not be created.");
         attempts.push(attempt);
       }
 
-      const record: SendOperationRecord = {
-        id: operationId,
-        status: "queued",
-        subject_snapshot: input.subject,
-        body_snapshot: input.bodyText,
-        recipient_total: attempts.length,
-        created_at: new Date(),
-        started_at: null,
-        completed_at: null,
-        attempts
-      };
-      return record;
+      return { ...operation, attempts };
     });
   }
 
