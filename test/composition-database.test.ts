@@ -18,7 +18,7 @@ test("Neon persists individual/bulk drafts, per-send Reply-To and independent te
   const client = await pool.connect();
   const repository = new PostgresCompositionRepository(client);
   const suffix = randomUUID();
-  const before = await client.query<{ count: string }>("SELECT count(*)::text AS count FROM send_operations");
+
 
   try {
     await client.query("BEGIN");
@@ -81,8 +81,11 @@ test("Neon persists individual/bulk drafts, per-send Reply-To and independent te
     assert.equal((await repository.listTemplates()).filter((item) => item.name === templateName + " revised").length, 1);
     assert.equal(await repository.deleteTemplate(template.id), true);
 
-    const after = await client.query<{ count: string }>("SELECT count(*)::text AS count FROM send_operations");
-    assert.equal(after.rows[0]?.count, before.rows[0]?.count);
+    const accidentalSend = await client.query<{ count: string }>(
+      "SELECT count(*)::text AS count FROM send_operations WHERE subject_snapshot = $1",
+      [`draft-only-${suffix}`]
+    );
+    assert.equal(accidentalSend.rows[0]?.count, "0", "saving drafts and templates must not create send operations");
   } finally {
     await client.query("ROLLBACK");
     client.release();
