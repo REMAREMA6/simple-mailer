@@ -4,6 +4,7 @@ import fastifyStatic from "@fastify/static";
 import path from "node:path";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { randomUUID } from "node:crypto";
 import { AuthError, AuthService, SESSION_COOKIE, sessionCookieOptions, safeEqual } from "./auth.js";
 import { PostgresAuthRepository } from "./auth-repository.js";
 import { SenderError, SenderService } from "./sender.js";
@@ -17,6 +18,7 @@ import { InvitationError, InvitationService } from "./invitation-service.js";
 import { BrevoSubmissionError, BrevoSubmissionService, parseTestRecipientAllowlist } from "./brevo-submission.js";
 import { PostgresSendOperationRepository } from "./send-operation-repository.js";
 import { DurableBrevoSubmissionService, type DurableTestRecipient } from "./durable-brevo-submission.js";
+import { DurableBulkExecutionService } from "./durable-bulk-execution.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -38,6 +40,7 @@ export function buildServer(options: {
     | "listTemplates" | "getTemplate" | "createTemplate" | "updateTemplate" | "deleteTemplate"
   >;
   testSubmission?: Pick<DurableBrevoSubmissionService, "submit">;
+  bulkExecution?: Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get">;
   webhookToken?: string;
   invitations?: Pick<InvitationService, "create" | "redeem" | "revoke">;
   invitationAdminToken?: string;
@@ -318,6 +321,49 @@ export function buildServer(options: {
       request.log.error({ err: error }, "Test send submission failed.");
       return reply.code(500).send({ error: "Unable to complete the test send operation." });
     }
+  });
+
+  app.post<{ Body: { recipients?: DurableTestRecipient[]; subject?: string; textContent?: string; replyToEmail?: string } }>(
+    "/api/send-operations", async (request, reply) => {
+      if (!options.bulkExecution) return reply.code(503).send({ error: "Bulk execution is unavailable." });
+      try {
+        const operation = await options.bulkExecution.create({
+          recipients: Array.isArray(request.body?.recipients) ? request.body.recipients : [],
+          subject: typeof request.body?.subject === "string" ? request.body.subject : "",
+          textContent: typeof request.body?.textContent === "string" ? request.body.textContent : "",
+          replyToEmail: typeof request.body?.replyToEmail === "string" ? request.body.replyToEmail : ""
+        });
+        return reply.code(201).send({ operationId: operation.id, status: operation.status, recipientTotal: operation.recipient_total });
+      } catch (error) {
+        if (error instanceof BrevoSubmissionError) return reply.code(error.statusCode).send({ error: error.message });
+        request.log.error({ err: error }, "Bulk operation creation failed.");
+        return reply.code(400).send({ error: "Unable to create the bulk operation." });
+      }
+    }
+  );
+
+  app.get<{ Params: { id: string } }>("/api/send-operations/:id", async (request, reply) => {
+    if (!options.bulkExecution) return reply.code(503).send({ error: "Bulk execution is unavailable." });
+    const result = await options.bulkExecution.get(request.params.id);
+    if (!result.operation) return reply.code(404).send({ error: "Send operation not found." });
+    return { operationId: result.operation.id, status: result.operation.status, recipientTotal: result.operation.recipient_total, progress: result.progress };
+  });
+
+  app.post<{ Params: { id: string } }>("/api/send-operations/:id/resume", async (request, reply) => {
+    if (!options.bulkExecution) return reply.code(503).send({ error: "Bulk execution is unavailable." });
+    try {
+      const result = await options.bulkExecution.execute(request.params.id, randomUUID(), 50);
+      return { operationId: result.operation.id, status: result.operation.status, progress: result.progress, stopReason: result.stopReason };
+    } catch (error) {
+      request.log.error({ err: error }, "Bulk operation execution failed.");
+      return reply.code(500).send({ error: "Unable to resume the bulk operation safely." });
+    }
+  });
+
+  app.post<{ Params: { id: string } }>("/api/send-operations/:id/cancel", async (request, reply) => {
+    if (!options.bulkExecution) return reply.code(503).send({ error: "Bulk execution is unavailable." });
+    const cancelled = await options.bulkExecution.cancel(request.params.id);
+    return cancelled ? reply.code(202).send({ cancelled: true }) : reply.code(404).send({ error: "Send operation not found." });
   });
 
   app.get<{ Querystring: { search?: string } }>("/api/contacts", async (request, reply) => {
@@ -709,13 +755,20 @@ async function main() {
     new PostgresSendOperationRepository(pool),
     process.env.BREVO_TEST_SENDS_ENABLED === "true"
   );
+  const bulkExecution = process.env.BREVO_TEST_SENDS_ENABLED === "true"
+    ? new DurableBulkExecutionService(
+        new BrevoSubmissionService(sender, process.env.BREVO_API_KEY, parseTestRecipientAllowlist(process.env.BREVO_TEST_RECIPIENT_ALLOWLIST)),
+        new PostgresSendOperationRepository(pool),
+        Number(process.env.BREVO_DAILY_SEND_LIMIT ?? 100)
+      )
+    : undefined;
   const recipients = new RecipientService(new PostgresRecipientRepository(pool));
   const composition = new CompositionService(new PostgresCompositionRepository(pool));
   const invitations = new InvitationService(pool);
   const webhookToken = process.env.BREVO_WEBHOOK_BEARER_TOKEN;
   const invitationAdminToken = process.env.INVITATION_ADMIN_TOKEN;
   const publicAppUrl = process.env.APP_BASE_URL ?? process.env.RENDER_EXTERNAL_URL;
-  const app = buildServer({ auth, sender, recipients, composition, testSubmission, invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
+  const app = buildServer({ auth, sender, recipients, composition, testSubmission, ...(bulkExecution ? { bulkExecution } : {}), invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
 
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? "0.0.0.0";
