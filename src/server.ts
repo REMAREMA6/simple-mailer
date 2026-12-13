@@ -23,6 +23,7 @@ import { PostgresUnsubscribeRepository } from "./unsubscribe-repository.js";
 import { UnsubscribeService } from "./unsubscribe-service.js";
 import { PostgresBrevoWebhookRepository } from "./brevo-webhook-repository.js";
 import { BrevoWebhookPayloadError, BrevoWebhookService } from "./brevo-webhook-service.js";
+import { evaluateProductionSendGate } from "./production-send-gate.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -255,6 +256,17 @@ export function buildServer(options: {
     authenticated: true,
     email: request.authSession?.email
   }));
+
+  app.get("/api/sending/readiness", async () => {
+    const gate = evaluateProductionSendGate(process.env);
+    return {
+      mode: gate.mode,
+      liveSendingEnabled: gate.liveSendingEnabled,
+      canEnableLiveSending: gate.canEnableLiveSending,
+      testSendingConfigured: gate.testSendingConfigured,
+      blockers: gate.blockers
+    };
+  });
 
   app.get("/api/sender", async (_request, reply) => {
     if (!options.sender) return reply.code(503).send({ error: "Sender settings are unavailable." });
