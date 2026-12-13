@@ -14,10 +14,13 @@ on:
       - "db/migrations/0002_authentication.sql"
       - "db/migrations/0006_client_signup_invitations.sql"
       - "scripts/create-invitation.ts"
+      - "db/tests/verify_o001_invitation_schema.sql"
       - "package.json"
       - "tsconfig.json"
       - "scripts/ui-smoke.mjs"
       - ".github/workflows/o001-authentication.yml"
+  pull_request:
+    branches: [developer/simple-mailer-workspace]
   workflow_dispatch:
 
 permissions:
