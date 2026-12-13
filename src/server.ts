@@ -44,7 +44,7 @@ export function buildServer(options: {
     "getContext" | "preview" | "listDrafts" | "getDraft" | "createDraft" | "updateDraft" | "deleteDraft"
     | "listTemplates" | "getTemplate" | "createTemplate" | "updateTemplate" | "deleteTemplate"
   >;
-  bulkExecution?: Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get" | "list" | "processRunnableOperations">;
+  bulkExecution?: Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get" | "list"> & Partial<Pick<DurableBulkExecutionService, "processRunnableOperations">>;
   unsubscribe?: Pick<UnsubscribeService, "getConfirmation" | "confirm">;
   webhookToken?: string;
   webhook?: Pick<BrevoWebhookService, "handle">;
@@ -383,7 +383,7 @@ export function buildServer(options: {
   );
 
   app.post("/api/send-operations/resume-pending", async (_request, reply) => {
-    if (!options.bulkExecution) return reply.code(503).send({ error: "Bulk execution is unavailable." });
+    if (!options.bulkExecution?.processRunnableOperations) return reply.code(503).send({ error: "Foreground queue execution is unavailable." });
     const results = await options.bulkExecution.processRunnableOperations(randomUUID(), 10, 50);
     const pending = (await options.bulkExecution.list(100)).filter((operation) =>
       operation.status === "queued" || operation.status === "running"
