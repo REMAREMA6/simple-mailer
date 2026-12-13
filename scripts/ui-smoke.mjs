@@ -377,7 +377,16 @@ try {
   await adminPage.getByLabel("Administrator key").fill("test-admin-key");
   await adminPage.getByLabel("Person's email address").fill("client@example.test");
   await adminPage.getByRole("button", { name: "Create one-time link" }).click();
-  await adminPage.locator("#signup-link").waitFor({ state: "visible" });
+  await adminPage.waitForFunction(() => {
+    const createButton = document.querySelector("#create");
+    const status = document.querySelector("#status");
+    return createButton && !createButton.disabled && status && status.textContent !== "Creating invitation…";
+  });
+  assert.equal(
+    await adminPage.locator("#result").isHidden(),
+    false,
+    "Invitation creation failed: " + await adminPage.locator("#status").textContent() + "; browser errors: " + pageErrors.join(" | ")
+  );
   assert.match(await adminPage.locator("#signup-link").inputValue(), /#token=/);
   assert.equal(new URL(adminPage.url()).pathname, "/admin/invitations");
   await adminPage.screenshot({ path: path.join(artifactsDir, "admin-invitations-desktop.png"), fullPage: true });
