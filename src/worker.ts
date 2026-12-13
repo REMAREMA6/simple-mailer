@@ -66,11 +66,11 @@ async function main(): Promise<void> {
           for (const item of results) {
             if (item.status === "error") {
               console.error(JSON.stringify({ event: "bulk_operation_worker_error", operationId: item.operationId }));
-            } else if (item.result?.processed) {
+            } else if (item.result) {
               console.info(JSON.stringify({
                 event: "bulk_operation_batch_processed",
                 operationId: item.operationId,
-                processed: item.result.processed,
+                progress: item.result.progress,
                 stopReason: item.result.stopReason,
                 status: item.result.operation.status
               }));
