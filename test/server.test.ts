@@ -194,6 +194,7 @@ test("each successful login rotates the opaque session token", async () => {
   await app.close();
 });
 
+// CI validation: ensure invitation signup routes stay covered by the auth acceptance workflow.
 test("invitation signup page is public but protected by no-store and no-referrer headers", async () => {
   const app = buildServer({
     auth: fakeAuth(),
