@@ -225,6 +225,7 @@ export function buildServer(options: {
   app.get("/settings/sender", async (_request, reply) => reply.sendFile("sender.html"));
   app.get("/settings/recipients", async (_request, reply) => reply.sendFile("recipients.html"));
   app.get("/compose", async (_request, reply) => reply.sendFile("compose.html"));
+  app.get("/history", async (_request, reply) => reply.sendFile("history.html"));
 
   app.post<{ Body: { email?: string; password?: string } }>("/auth/login", async (request, reply) => {
     const email = typeof request.body?.email === "string" ? request.body.email : "";
