@@ -157,8 +157,8 @@ export function buildServer(options: {
       try {
         const contact = await options.recipients.createContact({
           email: request.body?.email ?? "",
-          displayName: request.body?.displayName,
-          notes: request.body?.notes
+          displayName: request.body?.displayName ?? null,
+          notes: request.body?.notes ?? null
         });
         return reply.code(201).send(contact);
       } catch (error) {
@@ -250,9 +250,9 @@ export function buildServer(options: {
       try {
         const result = await options.recipients.importCsv({
           groupName: request.body?.groupName ?? "",
-          description: request.body?.description,
+          description: request.body?.description ?? null,
           csvText: request.body?.csvText ?? "",
-          duplicatePolicy: request.body?.duplicatePolicy
+          ...(request.body?.duplicatePolicy ? { duplicatePolicy: request.body.duplicatePolicy } : {})
         });
         return reply.code(201).send(result);
       } catch (error) {
@@ -270,7 +270,7 @@ export function buildServer(options: {
       try {
         const group = await options.recipients.createGroup({
           name: request.body?.name ?? "",
-          description: request.body?.description,
+          description: request.body?.description ?? null,
           contactIds: request.body?.contactIds ?? []
         });
         return reply.code(201).send(group);
@@ -289,7 +289,7 @@ export function buildServer(options: {
       try {
         const group = await options.recipients.createDerivedGroup({
           name: request.body?.name ?? "",
-          description: request.body?.description,
+          description: request.body?.description ?? null,
           sourceGroupIds: request.body?.sourceGroupIds ?? [],
           contactIds: request.body?.contactIds ?? []
         });
