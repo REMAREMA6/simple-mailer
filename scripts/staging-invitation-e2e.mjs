@@ -8,6 +8,7 @@ if (!databaseUrl || !baseUrl) {
   throw new Error("INVITATION_TEST_DATABASE_URL and BASE_URL are required.");
 }
 
+// This runner is intentionally bound to the isolated Neon test branch secret in GitHub Actions.
 const pool = new Pool({ connectionString: databaseUrl, max: 2 });
 const token = randomBytes(32).toString("base64url");
 const tokenHash = createHash("sha256").update(token).digest("hex");
