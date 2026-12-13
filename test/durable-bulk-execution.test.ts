@@ -20,6 +20,7 @@ function fixture() {
   };
   const calls: Array<{ to: Array<{ email: string }>; replyTo: { email: string }; textContent: string; headers?: Record<string, string> }> = [];
   const repository = {
+    async listRunnableOperations() { return [operation.id]; },
     async findSuppressedRecipients() { return []; },
     async isSuppressed() { return false; },
     async markClaimedNotAttempted() { return true; },
@@ -96,4 +97,18 @@ test("bulk worker submits one recipient per request and persists each accepted o
     queued: 0, submitting: 0, accepted: 2, delivered: 0, failed: 0, not_attempted: 0, unknown: 0, bounced: 0
   });
   assert.equal(result.operation.status, "completed");
+});
+
+
+test("background worker polls queued operations and processes them through the durable execution service", async () => {
+  const f = fixture();
+  const service = new DurableBulkExecutionService(f.provider, f.repository, 10, {
+    async issueForAttempt() { return "https://demo.example.invalid/unsubscribe/worker-token"; }
+  });
+  const results = await service.processRunnableOperations("worker-background-test", 5, 10);
+  assert.equal(results.length, 1);
+  assert.equal(results[0]?.operationId, f.operation.id);
+  assert.equal(results[0]?.status, "processed");
+  assert.equal(results[0]?.result?.operation.status, "completed");
+  assert.equal(f.calls.length, 2);
 });
