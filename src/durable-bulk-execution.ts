@@ -1,4 +1,5 @@
-import { BrevoSubmissionService } from "./brevo-submission.js";
+import { BrevoSubmissionService, type ProviderSubmissionResult } from "./brevo-submission.js";
+import { isValidRecipientEmail, normalizeRecipientAddress } from "./recipients.js";
 import {
   PostgresSendOperationRepository,
   type SendOperationRecord
@@ -28,10 +29,12 @@ export class DurableBulkExecutionService {
 
   async create(input: { recipients: Array<{ email: string; name?: string; occurrenceKey?: string; contactId?: string | null }>; subject: string; textContent: string; replyToEmail: string }): Promise<SendOperationRecord> {
     const recipients = this.provider.assertRecipientsAllowed(input.recipients);
+    const replyToEmail = normalizeRecipientAddress(input.replyToEmail);
+    if (!isValidRecipientEmail(replyToEmail)) throw new Error("A valid Reply-To address is required.");
     return this.operations.createOperation({
       subject: input.subject,
       bodyText: input.textContent,
-      replyToEmail: input.replyToEmail,
+      replyToEmail,
       recipients: recipients.map((recipient, index) => ({
         email: recipient.email,
         ...(input.recipients[index]?.occurrenceKey ? { occurrenceKey: input.recipients[index]!.occurrenceKey } : {}),
@@ -62,7 +65,7 @@ export class DurableBulkExecutionService {
 
       const operation = await this.operations.getOperation(operationId);
       if (!operation) throw new Error("The send operation was not found.");
-      let result;
+      let result: ProviderSubmissionResult;
       try {
         const results = await this.provider.submit({
           recipients: [{ email: claim.attempt.recipient_email }],
@@ -77,7 +80,8 @@ export class DurableBulkExecutionService {
         // when the provider adapter guarantees no request was accepted. Network
         // ambiguity is normalized to 'unknown' by BrevoSubmissionService.
         result = {
-          state: "failed" as const,
+          recipient: claim.attempt.recipient_email,
+          state: "failed",
           providerMessageId: null,
           reason: "Submission was rejected before a provider outcome was returned."
         };
