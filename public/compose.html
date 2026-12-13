@@ -242,7 +242,7 @@
       $("sender-context").textContent = context.sender.display_name && context.sender.sender_email
         ? "From: " + context.sender.display_name + " <" + context.sender.sender_email + "> · " + (ready ? "Verified" : "Sending blocked until verified")
         : "Sender identity has not been configured yet. Configure it in Sender settings before sending.";
-      $("reply-to").value = context.sender.reply_to_email || context.sender.sender_email || "";
+      $("reply-to").value = context.sender.reply_to_email || "";
       renderGroups();
     }
 
@@ -264,7 +264,7 @@
       $("subject").value = "";
       $("body-text").value = "";
       for (const input of document.querySelectorAll(".compose-group")) input.checked = false;
-      $("reply-to").value = state.sender?.reply_to_email || state.sender?.sender_email || "";
+      $("reply-to").value = state.sender?.reply_to_email || "";
       $("preview-panel").classList.add("hidden");
       $("save-draft").textContent = "Save draft";
       setMode("individual");
