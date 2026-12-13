@@ -210,7 +210,7 @@ export function buildServer(options: {
     }
   });
 
-  app.get("/api/groups", async (_request, reply) => {
+  app.get("/api/groups", async (request, reply) => {
     if (!options.recipients) return reply.code(503).send({ error: "Recipient groups are unavailable." });
     try {
       return await options.recipients.listGroups();
