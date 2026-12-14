@@ -357,8 +357,8 @@ export function buildServer(options: {
         const sender = context.sender;
         html = renderElementInner(html, "sender-context",
           sender.sender_email
-            ? "Sending as <strong>" + escapeHtml(sender.display_name || sender.sender_email) + "</strong> (" + escapeHtml(sender.sender_email) + ")" + (sender.sender_verified ? " · verified" : " · awaiting verification")
-            : "Sender identity is not configured yet. Set it up in Sender settings.");
+            ? "Sender profile: <strong>" + escapeHtml(sender.display_name || sender.sender_email) + "</strong> · default Gmail address " + escapeHtml(sender.sender_email)
+            : "Sender profile is not configured yet. Set it up in Gmail settings.");
         html = renderElementInner(html, "group-options", context.groups.length
           ? context.groups.map((group) => "<label><input type=\"checkbox\" value=\"" + escapeHtml(group.id) + "\"> " + escapeHtml(group.name) + "</label>").join("")
           : "<p class=\"muted\">No recipient groups are available yet.</p>");
