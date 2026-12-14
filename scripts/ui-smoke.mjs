@@ -177,10 +177,19 @@ try {
       return route.fulfill({ json: { processedOperations: 0, hasPending: false, shouldContinue: false, blocked: false } });
     }
     if (url.pathname === "/api/send-operations" && method === "GET") {
-      return route.fulfill({ json: { operations: [{
+      const operations = [];
+      if (lastSendOperation) operations.push({
+        operationId: lastSendOperation.id,
+        status: lastSendOperation.cancelRequested ? "cancelled" : "completed",
+        subject: lastSendOperation.body.subject,
+        recipientTotal: lastSendOperation.body.recipients.length,
+        createdAt: new Date().toISOString()
+      });
+      operations.push({
         operationId: "operation-ui-1", status: "partial", subject: "Demo campaign",
         recipientTotal: 2, createdAt: new Date().toISOString()
-      }] } });
+      });
+      return route.fulfill({ json: { operations } });
     }
     if (url.pathname === "/api/send-operations/operation-ui-1" && method === "GET") {
       return route.fulfill({ json: {
@@ -343,7 +352,14 @@ try {
         progress = { queued: 0, submitting: 0, accepted: 1, delivered: 0, bounced: 0, failed: 0, not_attempted: Math.max(0, total - 1), unknown: 0 };
         attempts = recipients.map((recipient, index) => ({ id: "attempt-" + index, recipient_email: recipient.email, status: index === 0 ? "accepted" : "not_attempted", provider_message_id: index === 0 ? "mock-brevo-0" : null, failure_reason: index === 0 ? null : "Operation cancelled before this occurrence was submitted." }));
       }
-      return route.fulfill({ json: { operation: { id: saved.id, status, recipient_total: total, attempts }, progress, providerEvents: [] } });
+      return route.fulfill({ json: {
+        operationId: saved.id, status, recipientTotal: total, progress,
+        recipients: attempts.map((attempt) => ({
+          attemptId: attempt.id, email: attempt.recipient_email, status: attempt.status,
+          providerMessageId: attempt.provider_message_id, failureReason: attempt.failure_reason
+        })),
+        providerEvents: []
+      } });
     }
     const cancelMatch = url.pathname.match(/^\/api\/send-operations\/([^/]+)\/cancel$/);
     if (cancelMatch && method === "POST") {
@@ -643,9 +659,38 @@ try {
   assert.equal(await composePage.locator('input[type="file"]').count(), 0, "Composition must not expose attachment controls.");
   assert.equal(await composePage.locator('[contenteditable="true"], iframe').count(), 0, "Composition must not expose HTML or rich-text editing controls.");
   await composePage.getByLabel("Recipient emails").fill("customer@example.org");
+  await composePage.getByLabel("Select groups").check();
+  await composePage.getByLabel("Paste emails").check();
+  assert.equal(await composePage.getByLabel("Recipient emails").inputValue(), "customer@example.org", "Switching composition modes must not discard pasted recipients.");
+  await context.setOffline(true);
   await composePage.getByLabel("Reply-To for this send").fill("support@example.net");
   await composePage.getByLabel("Subject").fill("A clear subject");
   await composePage.getByLabel("Plain-text message").fill("First line\\nSecond line");
+  await composePage.waitForFunction(() => {
+    const saved = JSON.parse(localStorage.getItem("simple-mailer:compose:v1") || "null");
+    return saved?.subject === "A clear subject" && saved?.recipientEmail === "customer@example.org" && saved?.bodyText === "First line\\nSecond line";
+  });
+  const recoverableBeforeStorageFailure = await composePage.evaluate(() => localStorage.getItem("simple-mailer:compose:v1"));
+  await composePage.evaluate(() => {
+    window.__originalStorageSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "simple-mailer:compose:v1") throw new Error("simulated storage quota failure");
+      return window.__originalStorageSetItem.call(this, key, value);
+    };
+  });
+  await composePage.getByLabel("Subject").fill("Temporary unsaved subject");
+  await composePage.getByText(/Automatic local save failed: simulated storage quota failure/).waitFor();
+  assert.equal(await composePage.evaluate(() => localStorage.getItem("simple-mailer:compose:v1")), recoverableBeforeStorageFailure,
+    "A failed autosave must leave the previous recoverable composition untouched.");
+  await composePage.evaluate(() => { Storage.prototype.setItem = window.__originalStorageSetItem; });
+  await composePage.getByLabel("Subject").fill("A clear subject");
+  await composePage.waitForFunction(() => JSON.parse(localStorage.getItem("simple-mailer:compose:v1") || "null")?.subject === "A clear subject");
+  await context.setOffline(false);
+  await composePage.reload();
+  await composePage.getByRole("heading", { name: "Compose a message" }).waitFor();
+  assert.equal(await composePage.locator("#recipient-email").inputValue(), "customer@example.org", "Compose autosave must restore recipients after refresh.");
+  assert.equal(await composePage.locator("#subject").inputValue(), "A clear subject", "Compose autosave must restore the subject after refresh.");
+  assert.equal(await composePage.locator("#body-text").inputValue(), "First line\\nSecond line", "Compose autosave must restore the body after refresh.");
   await composePage.getByRole("button", { name: "Review & Send", exact: true }).click();
   await composePage.getByRole("heading", { name: "Review your email" }).waitFor();
   assert.equal(await composePage.locator("#preview-subject").textContent(), "A clear subject");
@@ -664,6 +709,10 @@ try {
   assert.equal(lastCompositionPreview?.replyToEmail, "support@example.net");
   assert.equal(await composePage.getByRole("button", { name: "Send", exact: true }).isEnabled(), true);
   await composePage.getByRole("button", { name: "Send", exact: true }).click();
+  await composePage.getByRole("heading", { name: "Sending complete" }).waitFor();
+  await composePage.getByText("1 / 1 processed", { exact: true }).waitFor();
+  await composePage.reload();
+  await composePage.getByRole("heading", { name: "Compose a message" }).waitFor();
   await composePage.getByRole("heading", { name: "Sending complete" }).waitFor();
   await composePage.getByText("1 / 1 processed", { exact: true }).waitFor();
 
@@ -714,9 +763,17 @@ try {
   assert.equal(await composePage.locator("#preview-message-count").textContent(), "2");
   await composePage.getByRole("button", { name: "Send", exact: true }).click();
   await composePage.getByRole("heading", { name: "Sending in progress" }).waitFor();
+  await composePage.reload();
+  await composePage.getByRole("heading", { name: "Compose a message" }).waitFor();
+  await composePage.getByRole("heading", { name: "Sending in progress" }).waitFor();
+  await composePage.getByText("0 / 2 processed", { exact: true }).waitFor();
+  assert.match(await composePage.locator("#send-progress-stats").textContent(), /1 processing · 1 waiting/,
+    "Refreshing during a send must restore the persisted in-flight and queued counts.");
   await composePage.getByRole("button", { name: "Stop remaining sends" }).click();
   await composePage.getByRole("heading", { name: "Sending stopped" }).waitFor();
   await composePage.getByText(/1 not sent/).waitFor();
+  assert.equal(await composePage.locator("#send-progress-count").textContent(), "2 / 2 processed",
+    "Compose must retain the final recipient count for the cancelled operation.");
   await captureScreenshot(composePage, "compose-progress-desktop.png");
   assert.equal(await composePage.locator("#send-emails").count(), 1, "Composer must expose the durable send action.");
   assert.equal(await composePage.locator("#send-emails").isDisabled(), true, "A completed operation must require a fresh preview before another send.");
@@ -738,7 +795,14 @@ try {
   await historyPage.goto(baseUrl + "/history");
   await historyPage.getByRole("heading", { name: "Send history" }).waitFor();
   await historyPage.getByText("Demo campaign").waitFor();
-  await historyPage.getByRole("button", { name: "View details" }).click();
+  const latestHistoryRow = historyPage.locator("#operations tbody tr").first();
+  await latestHistoryRow.getByText("Bulk subject").waitFor();
+  assert.equal(await latestHistoryRow.locator("td").nth(1).textContent(), "cancelled",
+    "History must show the same final operation status as Compose.");
+  assert.equal(await latestHistoryRow.locator("td").nth(2).textContent(), "2",
+    "History must show the same recipient total as Compose.");
+  const demoHistoryRow = historyPage.locator("#operations tbody tr").filter({ hasText: "Demo campaign" });
+  await demoHistoryRow.getByRole("button", { name: "View details" }).click();
   await historyPage.getByRole("heading", { name: "Operation details" }).waitFor();
   await historyPage.getByText("provider-ui-id").first().waitFor();
   await historyPage.getByText("Provider event provenance").waitFor();
