@@ -307,14 +307,19 @@ export class PostgresSendOperationRepository {
         "UPDATE recipient_attempts SET status = 'unknown', failure_reason = 'Worker lease expired after submission began; reconcile provider outcome before any retry.', lease_owner = NULL, lease_expires_at = NULL, updated_at = now() WHERE operation_id = $1 AND status = 'submitting' AND lease_expires_at <= now()",
         [operationId]);
       if ((expired.rowCount ?? 0) > 0) return { kind: "unknown_reconciliation_required" as const };
-      if (dailyLimit === 0) {
-        await client.query("UPDATE recipient_attempts SET status = 'not_attempted', failure_reason = 'Brevo reports no remaining send credits; no provider submission was attempted.', updated_at = now() WHERE operation_id = $1 AND status = 'queued'", [operationId]);
-        return { kind: "quota_exhausted" as const };
-      }      await client.query("INSERT INTO send_quota_usage(quota_day, quota_scope, daily_limit, reserved_count) VALUES ((now() AT TIME ZONE 'UTC')::date, $1, $2, 0) ON CONFLICT (account_id, quota_day, quota_scope) DO UPDATE SET daily_limit = GREATEST(send_quota_usage.reserved_count, EXCLUDED.daily_limit)", [quotaScope, dailyLimit]);
-      const quota = await client.query<{ reserved_count: number; daily_limit: number }>("SELECT reserved_count, daily_limit FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope = $1 FOR UPDATE", [quotaScope]);
-      const effectiveLimit = Math.min(dailyLimit, quota.rows[0]?.daily_limit ?? dailyLimit);
-      if ((quota.rows[0]?.reserved_count ?? effectiveLimit) >= effectiveLimit) {
-        await client.query("UPDATE recipient_attempts SET status = 'not_attempted', failure_reason = 'Daily sending quota exhausted before submission.', updated_at = now() WHERE operation_id = $1 AND status = 'queued'", [operationId]);
+      if (dailyLimit === 0) return { kind: "quota_exhausted" as const };
+      // Serialize quota checks per sender and count reservations over a true rolling 24-hour window.
+      await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [quotaScope]);
+      await client.query(
+        "DELETE FROM send_quota_reservations WHERE quota_scope = $1 AND reserved_at <= now() - interval '24 hours'",
+        [quotaScope]
+      );
+      const quota = await client.query<{ reserved_count: number }>(
+        "SELECT count(*)::int AS reserved_count FROM send_quota_reservations WHERE quota_scope = $1 AND reserved_at > now() - interval '24 hours'",
+        [quotaScope]
+      );
+      if ((quota.rows[0]?.reserved_count ?? 0) >= dailyLimit) {
+        // Leave remaining recipients queued for another sender or a later eligible window.
         return { kind: "quota_exhausted" as const };
       }
       const claimed = await client.query<SendAttemptRecord>(
@@ -322,7 +327,7 @@ export class PostgresSendOperationRepository {
         [operationId, workerId, leaseSeconds]);
       const attempt = claimed.rows[0];
       if (!attempt) return (suppressedQueued.rowCount ?? 0) > 0 ? { kind: "suppressed" as const } : { kind: "idle" as const };
-      await client.query("UPDATE send_quota_usage SET reserved_count = reserved_count + 1, updated_at = now() WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope = $1", [quotaScope]);
+      await client.query("INSERT INTO send_quota_reservations(attempt_id, quota_scope) VALUES ($1, $2)", [attempt.id, quotaScope]);
       await client.query("UPDATE send_operations SET status = 'running', started_at = COALESCE(started_at, now()) WHERE id = $1", [operationId]);
       return { kind: "claimed" as const, attempt };
     });
@@ -385,14 +390,14 @@ export class PostgresSendOperationRepository {
   async getDailyQuotaUsage(quotaScope = "global"): Promise<{ reservedCount: number; dailyLimit: number | null }> {
     if (!/^[A-Za-z0-9._:-]{1,128}$/.test(quotaScope)) throw new SendOperationRepositoryError("A valid quota scope is required.");
     return this.withClient(async (client) => {
-      const result = await client.query<{ reserved_count: number; daily_limit: number }>(
-        "SELECT reserved_count, daily_limit FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope = $1",
+      const result = await client.query<{ reserved_count: number }>(
+        "SELECT count(*)::int AS reserved_count FROM send_quota_reservations WHERE quota_scope = $1 AND reserved_at > now() - interval '24 hours'",
         [quotaScope]
       );
-      const row = result.rows[0];
-      return { reservedCount: row?.reserved_count ?? 0, dailyLimit: row?.daily_limit ?? null };
+      return { reservedCount: result.rows[0]?.reserved_count ?? 0, dailyLimit: null };
     });
   }
+
   async getOperationalSummary(): Promise<OperationalSummary> {
     return this.withClient(async (client) => {
       const result = await client.query<OperationalSummary>(
