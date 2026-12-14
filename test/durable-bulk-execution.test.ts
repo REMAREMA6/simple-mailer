@@ -144,7 +144,7 @@ test("Gmail queue processing stops after each 50-recipient internal batch", asyn
 test("durable execution rotates to the next Gmail sender when one sender quota is exhausted", async () => {
   const f = fixture(1);
   const attemptedScopes: string[] = [];
-  let selectedScope = "";
+  const submittedScopes: string[] = [];
   const originalClaim = f.repository.claimNextAttempt.bind(f.repository);
   const operations = {
     ...f.repository,
@@ -157,7 +157,10 @@ test("durable execution rotates to the next Gmail sender when one sender quota i
   const provider = {
     ...f.provider,
     async getQuotaScopes() { return ["gmail-owner-first", "gmail-owner-second"]; },
-    selectQuotaScope(scope: string) { selectedScope = scope; }
+    async submit(input: { recipients: Array<{ email: string }>; replyToEmail: string; textContent: string; htmlContent?: string; correlationId?: string; quotaScope?: string }) {
+      submittedScopes.push(input.quotaScope ?? "");
+      return f.provider.submit(input);
+    }
   };
   const service = new DurableBulkExecutionService(
     provider as never,
@@ -167,7 +170,7 @@ test("durable execution rotates to the next Gmail sender when one sender quota i
   );
   const result = await service.execute(f.operation.id, "rotating-worker", 1);
   assert.deepEqual(attemptedScopes, ["gmail-owner-first", "gmail-owner-second"]);
-  assert.equal(selectedScope, "gmail-owner-second");
+  assert.deepEqual(submittedScopes, ["gmail-owner-second"]);
   assert.equal(f.calls.length, 1);
   assert.equal(result.progress.accepted, 1);
 });
