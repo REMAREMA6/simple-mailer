@@ -125,7 +125,7 @@ test("composer context reports whether the durable send workflow is enabled", as
   };
   const composition = {
     async getContext() {
-      return { sender: { sender_verified: true, display_name: "Owner", sender_email: "owner@example.test", reply_to_email: "reply@example.test" }, groups: [] };
+      return { sender: { sender_verified: true, company_name: "Owner Company", display_name: "Owner", sender_email: "owner@example.test", reply_to_email: "reply@example.test" }, groups: [] };
     }
   };
   const disabledApp = buildServer({ auth: auth as never, composition: composition as never });
