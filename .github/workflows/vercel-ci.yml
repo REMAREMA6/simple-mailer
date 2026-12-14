@@ -33,7 +33,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22.19.0"
-          cache: npm
       - run: npm ci --include=dev --no-audit --no-fund
       - run: npm run typecheck
       - run: npm run build
