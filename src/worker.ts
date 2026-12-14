@@ -98,24 +98,26 @@ export async function startGmailWorker(): Promise<void> {
                 120,
                 `gmail-${account.id}`
               );
-              const results = await execution.processRunnableOperations(workerId, operationLimit, batchLimit);
-              for (const item of results) {
-                if (item.status === "error") {
-                  console.error(JSON.stringify({
-                    event: "gmail_operation_worker_error",
-                    accountId: account.id,
-                    operationId: item.operationId
-                  }));
-                } else if (item.result) {
-                  console.info(JSON.stringify({
-                    event: "gmail_operation_batch_processed",
-                    accountId: account.id,
-                    operationId: item.operationId,
-                    progress: item.result.progress,
-                    stopReason: item.result.stopReason,
-                    status: item.result.operation.status
-                  }));
+              let continueAccountWork = true;
+              while (continueAccountWork) {
+                const results = await execution.processRunnableOperations(workerId, operationLimit, batchLimit);
+                continueAccountWork = results.some((item) => item.result?.stopReason === "batch_limit");
+                for (const item of results) {
+                  if (item.status === "error") {
+                    throw new Error(`Queue processing failed for operation ${item.operationId}.`);
+                  }
+                  if (item.result) {
+                    console.info(JSON.stringify({
+                      event: "gmail_operation_batch_processed",
+                      accountId: account.id,
+                      operationId: item.operationId,
+                      progress: item.result.progress,
+                      stopReason: item.result.stopReason,
+                      status: item.result.operation.status
+                    }));
+                  }
                 }
+                if (runOnce && results.length === 0) continueAccountWork = false;
               }
             });
           }
