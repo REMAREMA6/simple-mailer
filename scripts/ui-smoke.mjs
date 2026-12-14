@@ -672,6 +672,7 @@ try {
   await composePage.locator("#draft-list strong").filter({ hasText: "A clear subject" }).waitFor();
   await composePage.getByRole("button", { name: "Open" }).click();
   await composePage.getByText("Draft restored. Nothing has been sent.").waitFor();
+  assert.equal(await composePage.getByLabel("Include unsubscribe link").isChecked(), true, "Draft restore must preserve the unsubscribe preference.");
   assert.equal(await composePage.locator("#body-text").inputValue(), "First line\\nSecond line");
 
   await composePage.getByRole("button", { name: "Template" }).click();
