@@ -53,6 +53,17 @@ jobs:
             echo "::error::INVITATION_TEST_DATABASE_URL must be configured with the isolated Neon test branch connection string."
             exit 1
           fi
+      - name: Apply additive schema migration to isolated CI database
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          import pg from "pg";
+          const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: true } });
+          try {
+            await pool.query(readFileSync("db/migrations/0011_optional_unsubscribe_preference.sql", "utf8"));
+            console.log("Optional unsubscribe schema is present in the isolated CI database.");
+          } finally { await pool.end(); }
+          NODE
       - name: Run application, unit and rollback-only Neon integration acceptance tests
         run: npm test
       - name: Install Chromium
