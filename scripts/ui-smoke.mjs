@@ -170,13 +170,6 @@ try {
     const method = request.method();
     const body = method !== "GET" && method !== "DELETE" ? request.postDataJSON() : null;
 
-    if (url.pathname === "/api/provider/quota" && method === "GET") {
-      return route.fulfill({ json: {
-        planType: "free", planLabel: "Free", dailyLimit: 300, usedToday: 0, remainingCredits: 300,
-        resetDescription: "Brevo resets the Free-plan allowance daily; exact reset time zone is not exposed.",
-        periodEndsAt: null, checkedAt: "2026-12-14T01:31:47.120Z", cached: false, stale: false
-      } });
-    }
     if (url.pathname === "/api/operational-summary" && method === "GET") {
       return route.fulfill({ json: { processing: 2, waiting: 5, failedLast30Days: 1, notSentLast30Days: 3, unknownNeedsReview: 1 } });
     }
