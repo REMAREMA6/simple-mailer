@@ -137,8 +137,9 @@ export class DurableBulkExecutionService {
           ? await this.unsubscribe.issueForAttempt(claim.attempt.id, claim.attempt.recipient_email)
           : null;
         const escapedBody = operation.body_snapshot.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\"/g, "&quot;").replace(/'/g, "&#39;");
-        const htmlContent = escapedBody.replace(/\r?\n/g, "<br>") + (unsubscribeUrl
-          ? `<p style="margin-top:24px;font-size:12px;color:#666"><a href="${unsubscribeUrl}" style="color:#555;text-decoration:underline">Unsubscribe</a></p>`
+        const escapedUnsubscribeUrl = unsubscribeUrl?.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+        const htmlContent = escapedBody.replace(/\r?\n/g, "<br>") + (escapedUnsubscribeUrl
+          ? `<p style="margin-top:24px;font-size:12px;color:#666"><a href="${escapedUnsubscribeUrl}" style="color:#555;text-decoration:underline">Unsubscribe</a></p>`
           : "");
         const textContent = operation.body_snapshot + (unsubscribeUrl ? `\n\nUnsubscribe: ${unsubscribeUrl}` : "");
         const results = await this.provider.submit({
