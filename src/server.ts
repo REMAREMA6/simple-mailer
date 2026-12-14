@@ -521,7 +521,7 @@ export function buildServer(options: {
     }
   });
 
-  app.post<{ Body: { recipients?: DurableTestRecipient[]; subject?: string; textContent?: string; replyToEmail?: string; includeUnsubscribeLink?: boolean } }>(
+  app.post<{ Body: { recipients?: DurableRecipientInput[]; subject?: string; textContent?: string; replyToEmail?: string; includeUnsubscribeLink?: boolean } }>(
     "/api/send-operations", async (request, reply) => {
       if (!options.bulkExecution) return reply.code(503).send({ error: "Gmail sending is not enabled on this service yet." });
       try {
