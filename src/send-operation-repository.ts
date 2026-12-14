@@ -362,6 +362,17 @@ export class PostgresSendOperationRepository {
     });
   }
 
+  async getDailyQuotaUsage(quotaScope = "global"): Promise<{ reservedCount: number; dailyLimit: number | null }> {
+    if (!/^[A-Za-z0-9._:-]{1,128}$/.test(quotaScope)) throw new SendOperationRepositoryError("A valid quota scope is required.");
+    return this.withClient(async (client) => {
+      const result = await client.query<{ reserved_count: number; daily_limit: number }>(
+        "SELECT reserved_count, daily_limit FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope = $1",
+        [quotaScope]
+      );
+      const row = result.rows[0];
+      return { reservedCount: row?.reserved_count ?? 0, dailyLimit: row?.daily_limit ?? null };
+    });
+  }
   async getOperationalSummary(): Promise<OperationalSummary> {
     return this.withClient(async (client) => {
       const result = await client.query<OperationalSummary>(
