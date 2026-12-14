@@ -29,11 +29,13 @@ export class DurableBulkExecutionService {
     private readonly dailyLimit: number,
     private readonly unsubscribe: Pick<UnsubscribeService, "issueForAttempt">,
     private readonly leaseSeconds = 120,
-    private readonly providerQuota?: Pick<BrevoAccountService, "getQuota">
+    private readonly providerQuota?: Pick<BrevoAccountService, "getQuota">,
+    private readonly quotaScope = "global"
   ) {
     if (!Number.isSafeInteger(dailyLimit) || dailyLimit < 1) {
       throw new Error("A positive daily sending quota is required.");
     }
+    if (!/^[A-Za-z0-9._:-]{1,128}$/.test(quotaScope)) throw new Error("A valid daily quota scope is required.");
   }
 
   private providerDailyLimitSnapshot: { checkedAt: string; dailyLimit: number } | null = null;
@@ -43,7 +45,7 @@ export class DurableBulkExecutionService {
     const quota = await this.providerQuota.getQuota();
     if (quota.dailyLimit === null) return this.dailyLimit;
     if (this.providerDailyLimitSnapshot?.checkedAt === quota.checkedAt) return this.providerDailyLimitSnapshot.dailyLimit;
-    const usage = await this.operations.getDailyQuotaUsage();
+    const usage = await this.operations.getDailyQuotaUsage(this.quotaScope);
     const dailyLimit = Math.min(this.dailyLimit, usage.reservedCount + quota.remainingCredits);
     this.providerDailyLimitSnapshot = { checkedAt: quota.checkedAt, dailyLimit };
     return dailyLimit;
@@ -114,7 +116,7 @@ export class DurableBulkExecutionService {
 
     while (processed < batchLimit) {
       const claim = await this.operations.claimNextAttempt(
-        operationId, workerId, dailyLimit, this.leaseSeconds
+        operationId, workerId, dailyLimit, this.leaseSeconds, this.quotaScope
       );
       if (claim.kind !== "claimed") {
         stopReason = claim.kind;
