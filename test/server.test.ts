@@ -101,11 +101,11 @@ test("authenticated dashboard endpoints expose provider quota and persisted queu
         return { planType: "free", planLabel: "Free", dailyLimit: 300, usedToday: 6, remainingCredits: 294, resetDescription: "Daily reset", periodEndsAt: null, checkedAt: "2026-12-14T01:00:00.000Z", cached: false, stale: false };
       }
     },
-    bulkExecution: {
+    operationalSummary: {
       async getOperationalSummary() {
         return { processing: 2, waiting: 5, failedLast30Days: 1, notSentLast30Days: 3, unknownNeedsReview: 1 };
       }
-    } as never
+    }
   });
   const quota = await app.inject({ method: "GET", url: "/api/provider/quota" });
   assert.equal(quota.statusCode, 200);
