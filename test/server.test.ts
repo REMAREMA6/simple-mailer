@@ -280,11 +280,17 @@ test("invitation signup endpoint redeems a link without requiring a prior sessio
   const app = buildServer({
     auth: fakeAuth(),
     invitations: {
-      async redeem(token: string, email: string, password: string) {
-        redeemed.push(token, email, password);
+      async redeem(token: string, email: string, password: string, displayName: string, brevoApiKey: string) {
+        redeemed.push(token, email, password, displayName, brevoApiKey);
       },
       async create() { return { id: "invite-1", email: "client@example.test", token: "a".repeat(43), expiresAt: new Date(Date.now() + 3600000) }; },
       async revoke() { return true; }
+    },
+    brevoAccount: {
+      async getAccount() { return { connected: true }; },
+      async verifyApiKey() {
+        return { connected: true, account: { email: "client@example.test", firstName: "Client", lastName: "Owner", companyName: "Client", planType: "free", credits: 100 } };
+      }
     }
   });
   const response = await app.inject({
@@ -292,12 +298,14 @@ test("invitation signup endpoint redeems a link without requiring a prior sessio
     url: "/auth/signup",
     payload: {
       token: "a".repeat(43),
+      displayName: "Client Owner",
       email: "client@example.test",
-      password: "a-strong-test-password"
+      password: "a-strong-test-password",
+      brevoApiKey: "mock-client-brevo-key"
     }
   });
   assert.equal(response.statusCode, 201);
-  assert.deepEqual(redeemed, ["a".repeat(43), "client@example.test", "a-strong-test-password"]);
+  assert.deepEqual(redeemed, ["a".repeat(43), "client@example.test", "a-strong-test-password", "Client Owner", "mock-client-brevo-key"]);
   await app.close();
 });
 
