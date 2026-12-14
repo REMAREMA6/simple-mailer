@@ -1150,6 +1150,7 @@ export async function createApplication() {
       await pool.end();
     }
   };
+}
 
 async function main() {
   const instance = await createApplication();
