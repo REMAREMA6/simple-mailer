@@ -1042,13 +1042,13 @@ function escapeHtml(value: string): string {
 }
 
 function renderElementInner(html: string, id: string, inner: string): string {
-  const escapedId = id.replace(/[.*+?^${}()|[\]\\]/g, "\\async function main() {");
+  const escapedId = id;
   const pattern = new RegExp(`(<([a-z][a-z0-9:-]*)\\b[^>]*\\bid="${escapedId}"[^>]*>)[\\s\\S]*?(</\\2>)`, "i");
   return html.replace(pattern, (_match, opening: string, _tag: string, closing: string) => opening + inner + closing);
 }
 
 function renderInputValue(html: string, id: string, value: string): string {
-  const escapedId = id.replace(/[.*+?^${}()|[\]\\]/g, "\\async function main() {");
+  const escapedId = id;
   const pattern = new RegExp(`<input\\b([^>]*\\bid="${escapedId}"[^>]*)>`, "i");
   return html.replace(pattern, (_match, attributes: string) => {
     const clean = attributes.replace(/\\svalue=(?:"[^"]*"|'[^']*')/i, "");
