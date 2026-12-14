@@ -132,8 +132,10 @@ export class GithubRunnerBatchService {
     if (!/^[0-9a-f-]{36}$/i.test(batchId) || sessionToken.length < 32 || sessionToken.length > 256) return null;
     const result = await this.db.query<{ account_id: string }>(
       `SELECT account_id FROM github_runner_batches
-       WHERE id = $1 AND session_token_hash = $2
-         AND status = 'claimed' AND session_token_expires_at > now()
+       WHERE id = $1 AND (
+         (session_token_hash = $2 AND status = 'claimed' AND session_token_expires_at > now())
+         OR (dispatch_token_hash = $2 AND status = 'dispatched' AND dispatch_token_expires_at > now())
+       )
        LIMIT 1`,
       [batchId, tokenHash(sessionToken)]
     );
@@ -141,7 +143,7 @@ export class GithubRunnerBatchService {
   }
 
   async fail(batchId: string, sessionToken: string): Promise<{ operationId: string; accountId: string }> {
-    const batchResult = await this.db.query<{ operation_id: string; account_id: string; attempt_ids: string[] }>(
+    const claimedResult = await this.db.query<{ operation_id: string; account_id: string; attempt_ids: string[] }>(
       `SELECT operation_id, account_id, attempt_ids
        FROM github_runner_batches
        WHERE id = $1 AND session_token_hash = $2
@@ -149,26 +151,57 @@ export class GithubRunnerBatchService {
        LIMIT 1`,
       [batchId, tokenHash(sessionToken)]
     );
-    const batch = batchResult.rows[0];
-    if (!batch) throw new Error("Invalid or expired runner session.");
-    for (const attemptId of batch.attempt_ids) {
-      const recorded = await this.operations.recordOutcome({
-        operationId: batch.operation_id,
-        attemptId,
-        state: "unknown",
-        reason: "GitHub Actions stopped before reporting the final SMTP outcome. Check the sender's Sent folder before retrying."
-      });
-      if (!recorded) throw new Error("An interrupted recipient outcome could not be saved.");
+    const claimed = claimedResult.rows[0];
+    if (claimed) {
+      for (const attemptId of claimed.attempt_ids) {
+        const recorded = await this.operations.recordOutcome({
+          operationId: claimed.operation_id,
+          attemptId,
+          state: "unknown",
+          reason: "GitHub Actions stopped before reporting the final SMTP outcome. Check the sender's Sent folder before retrying."
+        });
+        if (!recorded) throw new Error("An interrupted recipient outcome could not be saved.");
+      }
+      await this.operations.finalizeOperation(claimed.operation_id);
+      const updated = await this.db.query(
+        `UPDATE github_runner_batches
+         SET status = 'failed', completed_at = now(), session_token_hash = NULL
+         WHERE id = $1 AND status = 'claimed'`,
+        [batchId]
+      );
+      if ((updated.rowCount ?? 0) !== 1) throw new Error("The batch was already finalized.");
+      return { operationId: claimed.operation_id, accountId: claimed.account_id };
     }
-    await this.operations.finalizeOperation(batch.operation_id);
+
+    const dispatchedResult = await this.db.query<{ operation_id: string; account_id: string; attempt_ids: string[] }>(
+      `SELECT operation_id, account_id, attempt_ids
+       FROM github_runner_batches
+       WHERE id = $1 AND dispatch_token_hash = $2
+         AND status = 'dispatched' AND dispatch_token_expires_at > now()
+       LIMIT 1`,
+      [batchId, tokenHash(sessionToken)]
+    );
+    const dispatched = dispatchedResult.rows[0];
+    if (!dispatched) throw new Error("Invalid or expired runner session.");
+    await this.db.query(
+      `UPDATE recipient_attempts
+       SET status = 'queued', lease_owner = NULL, lease_expires_at = NULL, updated_at = now()
+       WHERE id = ANY($1::uuid[]) AND status = 'submitting'`,
+      [dispatched.attempt_ids]
+    );
+    await this.db.query(
+      "DELETE FROM send_quota_reservations WHERE attempt_id = ANY($1::uuid[])",
+      [dispatched.attempt_ids]
+    );
+    await this.operations.finalizeOperation(dispatched.operation_id);
     const updated = await this.db.query(
       `UPDATE github_runner_batches
        SET status = 'failed', completed_at = now(), session_token_hash = NULL
-       WHERE id = $1 AND status = 'claimed'`,
+       WHERE id = $1 AND status = 'dispatched'`,
       [batchId]
     );
     if ((updated.rowCount ?? 0) !== 1) throw new Error("The batch was already finalized.");
-    return { operationId: batch.operation_id, accountId: batch.account_id };
+    return { operationId: dispatched.operation_id, accountId: dispatched.account_id };
   }
 
   async report(batchId: string, sessionToken: string, outcomes: Array<{
