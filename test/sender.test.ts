@@ -208,6 +208,7 @@ test("Brevo API failures do not preserve stale verification", async () => {
 test("Brevo payload keeps configured From separate from Reply-To override", () => {
   const sender: SenderConfig = {
     id: 1,
+    company_name: "Example Company",
     display_name: "Example Team",
     sender_email: "mailer@example.com",
     reply_to_email: "replies@example.net",
