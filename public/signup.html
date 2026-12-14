@@ -18,11 +18,15 @@
 <body>
   <main>
     <h1>Create your account</h1>
-    <p>This private signup link was issued to you. It can be used once and will expire.</p>
+    <p>This private signup link was issued to you. Connect your own Brevo account using its API key. Do not enter your Brevo password.</p>
     <form id="signup" hidden>
+      <label for="displayName">Your name</label>
+      <input id="displayName" name="displayName" type="text" autocomplete="name" required maxlength="100">
       <label for="email">Email address</label>
       <input id="email" name="email" type="email" autocomplete="email" required maxlength="320">
-      <label for="password">Create a password</label>
+      <label for="brevoApiKey">Brevo API key</label>
+      <input id="brevoApiKey" name="brevoApiKey" type="password" autocomplete="off" required maxlength="4096" spellcheck="false">
+      <label for="password">Create a Simple Mailer password</label>
       <input id="password" name="password" type="password" autocomplete="new-password" minlength="14" maxlength="1024" required>
       <button id="submit" type="submit">Create account</button>
     </form>
@@ -52,13 +56,17 @@
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             token,
+            displayName: document.getElementById("displayName").value,
             email: document.getElementById("email").value,
-            password: document.getElementById("password").value
+            password: document.getElementById("password").value,
+            brevoApiKey: document.getElementById("brevoApiKey").value
           })
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Signup could not be completed.");
         history.replaceState(null, "", "/signup");
+        document.getElementById("brevoApiKey").value = "";
+        document.getElementById("password").value = "";
         form.hidden = true;
         status.style.color = "#067647";
         status.textContent = "Your account is ready. You can now sign in.";
