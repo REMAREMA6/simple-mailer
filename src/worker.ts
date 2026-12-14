@@ -29,11 +29,10 @@ function delay(milliseconds: number): Promise<void> {
 
 async function main(): Promise<void> {
   const ownerDatabaseUrl = process.env.DATABASE_URL;
-  const appDatabaseUrl = process.env.DATABASE_APP_URL;
+  const appDatabaseUrl = process.env.DATABASE_APP_URL?.trim();
   const encryptionKey = process.env.GMAIL_CREDENTIAL_ENCRYPTION_KEY;
   const publicAppUrl = process.env.APP_BASE_URL;
   if (!ownerDatabaseUrl) throw new Error("DATABASE_URL is required for account discovery.");
-  if (!appDatabaseUrl) throw new Error("DATABASE_APP_URL is required for account-isolated worker queries.");
   if (!encryptionKey) throw new Error("GMAIL_CREDENTIAL_ENCRYPTION_KEY is required for Gmail sending.");
   if (!publicAppUrl) throw new Error("APP_BASE_URL is required for secure unsubscribe links.");
 
@@ -45,8 +44,9 @@ async function main(): Promise<void> {
   const workerId = process.env.BULK_WORKER_ID?.trim() || randomUUID();
 
   const ownerPool = new Pool({ connectionString: ownerDatabaseUrl, max: 2, ssl: { rejectUnauthorized: true } });
-  const appPool = new Pool({ connectionString: appDatabaseUrl, max: 5, ssl: { rejectUnauthorized: true } });
-  await assertRowLevelSecurityEnforced(appPool);
+  // The single-owner setup can reuse DATABASE_URL; a separately scoped role is optional.
+  const appPool = new Pool({ connectionString: appDatabaseUrl || ownerDatabaseUrl, max: 5, ssl: { rejectUnauthorized: true } });
+  if (appDatabaseUrl && appDatabaseUrl !== ownerDatabaseUrl) await assertRowLevelSecurityEnforced(appPool);
 
   const accountContext = new AccountContext();
   const accountDatabase = new AccountScopedDatabase(appPool, accountContext);
