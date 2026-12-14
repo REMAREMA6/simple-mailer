@@ -6,6 +6,8 @@ on:
       - feature/gmail-smtp-provider
     paths:
       - "src/**"
+      - "public/**"
+      - "db/migrations/**"
       - "test/**"
       - "package.json"
       - "tsconfig.json"
@@ -14,6 +16,8 @@ on:
     branches: [main]
     paths:
       - "src/**"
+      - "public/**"
+      - "db/migrations/**"
       - "test/**"
       - "package.json"
       - "tsconfig.json"
