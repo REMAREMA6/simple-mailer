@@ -37,7 +37,7 @@ if (handoff.batchId !== batchId || !handoff.sessionToken || !handoff.sender || !
   throw new Error("The site returned an invalid sending batch.");
 }
 console.log("::add-mask::" + handoff.sessionToken);
-if (process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, "RUNNER_SESSION_TOKEN=" + handoff.sessionToken + "\\n", { mode: 0o600 });
+if (process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, "RUNNER_SESSION_TOKEN=" + handoff.sessionToken + "\n", { mode: 0o600 });
 console.log("Claimed batch " + batchId + " with " + handoff.messages.length + " recipient(s).");
 
 const transport = nodemailer.createTransport({
