@@ -1,0 +1,32 @@
+name: One-off apply issue 73 fixes
+
+on:
+  push:
+    branches:
+      - feat/73-per-user-brevo-accounts
+    paths:
+      - .github/tmp/**
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.19.0"
+      - name: Apply edits, create the lockfile and commit
+        run: |
+          set -euo pipefail
+          python3 -I .github/tmp/apply.py
+          npm install --package-lock-only --ignore-scripts
+          git rm -rq .github/tmp
+          git add src test package.json package-lock.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "fix: webhook fallback, app role startup check, signup tests, lockfile (#73) [skip render]" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>" -m "Claude-Session: https://claude.ai/code/session_01PzPUXXYr3MWzACeiYyBV4G"
+          git push
