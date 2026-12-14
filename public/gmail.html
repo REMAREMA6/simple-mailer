@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>Gmail sending settings · Simple Mailer</title>
+  <title>Sending profile · Simple Mailer</title>
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <link rel="stylesheet" href="/static/theme.css">
   <script src="/static/shell.js" defer></script>
 </head>
 <body>
   <main>
-    <div class="top"><a href="/">← Simple Mailer</a><span>Account settings</span></div>
+    <div class="top"><a href="/">← Simple Mailer</a><a href="/">Skip setup</a></div>
     <p><a href="/compose">Compose</a> · <a href="/history">Send history</a> · <a href="/settings/recipients">Contacts</a></p>
     <section class="panel">
-      <h1>Gmail sending settings</h1>
-      <p>The From address must be the Gmail account whose App Password you connect below. Replies go to your Reply-To address in your normal mailbox. The Reply-To address does not need an App Password.</p>
+      <h1 id="page-heading">Set up your sending profile</h1>
+      <p id="page-intro">Add your name, the Gmail address you will send from, and the address that should receive replies. Connecting Gmail is optional now; you can add its App Password later in Settings. The Reply-To address never needs an App Password.</p>
       <form id="settings-form">
         <label for="displayName">Your name</label>
         <input id="displayName" maxlength="70" autocomplete="name" required>
@@ -31,6 +31,7 @@
           <button id="disconnect" class="secondary" type="button">Disconnect Gmail</button>
         </div>
         <p id="message" role="status" aria-live="polite"></p>
+        <p><a href="/settings/recipients">Import contacts later</a> · <a href="/compose">Open composer</a></p>
       </form>
     </section>
     <section class="panel">
@@ -42,6 +43,11 @@
   <script>
     const $ = (id) => document.getElementById(id);
     const form = $("settings-form");
+    if (location.pathname === "/settings/gmail") {
+      document.title = "Gmail sending settings · Simple Mailer";
+      $("page-heading").textContent = "Gmail sending settings";
+      $("page-intro").textContent = "The From address must be the Gmail account whose App Password you connect below. Replies go to your Reply-To address in your normal mailbox. The Reply-To address does not need an App Password.";
+    }
     let connection = { connected: false, email: null };
 
     async function api(url, method = "GET", body) {
