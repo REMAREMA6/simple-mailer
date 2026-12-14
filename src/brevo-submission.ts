@@ -99,6 +99,7 @@ export class BrevoSubmissionService {
     recipients: BrevoRecipient[];
     subject: string;
     textContent: string;
+    htmlContent?: string;
     replyToEmail: string;
     correlationId?: string;
   }, observer?: SubmissionObserver): Promise<ProviderSubmissionResult[]> {
@@ -156,6 +157,7 @@ export class BrevoSubmissionService {
         recipients: [recipient],
         subject: input.subject,
         textContent: input.textContent,
+        ...(input.htmlContent ? { htmlContent: input.htmlContent } : {}),
         replyToEmail,
         ...(input.correlationId ? { correlationId: input.correlationId } : {})
       });
