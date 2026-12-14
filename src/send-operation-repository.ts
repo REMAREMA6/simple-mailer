@@ -282,7 +282,7 @@ export class PostgresSendOperationRepository {
         "UPDATE recipient_attempts SET status = 'unknown', failure_reason = 'Worker lease expired after submission began; reconcile provider outcome before any retry.', lease_owner = NULL, lease_expires_at = NULL, updated_at = now() WHERE operation_id = $1 AND status = 'submitting' AND lease_expires_at <= now()",
         [operationId]);
       if ((expired.rowCount ?? 0) > 0) return { kind: "unknown_reconciliation_required" as const };
-      await client.query("INSERT INTO send_quota_usage(quota_day, quota_scope, daily_limit, reserved_count) VALUES ((now() AT TIME ZONE 'UTC')::date, $1, $2, 0) ON CONFLICT (quota_day, quota_scope) DO NOTHING", [quotaScope, dailyLimit]);
+      await client.query("INSERT INTO send_quota_usage(quota_day, quota_scope, daily_limit, reserved_count) VALUES ((now() AT TIME ZONE 'UTC')::date, $1, $2, 0) ON CONFLICT (account_id, quota_day, quota_scope) DO NOTHING", [quotaScope, dailyLimit]);
       const quota = await client.query<{ reserved_count: number; daily_limit: number }>("SELECT reserved_count, daily_limit FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope = $1 FOR UPDATE", [quotaScope]);
       const effectiveLimit = Math.min(dailyLimit, quota.rows[0]?.daily_limit ?? dailyLimit);
       if ((quota.rows[0]?.reserved_count ?? effectiveLimit) >= effectiveLimit) {
