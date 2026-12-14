@@ -29,7 +29,7 @@ export class GmailCredentialRepository {
     if (!accountId || !/^[0-9a-f-]{36}$/i.test(accountId)) {
       throw new Error("An authenticated account is required.");
     }
-    if (!/^\\S+@\\S+\\.\\S+$/.test(email) || email.length > 320) {
+    if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 320) {
       throw new Error("A valid Gmail sender address is required.");
     }
     const encrypted = this.cipher.encrypt(appPassword);
