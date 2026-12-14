@@ -16,7 +16,7 @@ def main():
     if not email or not password:
         raise ValueError("Gmail sender credentials are required.")
 
-    with smtplib.SMTP("smtp.gmail.com", 587, timeout=25) as server:
+    with smtplib.SMTP("smtp.gmail.com", 587, timeout=15) as server:
         server.ehlo()
         server.starttls(context=ssl.create_default_context())
         server.ehlo()
