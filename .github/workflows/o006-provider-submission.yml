@@ -18,6 +18,8 @@ on:
       - "db/migrations/0016_private_auth_tables_rls.sql"
       - "db/migrations/0017_app_account_owner_only.sql"
       - "db/migrations/0018_signup_ip_rate_limit_index.sql"
+      - "db/migrations/0019_rolling_gmail_quota.sql"
+      - "db/migrations/0020_multiple_gmail_senders.sql"
       - "src/server.ts"
       - "src/send-operation-repository.ts"
       - "test/bulk-execution-database.test.ts"
@@ -89,7 +91,9 @@ jobs:
             "0015_public_email_code_signup.sql",
             "0016_private_auth_tables_rls.sql",
             "0017_app_account_owner_only.sql",
-            "0018_signup_ip_rate_limit_index.sql"
+            "0018_signup_ip_rate_limit_index.sql",
+            "0019_rolling_gmail_quota.sql",
+            "0020_multiple_gmail_senders.sql"
           ];
           try {
             await pool.query(
@@ -113,16 +117,20 @@ jobs:
             await pool.end();
           }
           NODE
-      - name: Verify scoped daily quota migration
+      - name: Verify rolling 24-hour quota and multiple Gmail sender migrations
         run: |
           node --input-type=module <<'NODE'
           import pg from "pg";
           const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: true } });
           try {
-            const migration = await pool.query("SELECT 1 FROM schema_migrations WHERE version = $1", ["0010_quota_scope_isolation"]);
-            const scope = await pool.query("SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1 AND column_name = $2", ["send_quota_usage", "quota_scope"]);
-            if (migration.rowCount !== 1 || scope.rowCount !== 1) process.exit(1);
-            console.log("Scoped quota ledger schema verified.");
+            const rolling = await pool.query("SELECT 1 FROM schema_migrations WHERE version = $1", ["0019_rolling_gmail_quota"]);
+            const senders = await pool.query("SELECT 1 FROM schema_migrations WHERE version = $1", ["0020_multiple_gmail_senders"]);
+            const reservations = await pool.query("SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = $1", ["send_quota_reservations"]);
+            const credentialId = await pool.query("SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1 AND column_name = $2", ["account_gmail_credentials", "id"]);
+            if (rolling.rowCount !== 1 || senders.rowCount !== 1 || reservations.rowCount !== 1 || credentialId.rowCount !== 1) {
+              throw new Error("Rolling Gmail quota or multiple-sender schema is missing.");
+            }
+            console.log("Rolling 24-hour quota and multiple Gmail sender schemas verified.");
           } finally { await pool.end(); }
           NODE
       - name: Verify optional unsubscribe schema in isolated CI database
