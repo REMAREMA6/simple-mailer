@@ -86,8 +86,8 @@ test("foreground queue endpoint resumes bounded durable work for an authenticate
   const response = await app.inject({ method: "POST", url: "/api/send-operations/resume-pending" });
   assert.equal(response.statusCode, 200);
   assert.equal(processed, 1);
-  assert.equal(batchArguments[1], 3);
-  assert.equal(batchArguments[2], 50);
+  assert.equal(batchArguments[1], 1);
+  assert.equal(batchArguments[2], 10);
   assert.deepEqual(response.json(), { processedOperations: 1, hasPending: true, shouldContinue: true, blocked: false });
   await app.close();
 });
