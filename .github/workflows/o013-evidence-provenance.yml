@@ -9,6 +9,7 @@ on:
       - ".developer/render-worker.md"
       - ".developer/handoff.md"
       - "src/server.ts"
+      - "db/migrations/**"
       - "public/**"
       - "src/worker.ts"
       - "src/worker-config.ts"
@@ -69,6 +70,20 @@ jobs:
             const result = await pool.query("SELECT version FROM schema_migrations WHERE version = ANY($1::text[])", [["0007_durable_bulk_recovery", "0008_unsubscribe_enforcement", "0009_provider_event_ingestion", "0010_quota_scope_isolation"]]);
             console.log(`Verified isolated migrations: ${result.rowCount}/4.`);
             if (result.rowCount !== 4) process.exit(1);
+          } finally { await pool.end(); }
+          NODE
+      - name: Apply single-owner account defaults to isolated Neon
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFile } from "node:fs/promises";
+          import pg from "pg";
+          const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: true } });
+          try {
+            const sql = await readFile("db/migrations/0022_single_owner_account_defaults.sql", "utf8");
+            await pool.query(sql);
+            const result = await pool.query("SELECT version FROM schema_migrations WHERE version = '0022_single_owner_account_defaults'");
+            if (result.rowCount !== 1) throw new Error("Single-owner defaults migration was not recorded.");
+            console.log("Verified single-owner account defaults migration.");
           } finally { await pool.end(); }
           NODE
       - name: Run worker, recovery, suppression, webhook and history acceptance
