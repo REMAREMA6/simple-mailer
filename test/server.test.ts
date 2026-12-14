@@ -173,7 +173,7 @@ test("login issues HttpOnly, SameSite and Secure cookies", async () => {
 
 test("protected session route requires a valid session cookie", async () => {
   const auth = fakeAuth();
-  const app = buildServer({ auth, webhookToken: "w".repeat(48) });
+  const app = buildServer({ auth });
   const denied = await app.inject({ method: "GET", url: "/auth/session" });
   assert.equal(denied.statusCode, 401);
 
@@ -196,7 +196,7 @@ test("protected session route requires a valid session cookie", async () => {
 
 test("logout revokes the session and clears the cookie", async () => {
   const auth = fakeAuth();
-  const app = buildServer({ auth, webhookToken: "w".repeat(48) });
+  const app = buildServer({ auth });
   const login = await app.inject({
     method: "POST", url: "/auth/login",
     payload: { email: "owner@example.test", password: "valid-password" }
@@ -262,7 +262,7 @@ test("health endpoint reports database connectivity failures as unavailable", as
 });
 
 test("login page is public without creating a registration route", async () => {
-  const app = buildServer({ auth: fakeAuth(), webhookToken: "w".repeat(48) });
+  const app = buildServer({ auth: fakeAuth() });
   const response = await app.inject({ method: "GET", url: "/login" });
   assert.equal(response.statusCode, 200);
   assert.match(response.body, /Sign in/);
@@ -270,7 +270,7 @@ test("login page is public without creating a registration route", async () => {
 });
 
 test("each successful login rotates the opaque session token", async () => {
-  const app = buildServer({ auth: fakeAuth(), webhookToken: "w".repeat(48) });
+  const app = buildServer({ auth: fakeAuth() });
   const first = await app.inject({
     method: "POST", url: "/auth/login",
     payload: { email: "owner@example.test", password: "valid-password" }
