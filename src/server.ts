@@ -297,68 +297,7 @@ export function buildServer(options: {
   app.post("/auth/signup", async (_request, reply) => {
     return reply.code(410).send({ error: "Use the public email-code signup flow." });
   });
-  app.get("/settings/sender", async (_request, reply) => {
-    const publicDir = options.publicDir ?? path.resolve(process.cwd(), "public");
-    let html = await readFile(path.join(publicDir, "sender.html"), "utf8");
-    try {
-      if (options.sender) {
-        const config = await options.sender.getConfig();
-        html = renderInputValue(html, "displayName", config.display_name);
-        html = renderInputValue(html, "senderEmail", config.sender_email);
-        html = renderInputValue(html, "sendingDomain", config.sending_domain);
-        html = renderInputValue(html, "replyToEmail", config.reply_to_email);
-        html = renderElementInner(html, "domain-status", config.domain_verified ? "Verified" : "Not verified");
-        html = renderElementInner(html, "sender-status", config.sender_verified ? "Verified" : "Not verified");
-        html = renderElementInner(html, "send-status", config.sender_verified ? "Verified" : "Not verified");
-        html = renderElementInner(html, "details", escapeHtml(config.verification_error
-          || (config.sender_verified
-            ? (config.domain_verified ? "Brevo confirms the sender and sending domain." : "Brevo confirms the sender address. Brevo may replace the From address when the domain is not authenticated.")
-            : "Add this sender in Brevo, verify the email address, then refresh verification.")));
-        html = renderElementInner(html, "checked-at", config.verification_checked_at
-          ? "Last checked: " + escapeHtml(config.verification_checked_at.toLocaleString())
-          : "Not checked yet");
-      }
-      const gate = evaluateProductionSendGate(process.env);
-      html = renderElementInner(html, "production-mode", gate.liveSendingEnabled
-        ? "Live sending enabled"
-        : gate.canEnableLiveSending
-          ? "Prerequisites verified; owner enablement is still required."
-          : "Live sending blocked — test-only mode");
-      html = renderElementInner(html, "production-blockers", gate.blockers.length
-        ? gate.blockers.map((item) => "<li>" + escapeHtml(item) + "</li>").join("")
-        : "<li>Sending is switched on.</li>");
-    } catch (error) {
-      _request.log.error({ err: error }, "Sender settings SSR data load failed.");
-      html = renderElementInner(html, "details", "Sender settings could not be loaded. Refresh to try again.");
-    }
-    return reply.type("text/html; charset=utf-8").header("Cache-Control", "private, no-store").header("Vary", "Cookie").send(html);
-  });
-
-  app.get("/onboarding", async (_request, reply) => {
-    const page = await readFile(
-      path.join(options.publicDir ?? path.resolve(process.cwd(), "public"), "gmail.html"),
-      "utf8"
-    );
-    return reply.type("text/html; charset=utf-8")
-      .header("Cache-Control", "private, no-store")
-      .header("Vary", "Cookie")
-      .header("Referrer-Policy", "no-referrer")
-      .send(page);
-  });
-
-  app.get("/settings/gmail", async (_request, reply) => {
-    const page = await readFile(
-      path.join(options.publicDir ?? path.resolve(process.cwd(), "public"), "gmail.html"),
-      "utf8"
-    );
-    return reply.type("text/html; charset=utf-8")
-      .header("Cache-Control", "private, no-store")
-      .header("Vary", "Cookie")
-      .header("Referrer-Policy", "no-referrer")
-      .header("X-Content-Type-Options", "nosniff")
-      .header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
-      .send(page);
-  });
+  app.get("/settings/sender", async (_request, reply) => reply.redirect("/settings/gmail"));
 
   app.get("/settings/recipients", async (_request, reply) => {
     const publicDir = options.publicDir ?? path.resolve(process.cwd(), "public");
@@ -1164,7 +1103,7 @@ export function buildServer(options: {
     request.authSession = session;
     reply.type("text/html; charset=utf-8");
     reply.header("Cache-Control", "private, no-store").header("Vary", "Cookie");
-    return reply.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><meta name="color-scheme" content="light"><link rel="icon" type="image/svg+xml" href="/static/favicon.svg"><link rel="stylesheet" href="/static/theme.css"><body><main><div class="brand">Simple Mailer</div><h1>Home</h1><p>Signed in as ${escapeHtml(request.authSession.email)}</p><nav><a href="/compose">Compose</a><a href="/history">Send history</a><a href="/settings/recipients">Contacts & groups</a><a href="/settings/sender">Sender settings</a><a href="/settings/gmail">Gmail connection</a></nav><button id="logout" class="secondary">Sign out</button></main><script src="/static/shell.js" defer></script><script src="/static/queue-runner.js" defer></script><script>document.getElementById("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.href="/login";});</script></body></html>`);
+    return reply.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><meta name="color-scheme" content="light"><link rel="icon" type="image/svg+xml" href="/static/favicon.svg"><link rel="stylesheet" href="/static/theme.css"><body><main><div class="brand">Simple Mailer</div><h1>Home</h1><p>Signed in as ${escapeHtml(request.authSession.email)}</p><nav><a href="/compose">Compose</a><a href="/history">Send history</a><a href="/settings/recipients">Contacts & groups</a><a href="/settings/gmail">Gmail connection</a></nav><button id="logout" class="secondary">Sign out</button></main><script src="/static/shell.js" defer></script><script src="/static/queue-runner.js" defer></script><script>document.getElementById("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.href="/login";});</script></body></html>`);
   });
 
   return app;
