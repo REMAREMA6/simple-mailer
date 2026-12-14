@@ -19,7 +19,7 @@ test("real Gmail SMTP sends a message using the app's production transport", {
       fromName: "Simple Mailer production transport test",
       fromEmail: email,
       replyToEmail: email,
-      to: email,
+      to: "mifedike@gmail.com",
       subject: `Simple Mailer real Gmail send test ${new Date().toISOString()}`,
       text: "This is a real delivery test using the same Python smtplib Gmail transport used by the Simple Mailer application. Gmail accepted this message."
     }
