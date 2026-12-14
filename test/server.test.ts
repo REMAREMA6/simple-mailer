@@ -116,6 +116,28 @@ test("authenticated dashboard endpoints expose provider quota and persisted queu
   assert.deepEqual(summary.json(), { processing: 2, waiting: 5, failedLast30Days: 1, notSentLast30Days: 3, unknownNeedsReview: 1 });
   await app.close();
 });
+test("composer context reports whether the durable send workflow is enabled", async () => {
+  const auth = {
+    async login() { return { token: "x".repeat(48), accountId: "account-1", email: "owner@example.test", expiresAt: new Date(Date.now() + 60_000) }; },
+    async authenticate() { return { id: "session-1", account_id: "account-1", email: "owner@example.test" }; },
+    async logout() {}
+  };
+  const composition = {
+    async getContext() {
+      return { sender: { sender_verified: true, display_name: "Owner", sender_email: "owner@example.test", reply_to_email: "reply@example.test" }, groups: [] };
+    }
+  };
+  const disabledApp = buildServer({ auth, composition: composition as never });
+  const disabled = await disabledApp.inject({ method: "GET", url: "/api/composition/context" });
+  assert.equal(disabled.statusCode, 200);
+  assert.equal(disabled.json().sendEnabled, false);
+  await disabledApp.close();
+
+  const enabledApp = buildServer({ auth, composition: composition as never, bulkExecution: { create: async () => ({}), execute: async () => ({}), cancel: async () => true, get: async () => ({}), list: async () => [] } as never });
+  const enabled = await enabledApp.inject({ method: "GET", url: "/api/composition/context" });
+  assert.equal(enabled.json().sendEnabled, true);
+  await enabledApp.close();
+});
 test("signed-out visitors are sent to sign-in and the misleading public demo is disabled", async () => {
   const app = buildServer({ auth: fakeAuth() });
   const root = await app.inject({ method: "GET", url: "/" });
