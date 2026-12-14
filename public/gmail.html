@@ -15,7 +15,7 @@
     <p><a href="/compose">Compose</a> · <a href="/history">Send history</a> · <a href="/settings/recipients">Contacts</a></p>
     <section class="panel">
       <h1 id="page-heading">Set up your sending profile</h1>
-      <p id="page-intro">Add your sender display name, the Gmail address and App Password for the account you want to connect, and the address that should receive replies. Repeat this to connect additional Gmail senders. The Reply-To address never needs an App Password.</p>
+      <p id="page-intro">Add your sender display name, then enter each Gmail address with the Google App Password for that same account. Use “Add sender” to create another sender card. The Reply-To address never needs an App Password.</p>
       <form id="settings-form">
         <label for="companyName">Company name</label>
         <input id="companyName" maxlength="100" autocomplete="organization" required>
@@ -26,13 +26,10 @@
         <div id="sender-forms"><div class="sender-entry panel" data-sender-entry>
           <div class="actions"><strong data-sender-title>Sender 1</strong><button class="secondary" type="button" data-remove-sender hidden>Remove</button></div>
           <label>From email address (Gmail)</label><input type="email" data-sender-email maxlength="320" autocomplete="email" placeholder="name@gmail.com" required>
-          <label>Google App Password for this Gmail address</label><input type="password" data-sender-password maxlength="256" autocomplete="new-password" placeholder="Paste this account's 16-character App Password" required>
+          <label>Google App Password for this Gmail address</label><input type="password" data-sender-password maxlength="256" autocomplete="new-password" placeholder="Paste this account's 16-character App Password">
         </div></div>
         <label for="replyToEmail">Reply-To email</label>
         <input id="replyToEmail" type="email" maxlength="320" autocomplete="email" required>
-        <label for="appPassword">Gmail App Password</label>
-        <input id="appPassword" type="password" maxlength="256" autocomplete="new-password" placeholder="Enter your Google App Password">
-        <p class="muted">Enter the App Password for the Gmail address above. Repeat with another address to add another sender. Passwords are encrypted before storage and are never sent back to this page. Leave it blank to keep the existing connection.</p>
         <div class="actions">
           <button id="save" type="submit">Save settings</button>
           <button id="disconnect" class="secondary" type="button">Disconnect all Gmail accounts</button>
@@ -56,7 +53,12 @@
       $("page-heading").textContent = "Gmail sending settings";
       $("page-intro").textContent = "Add each sender as a pair: its From Gmail address and the Google App Password for that same account. Tap “Add sender” to create another pair. Simple Mailer rotates between connected senders.";
     }
-    let connection = { connected: false, email: null, accounts: [] };\n    const senderForms = $("sender-forms");\n    function refreshRows(){const rows=[...senderForms.querySelectorAll("[data-sender-entry]")];rows.forEach((r,i)=>{r.querySelector("[data-sender-title]").textContent="Sender "+(i+1);r.querySelector("[data-remove-sender]").hidden=rows.length===1;});}\n    function addRow(email=""){const r=senderForms.querySelector("[data-sender-entry]").cloneNode(true);r.querySelector("[data-sender-email]").value=email;r.querySelector("[data-sender-password]").value="";r.querySelector("[data-remove-sender]").addEventListener("click",()=>{r.remove();refreshRows();});senderForms.append(r);refreshRows();}\n    senderForms.querySelector("[data-remove-sender]").addEventListener("click",e=>{e.currentTarget.closest("[data-sender-entry]").remove();refreshRows();});\n    $("add-sender").addEventListener("click",()=>addRow());
+    let connection = { connected: false, email: null, accounts: [] };
+    const senderForms = $("sender-forms");
+    function refreshRows(){const rows=[...senderForms.querySelectorAll("[data-sender-entry]")];rows.forEach((r,i)=>{r.querySelector("[data-sender-title]").textContent="Sender "+(i+1);r.querySelector("[data-remove-sender]").hidden=rows.length===1;});}
+    function addRow(email=""){const r=senderForms.querySelector("[data-sender-entry]").cloneNode(true);r.querySelector("[data-sender-email]").value=email;r.querySelector("[data-sender-password]").value="";r.querySelector("[data-remove-sender]").addEventListener("click",()=>{r.remove();refreshRows();});senderForms.append(r);refreshRows();}
+    senderForms.querySelector("[data-remove-sender]").addEventListener("click",e=>{e.currentTarget.closest("[data-sender-entry]").remove();refreshRows();});
+    $("add-sender").addEventListener("click",()=>addRow());
 
     async function api(url, method = "GET", body) {
       const response = await fetch(url, {
@@ -157,7 +159,7 @@
       try {
         await api("/api/gmail/connection", "DELETE");
         connection = { connected: false, email: null, accounts: [] };
-        $("appPassword").value = "";
+        for (const input of senderForms.querySelectorAll("[data-sender-password]")) input.value = "";
         $("message").textContent = "Gmail disconnected. You can reconnect it at any time.";
         $("message").style.color = "#126b34";
         renderConnection();
