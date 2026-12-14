@@ -6,9 +6,6 @@ import type { GmailCredentialRepository, StoredGmailCredentials } from "./gmail-
 import { GmailSmtpError, type GmailSmtpService } from "./gmail-smtp.js";
 
 export class GmailSubmissionService {
-  private availableCredentials: StoredGmailCredentials[] = [];
-  private selectedCredentialId: string | null = null;
-  private readonly credentialByQuotaScope = new Map<string, StoredGmailCredentials>();
 
   constructor(
     private readonly accountId: () => string | null,
@@ -34,23 +31,13 @@ export class GmailSubmissionService {
   async getQuotaScopes(): Promise<string[]> {
     const accountId = this.accountId();
     if (!accountId) throw new GmailSmtpError("Your account session has expired. Sign in again.");
-    this.availableCredentials = await this.credentials.list(accountId);
-    this.credentialByQuotaScope.clear();
-    return this.availableCredentials.map((credential) => {
-      const emailHash = createHash("sha256").update(credential.email.toLowerCase()).digest("hex").slice(0, 32);
-      const scope = `gmail-${accountId}-${emailHash}`;
-      this.credentialByQuotaScope.set(scope, credential);
-      return scope;
-    });
+    const credentials = await this.credentials.list(accountId);
+    return credentials.map((credential) => this.quotaScopeFor(accountId, credential.email));
   }
 
-  selectQuotaScope(scope: string): void {
-    const accountId = this.accountId();
-    const credential = this.credentialByQuotaScope.get(scope);
-    if (!accountId || !credential) {
-      throw new GmailSmtpError("The selected Gmail sender is not connected.");
-    }
-    this.selectedCredentialId = credential.id;
+  private quotaScopeFor(accountId: string, email: string): string {
+    const emailHash = createHash("sha256").update(email.toLowerCase()).digest("hex").slice(0, 32);
+    return `gmail-${accountId}-${emailHash}`;
   }
 
   async submit(input: {
@@ -60,14 +47,14 @@ export class GmailSubmissionService {
     htmlContent?: string;
     replyToEmail: string;
     correlationId?: string;
+    quotaScope?: string;
   }): Promise<ProviderSubmissionResult[]> {
     const accountId = this.accountId();
     if (!accountId) throw new GmailSmtpError("Your account session has expired. Sign in again.");
-    if (!this.availableCredentials.length) {
-      this.availableCredentials = await this.credentials.list(accountId);
-    }
-    const credentials = this.availableCredentials.find((item) => item.id === this.selectedCredentialId)
-      ?? this.availableCredentials[0];
+    const availableCredentials = await this.credentials.list(accountId);
+    const credentials = input.quotaScope
+      ? availableCredentials.find((item) => this.quotaScopeFor(accountId, item.email) === input.quotaScope)
+      : availableCredentials[0];
     if (!credentials) throw new GmailSmtpError("Connect at least one Gmail account in Settings before sending.");
     const sender = await this.sender.getConfig();
     const replyToEmail = normalizeRecipientAddress(input.replyToEmail || sender.reply_to_email);
