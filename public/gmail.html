@@ -11,6 +11,16 @@
     #save{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:150px}
     #save:disabled{opacity:.72;cursor:wait}
     .save-spinner{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;animation:save-spin .7s linear infinite;flex:0 0 auto}
+    .quota-entry{padding:12px 0;border-bottom:1px solid var(--border,#e5e7eb)}
+    .quota-entry:last-child{border-bottom:0}
+    .quota-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+    .quota-track{height:9px;border-radius:999px;background:#e8edf3;overflow:hidden}
+    .quota-fill{height:100%;width:0;background:#16a36a;border-radius:999px;transition:width .25s ease}
+    .quota-fill.near-limit{background:#d97706}
+    .quota-fill.at-limit{background:#dc2626}
+    .quota-percent{font-weight:700;font-variant-numeric:tabular-nums}
+    .quota-caption{font-size:.875rem;color:var(--muted,#667085);margin:5px 0 0}
+
     @keyframes save-spin{to{transform:rotate(360deg)}}
     #save-toast{position:fixed;z-index:1000;left:50%;bottom:24px;transform:translateX(-50%);width:min( calc(100% - 32px), 460px);padding:14px 18px;border-radius:12px;background:#126b34;color:#fff;box-shadow:0 10px 35px #0003;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s ease, bottom .2s ease}
     #save-toast.error{background:#b42318}
@@ -54,6 +64,11 @@
       <p id="connection-status" role="status" aria-live="polite">Checking connection…</p>
       <p id="connection-note" class="muted">Connect Gmail accounts to enable sending.</p>
       <div id="connected-accounts"></div>
+      <div id="sender-quota" aria-live="polite">
+        <h3>Daily sending quota</h3>
+        <p class="muted">Each bar shows the rolling 24-hour quota used by that Gmail account.</p>
+        <div id="sender-quota-list" class="muted">Loading quota usage…</div>
+      </div>
     </section>
   </main>
   <script>
@@ -67,6 +82,7 @@
       $("page-intro").textContent = "Add each sender as a pair: its From Gmail address and the Google App Password for that same account. Tap “Add sender” to create another pair. Simple Mailer rotates between connected senders.";
     }
     let connection = { connected: false, email: null, accounts: [] };
+    let quota = { accounts: [] };
     const senderForms = $("sender-forms");
     function refreshRows(){const rows=[...senderForms.querySelectorAll("[data-sender-entry]")];rows.forEach((r,i)=>{r.querySelector("[data-sender-title]").textContent="Sender "+(i+1);r.querySelector("[data-remove-sender]").hidden=rows.length===1;});}
     function addRow(email=""){const r=senderForms.querySelector("[data-sender-entry]").cloneNode(true);r.querySelector("[data-sender-email]").value=email;r.querySelector("[data-sender-password]").value="";r.querySelector("[data-remove-sender]").addEventListener("click",()=>{r.remove();refreshRows();});senderForms.append(r);refreshRows();}
@@ -129,6 +145,7 @@
             await api("/api/gmail/connection?email=" + encodeURIComponent(account.email), "DELETE");
             connection = await api("/api/gmail/connection");
             renderConnection();
+            await refreshQuota();
             $("message").textContent = "Gmail account removed.";
             $("message").style.color = "#126b34";
           } catch (error) {
@@ -142,18 +159,70 @@
       }
     }
 
+    function renderQuota() {
+      const list = $("sender-quota-list");
+      list.replaceChildren();
+      const connected = Array.isArray(connection.accounts) ? connection.accounts : [];
+      if (!connected.length) {
+        list.textContent = "Connect a Gmail account to see its quota usage.";
+        return;
+      }
+      for (const account of connected) {
+        const usage = quota.accounts.find(item => item.email.toLowerCase() === account.email.toLowerCase());
+        const entry = document.createElement("div");
+        entry.className = "quota-entry";
+        const heading = document.createElement("div");
+        heading.className = "quota-heading";
+        const email = document.createElement("strong");
+        email.textContent = account.email;
+        const percent = document.createElement("span");
+        percent.className = "quota-percent";
+        const value = Math.max(0, Math.min(100, Number(usage?.percent) || 0));
+        percent.textContent = usage ? value + "%" : "—";
+        heading.append(email, percent);
+        const track = document.createElement("div");
+        track.className = "quota-track";
+        track.setAttribute("role", "progressbar");
+        track.setAttribute("aria-label", "Rolling 24-hour sending quota used by " + account.email);
+        track.setAttribute("aria-valuemin", "0");
+        track.setAttribute("aria-valuemax", "100");
+        track.setAttribute("aria-valuenow", String(value));
+        const fill = document.createElement("div");
+        fill.className = "quota-fill" + (value >= 100 ? " at-limit" : value >= 80 ? " near-limit" : "");
+        fill.style.width = value + "%";
+        track.append(fill);
+        const caption = document.createElement("p");
+        caption.className = "quota-caption";
+        caption.textContent = usage ? "Rolling 24-hour quota" : "Quota usage is temporarily unavailable.";
+        entry.append(heading, track, caption);
+        list.append(entry);
+      }
+    }
+
+    async function refreshQuota() {
+      try {
+        quota = await api("/api/gmail/quota");
+      } catch {
+        quota = { accounts: [] };
+      }
+      renderQuota();
+    }
+
     async function load() {
       try {
-        const [sender, gmail] = await Promise.all([
+        const [sender, gmail, quotaResult] = await Promise.all([
           api("/api/sender"),
-          api("/api/gmail/connection")
+          api("/api/gmail/connection"),
+          api("/api/gmail/quota")
         ]);
+        quota = quotaResult;
         $("companyName").value = sender.company_name || "";
         $("displayName").value = sender.display_name || "";
         const first=senderForms.querySelector("[data-sender-entry]"); first.querySelector("[data-sender-email]").value=(gmail.accounts||[])[0]?.email||sender.sender_email||""; for(const account of (gmail.accounts||[]).slice(1)) addRow(account.email);
         $("replyToEmail").value = sender.reply_to_email || "";
         connection = gmail;
         renderConnection();
+        renderQuota();
       } catch (error) {
         $("message").textContent = error instanceof Error ? error.message : "Unable to load settings.";
       }
@@ -193,7 +262,7 @@
         await api("/api/sender","PUT",{companyName,displayName,senderEmail:senders[0].email,replyToEmail,sendingDomain:"gmail.com"});
         const failed=[];
         for(let i=0;i<senders.length;i++){if(!senders[i].appPassword)continue;try{await api("/api/gmail/connection","PUT",senders[i]);rows[i].querySelector("[data-sender-password]").value="";}catch(err){failed.push(senders[i].email+": "+(err instanceof Error?err.message:"Connection failed"));}}
-        connection=await api("/api/gmail/connection");renderConnection();
+        connection=await api("/api/gmail/connection");renderConnection();await refreshQuota();
         $("message").textContent=failed.length?"Some accounts failed: "+failed.join(" · "):"Gmail sender accounts saved and verified.";
         $("message").style.color=failed.length?"#b42318":"#126b34";
         showToast(failed.length ? "Settings saved, but some Gmail accounts need attention. " + failed.join(" · ") : "Settings saved successfully. Gmail sender accounts are connected.", failed.length > 0);
@@ -209,6 +278,8 @@
         $("message").textContent = "Gmail disconnected. You can reconnect it at any time.";
         $("message").style.color = "#126b34";
         renderConnection();
+        quota = { accounts: [] };
+        renderQuota();
       } catch (error) {
         $("message").textContent = error instanceof Error ? error.message : "Unable to disconnect Gmail.";
         $("message").style.color = "#b42318";
