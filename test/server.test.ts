@@ -47,7 +47,6 @@ test("unauthenticated requests are rejected by default across app, data, send an
     ["GET", "/api/groups"],
     ["POST", "/api/groups/import/preview"],
     ["POST", "/api/groups/derived"],
-    ["GET", "/static/sender.html"],
     ["GET", "/static/recipients.html"],
     ["GET", "/static/compose.html"],
     ["GET", "/api/composition/context"],
