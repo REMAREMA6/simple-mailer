@@ -32,7 +32,7 @@ const BREVO_FREE_DAILY_SEND_LIMIT = 300; // Brevo Free plan: https://help.brevo.
 function parsePlanDate(value: unknown): string | null {
   if (typeof value !== "string" && typeof value !== "number") return null;
   const raw = String(value);
-  const date = /^\\d{9,13}$/.test(raw) ? new Date(Number(raw) * (raw.length <= 10 ? 1000 : 1)) : new Date(raw);
+  const date = /^\d{9,13}$/.test(raw) ? new Date(Number(raw) * (raw.length <= 10 ? 1000 : 1)) : new Date(raw);
   return Number.isFinite(date.getTime()) ? date.toISOString() : null;
 }
 
