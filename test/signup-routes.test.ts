@@ -28,6 +28,7 @@ test("single-owner app disables public signup and invitation entry points", asyn
       ["GET", "/signup"],
       ["GET", "/static/signup.html"],
       ["GET", "/static/admin-invitations.html"],
+      ["GET", "/static/sender.html"],
       ["POST", "/auth/signup"],
       ["POST", "/auth/signup/request-code"],
       ["POST", "/auth/signup/verify"],
