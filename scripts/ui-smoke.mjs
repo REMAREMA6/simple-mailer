@@ -161,6 +161,7 @@ try {
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await context.route("**/auth/session", async (route) => route.fulfill({ json: { email: "owner@example.test" } }));
+  let gmailConnection = { connected: false, email: null };
   await context.route("**/api/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -476,6 +477,17 @@ try {
     if (url.pathname.startsWith("/api/templates/") && method === "DELETE") {
       const id = url.pathname.split("/").at(-1);
       templates = templates.filter((template) => template.id !== id);
+      return route.fulfill({ status: 204, body: "" });
+    }
+    if (url.pathname === "/api/gmail/connection" && method === "GET") {
+      return route.fulfill({ json: gmailConnection });
+    }
+    if (url.pathname === "/api/gmail/connection" && method === "PUT") {
+      gmailConnection = { connected: true, email: body.email };
+      return route.fulfill({ json: gmailConnection });
+    }
+    if (url.pathname === "/api/gmail/connection" && method === "DELETE") {
+      gmailConnection = { connected: false, email: null };
       return route.fulfill({ status: 204, body: "" });
     }
     if (url.pathname === "/api/sender" && method === "GET") {
