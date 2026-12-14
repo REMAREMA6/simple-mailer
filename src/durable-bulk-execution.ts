@@ -106,7 +106,6 @@ export class DurableBulkExecutionService {
     const dailyLimit = await this.resolveDailyLimit();
     const rotatingProvider = this.provider as SubmissionProvider & {
       getQuotaScopes?: () => Promise<string[]>;
-      selectQuotaScope?: (scope: string) => void;
     };
     const quotaScopes = rotatingProvider.getQuotaScopes
       ? await rotatingProvider.getQuotaScopes()
@@ -114,7 +113,8 @@ export class DurableBulkExecutionService {
 
     while (processed < batchLimit) {
       let claim: Awaited<ReturnType<PostgresSendOperationRepository["claimNextAttempt"]>> | null = null;
-      if (quotaScopes && rotatingProvider.selectQuotaScope) {
+      let selectedQuotaScope = this.quotaScope;
+      if (quotaScopes) {
         let lastKind: "idle" | "quota_exhausted" | "cancelled" | "unknown_reconciliation_required" | "suppressed" = "idle";
         let claimed = false;
         for (const scope of quotaScopes) {
@@ -122,7 +122,7 @@ export class DurableBulkExecutionService {
             operationId, workerId, dailyLimit, this.leaseSeconds, scope
           );
           if (candidate.kind === "claimed") {
-            rotatingProvider.selectQuotaScope(scope);
+            selectedQuotaScope = scope;
             claim = candidate;
             claimed = true;
             break;
@@ -168,7 +168,8 @@ export class DurableBulkExecutionService {
           textContent,
           htmlContent,
           replyToEmail: operation.reply_to_email_snapshot ?? "",
-          correlationId: claim.attempt.id
+          correlationId: claim.attempt.id,
+          quotaScope: selectedQuotaScope
         });
         const firstResult = results[0];
         if (!firstResult) throw new Error("The provider returned no recipient outcome.");
