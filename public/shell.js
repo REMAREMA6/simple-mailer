@@ -134,11 +134,11 @@
     return node;
   };
 
-  const senderCard = card("sender", "Sender");
+  const senderCard = card("sender", "Sending profile");
   const senderDot = el("span", "dot");
   const senderName = text("p", "v sm skeleton", "Loading name");
   const senderMail = text("p", "s", "");
-  const senderLink = el("a", "btn ghost", "<span>Sender settings</span>");
+  const senderLink = el("a", "btn ghost", "<span>Gmail settings</span>");
   senderLink.href = "/settings/gmail";
   senderCard.querySelector(".k").prepend(senderDot);
   senderCard.append(senderName, senderMail, senderLink);
