@@ -479,7 +479,8 @@ try {
     }
     if (url.pathname === "/api/gmail/connection" && method === "PUT") {
       const accounts = [...(gmailConnection.accounts || []).filter((account) => account.email !== body.email), { id: "credential-ui-" + (gmailConnection.accounts.length + 1), email: body.email }];
-      gmailConnection = { connected: true, email: body.email, accounts };
+      const primarySenderEmail = gmailConnection.email ? gmailConnection.email : body.email;
+      gmailConnection = { connected: true, email: primarySenderEmail, accounts };
       return route.fulfill({ json: gmailConnection });
     }
     if (url.pathname === "/api/gmail/connection" && method === "DELETE") {
