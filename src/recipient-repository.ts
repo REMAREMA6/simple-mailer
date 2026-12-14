@@ -239,7 +239,7 @@ export class PostgresRecipientRepository implements RecipientRepository {
         const contactResult = await client.query<{ id: string }>(
           `INSERT INTO contacts(email, display_name)
            VALUES ($1, NULLIF($2, ''))
-           ON CONFLICT (email_normalized) DO UPDATE SET
+           ON CONFLICT (account_id, email_normalized) DO UPDATE SET
              display_name = COALESCE(NULLIF(contacts.display_name, ''), EXCLUDED.display_name),
              updated_at = now()
            RETURNING id`,
