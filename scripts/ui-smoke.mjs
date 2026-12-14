@@ -650,6 +650,10 @@ try {
   assert.equal(await composePage.locator('input[type="file"]').count(), 0, "Composition must not expose attachment controls.");
   assert.equal(await composePage.locator('[contenteditable="true"], iframe').count(), 0, "Composition must not expose HTML or rich-text editing controls.");
   await composePage.getByLabel("Recipient emails").fill("customer@example.org");
+  await composePage.getByLabel("Select groups").check();
+  await composePage.getByLabel("Paste emails").check();
+  assert.equal(await composePage.getByLabel("Recipient emails").inputValue(), "customer@example.org", "Switching composition modes must not discard pasted recipients.");
+  await context.setOffline(true);
   await composePage.getByLabel("Reply-To for this send").fill("support@example.net");
   await composePage.getByLabel("Subject").fill("A clear subject");
   await composePage.getByLabel("Plain-text message").fill("First line\\nSecond line");
@@ -657,6 +661,7 @@ try {
     const saved = JSON.parse(localStorage.getItem("simple-mailer:compose:v1") || "null");
     return saved?.subject === "A clear subject" && saved?.recipientEmail === "customer@example.org" && saved?.bodyText === "First line\\nSecond line";
   });
+  await context.setOffline(false);
   await composePage.reload();
   await composePage.getByRole("heading", { name: "Compose a message" }).waitFor();
   assert.equal(await composePage.locator("#recipient-email").inputValue(), "customer@example.org", "Compose autosave must restore recipients after refresh.");
