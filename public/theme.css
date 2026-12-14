@@ -399,3 +399,22 @@ tbody tr:hover td { background: #f8fafb; }
 .card.cta .btn { background: #24545b; color: #ffffff; border-color: #24545b; }
 .card.cta .btn:hover { background: #1c454b; border-color: #1c454b; }
 .card.cta .ghost-icon { color: rgba(36, 84, 91, .10); }
+
+/* Durable send progress */
+.send-progress { border-color: #dbe5e8; }
+.progress-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.progress-header h2 { margin: 0 0 6px; color: #172536; }
+.progress-header > strong { color: #24545b; font-size: 1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.progress-track { height: 10px; margin: 16px 0 12px; overflow: hidden; border-radius: 999px; background: #e7eef0; }
+.progress-fill { width: 0; height: 100%; border-radius: inherit; background: #24545b; transition: width .25s ease; }
+.progress-stats { color: #536678; font-size: .82rem; line-height: 1.6; }
+.progress-issues { margin-top: 14px; }
+.progress-issues h3 { margin: 0 0 10px; color: #243447; font-size: .95rem; }
+.progress-issue-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.progress-issue-list li { display: grid; gap: 4px; padding: 11px 13px; border: 1px solid #e6ebef; border-radius: 10px; background: #f8fafb; }
+.progress-issue-list strong { color: #243447; font-size: .82rem; overflow-wrap: anywhere; }
+.progress-issue-list span { color: #657588; font-size: .78rem; overflow-wrap: anywhere; }
+@media (max-width: 899px) {
+  .progress-header { flex-direction: column; gap: 8px; }
+  .progress-header > strong { white-space: normal; }
+}
