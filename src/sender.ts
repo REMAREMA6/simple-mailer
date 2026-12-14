@@ -66,9 +66,13 @@ function validDomain(value: string): boolean {
 export class SenderService {
   constructor(
     private readonly repository: SenderRepository,
-    private readonly brevoApiKey?: string,
+    private readonly brevoApiKey?: string | (() => Promise<string | undefined>),
     private readonly fetcher: FetchLike = fetch
   ) {}
+
+  private async resolveApiKey(): Promise<string | undefined> {
+    return typeof this.brevoApiKey === "function" ? this.brevoApiKey() : this.brevoApiKey;
+  }
 
   getConfig(): Promise<SenderConfig> {
     return this.repository.getConfig();
@@ -121,7 +125,8 @@ export class SenderService {
         error: "Configure the sender email and sending domain first."
       });
     }
-    if (!this.brevoApiKey) {
+    const apiKey = await this.resolveApiKey();
+    if (!apiKey) {
       return this.repository.saveVerification({
         domainVerified: false,
         senderVerified: false,
@@ -132,7 +137,7 @@ export class SenderService {
     }
 
     try {
-      const headers = { accept: "application/json", "api-key": this.brevoApiKey };
+      const headers = { accept: "application/json", "api-key": apiKey };
       const domainUrl = `https://api.brevo.com/v3/senders/domains/${encodeURIComponent(config.sending_domain)}`;
       const [domainResponse, sendersResponse] = await Promise.all([
         this.fetcher(domainUrl, { headers }),
