@@ -73,7 +73,13 @@ try {
   );
   await page.route("**/api/sender", (route) => {
     if (route.request().method() === "GET") return route.fulfill({ json: sender });
-    sender = { ...sender, ...route.request().postDataJSON() };
+    const input = route.request().postDataJSON();
+    sender = {
+      display_name: input.displayName,
+      sender_email: input.senderEmail,
+      reply_to_email: input.replyToEmail,
+      sending_domain: input.sendingDomain
+    };
     return route.fulfill({ json: sender });
   });
   await page.route("**/api/gmail/connection", (route) => {
