@@ -37,6 +37,8 @@ test("unauthenticated requests are rejected by default across app, data, send an
     ["GET", "/auth/session"],
     ["POST", "/api/send"],
     ["POST", "/api/send-operations/resume-pending"],
+    ["GET", "/api/provider/quota"],
+    ["GET", "/api/operational-summary"],
     ["POST", "/auth/recovery"],
     ["GET", "/api/sender"],
     ["POST", "/api/sender/verification/refresh"],
