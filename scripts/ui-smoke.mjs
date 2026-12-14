@@ -147,7 +147,9 @@ try {
   const loginPage = await context.newPage();
   loginPage.on("pageerror", (error) => pageErrors.push(error.message));
   await loginPage.goto(baseUrl + "/login");
-  await loginPage.getByRole("heading", { name: /Welcome\s+back/ }).waitFor();
+  const loginHeading = loginPage.locator("main h1");
+  await loginHeading.waitFor({ state: "visible" });
+  assert.match(await loginHeading.innerText(), /Welcome\s+back/);
   await captureScreenshot(loginPage, "login-desktop.png");
   await loginPage.setViewportSize({ width: 390, height: 844 });
   await captureScreenshot(loginPage, "login-mobile.png", false);
