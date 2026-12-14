@@ -5,7 +5,8 @@ import {
   PostgresSendOperationRepository,
   type SendOperationRecord,
   type SendOperationSummary,
-  type ProviderEventRecord
+  type ProviderEventRecord,
+  type OperationalSummary
 } from "./send-operation-repository.js";
 
 export interface BulkExecutionResult {
@@ -68,6 +69,10 @@ export class DurableBulkExecutionService {
       }
     }
     return results;
+  }
+
+  async getOperationalSummary(): Promise<OperationalSummary> {
+    return this.operations.getOperationalSummary();
   }
 
   async list(limit = 50): Promise<SendOperationSummary[]> {
