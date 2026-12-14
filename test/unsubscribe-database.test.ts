@@ -9,7 +9,7 @@ import { PostgresRecipientRepository } from "../src/recipient-repository.js";
 import { DurableBulkExecutionService } from "../src/durable-bulk-execution.js";
 import type { BrevoSubmissionService } from "../src/brevo-submission.js";
 
-const databaseUrl = process.env.DATABASE_URL;
+const databaseUrl = process.env.DATABASE_TEST_URL;
 
 test("unsubscribe is explicit, idempotent, audited, and survives recipient re-import", {
   skip: !databaseUrl
