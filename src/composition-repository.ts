@@ -57,7 +57,7 @@ export interface DraftInput {
   recipientEmail: string | null;
   recipientGroupIds: string[];
   replyToEmail: string;
-  includeUnsubscribeLink: boolean;
+  includeUnsubscribeLink?: boolean;
 }
 
 export interface TemplateInput {
@@ -193,7 +193,7 @@ export class PostgresCompositionRepository implements CompositionRepository {
          VALUES ($1, $2, $3, $4, $5::uuid[], $6, $7)
          RETURNING id, composition_mode, subject, body_text, recipient_email,
                    recipient_group_ids, reply_to_email, include_unsubscribe_link, created_at, updated_at`,
-        [input.mode, input.subject, input.bodyText, input.recipientEmail, input.recipientGroupIds, input.replyToEmail, input.includeUnsubscribeLink]
+        [input.mode, input.subject, input.bodyText, input.recipientEmail, input.recipientGroupIds, input.replyToEmail, input.includeUnsubscribeLink ?? false]
       );
       const row = result.rows[0];
       if (!row) throw new Error("Draft could not be saved.");
