@@ -157,7 +157,7 @@ test("signed-out visitors are sent to sign-in and the misleading public demo is 
 });
 
 test("login issues HttpOnly, SameSite and Secure cookies", async () => {
-  const app = buildServer({ auth: fakeAuth(), webhookToken: "w".repeat(48), production: true });
+  const app = buildServer({ auth: fakeAuth(), production: true });
   const response = await app.inject({
     method: "POST", url: "/auth/login",
     payload: { email: "owner@example.test", password: "valid-password" }
@@ -220,7 +220,6 @@ test("public unsubscribe confirmation route does not require a session", async (
   let confirmations = 0;
   const app = buildServer({
     auth: fakeAuth(),
-    webhookToken: "w".repeat(48),
     unsubscribe: {
       async getConfirmation() { return "valid" as const; },
       async confirm() { confirmations += 1; return { status: "unsubscribed" as const }; }
