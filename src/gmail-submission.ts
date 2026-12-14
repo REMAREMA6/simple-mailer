@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { isValidRecipientEmail, normalizeRecipientAddress } from "./recipients.js";
 import type { ProviderSubmissionResult, SubmissionRecipient } from "./submission-provider.js";
 import type { SenderService } from "./sender.js";
@@ -7,6 +8,7 @@ import { GmailSmtpError, type GmailSmtpService } from "./gmail-smtp.js";
 export class GmailSubmissionService {
   private availableCredentials: StoredGmailCredentials[] = [];
   private selectedCredentialId: string | null = null;
+  private readonly credentialByQuotaScope = new Map<string, StoredGmailCredentials>();
 
   constructor(
     private readonly accountId: () => string | null,
@@ -33,20 +35,22 @@ export class GmailSubmissionService {
     const accountId = this.accountId();
     if (!accountId) throw new GmailSmtpError("Your account session has expired. Sign in again.");
     this.availableCredentials = await this.credentials.list(accountId);
-    return this.availableCredentials.map((credential) => `gmail-${accountId}-${credential.id}`);
+    this.credentialByQuotaScope.clear();
+    return this.availableCredentials.map((credential) => {
+      const emailHash = createHash("sha256").update(credential.email.toLowerCase()).digest("hex").slice(0, 32);
+      const scope = `gmail-${accountId}-${emailHash}`;
+      this.credentialByQuotaScope.set(scope, credential);
+      return scope;
+    });
   }
 
   selectQuotaScope(scope: string): void {
     const accountId = this.accountId();
-    const prefix = accountId ? `gmail-${accountId}-` : "";
-    if (!prefix || !scope.startsWith(prefix)) {
-      throw new GmailSmtpError("The selected Gmail sender is not available.");
-    }
-    const credentialId = scope.slice(prefix.length);
-    if (!this.availableCredentials.some((credential) => credential.id === credentialId)) {
+    const credential = this.credentialByQuotaScope.get(scope);
+    if (!accountId || !credential) {
       throw new GmailSmtpError("The selected Gmail sender is not connected.");
     }
-    this.selectedCredentialId = credentialId;
+    this.selectedCredentialId = credential.id;
   }
 
   async submit(input: {
