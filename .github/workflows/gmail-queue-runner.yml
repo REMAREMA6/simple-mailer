@@ -1,0 +1,50 @@
+name: GitHub Gmail batch sender
+
+on:
+  workflow_dispatch:
+    inputs:
+      batch_id:
+        description: Short-lived batch identifier
+        required: true
+        type: string
+      batch_token:
+        description: Single-use batch token (never print)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: simple-mailer-gmail-batch-${{ inputs.batch_id }}
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: vercel
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.19.0"
+          cache: npm
+      - name: Install sender dependency
+        run: npm ci --omit=dev --no-audit --no-fund
+      - name: Send the site-prepared batch
+        env:
+          BATCH_ID: ${{ inputs.batch_id }}
+          BATCH_TOKEN: ${{ inputs.batch_token }}
+        run: node scripts/github-gmail-runner.mjs
+      - name: Mark an interrupted batch as unknown
+        if: always()
+        env:
+          BATCH_ID: ${{ inputs.batch_id }}
+          RUNNER_AUTH_TOKEN: ${{ env.RUNNER_SESSION_TOKEN || inputs.batch_token }}
+        run: |
+          curl --silent --show-error --request POST \
+            "https://simple-mailer-vercel.vercel.app/api/internal/github-runner/batches/$BATCH_ID/fail" \
+            --header "Authorization: Bearer $RUNNER_AUTH_TOKEN" \
+            --output /dev/null
