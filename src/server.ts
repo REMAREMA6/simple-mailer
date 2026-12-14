@@ -254,7 +254,7 @@ export function buildServer(options: {
             ? (config.domain_verified ? "Brevo confirms the sender and sending domain." : "Brevo confirms the sender address. Brevo may replace the From address when the domain is not authenticated.")
             : "Add this sender in Brevo, verify the email address, then refresh verification.")));
         html = renderElementInner(html, "checked-at", config.verification_checked_at
-          ? "Last checked: " + escapeHtml(new Date(config.verification_checked_at).toLocaleString())
+          ? "Last checked: " + escapeHtml(config.verification_checked_at.toLocaleString())
           : "Not checked yet");
       }
       const gate = evaluateProductionSendGate(process.env);
@@ -328,7 +328,7 @@ export function buildServer(options: {
           ? context.groups.map((group) => "<label><input type=\"checkbox\" value=\"" + escapeHtml(group.id) + "\"> " + escapeHtml(group.name) + "</label>").join("")
           : "<p class=\"muted\">No recipient groups are available yet.</p>");
         html = renderElementInner(html, "draft-list", drafts.length
-          ? "<ul>" + drafts.map((draft) => "<li><strong>" + escapeHtml(draft.subject || "Untitled draft") + "</strong> · Updated " + escapeHtml(new Date(draft.updated_at).toLocaleString()) + "</li>").join("") + "</ul>"
+          ? "<ul>" + drafts.map((draft) => "<li><strong>" + escapeHtml(draft.subject || "Untitled draft") + "</strong> · Updated " + escapeHtml(draft.updated_at.toLocaleString()) + "</li>").join("") + "</ul>"
           : "<p class=\"empty\">No saved drafts yet.</p>");
         html = renderElementInner(html, "template-list", templates.length
           ? "<ul>" + templates.map((template) => "<li><strong>" + escapeHtml(template.name) + "</strong> · " + escapeHtml(template.subject || "No subject") + "</li>").join("") + "</ul>"
@@ -351,7 +351,7 @@ export function buildServer(options: {
       const operations = options.bulkExecution ? await options.bulkExecution.list(50) : [];
       const rows = operations.length
         ? "<div class=\"table-wrap\"><table><thead><tr><th>Subject</th><th>Status</th><th>Recipients</th><th>Created</th><th>History</th></tr></thead><tbody>" +
-          operations.map((operation) => "<tr><td>" + escapeHtml(operation.subject_snapshot) + "</td><td>" + escapeHtml(operation.status) + "</td><td>" + String(operation.recipient_total) + "</td><td>" + escapeHtml(new Date(operation.created_at).toLocaleString()) + "</td><td>Available after page scripts load</td></tr>").join("") +
+          operations.map((operation) => "<tr><td>" + escapeHtml(operation.subject_snapshot) + "</td><td>" + escapeHtml(operation.status) + "</td><td>" + String(operation.recipient_total) + "</td><td>" + escapeHtml(operation.created_at.toLocaleString()) + "</td><td>Available after page scripts load</td></tr>").join("") +
           "</tbody></table></div>"
         : "<p class=\"empty\">No send operations have been created yet.</p>";
       html = renderElementInner(html, "operations", rows);
@@ -1029,6 +1029,7 @@ export function buildServer(options: {
     }
     request.authSession = session;
     reply.type("text/html; charset=utf-8");
+    reply.header("Cache-Control", "private, no-store").header("Vary", "Cookie");
     return reply.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><meta name="color-scheme" content="light"><link rel="stylesheet" href="/static/theme.css"><body><main><div class="brand">Simple Mailer</div><h1>Home</h1><p>Signed in as ${escapeHtml(request.authSession.email)}</p><nav><a href="/compose">Compose</a><a href="/history">Send history</a><a href="/settings/recipients">Contacts & groups</a><a href="/settings/sender">Sender settings</a></nav><button id="logout" class="secondary">Sign out</button></main><script src="/static/shell.js" defer></script><script src="/static/queue-runner.js" defer></script><script>document.getElementById("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.href="/login";});</script></body></html>`);
   });
 
