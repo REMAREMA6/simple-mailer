@@ -37,7 +37,7 @@ const server = createServer(async (request, response) => {
   }
   if (pathname === "/") {
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-    response.end('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><meta name="color-scheme" content="dark"><link rel="stylesheet" href="/static/theme.css"><body><main><div class="brand">Simple Mailer</div><h1>Home</h1><p>Signed in as owner@example.test</p><nav><a href="/compose">Compose</a><a href="/history">Send history</a><a href="/settings/recipients">Contacts & groups</a><a href="/settings/gmail">Gmail settings</a></nav></main><script src="/static/shell.js" defer></script><script src="/static/queue-runner.js" defer></script></body></html>');
+    response.end('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><meta name="color-scheme" content="dark"><link rel="stylesheet" href="/static/theme.css"><body><main><div class="brand">Simple Mailer</div><h1>Home</h1><p>Signed in as owner@example.test</p><nav><a href="/compose">Compose</a><a href="/history">Send history</a><a href="/settings/recipients">Contacts & groups</a><a href="/settings/gmail">Gmail connection</a></nav></main><script src="/static/shell.js" defer></script><script src="/static/queue-runner.js" defer></script></body></html>');
     return;
   }
   if (pathname === "/demo") {
@@ -529,7 +529,7 @@ try {
 
   // Authenticated home navigation.
   await page.goto(baseUrl + "/");
-  await page.locator(".hero h1").waitFor();
+  await page.getByRole("heading", { name: "Home" }).waitFor();
   await page.getByText("Gmail connection", { exact: true }).waitFor();
   await captureScreenshot(page, "home-desktop.png");
   await page.setViewportSize({ width: 390, height: 844 });
