@@ -101,7 +101,7 @@ try {
   await page.locator("[data-sender-email]").nth(1).fill("second@gmail.com");
   await page.locator("[data-sender-password]").nth(1).fill("second-mock-password");
   await page.getByLabel("Reply-To email").fill("support@example.net");
-  const saveButton = page.getByRole("button", { name: "Save settings" });
+  const saveButton = page.locator("#save");
   await saveButton.click();
   await page.getByRole("button", { name: /Saving/ }).waitFor();
   assert.equal(await saveButton.isDisabled(), true, "Save must be disabled during the request");
