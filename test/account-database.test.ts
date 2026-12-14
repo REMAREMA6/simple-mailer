@@ -4,7 +4,7 @@ import type { Pool, PoolClient } from "pg";
 import { AccountContext, AccountScopedDatabase } from "../src/account-database.js";
 
 function fakePool() {
-  const statements: Array<{ sql: string; values?: unknown[] }> = [];
+  const statements: Array<{ sql: string; values: unknown[] | undefined }> = [];
   let released = 0;
   const client = {
     async query(sql: string, values?: unknown[]) {
