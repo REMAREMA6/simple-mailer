@@ -36,6 +36,24 @@ declare module "fastify" {
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
+async function dispatchGitHubEmailWorkflow(): Promise<void> {
+  const token = process.env.GITHUB_ACTIONS_TOKEN;
+  if (!token) throw new Error("GitHub Actions dispatch is not configured.");
+  const response = await fetch("https://api.github.com/repos/REMAREMA6/simple-mailer/actions/workflows/gmail-queue-runner.yml/dispatches", {
+    method: "POST",
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${token}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ ref: "vercel" })
+  });
+  if (response.status !== 204) {
+    throw new Error(`GitHub Actions dispatch failed (HTTP ${response.status}).`);
+  }
+}
+
 export function buildServer(options: {
   auth: Pick<AuthService, "login" | "authenticate" | "logout">;
   sender?: Pick<SenderService, "getConfig" | "updateConfig">;
@@ -58,6 +76,7 @@ export function buildServer(options: {
   unsubscribe?: Pick<UnsubscribeService, "getConfirmation" | "confirm">;
   invitations?: Pick<InvitationService, "create" | "redeem" | "revoke">;
   invitationAdminToken?: string;
+  dispatchEmailWorkflow?: () => Promise<void>;
   publicAppUrl?: string;
   healthCheck?: () => Promise<unknown>;
   production?: boolean;
@@ -517,21 +536,8 @@ export function buildServer(options: {
         replyToEmail: typeof request.body?.replyToEmail === "string" ? request.body.replyToEmail : "",
         includeUnsubscribeLink: request.body?.includeUnsubscribeLink === true
       });
-      const result = await options.bulkExecution.execute(operation.id, randomUUID(), 50);
-      return reply.code(201).send({
-        operationId: result.operation.id,
-        status: result.operation.status,
-        recipientTotal: result.operation.recipient_total,
-        attempts: result.operation.attempts.map((attempt) => ({
-          id: attempt.id,
-          recipient: attempt.recipient_email,
-          status: attempt.status,
-          providerMessageId: attempt.provider_message_id,
-          reason: attempt.failure_reason
-        })),
-        progress: result.progress,
-        stopReason: result.stopReason
-      });
+      await (options.dispatchEmailWorkflow ?? dispatchGitHubEmailWorkflow)();
+      return reply.code(202).send({ operationId: operation.id, status: operation.status, recipientTotal: operation.recipient_total, dispatch: "queued" });
     } catch (error) {
       if (error instanceof GmailSmtpError) {
         return reply.code(400).send({ error: error.message });
@@ -566,7 +572,8 @@ export function buildServer(options: {
           replyToEmail: senderConfig.reply_to_email,
           includeUnsubscribeLink: request.body?.includeUnsubscribeLink === true
         });
-        return reply.code(201).send({ operationId: operation.id, status: operation.status, recipientTotal: operation.recipient_total });
+        await (options.dispatchEmailWorkflow ?? dispatchGitHubEmailWorkflow)();
+        return reply.code(202).send({ operationId: operation.id, status: operation.status, recipientTotal: operation.recipient_total, dispatch: "queued" });
       } catch (error) {
         if (error instanceof GmailSmtpError) return reply.code(400).send({ error: error.message });
         request.log.error({ err: error }, "Bulk operation creation failed.");
@@ -576,16 +583,14 @@ export function buildServer(options: {
   );
 
   app.post("/api/send-operations/resume-pending", async (_request, reply) => {
-    if (!options.bulkExecution?.processRunnableOperations) return reply.code(503).send({ error: "Foreground queue execution is unavailable." });
-    const results = await options.bulkExecution.processRunnableOperations(randomUUID(), 1, 10);
-    const pending = (await options.bulkExecution.list(100)).filter((operation) =>
-      operation.status === "queued" || operation.status === "running"
-    );
-    const isBlocked = (item: (typeof results)[number]) =>
-      item.status === "error" || Boolean(item.result &&
-        ["quota_exhausted", "unknown_reconciliation_required", "suppressed", "cancelled"].includes(item.result.stopReason));
-    const blocked = results.length > 0 && results.every(isBlocked);
-    return { processedOperations: results.length, hasPending: pending.length > 0, shouldContinue: pending.length > 0 && !blocked, blocked };
+    if (!options.bulkExecution) return reply.code(503).send({ error: "Email queue is unavailable." });
+    try {
+      await (options.dispatchEmailWorkflow ?? dispatchGitHubEmailWorkflow)();
+      return { dispatched: true, runner: "github-actions" };
+    } catch (error) {
+      request.log.error({ err: error }, "GitHub Actions email dispatch failed.");
+      return reply.code(503).send({ error: "GitHub Actions could not be started. The email remains safely queued." });
+    }
   });
 
   app.get("/api/operational-summary", async (request, reply) => {
@@ -661,8 +666,8 @@ export function buildServer(options: {
   app.post<{ Params: { id: string } }>("/api/send-operations/:id/resume", async (request, reply) => {
     if (!options.bulkExecution) return reply.code(503).send({ error: "Bulk execution is unavailable." });
     try {
-      const result = await options.bulkExecution.execute(request.params.id, randomUUID(), 50);
-      return { operationId: result.operation.id, status: result.operation.status, progress: result.progress, stopReason: result.stopReason };
+      await (options.dispatchEmailWorkflow ?? dispatchGitHubEmailWorkflow)();
+      return { operationId: request.params.id, dispatched: true, runner: "github-actions" };
     } catch (error) {
       request.log.error({ err: error }, "Bulk operation execution failed.");
       return reply.code(500).send({ error: "Unable to resume the bulk operation safely." });
