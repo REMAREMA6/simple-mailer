@@ -377,3 +377,17 @@ tbody tr:hover td { background: #f8fafb; }
   body.center { padding: 20px; }
   body.center main { padding: 30px 24px; }
 }
+
+/* ---------- Provider allowance and queue health ---------- */
+.card.allowance, .card.queue { grid-column: span 12; }
+.quota-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.queue-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.quota-metric { min-width: 0; padding: 14px 16px; border: 1px solid #e7ebef; border-radius: 12px; background: #f8fafb; }
+.quota-metric .q-label { display: block; margin-bottom: 8px; color: #718092; font-size: .68rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.quota-metric .q-value { display: block; overflow-wrap: anywhere; color: #172536; font-size: 1.4rem; font-weight: 650; letter-spacing: -.025em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.quota-metric .q-value.skeleton { color: transparent; background: linear-gradient(90deg, #e9eef1, #f3f6f7, #e9eef1); background-size: 200% 100%; }
+.allowance > .s, .queue > .s { margin-top: 14px; }
+@media (max-width: 899px) {
+  .quota-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .queue-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
