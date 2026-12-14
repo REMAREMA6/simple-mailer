@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 
 test("public bulk-send workflow does not publish default recipients or echo dispatch inputs as step env", () => {
   const workflow = readFileSync(path.join(process.cwd(), ".github/workflows/bulk-send.yml"), "utf8");
-  assert.doesNotMatch(workflow, /default:\\s*[^\\n]*@/i);
+  assert.doesNotMatch(workflow, /default:\s*[^\n]*@/i);
   for (const name of ["RECIPIENTS", "SUBJECT", "MESSAGE", "SENDER_EMAIL", "SENDER_NAME", "REPLY_TO", "DRY_RUN"]) {
     assert.doesNotMatch(workflow, new RegExp("^\\s+" + name + ":", "m"));
   }
