@@ -6,6 +6,7 @@ import type { GmailCredentialRepository, StoredGmailCredentials } from "./gmail-
 import { GmailSmtpError, type GmailSmtpService } from "./gmail-smtp.js";
 
 export class GmailSubmissionService {
+  private readonly credentialByQuotaScope = new Map<string, StoredGmailCredentials>();
 
   constructor(
     private readonly accountId: () => string | null,
@@ -32,7 +33,12 @@ export class GmailSubmissionService {
     const accountId = this.accountId();
     if (!accountId) throw new GmailSmtpError("Your account session has expired. Sign in again.");
     const credentials = await this.credentials.list(accountId);
-    return credentials.map((credential) => this.quotaScopeFor(accountId, credential.email));
+    this.credentialByQuotaScope.clear();
+    return credentials.map((credential) => {
+      const scope = this.quotaScopeFor(accountId, credential.email);
+      this.credentialByQuotaScope.set(scope, credential);
+      return scope;
+    });
   }
 
   private quotaScopeFor(accountId: string, email: string): string {
@@ -51,10 +57,14 @@ export class GmailSubmissionService {
   }): Promise<ProviderSubmissionResult[]> {
     const accountId = this.accountId();
     if (!accountId) throw new GmailSmtpError("Your account session has expired. Sign in again.");
-    const availableCredentials = await this.credentials.list(accountId);
-    const credentials = input.quotaScope
-      ? availableCredentials.find((item) => this.quotaScopeFor(accountId, item.email) === input.quotaScope)
-      : availableCredentials[0];
+    let credentials = input.quotaScope ? this.credentialByQuotaScope.get(input.quotaScope) : undefined;
+    if (!credentials) {
+      const availableCredentials = await this.credentials.list(accountId);
+      credentials = input.quotaScope
+        ? availableCredentials.find((item) => this.quotaScopeFor(accountId, item.email) === input.quotaScope)
+        : availableCredentials[0];
+      if (credentials && input.quotaScope) this.credentialByQuotaScope.set(input.quotaScope, credentials);
+    }
     if (!credentials) throw new GmailSmtpError("Connect at least one Gmail account in Settings before sending.");
     const sender = await this.sender.getConfig();
     const replyToEmail = normalizeRecipientAddress(input.replyToEmail || sender.reply_to_email);
