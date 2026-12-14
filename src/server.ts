@@ -47,6 +47,7 @@ export function buildServer(options: {
   >;
   bulkExecution?: Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get" | "list"> & Partial<Pick<DurableBulkExecutionService, "processRunnableOperations" | "getOperationalSummary">>;
   providerQuota?: Pick<BrevoAccountService, "getQuota">;
+  operationalSummary?: Pick<PostgresSendOperationRepository, "getOperationalSummary">;
   unsubscribe?: Pick<UnsubscribeService, "getConfirmation" | "confirm">;
   webhookToken?: string;
   webhook?: Pick<BrevoWebhookService, "handle">;
@@ -400,9 +401,10 @@ export function buildServer(options: {
   });
 
   app.get("/api/operational-summary", async (request, reply) => {
-    if (!options.bulkExecution?.getOperationalSummary) return reply.code(503).send({ error: "Operational queue summary is unavailable." });
+    const summaryService = options.operationalSummary ?? options.bulkExecution;
+    if (!summaryService?.getOperationalSummary) return reply.code(503).send({ error: "Operational queue summary is unavailable." });
     try {
-      return await options.bulkExecution.getOperationalSummary();
+      return await summaryService.getOperationalSummary();
     } catch (error) {
       request.log.error({ err: error }, "Operational queue summary failed.");
       return reply.code(500).send({ error: "Unable to load the operational queue summary." });
@@ -925,10 +927,11 @@ async function main() {
   const unsubscribe = publicAppUrl
     ? new UnsubscribeService(new PostgresUnsubscribeRepository(pool), publicAppUrl)
     : undefined;
+  const sendOperations = new PostgresSendOperationRepository(pool);
   const bulkExecution = process.env.BREVO_TEST_SENDS_ENABLED === "true" && unsubscribe
     ? new DurableBulkExecutionService(
         new BrevoSubmissionService(sender, process.env.BREVO_API_KEY),
-        new PostgresSendOperationRepository(pool),
+        sendOperations,
         Number(process.env.BREVO_DAILY_SEND_LIMIT ?? 300),
         unsubscribe
       )
@@ -939,7 +942,7 @@ async function main() {
   const invitations = new InvitationService(pool);
   const webhookToken = process.env.BREVO_WEBHOOK_BEARER_TOKEN;
   const invitationAdminToken = process.env.INVITATION_ADMIN_TOKEN;
-  const app = buildServer({ auth, sender, recipients, composition, providerQuota, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), webhook, invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
+  const app = buildServer({ auth, sender, recipients, composition, providerQuota, operationalSummary: sendOperations, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), webhook, invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
 
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? "0.0.0.0";
