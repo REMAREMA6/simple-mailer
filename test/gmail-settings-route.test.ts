@@ -21,14 +21,14 @@ test("Gmail settings are authenticated, no-store, and never return the App Passw
     gmailConnection: {
       async getStatus(id) {
         assert.equal(id, accountId);
-        return { connected, email: connected ? "sender@example.test" : null };
+        return { connected, email: connected ? "sender@example.test" : null, accounts: connected ? [{ id: "credential-1", email: "sender@example.test" }] : [] };
       },
       async connect(id, email, appPassword) {
         saved.push({ accountId: id, email, appPassword });
         connected = true;
-        return { connected: true, email };
+        return { connected: true, email, accounts: [{ id: "credential-1", email }] };
       },
-      async disconnect(id) {
+      async disconnect(id, email) {
         assert.equal(id, accountId);
         connected = false;
       }
@@ -43,7 +43,7 @@ test("Gmail settings are authenticated, no-store, and never return the App Passw
     assert.match(page.body, /Gmail App Password/);
 
     const status = await app.inject({ method: "GET", url: "/api/gmail/connection", headers: cookie });
-    assert.deepEqual(status.json(), { connected: true, email: "sender@example.test" });
+    assert.deepEqual(status.json(), { connected: true, email: "sender@example.test", accounts: [{ id: "credential-1", email: "sender@example.test" }] });
 
     const secret = "mock-app-password-never-return-this";
     const savedResponse = await app.inject({
@@ -53,13 +53,13 @@ test("Gmail settings are authenticated, no-store, and never return the App Passw
       payload: { email: "sender@example.test", appPassword: secret }
     });
     assert.equal(savedResponse.statusCode, 200);
-    assert.deepEqual(savedResponse.json(), { connected: true, email: "sender@example.test" });
+    assert.deepEqual(savedResponse.json(), { connected: true, email: "sender@example.test", accounts: [{ id: "credential-1", email: "sender@example.test" }] });
     assert.equal(saved.length, 1);
     assert.equal(saved[0]?.accountId, accountId);
     assert.equal(saved[0]?.appPassword, secret);
     assert.equal(savedResponse.body.includes(secret), false);
 
-    const disconnected = await app.inject({ method: "DELETE", url: "/api/gmail/connection", headers: cookie });
+    const disconnected = await app.inject({ method: "DELETE", url: "/api/gmail/connection?email=sender%40example.test", headers: cookie });
     assert.equal(disconnected.statusCode, 204);
   } finally {
     await app.close();
