@@ -2,9 +2,12 @@ name: Gmail SMTP and Neon persistence acceptance
 
 on:
   push:
-    branches: [developer/simple-mailer-workspace]
+    branches: [developer/simple-mailer-workspace, feature/gmail-smtp-provider]
     paths:
       - "src/brevo-submission.ts"
+      - "src/gmail-submission.ts"
+      - "src/gmail-credential-repository.ts"
+      - "src/gmail-connection.ts"
       - "src/durable-brevo-submission.ts"
       - "src/durable-bulk-execution.ts"
       - "src/worker.ts"
@@ -24,6 +27,9 @@ on:
       - "src/send-operation-repository.ts"
       - "test/bulk-execution-database.test.ts"
       - "test/bulk-execution-route.test.ts"
+      - "test/gmail-submission.test.ts"
+      - "test/gmail-connection.test.ts"
+      - "test/gmail-settings-route.test.ts"
       - "test/durable-bulk-execution.test.ts"
       - "src/sender.ts"
       - "test/brevo-submission.test.ts"
