@@ -50,10 +50,11 @@ function smtpFailureMessage(error: unknown, operation: "verification" | "submiss
   const code = typeof value.code === "string" ? value.code : undefined;
   const responseCode = typeof value.responseCode === "number" ? value.responseCode : undefined;
   const command = typeof value.command === "string" ? value.command : undefined;
+  const message = error instanceof Error ? error.message.slice(0, 240) : "";
   const details = [code ? `code ${code}` : undefined, responseCode ? `SMTP ${responseCode}` : undefined, command ? `command ${command}` : undefined].filter(Boolean).join(", ");
-  if (code === "EAUTH" || responseCode === 535 || responseCode === 534) return `Google rejected SMTP authentication${details ? ` (${details})` : ""}. Check that 2-Step Verification is enabled and that this is a current App Password for this exact account.`;
-  if (code && /^(ETIMEDOUT|ECONNECTION|ECONNRESET|ENOTFOUND|EAI_AGAIN|ESOCKET|ETLS|CERT)/.test(code)) return `Could not complete the Gmail SMTP connection${details ? ` (${details})` : ""}. This points to a network, DNS, or TLS connection problem rather than an invalid email address.`;
-  return `Gmail SMTP ${operation} failed${details ? ` (${details})` : ""}. The failure was not identified as an authentication rejection; check the server connection and try again.`;
+  if (code === "EAUTH" || responseCode === 535 || responseCode === 534 || /\\b(534|535)\\b/.test(message)) return `Google rejected SMTP authentication${details ? ` (${details})` : ""}. Check that 2-Step Verification is enabled and that this is a current App Password for this exact account.`;
+  if ((code && /^(ETIMEDOUT|ECONNECTION|ECONNRESET|ENOTFOUND|EAI_AGAIN|ESOCKET|ETLS|CERT)/.test(code)) || /timed out|timeout|connection refused|name or service not known/i.test(message)) return `Could not complete the Gmail SMTP connection${details ? ` (${details})` : ""}${message ? `: ${message}` : ""}.`;
+  return `Gmail SMTP ${operation} failed${details ? ` (${details})` : ""}${message ? `: ${message}` : ""}.`;
 }
 
 function normalizeEmail(value: string, field: string): string {
