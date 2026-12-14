@@ -58,7 +58,7 @@ export class GithubRunnerBatchService {
       const messages: RunnerMessage[] = [];
       const attemptIds: string[] = [];
       for (let index = 0; index < batchLimit; index += 1) {
-        const claim = await this.operations.claimNextAttempt(operationId, `github-${randomUUID()}`, this.dailyLimit, 900, scope);
+        const claim = await this.operations.claimNextAttempt(operationId, `github-${randomUUID()}`, this.dailyLimit, 1800, scope);
         if (claim.kind !== "claimed") break;
         const attempt = claim.attempt;
         const unsubscribeUrl = operation.include_unsubscribe_link !== false
@@ -90,7 +90,7 @@ export class GithubRunnerBatchService {
         `INSERT INTO github_runner_batches
            (id, operation_id, account_id, sender_credential_id, attempt_ids, payload,
             dispatch_token_hash, dispatch_token_expires_at)
-         VALUES ($1, $2, $3, $4, $5::uuid[], $6::jsonb, $7, now() + interval '5 minutes')`,
+         VALUES ($1, $2, $3, $4, $5::uuid[], $6::jsonb, $7, now() + interval '10 minutes')`,
         [batchId, operationId, accountId, credential.id, attemptIds, JSON.stringify(payload), tokenHash(token)]
       );
       await this.dispatch(batchId, token);
