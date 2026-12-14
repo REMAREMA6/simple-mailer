@@ -72,7 +72,7 @@ export interface SendOperationRecord {
   completed_at: Date | null;
   cancelled_at?: Date | null;
   reply_to_email_snapshot?: string;
-  include_unsubscribe_link: boolean;
+  include_unsubscribe_link?: boolean;
   attempts: SendAttemptRecord[];
 }
 
