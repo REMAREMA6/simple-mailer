@@ -127,13 +127,13 @@ test("composer context reports whether the durable send workflow is enabled", as
       return { sender: { sender_verified: true, display_name: "Owner", sender_email: "owner@example.test", reply_to_email: "reply@example.test" }, groups: [] };
     }
   };
-  const disabledApp = buildServer({ auth, composition: composition as never });
+  const disabledApp = buildServer({ auth: auth as never, composition: composition as never });
   const disabled = await disabledApp.inject({ method: "GET", url: "/api/composition/context" });
   assert.equal(disabled.statusCode, 200);
   assert.equal(disabled.json().sendEnabled, false);
   await disabledApp.close();
 
-  const enabledApp = buildServer({ auth, composition: composition as never, bulkExecution: { create: async () => ({}), execute: async () => ({}), cancel: async () => true, get: async () => ({}), list: async () => [] } as never });
+  const enabledApp = buildServer({ auth: auth as never, composition: composition as never, bulkExecution: { create: async () => ({}), execute: async () => ({}), cancel: async () => true, get: async () => ({}), list: async () => [] } as never });
   const enabled = await enabledApp.inject({ method: "GET", url: "/api/composition/context" });
   assert.equal(enabled.json().sendEnabled, true);
   await enabledApp.close();
