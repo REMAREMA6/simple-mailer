@@ -6,6 +6,7 @@
     document.head.append(shell);
   }
   let running = false;
+  let restartRequested = false;
   let timer = null;
   const banner = document.createElement("div");
   banner.id = "simple-mailer-queue-status";
@@ -32,11 +33,13 @@
       });
       if (response.status === 401) {
         running = false;
+        restartRequested = false;
         window.location.assign("/login");
         return;
       }
       if (response.status === 503) {
         running = false;
+        restartRequested = false;
         banner.hidden = true;
         return;
       }
@@ -45,6 +48,7 @@
       if (result.blocked) {
         show("Processing paused: an operation needs review or quota availability. Check send history.");
         running = false;
+        restartRequested = false;
         return;
       }
       if (result.shouldContinue) {
@@ -58,6 +62,10 @@
         banner.hidden = true;
       }
       running = false;
+      if (restartRequested) {
+        restartRequested = false;
+        schedule(0);
+      }
     } catch {
       show("Reconnecting to Simple Mailer. Your saved work remains in Neon and will resume when the app reconnects.");
       schedule(5000);
@@ -65,7 +73,10 @@
   }
 
   function start() {
-    if (running) return;
+    if (running) {
+      restartRequested = true;
+      return;
+    }
     running = true;
     show("Checking for saved work…");
     void run();
