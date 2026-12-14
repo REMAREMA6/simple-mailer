@@ -1,7 +1,10 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
+import { AccountContext, AccountScopedDatabase } from "./account-database.js";
+import { BrevoCredentialCipher } from "./brevo-credential-crypto.js";
+import { BrevoCredentialRepository } from "./brevo-credential-repository.js";
 import { BrevoSubmissionService, parseTestRecipientAllowlist } from "./brevo-submission.js";
 import { isWorkerSendingEnabled } from "./worker-config.js";
 import { DurableBulkExecutionService } from "./durable-bulk-execution.js";
@@ -25,10 +28,11 @@ function delay(milliseconds: number): Promise<void> {
 
 async function main(): Promise<void> {
   const databaseUrl = process.env.DATABASE_URL;
-  const apiKey = process.env.BREVO_API_KEY?.trim();
+  const legacyApiKey = process.env.BREVO_API_KEY?.trim();
+  const encryptionKey = process.env.BREVO_CREDENTIAL_ENCRYPTION_KEY;
   const publicAppUrl = process.env.APP_BASE_URL;
   if (!databaseUrl) throw new Error("DATABASE_URL is required for the background worker.");
-  if (!apiKey) throw new Error("BREVO_API_KEY is required for the background worker.");
+  if (!encryptionKey) throw new Error("BREVO_CREDENTIAL_ENCRYPTION_KEY is required for the background worker.");
   if (!publicAppUrl) throw new Error("APP_BASE_URL is required for secure unsubscribe links.");
 
   const pollIntervalMs = boundedInteger(process.env.BULK_WORKER_POLL_MS, 5000, 1000, 60000);
@@ -40,9 +44,15 @@ async function main(): Promise<void> {
   const workerId = process.env.BULK_WORKER_ID?.trim() || randomUUID();
 
   const pool = new Pool({ connectionString: databaseUrl, max: 5, ssl: { rejectUnauthorized: true } });
-  const sender = new SenderService(new PostgresSenderRepository(pool), apiKey);
-  const provider = new BrevoSubmissionService(sender, apiKey, allowlist);
-  const operations = new PostgresSendOperationRepository(pool);
+  const accountContext = new AccountContext();
+  const scopedDatabase = new AccountScopedDatabase(pool, accountContext) as unknown as PoolClient;
+  const credentialCipher = new BrevoCredentialCipher(encryptionKey);
+  const credentials = new BrevoCredentialRepository(pool, credentialCipher, accountContext);
+  await credentials.bootstrapLegacyCredential(legacyApiKey);
+  const resolveApiKey = () => credentials.getCurrentAccountApiKey();
+  const sender = new SenderService(new PostgresSenderRepository(scopedDatabase), resolveApiKey);
+  const provider = new BrevoSubmissionService(sender, resolveApiKey, allowlist);
+  const operations = new PostgresSendOperationRepository(scopedDatabase);
   const unsubscribe = new UnsubscribeService(new PostgresUnsubscribeRepository(pool), publicAppUrl);
   const execution = new DurableBulkExecutionService(provider, operations, dailyLimit, unsubscribe);
 
@@ -63,8 +73,13 @@ async function main(): Promise<void> {
     while (!stopping) {
       if (testSendingEnabled) {
         try {
-          const results = await execution.processRunnableOperations(workerId, operationLimit, batchLimit);
-          for (const item of results) {
+          const accounts = await pool.query<{ id: string }>("SELECT id FROM app_account ORDER BY created_at, id");
+          for (const account of accounts.rows) {
+            const results = await accountContext.run(async () => {
+              accountContext.setAccountId(account.id);
+              return execution.processRunnableOperations(workerId, operationLimit, batchLimit);
+            });
+            for (const item of results) {
             if (item.status === "error") {
               console.error(JSON.stringify({ event: "bulk_operation_worker_error", operationId: item.operationId }));
             } else if (item.result) {
@@ -75,6 +90,7 @@ async function main(): Promise<void> {
                 stopReason: item.result.stopReason,
                 status: item.result.operation.status
               }));
+            }
             }
           }
         } catch (error) {
