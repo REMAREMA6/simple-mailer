@@ -4,7 +4,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { PostgresAuthRepository } from "../src/auth-repository.js";
 
-const databaseUrl = process.env.DATABASE_URL;
+const databaseUrl = process.env.DATABASE_TEST_URL;
 
 test("Neon persists opaque sessions, rejects duplicate token hashes and revokes logout sessions", {
   skip: !databaseUrl
