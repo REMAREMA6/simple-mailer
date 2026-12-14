@@ -126,6 +126,17 @@ jobs:
             console.log("Scoped quota ledger schema verified.");
           } finally { await pool.end(); }
           NODE
+      - name: Apply additive schema migration to isolated CI database
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          import pg from "pg";
+          const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: true } });
+          try {
+            await pool.query(readFileSync("db/migrations/0011_optional_unsubscribe_preference.sql", "utf8"));
+            console.log("Optional unsubscribe schema is present in the isolated CI database.");
+          } finally { await pool.end(); }
+          NODE
       - name: Run mocked Brevo safety and rollback-only Neon submission persistence tests
         run: node --import tsx --test test/brevo-submission.test.ts test/send-operation-database.test.ts test/test-send-route.test.ts test/durable-brevo-submission-database.test.ts test/bulk-execution-database.test.ts test/bulk-execution-route.test.ts test/durable-bulk-execution.test.ts test/worker-database.test.ts test/worker-config.test.ts
       - name: Retain sanitized Brevo account verification record
