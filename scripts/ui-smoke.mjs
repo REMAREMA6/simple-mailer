@@ -24,6 +24,11 @@ const server = createServer(async (request, response) => {
     }
     return;
   }
+  if (pathname === "/") {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><meta name="color-scheme" content="dark"><link rel="stylesheet" href="/static/theme.css"><body><main><div class="brand">Simple Mailer</div><h1>Home</h1><p>Signed in as owner@example.test</p><nav><a href="/compose">Compose</a><a href="/history">Send history</a><a href="/settings/recipients">Contacts & groups</a><a href="/settings/sender">Sender settings</a></nav></main><script src="/static/queue-runner.js" defer></script></body></html>');
+    return;
+  }
   if (pathname === "/demo") {
     response.writeHead(302, { location: "/login" });
     response.end();
@@ -139,12 +144,23 @@ try {
   const page = await context.newPage();
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
+  await context.route("**/auth/session", async (route) => route.fulfill({ json: { email: "owner@example.test" } }));
   await context.route("**/api/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const method = request.method();
     const body = method !== "GET" && method !== "DELETE" ? request.postDataJSON() : null;
 
+    if (url.pathname === "/api/provider/quota" && method === "GET") {
+      return route.fulfill({ json: {
+        planType: "free", planLabel: "Free", dailyLimit: 300, usedToday: 6, remainingCredits: 294,
+        resetDescription: "Brevo resets the Free-plan allowance daily; exact reset time zone is not exposed.",
+        periodEndsAt: null, checkedAt: "2026-12-14T01:06:59.823Z", cached: false, stale: false
+      } });
+    }
+    if (url.pathname === "/api/operational-summary" && method === "GET") {
+      return route.fulfill({ json: { processing: 2, waiting: 5, failedLast30Days: 1, notSentLast30Days: 3, unknownNeedsReview: 1 } });
+    }
     if (url.pathname === "/api/send-operations/resume-pending" && method === "POST") {
       return route.fulfill({ json: { processedOperations: 0, hasPending: false, shouldContinue: false, blocked: false } });
     }
@@ -442,6 +458,21 @@ try {
     return route.fulfill({ status: 404, json: { error: "Unmocked UI API request: " + method + " " + url.pathname } });
   });
 
+  // Live dashboard allowance and persisted queue status (mocked provider snapshot; no send action).
+  await page.goto(baseUrl + "/");
+  await page.getByRole("heading", { name: "Overview" }).waitFor();
+  await page.locator('[data-id="sent"] .v').filter({ hasText: "6" }).waitFor();
+  await page.locator('[data-metric="remaining"] .q-value').filter({ hasText: "294" }).waitFor();
+  await page.locator('[data-metric="processing"] .q-value').filter({ hasText: "2" }).waitFor();
+  await captureScreenshot(page, "home-desktop.png");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await captureScreenshot(page, "home-mobile.png");
+  const homeMobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  assert.equal(homeMobileOverflow, false, "Home dashboard should not overflow horizontally on mobile.");
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await captureScreenshot(page, "home-compact-desktop.png");
+  const homeCompactOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  assert.equal(homeCompactOverflow, false, "Home dashboard should not overflow at compact desktop width.");
   // Private signup and administrator invitation screens.
   await page.goto(baseUrl + "/signup");
   await page.locator("#signup").waitFor({ state: "hidden" });
