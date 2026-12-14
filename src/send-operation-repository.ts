@@ -276,7 +276,7 @@ export class PostgresSendOperationRepository {
     { kind: "idle" | "cancelled" | "quota_exhausted" | "unknown_reconciliation_required" | "suppressed" }
   > {
     if (!workerId.trim() || workerId.length > 128) throw new SendOperationRepositoryError("A valid worker identifier is required.");
-    if (!Number.isSafeInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 1000000) throw new SendOperationRepositoryError("A valid daily quota limit is required.");
+    if (!Number.isSafeInteger(dailyLimit) || dailyLimit < 0 || dailyLimit > 1000000) throw new SendOperationRepositoryError("A valid daily quota limit is required.");
     if (!Number.isSafeInteger(leaseSeconds) || leaseSeconds < 15 || leaseSeconds > 3600) throw new SendOperationRepositoryError("The claim lease must be between 15 and 3600 seconds.");
     if (!/^[A-Za-z0-9._:-]{1,128}$/.test(quotaScope)) throw new SendOperationRepositoryError("A valid quota scope is required.");
     return this.withTransaction(async (client) => {
@@ -290,7 +290,10 @@ export class PostgresSendOperationRepository {
         "UPDATE recipient_attempts SET status = 'unknown', failure_reason = 'Worker lease expired after submission began; reconcile provider outcome before any retry.', lease_owner = NULL, lease_expires_at = NULL, updated_at = now() WHERE operation_id = $1 AND status = 'submitting' AND lease_expires_at <= now()",
         [operationId]);
       if ((expired.rowCount ?? 0) > 0) return { kind: "unknown_reconciliation_required" as const };
-      await client.query("INSERT INTO send_quota_usage(quota_day, quota_scope, daily_limit, reserved_count) VALUES ((now() AT TIME ZONE 'UTC')::date, $1, $2, 0) ON CONFLICT (quota_day, quota_scope) DO UPDATE SET daily_limit = GREATEST(send_quota_usage.reserved_count, EXCLUDED.daily_limit)", [quotaScope, dailyLimit]);
+      if (dailyLimit === 0) {
+        await client.query("UPDATE recipient_attempts SET status = 'not_attempted', failure_reason = 'Brevo reports no remaining send credits; no provider submission was attempted.', updated_at = now() WHERE operation_id = $1 AND status = 'queued'", [operationId]);
+        return { kind: "quota_exhausted" as const };
+      }      await client.query("INSERT INTO send_quota_usage(quota_day, quota_scope, daily_limit, reserved_count) VALUES ((now() AT TIME ZONE 'UTC')::date, $1, $2, 0) ON CONFLICT (quota_day, quota_scope) DO UPDATE SET daily_limit = GREATEST(send_quota_usage.reserved_count, EXCLUDED.daily_limit)", [quotaScope, dailyLimit]);
       const quota = await client.query<{ reserved_count: number; daily_limit: number }>("SELECT reserved_count, daily_limit FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope = $1 FOR UPDATE", [quotaScope]);
       const effectiveLimit = Math.min(dailyLimit, quota.rows[0]?.daily_limit ?? dailyLimit);
       if ((quota.rows[0]?.reserved_count ?? effectiveLimit) >= effectiveLimit) {
