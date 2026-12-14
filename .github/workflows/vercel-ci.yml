@@ -2,7 +2,7 @@ name: Vercel branch checks
 
 on:
   push:
-    branches: [vercel, issue-85-runtime-site-url]
+    branches: [vercel]
     paths:
       - "api/**"
       - "src/**"
