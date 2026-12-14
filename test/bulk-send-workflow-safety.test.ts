@@ -47,7 +47,7 @@ test("bulk-send script reads private dispatch inputs from the event file and nev
       }
     });
     assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /1 valid recipient/);
+    assert.match(result.stdout, /Recipients: 1 valid/);
     assert.match(result.stdout, /Dry run: nothing sent/);
     const output = result.stdout + result.stderr;
     for (const value of privateValues) assert.equal(output.includes(value), false, "Sensitive dispatch input leaked to logs.");
