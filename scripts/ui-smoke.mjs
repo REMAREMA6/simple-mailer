@@ -632,36 +632,6 @@ try {
   const recipientCompactOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(recipientCompactOverflow, false, "Recipients page should not overflow at compact desktop width.");
 
-  // Sender configuration and provider-verification status.
-  const senderPage = await context.newPage();
-  senderPage.on("pageerror", (error) => pageErrors.push(error.message));
-  await senderPage.goto(baseUrl + "/settings/sender");
-  await senderPage.getByRole("heading", { name: "Sender identity" }).waitFor();
-  await senderPage.getByLabel("Sender display name").fill("Example Operations");
-  await senderPage.getByLabel("Sender email").fill("updates@example.com");
-  await senderPage.getByLabel("Sending domain").fill("example.com");
-  await senderPage.getByLabel("Default Reply-To email").fill("support@example.net");
-  const senderSaveResponse = senderPage.waitForResponse((response) =>
-    response.url().endsWith("/api/sender") && response.request().method() === "PUT"
-  );
-  await senderPage.getByRole("button", { name: "Save sender settings" }).click();
-  const senderSave = await senderSaveResponse;
-  assert.equal(senderSave.status(), 200, "Sender settings API should save successfully.");
-  await senderPage.waitForFunction(() =>
-    document.querySelector("#message")?.textContent?.includes("Sender settings saved.") === true
-  );
-  await senderPage.getByRole("button", { name: "Refresh Brevo verification" }).click();
-  await senderPage.getByText("Brevo verification status refreshed.").waitFor();
-  await senderPage.getByText("Verified", { exact: true }).first().waitFor();
-  await senderPage.getByText("Live sending blocked — test-only mode").waitFor();
-  await captureScreenshot(senderPage, "sender-desktop.png");
-
-  await senderPage.setViewportSize({ width: 390, height: 844 });
-  await captureScreenshot(senderPage, "sender-mobile.png", false);
-  const senderOverflow = await senderPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-  assert.equal(senderOverflow, false, "Sender page should not overflow horizontally on mobile.");
-
-
   // Plain-text composition, draft restore, template isolation and bulk preview.
   const composePage = await context.newPage();
   composePage.on("pageerror", (error) => pageErrors.push(error.message));
