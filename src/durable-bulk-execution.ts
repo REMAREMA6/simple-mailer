@@ -133,7 +133,7 @@ export class DurableBulkExecutionService {
           processed += 1;
           continue;
         }
-        const unsubscribeUrl = operation.include_unsubscribe_link
+        const unsubscribeUrl = operation.include_unsubscribe_link !== false
           ? await this.unsubscribe.issueForAttempt(claim.attempt.id, claim.attempt.recipient_email)
           : null;
         const escapedBody = operation.body_snapshot.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\"/g, "&quot;").replace(/'/g, "&#39;");
