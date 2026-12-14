@@ -1,5 +1,5 @@
 // Bulk send through Brevo from GitHub Actions. One separate message per recipient (no CC/BCC).
-// Inputs come from environment variables so nothing is interpolated into a shell.
+// Dispatch inputs are read from the runner event file and never echoed into step environment logs.
 import { appendFileSync, readFileSync } from "node:fs";
 
 const env = process.env;
