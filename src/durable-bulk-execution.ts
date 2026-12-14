@@ -1,5 +1,4 @@
-import type { BrevoSubmissionService, ProviderSubmissionResult } from "./brevo-submission.js";
-import type { BrevoAccountService } from "./brevo-account.js";
+import type { ProviderSubmissionResult, SubmissionProvider } from "./submission-provider.js";
 import { isValidRecipientEmail, normalizeRecipientAddress } from "./recipients.js";
 import type { UnsubscribeService } from "./unsubscribe-service.js";
 import {
@@ -24,12 +23,11 @@ export interface BulkExecutionResult {
  */
 export class DurableBulkExecutionService {
   constructor(
-    private readonly provider: Pick<BrevoSubmissionService, "assertRecipientsAllowed" | "submit">,
+    private readonly provider: SubmissionProvider,
     private readonly operations: PostgresSendOperationRepository,
     private readonly dailyLimit: number,
     private readonly unsubscribe: Pick<UnsubscribeService, "issueForAttempt">,
     private readonly leaseSeconds = 120,
-    private readonly providerQuota?: Pick<BrevoAccountService, "getQuota">,
     private readonly quotaScope = "global"
   ) {
     if (!Number.isSafeInteger(dailyLimit) || dailyLimit < 1) {
@@ -38,18 +36,10 @@ export class DurableBulkExecutionService {
     if (!/^[A-Za-z0-9._:-]{1,128}$/.test(quotaScope)) throw new Error("A valid daily quota scope is required.");
   }
 
-  private providerDailyLimitSnapshot: { checkedAt: string; dailyLimit: number } | null = null;
-
   private async resolveDailyLimit(): Promise<number> {
-    if (!this.providerQuota) return this.dailyLimit;
-    const quota = await this.providerQuota.getQuota();
-    if (quota.stale) throw new Error("Brevo account allowance is stale; new submissions are paused until it can be verified.");
-    if (this.providerDailyLimitSnapshot?.checkedAt === quota.checkedAt) return this.providerDailyLimitSnapshot.dailyLimit;
-    const usage = await this.operations.getDailyQuotaUsage(this.quotaScope);
-    const dailyLimit = Math.min(this.dailyLimit, usage.reservedCount + quota.remainingCredits);
-    this.providerDailyLimitSnapshot = { checkedAt: quota.checkedAt, dailyLimit };
-    return dailyLimit;
+    return this.dailyLimit;
   }
+
   async create(input: { recipients: Array<{ email: string; name?: string; occurrenceKey?: string; contactId?: string | null }>; subject: string; textContent: string; replyToEmail: string; includeUnsubscribeLink?: boolean }): Promise<SendOperationRecord> {
     const recipients = this.provider.assertRecipientsAllowed(input.recipients);
     const suppressed = await this.operations.findSuppressedRecipients(recipients.map((recipient) => recipient.email));
