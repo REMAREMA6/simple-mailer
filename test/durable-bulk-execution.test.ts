@@ -139,3 +139,35 @@ test("Gmail queue processing stops after each 50-recipient internal batch", asyn
   assert.equal(result.stopReason, "batch_limit");
   assert.equal(result.progress.queued, 1);
 });
+
+
+test("durable execution rotates to the next Gmail sender when one sender quota is exhausted", async () => {
+  const f = fixture(1);
+  const attemptedScopes: string[] = [];
+  let selectedScope = "";
+  const originalClaim = f.repository.claimNextAttempt.bind(f.repository);
+  const operations = {
+    ...f.repository,
+    async claimNextAttempt(operationId: string, workerId: string, dailyLimit: number, leaseSeconds: number, quotaScope: string) {
+      attemptedScopes.push(quotaScope);
+      if (quotaScope === "gmail-owner-first") return { kind: "quota_exhausted" as const };
+      return originalClaim(operationId, workerId, dailyLimit, leaseSeconds, quotaScope);
+    }
+  } as unknown as PostgresSendOperationRepository;
+  const provider = {
+    ...f.provider,
+    async getQuotaScopes() { return ["gmail-owner-first", "gmail-owner-second"]; },
+    selectQuotaScope(scope: string) { selectedScope = scope; }
+  };
+  const service = new DurableBulkExecutionService(
+    provider as never,
+    operations,
+    480,
+    { async issueForAttempt() { return "https://example.invalid/unsubscribe/token"; } }
+  );
+  const result = await service.execute(f.operation.id, "rotating-worker", 1);
+  assert.deepEqual(attemptedScopes, ["gmail-owner-first", "gmail-owner-second"]);
+  assert.equal(selectedScope, "gmail-owner-second");
+  assert.equal(f.calls.length, 1);
+  assert.equal(result.progress.accepted, 1);
+});
