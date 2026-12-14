@@ -7,7 +7,7 @@ import { DurableBrevoSubmissionService } from "../src/durable-brevo-submission.j
 import { PostgresSendOperationRepository } from "../src/send-operation-repository.js";
 import type { SenderConfig } from "../src/sender.js";
 
-const databaseUrl = process.env.DATABASE_URL;
+const databaseUrl = process.env.DATABASE_TEST_URL;
 
 test("durable test-send coordinator records each mocked Brevo response before completing the operation", {
   skip: !databaseUrl
