@@ -929,7 +929,7 @@ async function main() {
     ? new DurableBulkExecutionService(
         new BrevoSubmissionService(sender, process.env.BREVO_API_KEY),
         new PostgresSendOperationRepository(pool),
-        Number(process.env.BREVO_DAILY_SEND_LIMIT ?? 100),
+        Number(process.env.BREVO_DAILY_SEND_LIMIT ?? 300),
         unsubscribe
       )
     : undefined;
