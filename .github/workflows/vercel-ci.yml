@@ -2,10 +2,12 @@ name: Vercel branch checks
 
 on:
   push:
-    branches: [vercel]
+    branches: [vercel, issue-85-runner]
     paths:
       - "api/**"
       - "src/**"
+      - "scripts/github-gmail-runner.mjs"
+      - ".github/workflows/gmail-queue-runner.yml"
       - "public/**"
       - "db/migrations/**"
       - "test/**"
@@ -29,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: vercel
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22.19.0"
@@ -39,6 +41,7 @@ jobs:
       - run: npm test
 
   gmail-delivery:
+    if: github.ref == 'refs/heads/vercel'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     env:
