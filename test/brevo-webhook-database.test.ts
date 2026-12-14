@@ -6,7 +6,7 @@ import { PostgresSendOperationRepository } from "../src/send-operation-repositor
 import { PostgresBrevoWebhookRepository } from "../src/brevo-webhook-repository.js";
 import { BrevoWebhookService } from "../src/brevo-webhook-service.js";
 
-const databaseUrl = process.env.DATABASE_URL;
+const databaseUrl = process.env.DATABASE_TEST_URL;
 
 test("Brevo webhook events update only matching attempts, deduplicate, and preserve earlier callbacks", {
   skip: !databaseUrl
