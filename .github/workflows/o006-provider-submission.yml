@@ -92,7 +92,7 @@ jobs:
                 [filename.slice(0, 4) + "_" + version]
               );
               if (recorded.rowCount === 1) continue;
-              const sql = readFileSync(new URL(`../../db/migrations/${filename}`, import.meta.url), "utf8");
+              const sql = readFileSync(new URL(`./db/migrations/${filename}`, import.meta.url), "utf8");
               await pool.query(sql);
               console.log(`Applied ${filename} to the isolated CI database.`);
             }
