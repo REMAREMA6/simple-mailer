@@ -12,7 +12,7 @@
     <a href="/">← Simple Mailer</a>
     <p><a href="/history">View send history</a> · <a href="/settings/recipients">Contacts</a> · <a href="/settings/sender">Sender settings</a></p>
     <h1>Compose a message</h1>
-    <p>Write once, preview the final message, and save unfinished work. All content is plain text. Every recipient receives one separate message — paste addresses or choose groups.</p>
+    <p>Write your message, review it before sending, and save unfinished work. All content is plain text. Every recipient receives one separate message — paste addresses or choose groups.</p>
 
     <nav class="tabs" aria-label="Composition sections">
       <button class="tab" data-tab="compose" aria-selected="true">Compose</button>
@@ -49,13 +49,13 @@
           <div><label for="subject">Subject</label><input id="subject" maxlength="255" required></div>
         </div>
         <label for="body-text">Plain-text message</label>
-        <textarea id="body-text" required placeholder="Write your message here. HTML and attachments are not supported."></textarea>
+        <textarea id="body-text" required placeholder="Write your message here."></textarea>
+        <label class="compose-option" for="include-unsubscribe-link"><input id="include-unsubscribe-link" type="checkbox"> Include unsubscribe link</label>
 
         <div class="actions">
-          <button id="save-draft" class="secondary" type="button">Save draft</button>
-          <button id="preview-composition" class="secondary" type="button">Preview message</button>
-          <button id="start-send-review" type="button">Review &amp; send</button>
-          <button id="save-template" class="secondary" type="button">Save as template</button>
+          <button id="save-draft" class="secondary" type="button">Draft</button>
+          <button id="save-template" class="secondary" type="button">Template</button>
+          <button id="start-send-review" type="button">Review &amp; Send</button>
         </div>
         <p id="compose-message" class="notice" role="alert" aria-live="polite"></p>
       </div>
@@ -70,13 +70,14 @@
         <p id="template-message" class="notice" role="alert" aria-live="polite"></p>
       </div>
 
-      <div id="preview-panel" class="panel hidden">
-        <h2>Final review</h2>
+      <dialog id="review-modal" class="review-modal" aria-labelledby="review-title">
+        <div class="review-modal-content">
+        <div class="review-modal-header"><h2 id="review-title">Review your email</h2><button id="close-review" class="secondary icon-button" type="button" aria-label="Close review">×</button></div>
         <p class="muted">Review the message below, then send one separate message to each eligible recipient.</p>
         <div id="preview-status" class="status blocked">Sending blocked</div>
         <div id="preview-blocked" class="notice"></div>
         <div class="actions">
-          <button id="send-emails" type="button" title="Send one separate message to each recipient" disabled>Send emails</button>
+          <button id="send-emails" type="button" title="Send this email" disabled><span aria-hidden="true">✉</span> Send</button>
           <span id="send-result" class="muted" role="status" aria-live="polite"></span>
         </div>
         <p class="muted">No CC or BCC is used. Each recipient receives a separate plain-text message.</p>
@@ -91,9 +92,12 @@
         <p id="preview-exclusions" class="muted"></p>
         <p id="preview-delivery-note" class="muted"></p>
         <h3>Subject</h3><pre id="preview-subject"></pre>
-        <h3>Plain-text body</h3><pre id="preview-body"></pre>
+        <h3>Message</h3><pre id="preview-body"></pre>
+        <p id="preview-unsubscribe" class="preview-unsubscribe hidden"><a href="#unsubscribe-preview" tabindex="-1">Unsubscribe</a></p>
         <p id="preview-limit-note" class="muted"></p>
-      </div>
+        <p class="muted">Close this window to return to editing. Nothing is sent until you press Send.</p>
+        </div>
+      </dialog>
 
       <div id="send-progress-panel" class="panel send-progress hidden">
         <div class="progress-header">
@@ -172,6 +176,15 @@
       return result;
     }
 
+    function closeReview() {
+      const dialog = $("review-modal");
+      if (dialog?.open) dialog.close();
+    }
+    $("close-review").addEventListener("click", closeReview);
+    $("review-modal").addEventListener("click", (event) => {
+      if (event.target === $("review-modal")) closeReview();
+    });
+
     function tab(name) {
       for (const button of document.querySelectorAll(".tab")) {
         const active = button.dataset.tab === name;
@@ -198,7 +211,7 @@
       if (mode === "individual") {
         for (const input of document.querySelectorAll(".compose-group")) input.checked = false;
       }
-      $("preview-panel").classList.add("hidden");
+      closeReview();
     }
     for (const input of document.querySelectorAll('input[name="mode"]')) {
       input.addEventListener("change", () => setMode(input.value));
@@ -208,7 +221,7 @@
     // button submit recipients from an earlier preview.
     function invalidatePreview() {
       state.preview = null;
-      $("preview-panel").classList.add("hidden");
+      closeReview();
       $("send-emails").disabled = true;
       $("send-result").textContent = "";
     }
@@ -252,7 +265,8 @@
         recipientGroupIds: state.mode === "bulk" ? selectedGroupIds() : [],
         replyToEmail: $("reply-to").value,
         subject: $("subject").value,
-        bodyText: $("body-text").value
+        bodyText: $("body-text").value,
+        includeUnsubscribeLink: $("include-unsubscribe-link").checked
       };
     }
 
@@ -262,9 +276,10 @@
       $("recipient-email").value = "";
       $("subject").value = "";
       $("body-text").value = "";
+      $("include-unsubscribe-link").checked = false;
       for (const input of document.querySelectorAll(".compose-group")) input.checked = false;
       $("reply-to").value = state.sender?.reply_to_email || "";
-      $("preview-panel").classList.add("hidden");
+      closeReview();
       $("save-draft").textContent = "Save draft";
       setMode("individual");
       setMessage("compose-message", "");
@@ -297,11 +312,11 @@
         const senderReady = Boolean(preview.sender.ready);
         const canSend = !state.activeOperationId && state.sendEnabled && senderReady && preview.recipientCount > 0 && quotaReady && !(preview.sendBlockedReasons || []).length;
         $("send-emails").disabled = !canSend;
-        $("send-emails").textContent = "Send emails";
+        $("send-emails").innerHTML = '<span aria-hidden="true">✉</span> Send';
         $("send-result").textContent = "";
         $("send-result").style.color = "";
-        $("preview-panel").classList.remove("hidden");
-        $("preview-status").textContent = canSend ? "Ready to start a saved send operation" : !state.sendEnabled ? "Sending disabled in this environment" : quotaError || !quotaReady ? "Sending paused — provider allowance unavailable" : "Sending blocked";
+        if (!$("review-modal").open) $("review-modal").showModal();
+        $("preview-status").textContent = canSend ? "Ready to send" : !state.sendEnabled ? "Sending unavailable" : quotaError || !quotaReady ? "Sending paused — provider allowance unavailable" : "Sending blocked";
         $("preview-status").classList.toggle("blocked", !canSend);
         const blockedReasons = [...(preview.sendBlockedReasons || [])];
         if (!state.sendEnabled) blockedReasons.push("Sending is disabled in this environment. The server has not enabled the send workflow.");
@@ -327,6 +342,7 @@
           : preview.unsubscribeNote;
         $("preview-subject").textContent = preview.subject;
         $("preview-body").textContent = preview.bodyText;
+        $("preview-unsubscribe").classList.toggle("hidden", !preview.includeUnsubscribeLink);
         const quota = state.providerQuota;
         const limitNotes = [preview.sendingLimitNote].filter(Boolean);
         if (quota) {
@@ -340,12 +356,12 @@
           limitNotes.push("Current provider credits are unavailable; sending is paused.");
         }
         $("preview-limit-note").textContent = limitNotes.join(" ");
-        $("preview-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+        
       } catch (error) {
         setMessage("compose-message", error.message);
       }
     }
-    $("preview-composition").addEventListener("click", previewComposition);
+    
     // Keep the primary send action visible in the compose form. It opens the
     // final review first; the final Send emails button still requires an
     // explicit confirmation after recipients and message content are shown.
@@ -416,7 +432,7 @@
           if (state.progressTimer) clearTimeout(state.progressTimer);
           state.progressTimer = null;
           $("send-emails").disabled = true;
-          $("send-emails").textContent = "Preview again to send";
+          $("send-emails").textContent = "Send";
           $("send-result").textContent = progress.processed + " of " + progress.total + " recipient attempts processed. Review the progress panel or Send history for details.";
           $("send-result").style.color = progress.status === "completed" ? "#1f6843" : progress.status === "cancelled" ? "#607287" : "#9a302b";
           $("preview-status").textContent = progress.status === "completed" ? "Operation complete — preview again before another send" : progress.status === "cancelled" ? "Operation stopped — preview again before another send" : progress.status === "failed" ? "Operation failed — preview again before another send" : "Operation finished with issues — preview again before another send";
@@ -441,14 +457,7 @@
         ...(recipient.occurrenceKey ? { occurrenceKey: recipient.occurrenceKey } : {}),
         ...(recipient.contactId ? { contactId: recipient.contactId } : {})
       }));
-      const largeBatch = recipients.length >= 50;
-      const messageNoun = recipients.length === 1 ? "message" : "messages";
-      let confirmation = largeBatch
-        ? "Large batch: start " + recipients.length + " separate email " + messageNoun + "?"
-        : "Start " + recipients.length + " separate email " + messageNoun + "?";
-      if (recipients.length > quota.remainingCredits) confirmation += " Brevo currently reports " + quota.remainingCredits + " credits remaining; recipients beyond the available allowance will be marked Not sent.";
-      confirmation += " You can stop recipients that have not been submitted. Messages already submitted to Brevo cannot be recalled.";
-      if (!confirm(confirmation)) return;
+      // Clicking Send in this dialog is the explicit confirmation.
       const button = $("send-emails");
       button.disabled = true;
       button.textContent = "Starting…";
@@ -459,9 +468,11 @@
           recipients,
           subject: preview.subject,
           textContent: preview.bodyText,
-          replyToEmail: preview.replyToEmail
+          replyToEmail: preview.replyToEmail,
+          includeUnsubscribeLink: preview.includeUnsubscribeLink
         });
         if (!result.operationId) throw new Error("The send operation was not saved.");
+        closeReview();
         state.activeOperationId = result.operationId;
         $("send-progress-panel").classList.remove("hidden");
         $("preview-status").textContent = "Sending in progress";
@@ -481,7 +492,7 @@
       } catch (error) {
         state.activeOperationId = null;
         button.disabled = false;
-        button.textContent = "Send emails";
+        button.innerHTML = '<span aria-hidden="true">✉</span> Send';
         $("send-result").textContent = error.message;
         $("send-result").style.color = "#9a302b";
       }
@@ -545,7 +556,8 @@
         $("reply-to").value = draft.reply_to_email || "";
         $("subject").value = draft.subject;
         $("body-text").value = draft.body_text;
-        $("preview-panel").classList.add("hidden");
+        $("include-unsubscribe-link").checked = draft.include_unsubscribe_link === true;
+        closeReview();
         setMessage("compose-message", "Draft restored. Nothing has been sent.", true);
         tab("compose");
       } catch (error) {
@@ -597,7 +609,7 @@
     function applyTemplate(template) {
       $("subject").value = template.subject;
       $("body-text").value = template.body_text;
-      $("preview-panel").classList.add("hidden");
+      closeReview();
       setMessage("compose-message", "Template applied to this composition. The saved template was not changed.", true);
       tab("compose");
     }
