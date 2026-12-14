@@ -25,7 +25,8 @@ export class BrevoAccountService {
     try {
       response = await this.fetcher("https://api.brevo.com/v3/account", {
         method: "GET",
-        headers: { accept: "application/json", "api-key": apiKey }
+        headers: { accept: "application/json", "api-key": apiKey },
+        signal: AbortSignal.timeout(8000)
       });
     } catch {
       return { connected: false, error: "Brevo could not be reached. The connection could not be verified." };
