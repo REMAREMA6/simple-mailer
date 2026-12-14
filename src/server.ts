@@ -211,7 +211,7 @@ export function buildServer(options: {
         });
       } catch (error) {
         if (error instanceof InvitationError && error.code === "account_exists") {
-          return reply.code(409).send({ error: "The client account already exists. Additional logins require a separate multi-user design." });
+          return reply.code(409).send({ error: "A Simple Mailer account with this email already exists." });
         }
         if (error instanceof Error && /valid invitation email|expiry must be/.test(error.message)) {
           return reply.code(400).send({ error: error.message });
@@ -238,7 +238,7 @@ export function buildServer(options: {
     }
   );
 
-  app.post<{ Body: { token?: string; email?: string; password?: string } }>(
+  app.post<{ Body: { token?: string; displayName?: string; email?: string; password?: string; brevoApiKey?: string } }>(
     "/auth/signup", async (request, reply) => {
       reply.header("Cache-Control", "no-store");
       reply.header("Referrer-Policy", "no-referrer");
@@ -247,7 +247,9 @@ export function buildServer(options: {
         await options.invitations.redeem(
           typeof request.body?.token === "string" ? request.body.token : "",
           typeof request.body?.email === "string" ? request.body.email : "",
-          typeof request.body?.password === "string" ? request.body.password : ""
+          typeof request.body?.password === "string" ? request.body.password : "",
+          typeof request.body?.displayName === "string" ? request.body.displayName : "",
+          typeof request.body?.brevoApiKey === "string" ? request.body.brevoApiKey : ""
         );
         return reply.code(201).send({ created: true });
       } catch (error) {
@@ -261,7 +263,7 @@ export function buildServer(options: {
           };
           return reply.code(400).send({ error: messages[error.code] });
         }
-        if (error instanceof Error && /valid account email|at least 14 characters/.test(error.message)) {
+        if (error instanceof Error && /valid account email|at least 14 characters|Enter a name|Brevo API key/.test(error.message)) {
           return reply.code(400).send({ error: error.message });
         }
         request.log.error({ err: error }, "Invitation signup failed.");
