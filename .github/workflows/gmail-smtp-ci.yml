@@ -1,0 +1,45 @@
+name: Gmail SMTP provider checks
+
+on:
+  push:
+    branches:
+      - feature/gmail-smtp-provider
+    paths:
+      - "src/**"
+      - "test/**"
+      - "package.json"
+      - "tsconfig.json"
+      - ".github/workflows/gmail-smtp-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "test/**"
+      - "package.json"
+      - "tsconfig.json"
+      - ".github/workflows/gmail-smtp-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gmail-smtp-ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.19.0"
+      - name: Install dependencies
+        run: npm install --include=dev --no-audit --no-fund
+      - name: Type-check
+        run: npm run typecheck
+      - name: Build
+        run: npm run build
+      - name: Run automated tests (SMTP is mocked; no email is sent)
+        run: npm test
