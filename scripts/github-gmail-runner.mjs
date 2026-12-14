@@ -1,11 +1,7 @@
 import { appendFileSync } from "node:fs";
 import nodemailer from "nodemailer";
 
-const siteUrl = new URL(process.env.SITE_URL ?? "");
-if (siteUrl.protocol !== "https:" || !(siteUrl.hostname === "simple-mailer-vercel.vercel.app" || siteUrl.hostname.endsWith(".vercel.app"))) {
-  throw new Error("The site URL must be a trusted HTTPS Vercel deployment.");
-}
-const baseUrl = siteUrl.origin;
+const baseUrl = "https://simple-mailer-vercel-git-vercel-rema6rema6.vercel.app";
 const batchId = process.env.BATCH_ID ?? "";
 const batchToken = process.env.BATCH_TOKEN ?? "";
 if (!/^[0-9a-f-]{36}$/i.test(batchId) || batchToken.length < 32) {
