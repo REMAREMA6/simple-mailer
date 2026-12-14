@@ -90,8 +90,8 @@ test("invitation stores only a token hash and can be redeemed once", async () =>
   assert.equal(db.invitations[0]?.token_hash.length, 64);
 
   await service.redeem(created.token, "TEST.CLIENT@example.test", "a-strong-test-password", "Test Client");
-  assert.equal(db.account?.email, "test.client@example.test");
-  assert.match(db.account?.passwordHash ?? "", /^\$argon2id\$/);
+  assert.equal(db.accounts[0]?.email, "test.client@example.test");
+  assert.match(db.accounts[0]?.passwordHash ?? "", /^\$argon2id\$/);
   assert.ok(db.invitations[0]?.consumed_at);
 
   await assert.rejects(
@@ -126,17 +126,16 @@ test("expired invitation is rejected without creating an account", async () => {
     (error: unknown) => error instanceof InvitationError && error.code === "expired"
   );
   assert.equal(row.consumed_at, null);
-  assert.equal(db.account, null);
+  assert.equal(db.accounts.length, 0);
 });
 
 test("multiple invited clients can create separate Simple Mailer accounts", async () => {
   const db = fakePool();
   const service = new InvitationService(db.pool);
   const created = await service.create("client@example.test", "REMAREMA");
-  await service.redeem(created.token, "client@example.test", "a-strong-test-password");
-
-  await assert.rejects(
-    service.create("another@example.test", "REMAREMA"),
-    (error: unknown) => error instanceof InvitationError && error.code === "account_exists"
-  );
+  await service.redeem(created.token, "client@example.test", "a-strong-test-password", "Client Name");
+  const second = await service.create("another@example.test", "REMAREMA");
+  await service.redeem(second.token, "another@example.test", "a-strong-test-password", "Another Client");
+  assert.equal(db.accounts.length, 2);
+  assert.deepEqual(db.accounts.map((account) => account.email), ["client@example.test", "another@example.test"]);
 });
