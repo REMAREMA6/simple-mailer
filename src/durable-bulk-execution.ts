@@ -34,7 +34,7 @@ export class DurableBulkExecutionService {
   }
 
   async create(input: { recipients: Array<{ email: string; name?: string; occurrenceKey?: string; contactId?: string | null }>; subject: string; textContent: string; replyToEmail: string }): Promise<SendOperationRecord> {
-    const recipients = this.provider.assertRecipientsAllowed(input.recipients);
+    const recipients = await this.provider.assertRecipientsAllowed(input.recipients);
     const suppressed = await this.operations.findSuppressedRecipients(recipients.map((recipient) => recipient.email));
     if (suppressed.length) throw new Error("The operation contains one or more suppressed recipients.");
     const replyToEmail = normalizeRecipientAddress(input.replyToEmail);
