@@ -37,6 +37,15 @@ declare module "fastify" {
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
+function renderServerState(html: string, state: Record<string, unknown>): string {
+  const serialized = JSON.stringify(state)
+    .replace(/</g, "\\u003c")
+    .replace(/\\u2028/g, "\\u2028")
+    .replace(/\\u2029/g, "\\u2029");
+  const script = `<script id="ssr-state" type="application/json">${serialized}</script>`;
+  return html.replace("</head>", `${script}\\n</head>`);
+}
+
 export function buildServer(options: {
   auth: Pick<AuthService, "login" | "authenticate" | "logout">;
   sender?: Pick<SenderService, "getConfig" | "updateConfig" | "refreshVerification">;
@@ -284,10 +293,63 @@ export function buildServer(options: {
       }
     }
   );
-  app.get("/settings/sender", async (_request, reply) => reply.sendFile("sender.html"));
-  app.get("/settings/recipients", async (_request, reply) => reply.sendFile("recipients.html"));
-  app.get("/compose", async (_request, reply) => reply.sendFile("compose.html"));
-  app.get("/history", async (_request, reply) => reply.sendFile("history.html"));
+  app.get("/settings/sender", async (request, reply) => {
+    try {
+      const [html, sender, brevoAccount] = await Promise.all([
+        readFile(path.join(options.publicDir ?? path.resolve(process.cwd(), "public"), "sender.html"), "utf8"),
+        options.sender?.getConfig(),
+        options.brevoAccount?.getAccount()
+      ]);
+      return reply.type("text/html; charset=utf-8").send(renderServerState(html, {
+        sender: sender ?? null,
+        brevoAccount: brevoAccount ?? { connected: false }
+      }));
+    } catch (error) {
+      request.log.error({ err: error }, "Server rendering sender settings failed.");
+      return reply.code(503).type("text/plain; charset=utf-8").send("Sender settings are temporarily unavailable.");
+    }
+  });
+  app.get("/settings/recipients", async (request, reply) => {
+    try {
+      const [html, contacts, groups] = await Promise.all([
+        readFile(path.join(options.publicDir ?? path.resolve(process.cwd(), "public"), "recipients.html"), "utf8"),
+        options.recipients?.listContacts() ?? [],
+        options.recipients?.listGroups() ?? []
+      ]);
+      return reply.type("text/html; charset=utf-8").send(renderServerState(html, { contacts, groups }));
+    } catch (error) {
+      request.log.error({ err: error }, "Server rendering recipient settings failed.");
+      return reply.code(503).type("text/plain; charset=utf-8").send("Contacts and groups are temporarily unavailable.");
+    }
+  });
+  app.get("/compose", async (request, reply) => {
+    try {
+      const [html, context, drafts, templates] = await Promise.all([
+        readFile(path.join(options.publicDir ?? path.resolve(process.cwd(), "public"), "compose.html"), "utf8"),
+        options.composition?.getContext(),
+        options.composition?.listDrafts() ?? [],
+        options.composition?.listTemplates() ?? []
+      ]);
+      return reply.type("text/html; charset=utf-8").send(renderServerState(html, {
+        context: context ?? null, drafts, templates
+      }));
+    } catch (error) {
+      request.log.error({ err: error }, "Server rendering composition failed.");
+      return reply.code(503).type("text/plain; charset=utf-8").send("Composition is temporarily unavailable.");
+    }
+  });
+  app.get("/history", async (request, reply) => {
+    try {
+      const [html, operations] = await Promise.all([
+        readFile(path.join(options.publicDir ?? path.resolve(process.cwd(), "public"), "history.html"), "utf8"),
+        options.bulkExecution?.list(50) ?? []
+      ]);
+      return reply.type("text/html; charset=utf-8").send(renderServerState(html, { operations }));
+    } catch (error) {
+      request.log.error({ err: error }, "Server rendering send history failed.");
+      return reply.code(503).type("text/plain; charset=utf-8").send("Send history is temporarily unavailable.");
+    }
+  });
 
   app.post<{ Body: { email?: string; password?: string } }>("/auth/login", async (request, reply) => {
     const email = typeof request.body?.email === "string" ? request.body.email : "";
