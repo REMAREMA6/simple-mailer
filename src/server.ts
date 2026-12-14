@@ -27,6 +27,7 @@ import { evaluateProductionSendGate } from "./production-send-gate.js";
 import { AccountContext, AccountScopedDatabase } from "./account-database.js";
 import { BrevoCredentialCipher } from "./brevo-credential-crypto.js";
 import { BrevoCredentialRepository } from "./brevo-credential-repository.js";
+import { BrevoAccountService } from "./brevo-account-service.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -59,6 +60,7 @@ export function buildServer(options: {
   publicDir?: string;
   accountContext?: AccountContext;
   accountDatabase?: AccountScopedDatabase;
+  brevoAccount?: Pick<BrevoAccountService, "getAccount">;
 }) {
   const isProduction = options.production ?? process.env.NODE_ENV === "production";
   const app = Fastify({ logger: false, trustProxy: false });
@@ -304,6 +306,11 @@ export function buildServer(options: {
     authenticated: true,
     email: request.authSession?.email
   }));
+
+  app.get("/api/brevo/account", async (_request, reply) => {
+    if (!options.brevoAccount) return reply.code(503).send({ connected: false, error: "Brevo account verification is unavailable." });
+    return options.brevoAccount.getAccount();
+  });
 
   app.get("/api/sending/readiness", async () => {
     const gate = evaluateProductionSendGate(process.env);
@@ -946,6 +953,7 @@ async function main() {
   const brevoCredentials = new BrevoCredentialRepository(pool, credentialCipher, accountContext);
   await brevoCredentials.bootstrapLegacyCredential(process.env.BREVO_API_KEY);
   const resolveBrevoApiKey = () => brevoCredentials.getCurrentAccountApiKey();
+  const brevoAccount = new BrevoAccountService(resolveBrevoApiKey);
 
   const auth = new AuthService(new PostgresAuthRepository(pool), pepper);
   const sender = new SenderService(new PostgresSenderRepository(scopedPoolClient), resolveBrevoApiKey);
@@ -968,7 +976,7 @@ async function main() {
   const webhookToken = process.env.BREVO_WEBHOOK_BEARER_TOKEN;
   const invitationAdminToken = process.env.INVITATION_ADMIN_TOKEN;
   const app = buildServer({
-    auth, sender, recipients, composition, accountContext, accountDatabase,
+    auth, sender, recipients, composition, accountContext, accountDatabase, brevoAccount,
     ...(bulkExecution ? { bulkExecution } : {}),
     ...(unsubscribe ? { unsubscribe } : {}),
     webhook, invitations,
