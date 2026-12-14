@@ -5,7 +5,7 @@ services:
     plan: free
     region: frankfurt
     branch: feat/73-per-user-brevo-accounts
-    buildCommand: npm install --include=dev && npm run build
+    buildCommand: npm install --include=dev && npm run build && npm test
     startCommand: npm start
     healthCheckPath: /health
     autoDeployTrigger: commit
