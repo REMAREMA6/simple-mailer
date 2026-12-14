@@ -643,6 +643,11 @@ try {
   assert.equal(await composePage.locator("#review-modal").evaluate((dialog) => dialog.open), true, "Review & Send must open a modal.");
   assert.equal(await composePage.getByLabel("Include unsubscribe link").isChecked(), false);
   assert.equal(lastCompositionPreview?.includeUnsubscribeLink, false);
+  await composePage.getByRole("button", { name: "Close review" }).click();
+  assert.equal(await composePage.locator("#review-modal").evaluate((dialog) => dialog.open), false, "Closing review must return to Compose.");
+  assert.equal(await composePage.locator("#body-text").inputValue(), "First line\\nSecond line", "Closing review must preserve the composition.");
+  await composePage.getByRole("button", { name: "Review & Send" }).click();
+  await composePage.getByRole("heading", { name: "Review your email" }).waitFor();
   assert.equal(lastCompositionPreview?.replyToEmail, "support@example.net");
   assert.equal(await composePage.getByRole("button", { name: "Send" }).isEnabled(), true);
   await composePage.getByRole("button", { name: "Send" }).click();
