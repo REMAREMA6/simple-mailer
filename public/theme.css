@@ -391,3 +391,11 @@ tbody tr:hover td { background: #f8fafb; }
   .quota-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .queue-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* The home action card follows the light Keel palette instead of retaining the legacy dark hero. */
+.card.cta { background: linear-gradient(135deg, #ffffff 0%, #eef5f3 100%); border: 1px solid #dce8e5; color: #172536; }
+.card.cta h2 { color: #172536; }
+.card.cta p { color: #607287; }
+.card.cta .btn { background: #24545b; color: #ffffff; border-color: #24545b; }
+.card.cta .btn:hover { background: #1c454b; border-color: #1c454b; }
+.card.cta .ghost-icon { color: rgba(36, 84, 91, .10); }
