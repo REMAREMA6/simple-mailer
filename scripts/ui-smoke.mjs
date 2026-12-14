@@ -343,7 +343,14 @@ try {
         progress = { queued: 0, submitting: 0, accepted: 1, delivered: 0, bounced: 0, failed: 0, not_attempted: Math.max(0, total - 1), unknown: 0 };
         attempts = recipients.map((recipient, index) => ({ id: "attempt-" + index, recipient_email: recipient.email, status: index === 0 ? "accepted" : "not_attempted", provider_message_id: index === 0 ? "mock-brevo-0" : null, failure_reason: index === 0 ? null : "Operation cancelled before this occurrence was submitted." }));
       }
-      return route.fulfill({ json: { operation: { id: saved.id, status, recipient_total: total, attempts }, progress, providerEvents: [] } });
+      return route.fulfill({ json: {
+        operationId: saved.id, status, recipientTotal: total, progress,
+        recipients: attempts.map((attempt) => ({
+          attemptId: attempt.id, email: attempt.recipient_email, status: attempt.status,
+          providerMessageId: attempt.provider_message_id, failureReason: attempt.failure_reason
+        })),
+        providerEvents: []
+      } });
     }
     const cancelMatch = url.pathname.match(/^\/api\/send-operations\/([^/]+)\/cancel$/);
     if (cancelMatch && method === "POST") {
@@ -646,6 +653,15 @@ try {
   await composePage.getByLabel("Reply-To for this send").fill("support@example.net");
   await composePage.getByLabel("Subject").fill("A clear subject");
   await composePage.getByLabel("Plain-text message").fill("First line\\nSecond line");
+  await composePage.waitForFunction(() => {
+    const saved = JSON.parse(localStorage.getItem("simple-mailer:compose:v1") || "null");
+    return saved?.subject === "A clear subject" && saved?.recipientEmail === "customer@example.org" && saved?.bodyText === "First line\\nSecond line";
+  });
+  await composePage.reload();
+  await composePage.getByRole("heading", { name: "Compose a message" }).waitFor();
+  assert.equal(await composePage.locator("#recipient-email").inputValue(), "customer@example.org", "Compose autosave must restore recipients after refresh.");
+  assert.equal(await composePage.locator("#subject").inputValue(), "A clear subject", "Compose autosave must restore the subject after refresh.");
+  assert.equal(await composePage.locator("#body-text").inputValue(), "First line\\nSecond line", "Compose autosave must restore the body after refresh.");
   await composePage.getByRole("button", { name: "Review & Send", exact: true }).click();
   await composePage.getByRole("heading", { name: "Review your email" }).waitFor();
   assert.equal(await composePage.locator("#preview-subject").textContent(), "A clear subject");
@@ -664,6 +680,10 @@ try {
   assert.equal(lastCompositionPreview?.replyToEmail, "support@example.net");
   assert.equal(await composePage.getByRole("button", { name: "Send", exact: true }).isEnabled(), true);
   await composePage.getByRole("button", { name: "Send", exact: true }).click();
+  await composePage.getByRole("heading", { name: "Sending complete" }).waitFor();
+  await composePage.getByText("1 / 1 processed", { exact: true }).waitFor();
+  await composePage.reload();
+  await composePage.getByRole("heading", { name: "Compose a message" }).waitFor();
   await composePage.getByRole("heading", { name: "Sending complete" }).waitFor();
   await composePage.getByText("1 / 1 processed", { exact: true }).waitFor();
 
@@ -714,6 +734,10 @@ try {
   assert.equal(await composePage.locator("#preview-message-count").textContent(), "2");
   await composePage.getByRole("button", { name: "Send", exact: true }).click();
   await composePage.getByRole("heading", { name: "Sending in progress" }).waitFor();
+  await composePage.reload();
+  await composePage.getByRole("heading", { name: "Compose a message" }).waitFor();
+  await composePage.getByRole("heading", { name: "Sending in progress" }).waitFor();
+  await composePage.getByText(/Restored saved operation/).waitFor();
   await composePage.getByRole("button", { name: "Stop remaining sends" }).click();
   await composePage.getByRole("heading", { name: "Sending stopped" }).waitFor();
   await composePage.getByText(/1 not sent/).waitFor();
