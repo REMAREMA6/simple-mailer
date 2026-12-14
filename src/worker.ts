@@ -29,7 +29,6 @@ function delay(milliseconds: number): Promise<void> {
 async function main(): Promise<void> {
   const databaseUrl = process.env.DATABASE_URL;
   const appDatabaseUrl = process.env.DATABASE_APP_URL;
-  const legacyApiKey = process.env.BREVO_API_KEY?.trim();
   const encryptionKey = process.env.BREVO_CREDENTIAL_ENCRYPTION_KEY;
   const publicAppUrl = process.env.APP_BASE_URL;
   if (!databaseUrl) throw new Error("DATABASE_URL is required for the background worker.");
@@ -51,7 +50,6 @@ async function main(): Promise<void> {
   const scopedDatabase = new AccountScopedDatabase(appPool, accountContext) as unknown as PoolClient;
   const credentialCipher = new BrevoCredentialCipher(encryptionKey);
   const credentials = new BrevoCredentialRepository(pool, credentialCipher, accountContext);
-  await credentials.bootstrapLegacyCredential(legacyApiKey);
   const resolveApiKey = () => credentials.getCurrentAccountApiKey();
   const sender = new SenderService(new PostgresSenderRepository(scopedDatabase), resolveApiKey);
   const provider = new BrevoSubmissionService(sender, resolveApiKey, allowlist);
