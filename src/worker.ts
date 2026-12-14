@@ -124,6 +124,7 @@ export async function startGmailWorker(): Promise<void> {
             event: "gmail_worker_poll_error",
             message: error instanceof Error ? error.message : "Unknown worker error."
           }));
+          if (runOnce) throw error;
         }
       }
       if (runOnce) break;
