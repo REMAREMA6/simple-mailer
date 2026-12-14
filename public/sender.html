@@ -62,6 +62,11 @@
         <p id="message" role="alert" aria-live="polite"></p>
       </form>
     </section>
+    <section class="panel">
+      <h2>Connected Brevo account</h2>
+      <p id="brevo-account-status" role="status" aria-live="polite">Checking the connected account…</p>
+      <p id="brevo-account-details"></p>
+    </section>
     <section class="panel" id="production-gate">
       <h2>Production sending release gate</h2>
       <p>Real-recipient sending stays disabled until hosting, provider eligibility, sender authentication, policy review, unsubscribe, delivery events and operational acceptance are all verified.</p>
@@ -90,6 +95,8 @@
     const senderEmailInput = document.getElementById("senderEmail");
     const sendingDomainInput = document.getElementById("sendingDomain");
     const replyToEmailInput = document.getElementById("replyToEmail");
+    const ssrNode = document.getElementById("ssr-state");
+    const ssrState = ssrNode ? JSON.parse(ssrNode.textContent || "{}") : {};
 
     function setStatus(id, ok, pendingText) {
       document.getElementById(id).textContent = ok ? "Verified" : pendingText;
@@ -122,11 +129,24 @@
       return result;
     }
 
+    function renderBrevoAccount(connection) {
+      const status = document.getElementById("brevo-account-status");
+      const details = document.getElementById("brevo-account-details");
+      if (!connection?.connected || !connection.account) {
+        status.textContent = connection?.error || "No Brevo account is connected to this Simple Mailer account.";
+        details.textContent = "";
+        return;
+      }
+      const account = connection.account;
+      status.textContent = "Connected to Brevo";
+      details.textContent = [account.email, account.companyName, account.planType, account.credits === null ? null : account.credits + " credits"].filter(Boolean).join(" · ");
+    }
+
     async function loadProductionGate() {
       const mode = document.getElementById("production-mode");
       const blockers = document.getElementById("production-blockers");
       try {
-        const gate = await request("/api/sending/readiness", "GET");
+        const gate = ssrState.productionGate || await request("/api/sending/readiness", "GET");
         mode.textContent = gate.liveSendingEnabled
           ? "Live sending enabled"
           : gate.canEnableLiveSending
@@ -150,7 +170,9 @@
 
     async function load() {
       try {
-        render(await request("/api/sender", "GET"));
+        if (ssrState.sender) render(ssrState.sender);
+        else render(await request("/api/sender", "GET"));
+        renderBrevoAccount(ssrState.brevoAccount);
       } catch (error) {
         message.textContent = error instanceof Error ? error.message : "Unable to load sender settings.";
       }
