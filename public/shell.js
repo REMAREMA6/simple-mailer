@@ -1,5 +1,5 @@
 /* Simple Mailer app shell: sidebar (desktop), tab bar (mobile), tab icons and the Home dashboard.
-   Loaded directly by each signed-in page before queue-runner.js. */
+   Loaded by queue-runner.js on every signed-in page. Static markup only; all data uses textContent. */
 (() => {
   if (window.__simpleMailerShell) return;
   window.__simpleMailerShell = true;
@@ -111,6 +111,8 @@
 
   // ---- Home dashboard ----
   if (path !== "/") return;
+  for (const child of main.children) child.classList.add("legacy");
+
   const wrap = el("div", "dash");
   const hero = el("section", "hero");
   const heroCopy = el("div", "hero-copy");

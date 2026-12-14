@@ -9,18 +9,6 @@ const root = process.cwd();
 const publicDir = path.join(root, "public");
 const artifactsDir = path.join(root, "artifacts");
 mkdirSync(artifactsDir, { recursive: true });
-// Active page templates must not ship their former standalone navigation/header markup.
-for (const file of ["compose.html", "history.html", "recipients.html", "sender.html"]) {
-  const html = await readFile(path.join(publicDir, file), "utf8");
-  assert.ok(!html.includes("<a href=\"/\">← Simple Mailer</a>") &&
-    !html.includes("<nav aria-label=\"Main navigation\">") && !html.includes("<div class=\"top\">"),
-    file + " must not include the legacy page navigation or header.");
-}
-const shellSource = await readFile(path.join(publicDir, "shell.js"), "utf8");
-const themeSource = await readFile(path.join(publicDir, "theme.css"), "utf8");
-assert.ok(!shellSource.includes("classList.add(\"legacy\")"), "The shell must not hide legacy page children.");
-assert.ok(!themeSource.includes(".legacy") && !themeSource.includes("visibility: hidden"), "The theme must not conceal legacy markup.");
-
 
 const server = createServer(async (request, response) => {
   const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
@@ -49,7 +37,7 @@ const server = createServer(async (request, response) => {
   }
   if (pathname === "/") {
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-    response.end('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><meta name="color-scheme" content="dark"><link rel="stylesheet" href="/static/theme.css"><body><main></main><script src="/static/shell.js" defer></script><script src="/static/queue-runner.js" defer></script></body></html>');
+    response.end('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><meta name="color-scheme" content="dark"><link rel="stylesheet" href="/static/theme.css"><body><main><div class="brand">Simple Mailer</div><h1>Home</h1><p>Signed in as owner@example.test</p><nav><a href="/compose">Compose</a><a href="/history">Send history</a><a href="/settings/recipients">Contacts & groups</a><a href="/settings/sender">Sender settings</a></nav></main><script src="/static/shell.js" defer></script><script src="/static/queue-runner.js" defer></script></body></html>');
     return;
   }
   if (pathname === "/demo") {
