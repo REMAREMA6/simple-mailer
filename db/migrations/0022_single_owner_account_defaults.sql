@@ -23,8 +23,7 @@ BEGIN
     EXECUTE format('ALTER TABLE %I ALTER COLUMN account_id SET DEFAULT %L::uuid', table_name, owner_account_id);
   END LOOP;
 
-  ALTER TABLE account_gmail_credentials
-    ALTER COLUMN account_id SET DEFAULT owner_account_id;
+  EXECUTE format('ALTER TABLE account_gmail_credentials ALTER COLUMN account_id SET DEFAULT %L::uuid', owner_account_id);
 END $$;
 
 INSERT INTO schema_migrations(version)
