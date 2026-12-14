@@ -148,6 +148,7 @@ test("provider-reported remaining credits cap submissions and zero credits block
   let submitted = 0;
   try {
     await client.query("BEGIN");
+    await setTestAccount(client);
     const twoCreditOperation = await repository.createOperation({
       subject: `O-007 provider cap ${suffix}`, bodyText: "Only two provider credits remain.", replyToEmail: "reply@example.invalid",
       recipients: [{ email: `provider-one-${suffix}@example.invalid` }, { email: `provider-two-${suffix}@example.invalid` }, { email: `provider-three-${suffix}@example.invalid` }]
@@ -212,9 +213,14 @@ test("concurrent workers cannot claim the same queued recipient occurrence", {
   const suffix = randomUUID();
   const quotaScope = `test_${suffix}`;
   let operationId = "";
+  let createClient: PoolClient | undefined;
+  const workerClients: PoolClient[] = [];
   try {
-    const repository = new PostgresSendOperationRepository(pool);
-    const operation = await repository.createOperation({
+    createClient = await pool.connect();
+    await createClient.query("BEGIN");
+    await setTestAccount(createClient);
+    const createRepository = new PostgresSendOperationRepository(createClient);
+    const operation = await createRepository.createOperation({
       subject: `O-007 concurrency ${suffix}`,
       bodyText: "Two workers race for the same durable queue.",
       replyToEmail: "reply@example.invalid",
@@ -224,15 +230,34 @@ test("concurrent workers cannot claim the same queued recipient occurrence", {
       ]
     });
     operationId = operation.id;
-    const claims = await Promise.all([
-      repository.claimNextAttempt(operation.id, "concurrent-worker-a", 100, 120, quotaScope),
-      repository.claimNextAttempt(operation.id, "concurrent-worker-b", 100, 120, quotaScope)
+    await createClient.query("COMMIT");
+    createClient.release();
+    createClient = undefined;
+
+    const [workerA, workerB] = await Promise.all([pool.connect(), pool.connect()]);
+    workerClients.push(workerA, workerB);
+    await Promise.all(workerClients.map(async (client) => {
+      await client.query("BEGIN");
+      await setTestAccount(client);
+    }));
+    const [claimsA, claimsB] = await Promise.all([
+      new PostgresSendOperationRepository(workerA).claimNextAttempt(operation.id, "concurrent-worker-a", 100, 120, quotaScope),
+      new PostgresSendOperationRepository(workerB).claimNextAttempt(operation.id, "concurrent-worker-b", 100, 120, quotaScope)
     ]);
+    const claims = [claimsA, claimsB];
     assert.ok(claims.every((claim) => claim.kind === "claimed"));
     const claimedIds = claims.flatMap((claim) => claim.kind === "claimed" ? [claim.attempt.id] : []);
     assert.equal(new Set(claimedIds).size, 2);
     assert.equal(claimedIds.length, 2);
   } finally {
+    if (createClient) {
+      await createClient.query("ROLLBACK").catch(() => undefined);
+      createClient.release();
+    }
+    for (const client of workerClients) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      client.release();
+    }
     if (operationId) {
       const cleanup = await pool.connect();
       try {
