@@ -246,12 +246,22 @@ export function buildServer(options: {
       reply.header("Referrer-Policy", "no-referrer");
       if (!options.invitations) return reply.code(503).send({ error: "Invitation signup is unavailable." });
       try {
+        const signupEmail = typeof request.body?.email === "string" ? request.body.email.trim().toLowerCase() : "";
+        const brevoApiKey = typeof request.body?.brevoApiKey === "string" ? request.body.brevoApiKey : "";
+        if (!options.brevoAccount) return reply.code(503).send({ error: "Brevo account verification is unavailable." });
+        const brevoVerification = await options.brevoAccount.verifyApiKey(brevoApiKey);
+        if (!brevoVerification.connected || !brevoVerification.account?.email) {
+          return reply.code(400).send({ error: brevoVerification.error ?? "The Brevo account email could not be verified." });
+        }
+        if (brevoVerification.account.email.trim().toLowerCase() !== signupEmail) {
+          return reply.code(400).send({ error: "The Brevo account email must match the email address used for this Simple Mailer account." });
+        }
         await options.invitations.redeem(
           typeof request.body?.token === "string" ? request.body.token : "",
-          typeof request.body?.email === "string" ? request.body.email : "",
+          signupEmail,
           typeof request.body?.password === "string" ? request.body.password : "",
           typeof request.body?.displayName === "string" ? request.body.displayName : "",
-          typeof request.body?.brevoApiKey === "string" ? request.body.brevoApiKey : ""
+          brevoApiKey
         );
         return reply.code(201).send({ created: true });
       } catch (error) {
