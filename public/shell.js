@@ -149,6 +149,19 @@
     node.dataset.id = id;
     return node;
   };
+  const opsCard = stat("Send operations", "operations");
+  const groupsCard = stat("Recipient groups", "groups");
+
+  const quotaMetric = (label, id) => {
+    const metric = el("div", "quota-metric");
+    metric.dataset.id = id;
+    metric.append(text("span", "q-label", label), text("strong", "q-value skeleton", "000"));
+    return { metric, value: metric.querySelector(".q-value") };
+  };
+  const setMetric = (metric, value) => {
+    metric.value.textContent = value;
+    metric.value.classList.remove("skeleton");
+  };
   const gmailCard = card("allowance", "Gmail connection");
   const gmailStatus = text("p", "s", "Checking Gmail connection…");
   const gmailLink = el("a", "btn ghost", "<span>Gmail settings</span>");
