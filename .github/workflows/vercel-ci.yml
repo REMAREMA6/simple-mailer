@@ -1,0 +1,40 @@
+name: Vercel branch checks
+
+on:
+  push:
+    branches: [vercel]
+    paths:
+      - "api/**"
+      - "src/**"
+      - "public/**"
+      - "db/migrations/**"
+      - "test/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - "vercel.json"
+      - ".github/workflows/vercel-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-branch-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: vercel
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.19.0"
+          cache: npm
+      - run: npm ci --include=dev --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
