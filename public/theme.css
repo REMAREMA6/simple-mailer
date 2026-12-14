@@ -271,3 +271,109 @@ body.has-shell { padding: 0; }
   body.center { padding: 16px; }
   body.center main { padding: 28px 22px; }
 }
+
+
+/* ---------- Keel-inspired light product theme ---------- */
+:root {
+  color-scheme: light;
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --raised: #f7f9fb;
+  --line: #e7ebef;
+  --line-strong: #d6dde5;
+  --text: #172536;
+  --muted: #718092;
+  --faint: #9aa6b4;
+  --white: #142536;
+  --accent: #397b73;
+  --danger: #c65b57;
+  --ok: #368267;
+  --warn: #a9782f;
+  --radius: 16px;
+  background: var(--bg);
+  color: var(--text);
+}
+html, body { background: var(--bg); color: var(--text); }
+body { background: #f4f6f8; }
+h1, h2, h3, .item strong, .group-card strong { color: #172536; }
+a { color: #315e67; text-decoration-color: #c8d6d8; }
+a:hover { color: #244b53; }
+.brand, .logo { color: #172536; }
+.mark, .brand::before {
+  background:
+    linear-gradient(to top right, transparent calc(50% - .9px), #fff calc(50% - .9px) calc(50% + .9px), transparent calc(50% + .9px)) 0 8px / 50% 11px no-repeat,
+    linear-gradient(to top left, transparent calc(50% - .9px), #fff calc(50% - .9px) calc(50% + .9px), transparent calc(50% + .9px)) 100% 8px / 50% 11px no-repeat,
+    #203c4b;
+  box-shadow: inset 0 0 0 5px #203c4b, inset 0 0 0 6.5px #fff;
+}
+.panel, body.center main, .card {
+  background: #fff;
+  border: 1px solid #e7ebef;
+  box-shadow: 0 8px 28px rgba(29, 48, 65, .045);
+}
+input, textarea, pre, .tabs, .mode, .group-options label, .check-list label,
+.recipient-list, .result, .preview-grid > div, .metric, .summary div {
+  color: #172536;
+  background: #f8fafb;
+  border-color: #e1e7ec;
+}
+input::placeholder, textarea::placeholder { color: #9aa6b4; }
+input:focus, textarea:focus { border-color: #6b9c96; box-shadow: 0 0 0 4px rgba(57,123,115,.12); }
+button, .btn {
+  color: #fff;
+  background: #244b53;
+  border-color: #244b53;
+  border-radius: 10px;
+}
+button:hover, .btn:hover { color: #fff; background: #193c44; border-color: #193c44; }
+button.secondary, .btn.ghost {
+  color: #304456;
+  background: #fff;
+  border-color: #dbe2e8;
+}
+button.secondary:hover, .btn.ghost:hover { background: #f5f8f9; border-color: #aebdc8; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline-color: #397b73; }
+.tabs { background: #edf1f3; border-color: #e2e8ec; }
+.tab { color: #718092; }
+.tab[aria-selected="true"] { color: #203c4b; background: #fff; box-shadow: 0 1px 4px rgba(29,48,65,.09); }
+.tab[aria-selected="true"] svg { color: #397b73; }
+.mode label:has(input:checked) { color: #203c4b; background: #fff; box-shadow: 0 1px 4px rgba(29,48,65,.09); }
+.status { border-color: #dbe3e8; }
+.status.blocked, .status.failed, .status.bounced, .status.unknown, .status.invalid, .status.suppressed {
+  color: #b34f4c; border-color: #efd8d6; background: #fff8f7;
+}
+.status.delivered, .status.accepted, .status.completed, #preview-status.status:not(.blocked) {
+  color: #287456; border-color: #d5e9df; background: #f5fbf7;
+}
+.status.duplicate, .status.queued, .status.running, .status.partial {
+  color: #926522; border-color: #eee3c9; background: #fffcf5;
+}
+.status:has(> div) > div { background: #f8fafb; border-color: #e7ebef; }
+.status:has(> div) strong { color: #718092; }
+.status:has(> div) span, .preview-grid span, .metric span { color: #172536; }
+.item, .group-card, th, td { border-color: #e9edf0; }
+tbody tr:hover td { background: #f8fafb; }
+.sidebar {
+  background: #fff;
+  border-right-color: #e7ebef;
+  box-shadow: 4px 0 24px rgba(29,48,65,.025);
+}
+.side-nav a { color: #718092; }
+.side-nav a:hover { color: #203c4b; background: #f4f7f8; }
+.side-nav a[aria-current="page"] { color: #203c4b; background: #edf4f3; }
+.side-nav a[aria-current="page"] svg { color: #397b73; }
+.topbar { background: rgba(255,255,255,.94); border-bottom-color: #e7ebef; }
+.tabbar { background: rgba(255,255,255,.97); border-top-color: #e7ebef; }
+.account, .account-email { color: #718092; }
+.avatar { color: #244b53; background: #e8f0ef; }
+.dash-head p, .muted, p { color: #718092; }
+.k, .metric strong, .preview-grid strong, .summary span { color: #718092; }
+.shortcut { border-color: #e7ebef; background: #fff; }
+.shortcut:hover { background: #f7faf9; border-color: #cbdad7; }
+#simple-mailer-queue-status { color: #315e67; background: #edf5f3; border-color: #d5e5e1; }
+@media (max-width: 760px) {
+  body { padding: 0 14px 86px; }
+  .panel { padding: 20px; }
+  body.center { padding: 20px; }
+  body.center main { padding: 30px 24px; }
+}
