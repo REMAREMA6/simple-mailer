@@ -13,6 +13,7 @@ function fakeDatabase() {
   };
   const pool = {
     async query(sql: string, values?: unknown[]) {
+      if (sql.includes("SELECT count(*)::int AS count FROM signup_verification_codes")) return { rows: [{ count: 0 }], rowCount: 1 };
       if (sql.includes("SELECT 1 FROM app_account")) return { rows: [], rowCount: 0 };
       if (sql.includes("INSERT INTO signup_verification_codes")) {
         state.row = {
