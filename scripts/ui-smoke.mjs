@@ -108,7 +108,8 @@ let groups = [{
 let lastImport = null;
 let lastDerived = null;
 let lastCompositionPreview = null;
-let lastTestSend = null;
+let lastSendOperation = null;
+let sendOperationSequence = 0;
 let lastTemplateUpdateCount = 0;
 let drafts = [];
 let templates = [];
@@ -306,20 +307,37 @@ try {
       } });
     }
     if (url.pathname === "/api/composition/context" && method === "GET") {
-      return route.fulfill({ json: { sender: senderConfig, groups } });
+      return route.fulfill({ json: { sendEnabled: true, sender: senderConfig, groups } });
     }
-    if (url.pathname === "/api/test-sends" && method === "POST") {
-      lastTestSend = body;
-      return route.fulfill({ status: 201, json: {
-        operationId: "test-operation-1",
-        status: "completed",
-        recipientTotal: body.recipients.length,
-        attempts: body.recipients.map((recipient) => ({
-          recipient: recipient.email, status: "accepted", providerMessageId: "mock-brevo-id"
-        })),
-        progress: { accepted: body.recipients.length },
-        stopReason: "idle"
-      } });
+    if (url.pathname === "/api/send-operations" && method === "POST") {
+      sendOperationSequence += 1;
+      lastSendOperation = { id: "operation-" + sendOperationSequence, body, cancelRequested: false };
+      return route.fulfill({ status: 201, json: { operationId: lastSendOperation.id, status: "queued", recipientTotal: body.recipients.length } });
+    }
+    const operationMatch = url.pathname.match(/^\/api\/send-operations\/([^/]+)$/);
+    if (operationMatch && method === "GET") {
+      const saved = lastSendOperation;
+      if (!saved || saved.id !== operationMatch[1]) return route.fulfill({ status: 404, json: { error: "Operation not found." } });
+      const recipients = saved.body.recipients;
+      const total = recipients.length;
+      let status = "completed";
+      let progress = { queued: 0, submitting: 0, accepted: total, delivered: 0, bounced: 0, failed: 0, not_attempted: 0, unknown: 0 };
+      let attempts = recipients.map((recipient, index) => ({ id: "attempt-" + index, recipient_email: recipient.email, status: "accepted", provider_message_id: "mock-brevo-" + index, failure_reason: null }));
+      if (saved.id === "operation-3" && !saved.cancelRequested) {
+        status = "running";
+        progress = { queued: Math.max(0, total - 1), submitting: 1, accepted: 0, delivered: 0, bounced: 0, failed: 0, not_attempted: 0, unknown: 0 };
+        attempts = recipients.map((recipient, index) => ({ id: "attempt-" + index, recipient_email: recipient.email, status: index === 0 ? "submitting" : "queued", provider_message_id: null, failure_reason: null }));
+      } else if (saved.cancelRequested) {
+        status = "cancelled";
+        progress = { queued: 0, submitting: 0, accepted: 1, delivered: 0, bounced: 0, failed: 0, not_attempted: Math.max(0, total - 1), unknown: 0 };
+        attempts = recipients.map((recipient, index) => ({ id: "attempt-" + index, recipient_email: recipient.email, status: index === 0 ? "accepted" : "not_attempted", provider_message_id: index === 0 ? "mock-brevo-0" : null, failure_reason: index === 0 ? null : "Operation cancelled before this occurrence was submitted." }));
+      }
+      return route.fulfill({ json: { operation: { id: saved.id, status, recipient_total: total, attempts }, progress, providerEvents: [] } });
+    }
+    const cancelMatch = url.pathname.match(/^\/api\/send-operations\/([^/]+)\/cancel$/);
+    if (cancelMatch && method === "POST") {
+      if (lastSendOperation && lastSendOperation.id === cancelMatch[1]) lastSendOperation.cancelRequested = true;
+      return route.fulfill({ json: { cancelled: true } });
     }
     if (url.pathname === "/api/composition/preview" && method === "POST") {
       lastCompositionPreview = body;
@@ -620,9 +638,10 @@ try {
   assert.equal(await composePage.locator("#preview-body").textContent(), "First line\\nSecond line");
   assert.equal(await composePage.locator("#preview-message-count").textContent(), "1");
   assert.equal(lastCompositionPreview?.replyToEmail, "support@example.net");
-  assert.equal(await composePage.getByRole("button", { name: "Send test email" }).isEnabled(), true);
-  await composePage.getByRole("button", { name: "Send test email" }).click();
-  await composePage.getByText(/Brevo accepted 1 of 1 test message/).waitFor();
+  assert.equal(await composePage.getByRole("button", { name: "Send emails" }).isEnabled(), true);
+  await composePage.getByRole("button", { name: "Send emails" }).click();
+  await composePage.getByRole("heading", { name: "Sending complete" }).waitFor();
+  await composePage.getByText(/1 of 1 recipient attempts processed/).waitFor();
 
   // Editing a recipient after preview must invalidate the snapshot. Sending
   // without previewing again must be impossible and must never reuse the old address.
@@ -632,9 +651,9 @@ try {
   await composePage.getByRole("button", { name: "Preview message" }).click();
   await composePage.getByRole("heading", { name: "Final review" }).waitFor();
   assert.equal(await composePage.locator("#preview-recipients").textContent(), "second-customer@example.org");
-  await composePage.getByRole("button", { name: "Send test email" }).click();
-  await composePage.getByText(/Brevo accepted 1 of 1 test message/).waitFor();
-  assert.equal(lastTestSend?.recipients?.[0]?.email, "second-customer@example.org",
+  await composePage.getByRole("button", { name: "Send emails" }).click();
+  await composePage.getByRole("heading", { name: "Sending complete" }).waitFor();
+  assert.equal(lastSendOperation?.body?.recipients?.[0]?.email, "second-customer@example.org",
     "The second send must use the newly previewed recipient, not the previous recipient.");
 
   await composePage.getByRole("button", { name: "Save draft" }).click();
@@ -664,7 +683,13 @@ try {
   await composePage.getByRole("heading", { name: "Final review" }).waitFor();
   assert.equal(await composePage.locator("#preview-count").textContent(), "2");
   assert.equal(await composePage.locator("#preview-message-count").textContent(), "2");
-  assert.equal(await composePage.getByRole("button", { name: "Send test email" }).count(), 1, "Composer must expose the restricted Brevo test-send action.");
+  await composePage.getByRole("button", { name: "Send emails" }).click();
+  await composePage.getByRole("heading", { name: "Sending in progress" }).waitFor();
+  await composePage.getByRole("button", { name: "Stop remaining sends" }).click();
+  await composePage.getByRole("heading", { name: "Sending stopped" }).waitFor();
+  await composePage.getByText(/1 not sent/).waitFor();
+  await captureScreenshot(composePage, "compose-progress-desktop.png");
+  assert.equal(await composePage.getByRole("button", { name: "Send emails" }).count(), 1, "Composer must expose the durable send action.");
   await captureScreenshot(composePage, "compose-desktop.png");
   await composePage.setViewportSize({ width: 390, height: 844 });
   await captureScreenshot(composePage, "compose-mobile.png", false);
