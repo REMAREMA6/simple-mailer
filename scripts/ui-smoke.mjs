@@ -161,7 +161,7 @@ try {
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await context.route("**/auth/session", async (route) => route.fulfill({ json: { email: "owner@example.test" } }));
-  let gmailConnection = { connected: false, email: null };
+  let gmailConnection = { connected: false, email: null, accounts: [] };
   await context.route("**/auth/signup/request-code", async (route) =>
     route.fulfill({ status: 202, json: { codeSent: true } })
   );
@@ -489,11 +489,11 @@ try {
       return route.fulfill({ json: gmailConnection });
     }
     if (url.pathname === "/api/gmail/connection" && method === "PUT") {
-      gmailConnection = { connected: true, email: body.email };
+      gmailConnection = { connected: true, email: body.email, accounts: [{ id: "credential-ui-1", email: body.email }] };
       return route.fulfill({ json: gmailConnection });
     }
     if (url.pathname === "/api/gmail/connection" && method === "DELETE") {
-      gmailConnection = { connected: false, email: null };
+      gmailConnection = { connected: false, email: null, accounts: [] };
       return route.fulfill({ status: 204, body: "" });
     }
     if (url.pathname === "/api/sender" && method === "GET") {
@@ -556,7 +556,7 @@ try {
   await signupPage.getByLabel("Reply-To email").fill("support@example.net");
   await signupPage.getByRole("button", { name: "Save settings" }).click();
   await signupPage.getByText("Sender and Reply-To settings saved. Gmail connection was not changed.").waitFor();
-  await signupPage.getByText("Gmail is not connected.").waitFor();
+  await signupPage.getByText("No Gmail accounts are connected.").waitFor();
   await captureScreenshot(signupPage, "onboarding-desktop.png");
   await signupPage.setViewportSize({ width: 390, height: 844 });
   await captureScreenshot(signupPage, "onboarding-mobile.png", false);
@@ -568,7 +568,8 @@ try {
   await signupPage.getByLabel("Gmail App Password").fill("mock-app-password");
   await signupPage.getByRole("button", { name: "Save settings" }).click();
   await signupPage.getByText("Settings saved and Gmail connection verified.").waitFor();
-  await signupPage.getByText("Connected: mailer@gmail.com").waitFor();
+  await signupPage.getByText("1 Gmail sender account connected.").waitFor();
+  await signupPage.getByText("mailer@gmail.com").waitFor();
   await captureScreenshot(signupPage, "gmail-settings-desktop.png");
   await signupPage.close();
 
