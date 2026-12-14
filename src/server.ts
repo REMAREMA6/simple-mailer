@@ -13,18 +13,21 @@ import { RecipientError, RecipientService } from "./recipient-service.js";
 import { PostgresRecipientRepository } from "./recipient-repository.js";
 import { CompositionError, CompositionService } from "./composition-service.js";
 import { PostgresCompositionRepository } from "./composition-repository.js";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 import { InvitationError, InvitationService } from "./invitation-service.js";
-import { BrevoSubmissionError, BrevoSubmissionService } from "./brevo-submission.js";
-import { BrevoAccountError, BrevoAccountService } from "./brevo-account.js";
 import { PostgresSendOperationRepository } from "./send-operation-repository.js";
-import type { DurableTestRecipient } from "./durable-brevo-submission.js";
+type DurableRecipientInput = { email: string; name?: string; occurrenceKey?: string; contactId?: string };
 import { DurableBulkExecutionService } from "./durable-bulk-execution.js";
 import { PostgresUnsubscribeRepository } from "./unsubscribe-repository.js";
+import { startGmailWorker } from "./worker.js";
 import { UnsubscribeService } from "./unsubscribe-service.js";
-import { PostgresBrevoWebhookRepository } from "./brevo-webhook-repository.js";
-import { BrevoWebhookPayloadError, BrevoWebhookService } from "./brevo-webhook-service.js";
-import { evaluateProductionSendGate } from "./production-send-gate.js";
+import { GmailConnectionService } from "./gmail-connection.js";
+import { GmailCredentialCipher } from "./gmail-credential-crypto.js";
+import { GmailCredentialRepository } from "./gmail-credential-repository.js";
+import { GmailSmtpError, GmailSmtpService } from "./gmail-smtp.js";
+import { GmailSubmissionService } from "./gmail-submission.js";
+import { AccountContext, AccountScopedDatabase } from "./account-database.js";
+import { SignupVerificationError, SignupVerificationService } from "./signup-verification.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -36,7 +39,11 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 
 export function buildServer(options: {
   auth: Pick<AuthService, "login" | "authenticate" | "logout">;
-  sender?: Pick<SenderService, "getConfig" | "updateConfig" | "refreshVerification">;
+  sender?: Pick<SenderService, "getConfig" | "updateConfig">;
+  gmailConnection?: Pick<GmailConnectionService, "getStatus" | "connect" | "disconnect">;
+  signup?: Pick<SignupVerificationService, "requestCode" | "verifyCode">;
+  accountContext?: Pick<AccountContext, "run" | "setAccountId">;
+  accountDatabase?: Pick<AccountScopedDatabase, "cleanup">;
   recipients?: Pick<RecipientService,
     "listContacts" | "getContact" | "createContact" | "updateContact" | "deleteContact"
     | "listGroups" | "getGroup" | "previewImport" | "importCsv" | "createGroup" | "createDerivedGroup"
@@ -46,11 +53,8 @@ export function buildServer(options: {
     | "listTemplates" | "getTemplate" | "createTemplate" | "updateTemplate" | "deleteTemplate"
   >;
   bulkExecution?: Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get" | "list"> & Partial<Pick<DurableBulkExecutionService, "processRunnableOperations" | "getOperationalSummary">>;
-  providerQuota?: Pick<BrevoAccountService, "getQuota">;
   operationalSummary?: Pick<PostgresSendOperationRepository, "getOperationalSummary">;
   unsubscribe?: Pick<UnsubscribeService, "getConfirmation" | "confirm">;
-  webhookToken?: string;
-  webhook?: Pick<BrevoWebhookService, "handle">;
   invitations?: Pick<InvitationService, "create" | "redeem" | "revoke">;
   invitationAdminToken?: string;
   publicAppUrl?: string;
@@ -62,8 +66,18 @@ export function buildServer(options: {
   const app = Fastify({ logger: false, trustProxy: false });
 
   app.register(cookie);
+  app.addHook("onResponse", async () => {
+    await options.accountDatabase?.cleanup();
+  });
+  app.addHook("onRequest", (_request, _reply, done) => {
+    if (options.accountContext) options.accountContext.run(() => done());
+    else done();
+  });
   app.addHook("preHandler", async (request: FastifyRequest, reply: FastifyReply) => {
     const pathname = request.url.split("?")[0] ?? request.url;
+    if (pathname === "/signup" || pathname === "/static/signup.html" || pathname.startsWith("/auth/signup") || pathname === "/admin/invitations" || pathname === "/static/admin-invitations.html" || pathname === "/static/sender.html" || pathname.startsWith("/admin/api/invitations")) {
+      return reply.code(404).send({ error: "This application is configured for its existing owner account only." });
+    }
 
     if ((pathname === "/health" && request.method === "GET")
       || (pathname === "/" && request.method === "GET")
@@ -74,22 +88,12 @@ export function buildServer(options: {
       || (pathname === "/admin/api/invitations" && request.method === "POST")
       || (request.method === "POST" && pathname.startsWith("/admin/api/invitations/") && pathname.endsWith("/revoke"))
       || (pathname === "/auth/login" && request.method === "POST")
-      || (pathname === "/auth/signup" && request.method === "POST")) return;
+      || (pathname === "/auth/signup" && request.method === "POST")
+      || (pathname === "/auth/signup/request-code" && request.method === "POST")
+      || (pathname === "/auth/signup/verify" && request.method === "POST")) return;
 
     if ((request.method === "GET" && /^\/unsubscribe\/[^/]+$/.test(pathname))
       || (request.method === "POST" && /^\/unsubscribe\/[^/]+\/confirm$/.test(pathname))) return;
-
-    if (pathname === "/webhooks/brevo" && request.method === "POST") {
-      if (!options.webhookToken) {
-        return reply.code(503).send({ error: "Webhook authentication is not configured." });
-      }
-      const authorization = request.headers.authorization ?? "";
-      const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-      if (!safeEqual(supplied, options.webhookToken)) {
-        return reply.code(401).send({ error: "Unauthorized webhook request." });
-      }
-      return;
-    }
 
     const token = request.cookies[SESSION_COOKIE];
     const session = await options.auth.authenticate(token);
@@ -102,6 +106,7 @@ export function buildServer(options: {
       return reply.code(401).send({ error: "Authentication required." });
     }
     request.authSession = session;
+    options.accountContext?.setAccountId(session.account_id);
   });
 
   app.register(fastifyStatic, {
@@ -205,73 +210,104 @@ export function buildServer(options: {
     }
   );
 
-  app.post<{ Body: { token?: string; email?: string; password?: string } }>(
-    "/auth/signup", async (request, reply) => {
+  app.post<{ Body: { displayName?: string; email?: string; password?: string } }>(
+    "/auth/signup/request-code", async (request, reply) => {
       reply.header("Cache-Control", "no-store");
       reply.header("Referrer-Policy", "no-referrer");
-      if (!options.invitations) return reply.code(503).send({ error: "Invitation signup is unavailable." });
+      if (!options.signup) return reply.code(503).send({ error: "Email verification is not configured yet." });
       try {
-        await options.invitations.redeem(
-          typeof request.body?.token === "string" ? request.body.token : "",
-          typeof request.body?.email === "string" ? request.body.email : "",
-          typeof request.body?.password === "string" ? request.body.password : ""
-        );
-        return reply.code(201).send({ created: true });
+        await options.signup.requestCode({
+          displayName: typeof request.body?.displayName === "string" ? request.body.displayName : "",
+          email: typeof request.body?.email === "string" ? request.body.email : "",
+          password: typeof request.body?.password === "string" ? request.body.password : "",
+          ip: request.ip
+        });
+        return reply.code(202).send({ codeSent: true });
       } catch (error) {
-        if (error instanceof InvitationError) {
-          const messages: Record<InvitationError["code"], string> = {
-            invalid: "This signup link is invalid.",
-            expired: "This signup link has expired.",
-            used: "This signup link has already been used.",
-            email_mismatch: "Use the email address this link was issued to.",
-            account_exists: "An account already exists. Contact the administrator."
+        if (error instanceof SignupVerificationError) {
+          const messages: Record<SignupVerificationError["code"], string> = {
+            invalid_email: "Enter a valid email address.",
+            invalid_name: "Enter your name.",
+            invalid_password: "Your password must contain at least 14 characters.",
+            account_exists: "An account with this email already exists. Sign in instead.",
+            cooldown: "Please wait a minute before requesting another code.",
+            invalid_code: "The verification code is incorrect.",
+            expired_code: "The verification code has expired. Request a new one.",
+            too_many_attempts: "Too many incorrect codes. Request a new code.",
+            sender_unavailable: "Signup email could not be sent. Please try again later."
           };
-          return reply.code(400).send({ error: messages[error.code] });
+          return reply.code(error.code === "sender_unavailable" ? 503 : 400).send({ error: messages[error.code] });
         }
-        if (error instanceof Error && /valid account email|at least 14 characters/.test(error.message)) {
-          return reply.code(400).send({ error: error.message });
-        }
-        request.log.error({ err: error }, "Invitation signup failed.");
-        return reply.code(500).send({ error: "Unable to complete signup right now." });
+        request.log.error({ err: error }, "Public signup code request failed.");
+        return reply.code(500).send({ error: "Unable to start signup right now." });
       }
     }
   );
-  app.get("/settings/sender", async (_request, reply) => {
-    const publicDir = options.publicDir ?? path.resolve(process.cwd(), "public");
-    let html = await readFile(path.join(publicDir, "sender.html"), "utf8");
-    try {
-      if (options.sender) {
-        const config = await options.sender.getConfig();
-        html = renderInputValue(html, "displayName", config.display_name);
-        html = renderInputValue(html, "senderEmail", config.sender_email);
-        html = renderInputValue(html, "sendingDomain", config.sending_domain);
-        html = renderInputValue(html, "replyToEmail", config.reply_to_email);
-        html = renderElementInner(html, "domain-status", config.domain_verified ? "Verified" : "Not verified");
-        html = renderElementInner(html, "sender-status", config.sender_verified ? "Verified" : "Not verified");
-        html = renderElementInner(html, "send-status", config.sender_verified ? "Verified" : "Not verified");
-        html = renderElementInner(html, "details", escapeHtml(config.verification_error
-          || (config.sender_verified
-            ? (config.domain_verified ? "Brevo confirms the sender and sending domain." : "Brevo confirms the sender address. Brevo may replace the From address when the domain is not authenticated.")
-            : "Add this sender in Brevo, verify the email address, then refresh verification.")));
-        html = renderElementInner(html, "checked-at", config.verification_checked_at
-          ? "Last checked: " + escapeHtml(config.verification_checked_at.toLocaleString())
-          : "Not checked yet");
+
+  app.post<{ Body: { email?: string; code?: string } }>(
+    "/auth/signup/verify", async (request, reply) => {
+      reply.header("Cache-Control", "no-store");
+      reply.header("Referrer-Policy", "no-referrer");
+      if (!options.signup) return reply.code(503).send({ error: "Email verification is not configured yet." });
+      try {
+        const session = await options.signup.verifyCode(
+          typeof request.body?.email === "string" ? request.body.email : "",
+          typeof request.body?.code === "string" ? request.body.code : "",
+          request.headers["user-agent"] ?? null
+        );
+        reply.setCookie(SESSION_COOKIE, session.token, sessionCookieOptions(isProduction));
+        return reply.send({ verified: true, redirect: "/onboarding" });
+      } catch (error) {
+        if (error instanceof SignupVerificationError) {
+          const messages: Record<SignupVerificationError["code"], string> = {
+            invalid_email: "Enter a valid email address.",
+            invalid_name: "Enter your name.",
+            invalid_password: "Your password must contain at least 14 characters.",
+            account_exists: "An account with this email already exists. Sign in instead.",
+            cooldown: "Please wait before requesting another code.",
+            invalid_code: "The verification code is incorrect.",
+            expired_code: "The verification code has expired. Request a new one.",
+            too_many_attempts: "Too many incorrect codes. Request a new code.",
+            sender_unavailable: "Email verification is temporarily unavailable."
+          };
+          return reply.code(400).send({ error: messages[error.code] });
+        }
+        request.log.error({ err: error }, "Public signup verification failed.");
+        return reply.code(500).send({ error: "Unable to verify your account right now." });
       }
-      const gate = evaluateProductionSendGate(process.env);
-      html = renderElementInner(html, "production-mode", gate.liveSendingEnabled
-        ? "Live sending enabled"
-        : gate.canEnableLiveSending
-          ? "Prerequisites verified; owner enablement is still required."
-          : "Live sending blocked — test-only mode");
-      html = renderElementInner(html, "production-blockers", gate.blockers.length
-        ? gate.blockers.map((item) => "<li>" + escapeHtml(item) + "</li>").join("")
-        : "<li>Sending is switched on.</li>");
-    } catch (error) {
-      _request.log.error({ err: error }, "Sender settings SSR data load failed.");
-      html = renderElementInner(html, "details", "Sender settings could not be loaded. Refresh to try again.");
     }
-    return reply.type("text/html; charset=utf-8").header("Cache-Control", "private, no-store").header("Vary", "Cookie").send(html);
+  );
+
+  app.post("/auth/signup", async (_request, reply) => {
+    return reply.code(410).send({ error: "Use the public email-code signup flow." });
   });
+  app.get("/onboarding", async (_request, reply) => {
+    const page = await readFile(
+      path.join(options.publicDir ?? path.resolve(process.cwd(), "public"), "gmail.html"),
+      "utf8"
+    );
+    return reply.type("text/html; charset=utf-8")
+      .header("Cache-Control", "private, no-store")
+      .header("Vary", "Cookie")
+      .header("Referrer-Policy", "no-referrer")
+      .send(page);
+  });
+
+  app.get("/settings/gmail", async (_request, reply) => {
+    const page = await readFile(
+      path.join(options.publicDir ?? path.resolve(process.cwd(), "public"), "gmail.html"),
+      "utf8"
+    );
+    return reply.type("text/html; charset=utf-8")
+      .header("Cache-Control", "private, no-store")
+      .header("Vary", "Cookie")
+      .header("Referrer-Policy", "no-referrer")
+      .header("X-Content-Type-Options", "nosniff")
+      .header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+      .send(page);
+  });
+
+  app.get("/settings/sender", async (_request, reply) => reply.redirect("/settings/gmail"));
 
   app.get("/settings/recipients", async (_request, reply) => {
     const publicDir = options.publicDir ?? path.resolve(process.cwd(), "public");
@@ -322,8 +358,8 @@ export function buildServer(options: {
         const sender = context.sender;
         html = renderElementInner(html, "sender-context",
           sender.sender_email
-            ? "Sending as <strong>" + escapeHtml(sender.display_name || sender.sender_email) + "</strong> (" + escapeHtml(sender.sender_email) + ")" + (sender.sender_verified ? " · verified" : " · awaiting verification")
-            : "Sender identity is not configured yet. Set it up in Sender settings.");
+            ? "Sender profile: <strong>" + escapeHtml(sender.display_name || sender.sender_email) + "</strong> · default Gmail address " + escapeHtml(sender.sender_email)
+            : "Sender profile is not configured yet. Set it up in Gmail settings.");
         html = renderElementInner(html, "group-options", context.groups.length
           ? context.groups.map((group) => "<label><input type=\"checkbox\" value=\"" + escapeHtml(group.id) + "\"> " + escapeHtml(group.name) + "</label>").join("")
           : "<p class=\"muted\">No recipient groups are available yet.</p>");
@@ -391,28 +427,18 @@ export function buildServer(options: {
     email: request.authSession?.email
   }));
 
-  app.get("/api/sending/readiness", async () => {
-    const gate = evaluateProductionSendGate(process.env);
-    return {
-      mode: gate.mode,
-      liveSendingEnabled: gate.liveSendingEnabled,
-      canEnableLiveSending: gate.canEnableLiveSending,
-      testSendingConfigured: gate.testSendingConfigured,
-      blockers: gate.blockers
-    };
-  });
-
   app.get("/api/sender", async (_request, reply) => {
     if (!options.sender) return reply.code(503).send({ error: "Sender settings are unavailable." });
     return options.sender.getConfig();
   });
 
-  app.put<{ Body: { displayName?: string; senderEmail?: string; replyToEmail?: string; sendingDomain?: string } }>(
+  app.put<{ Body: { companyName?: string; displayName?: string; senderEmail?: string; replyToEmail?: string; sendingDomain?: string } }>(
     "/api/sender",
     async (request, reply) => {
       if (!options.sender) return reply.code(503).send({ error: "Sender settings are unavailable." });
       try {
         return await options.sender.updateConfig({
+          companyName: request.body?.companyName ?? request.body?.displayName ?? "",
           displayName: request.body?.displayName ?? "",
           senderEmail: request.body?.senderEmail ?? "",
           replyToEmail: request.body?.replyToEmail ?? "",
@@ -426,19 +452,41 @@ export function buildServer(options: {
     }
   );
 
-  app.post("/api/sender/verification/refresh", async (request, reply) => {
-    if (!options.sender) return reply.code(503).send({ error: "Sender settings are unavailable." });
+  app.get("/api/gmail/connection", async (request, reply) => {
+    if (!options.gmailConnection) return reply.code(503).send({ error: "Gmail connection is not configured on this service yet." });
+    const accountId = request.authSession?.account_id;
+    if (!accountId) return reply.code(401).send({ error: "Authentication required." });
+    return options.gmailConnection.getStatus(accountId);
+  });
+
+  app.put<{ Body: { email?: string; appPassword?: string } }>("/api/gmail/connection", async (request, reply) => {
+    if (!options.gmailConnection) return reply.code(503).send({ error: "Gmail connection is not configured on this service yet." });
+    const accountId = request.authSession?.account_id;
+    if (!accountId) return reply.code(401).send({ error: "Authentication required." });
+    const email = typeof request.body?.email === "string" ? request.body.email : "";
+    const appPassword = typeof request.body?.appPassword === "string" ? request.body.appPassword : "";
+    if (!email.trim() || !appPassword.trim()) return reply.code(400).send({ error: "Enter the Gmail sender address and its App Password." });
     try {
-      return await options.sender.refreshVerification();
+      return await options.gmailConnection.connect(accountId, email, appPassword);
     } catch (error) {
-      request.log.error({ err: error }, "Sender verification refresh failed.");
-      return reply.code(500).send({ error: "Unable to refresh sender verification." });
+      if (error instanceof GmailSmtpError) return reply.code(400).send({ error: error.message });
+      return reply.code(400).send({ error: "Gmail connection could not be verified. Check the sender address and App Password." });
     }
+  });
+
+  app.delete("/api/gmail/connection", async (request, reply) => {
+    if (!options.gmailConnection) return reply.code(503).send({ error: "Gmail connection is not configured on this service yet." });
+    const accountId = request.authSession?.account_id;
+    if (!accountId) return reply.code(401).send({ error: "Authentication required." });
+    const query = request.query as { email?: unknown };
+    const email = typeof query.email === "string" ? query.email : undefined;
+    await options.gmailConnection.disconnect(accountId, email);
+    return reply.code(204).send();
   });
 
   app.post<{
     Body: {
-      recipients?: DurableTestRecipient[];
+      recipients?: DurableRecipientInput[];
       subject?: string;
       textContent?: string;
       replyToEmail?: string;
@@ -456,7 +504,7 @@ export function buildServer(options: {
         replyToEmail: typeof request.body?.replyToEmail === "string" ? request.body.replyToEmail : "",
         includeUnsubscribeLink: request.body?.includeUnsubscribeLink === true
       });
-      const result = await options.bulkExecution.execute(operation.id, randomUUID(), 500);
+      const result = await options.bulkExecution.execute(operation.id, randomUUID(), 50);
       return reply.code(201).send({
         operationId: result.operation.id,
         status: result.operation.status,
@@ -472,28 +520,42 @@ export function buildServer(options: {
         stopReason: result.stopReason
       });
     } catch (error) {
-      if (error instanceof BrevoSubmissionError) {
-        return reply.code(error.statusCode).send({ error: error.message });
+      if (error instanceof GmailSmtpError) {
+        return reply.code(400).send({ error: error.message });
       }
       request.log.error({ err: error }, "Test send submission failed.");
       return reply.code(500).send({ error: "Unable to complete the test send operation." });
     }
   });
 
-  app.post<{ Body: { recipients?: DurableTestRecipient[]; subject?: string; textContent?: string; replyToEmail?: string; includeUnsubscribeLink?: boolean } }>(
+  app.post<{ Body: { recipients?: DurableRecipientInput[]; subject?: string; textContent?: string; replyToEmail?: string; includeUnsubscribeLink?: boolean } }>(
     "/api/send-operations", async (request, reply) => {
-      if (!options.bulkExecution) return reply.code(503).send({ error: "Bulk execution is unavailable." });
+      if (!options.bulkExecution) return reply.code(503).send({ error: "Gmail sending is not enabled on this service yet." });
       try {
+        const accountId = request.authSession?.account_id;
+        if (!accountId || !options.gmailConnection || !options.sender) {
+          return reply.code(503).send({ error: "Gmail account settings are not available." });
+        }
+        const [gmail, senderConfig] = await Promise.all([
+          options.gmailConnection.getStatus(accountId),
+          options.sender.getConfig()
+        ]);
+        if (!gmail.connected || !gmail.email) {
+          return reply.code(409).send({ error: "Connect your Gmail account in Settings before sending." });
+        }
+        if (!senderConfig.display_name.trim() || !senderConfig.reply_to_email.trim()) {
+          return reply.code(409).send({ error: "Complete your sender name and Reply-To email in Settings before sending." });
+        }
         const operation = await options.bulkExecution.create({
           recipients: Array.isArray(request.body?.recipients) ? request.body.recipients : [],
           subject: typeof request.body?.subject === "string" ? request.body.subject : "",
           textContent: typeof request.body?.textContent === "string" ? request.body.textContent : "",
-          replyToEmail: typeof request.body?.replyToEmail === "string" ? request.body.replyToEmail : "",
+          replyToEmail: senderConfig.reply_to_email,
           includeUnsubscribeLink: request.body?.includeUnsubscribeLink === true
         });
         return reply.code(201).send({ operationId: operation.id, status: operation.status, recipientTotal: operation.recipient_total });
       } catch (error) {
-        if (error instanceof BrevoSubmissionError) return reply.code(error.statusCode).send({ error: error.message });
+        if (error instanceof GmailSmtpError) return reply.code(400).send({ error: error.message });
         request.log.error({ err: error }, "Bulk operation creation failed.");
         return reply.code(400).send({ error: "Unable to create the bulk operation." });
       }
@@ -502,7 +564,7 @@ export function buildServer(options: {
 
   app.post("/api/send-operations/resume-pending", async (_request, reply) => {
     if (!options.bulkExecution?.processRunnableOperations) return reply.code(503).send({ error: "Foreground queue execution is unavailable." });
-    const results = await options.bulkExecution.processRunnableOperations(randomUUID(), 3, 10);
+    const results = await options.bulkExecution.processRunnableOperations(randomUUID(), 3, 50);
     const pending = (await options.bulkExecution.list(100)).filter((operation) =>
       operation.status === "queued" || operation.status === "running"
     );
@@ -511,17 +573,6 @@ export function buildServer(options: {
         ["quota_exhausted", "unknown_reconciliation_required", "suppressed", "cancelled"].includes(item.result.stopReason));
     const blocked = results.length > 0 && results.every(isBlocked);
     return { processedOperations: results.length, hasPending: pending.length > 0, shouldContinue: pending.length > 0 && !blocked, blocked };
-  });
-
-  app.get("/api/provider/quota", async (request, reply) => {
-    if (!options.providerQuota) return reply.code(503).send({ error: "Brevo account quota is unavailable." });
-    try {
-      return await options.providerQuota.getQuota();
-    } catch (error) {
-      request.log.warn({ err: error }, "Brevo account quota lookup failed.");
-      const statusCode = error instanceof BrevoAccountError ? error.statusCode : 503;
-      return reply.code(statusCode).send({ error: "Unable to check the Brevo account allowance right now." });
-    }
   });
 
   app.get("/api/operational-summary", async (request, reply) => {
@@ -1001,26 +1052,6 @@ export function buildServer(options: {
     return reply.send("<main><h1>You are unsubscribed</h1><p>This email address will no longer receive campaign messages.</p></main>");
   });
 
-  app.post("/webhooks/brevo", async (request, reply) => {
-    if (!options.webhook) {
-      return reply.code(503).send({ error: "Webhook processing is unavailable." });
-    }
-    try {
-      const result = await options.webhook.handle(request.body);
-      if (result.status === "unmatched") {
-        return reply.code(429).send({ accepted: false, status: "unmatched" });
-      }
-      return reply.code(200).send({ accepted: true, status: result.status });
-    } catch (error) {
-      if (error instanceof BrevoWebhookPayloadError) {
-        return reply.code(400).send({ error: error.message });
-      }
-      request.log.error({ err: error }, "Brevo webhook processing failed.");
-      // Brevo retries 429 responses; its documentation says other 4xx and 5xx responses stop retries.
-      return reply.code(429).send({ error: "Webhook processing should be retried." });
-    }
-  });
-
   app.get("/", async (request, reply) => {
     const session = await options.auth.authenticate(request.cookies[SESSION_COOKIE]);
     if (!session) {
@@ -1030,7 +1061,7 @@ export function buildServer(options: {
     request.authSession = session;
     reply.type("text/html; charset=utf-8");
     reply.header("Cache-Control", "private, no-store").header("Vary", "Cookie");
-    return reply.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><meta name="color-scheme" content="light"><link rel="icon" type="image/svg+xml" href="/static/favicon.svg"><link rel="stylesheet" href="/static/theme.css"><body><main><div class="brand">Simple Mailer</div><h1>Home</h1><p>Signed in as ${escapeHtml(request.authSession.email)}</p><nav><a href="/compose">Compose</a><a href="/history">Send history</a><a href="/settings/recipients">Contacts & groups</a><a href="/settings/sender">Sender settings</a></nav><button id="logout" class="secondary">Sign out</button></main><script src="/static/shell.js" defer></script><script src="/static/queue-runner.js" defer></script><script>document.getElementById("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.href="/login";});</script></body></html>`);
+    return reply.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><meta name="color-scheme" content="light"><link rel="icon" type="image/svg+xml" href="/static/favicon.svg"><link rel="stylesheet" href="/static/theme.css"><body><main><div class="brand">Simple Mailer</div><h1>Home</h1><p>Signed in as ${escapeHtml(request.authSession.email)}</p><nav><a href="/compose">Compose</a><a href="/history">Send history</a><a href="/settings/recipients">Contacts & groups</a><a href="/settings/gmail">Gmail connection</a></nav><button id="logout" class="secondary">Sign out</button></main><script src="/static/shell.js" defer></script><script src="/static/queue-runner.js" defer></script><script>document.getElementById("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.href="/login";});</script></body></html>`);
   });
 
   return app;
@@ -1064,40 +1095,68 @@ async function main() {
   if (!pepper || pepper.length < 32) throw new Error("RATE_LIMIT_PEPPER must contain at least 32 characters.");
 
   const pool = new Pool({ connectionString: databaseUrl, max: 10, ssl: { rejectUnauthorized: true } });
+  // One existing owner uses one database connection; no separate tenant role is needed.
+  const appPool = pool;
+  const accountContext = new AccountContext();
+  const accountDatabase = new AccountScopedDatabase(appPool, accountContext);
+  const scopedPoolClient = accountDatabase as unknown as PoolClient;
+  const gmailEncryptionKey = process.env.GMAIL_CREDENTIAL_ENCRYPTION_KEY;
+  const gmailCredentials = gmailEncryptionKey
+    ? new GmailCredentialRepository(pool, new GmailCredentialCipher(gmailEncryptionKey))
+    : undefined;
+  const gmailSmtp = new GmailSmtpService();
   const auth = new AuthService(new PostgresAuthRepository(pool), pepper);
-  const sender = new SenderService(new PostgresSenderRepository(pool), process.env.BREVO_API_KEY);
-  const providerQuota = new BrevoAccountService(process.env.BREVO_API_KEY);
+  const sender = new SenderService(new PostgresSenderRepository(scopedPoolClient));
+  const gmailConnection = gmailCredentials
+    ? new GmailConnectionService(gmailCredentials, gmailSmtp)
+    : undefined;
+  const signupEmail = process.env.SIGNUP_SMTP_EMAIL?.trim().toLowerCase();
+  const signupPassword = process.env.SIGNUP_SMTP_APP_PASSWORD;
+  const signup = signupEmail && signupPassword
+    ? new SignupVerificationService(pool, gmailSmtp, { email: signupEmail, appPassword: signupPassword }, pepper)
+    : undefined;
+  const gmailSubmission = gmailCredentials
+    ? new GmailSubmissionService(
+        () => accountContext.current()?.accountId ?? null,
+        gmailCredentials,
+        sender,
+        gmailSmtp
+      )
+    : undefined;
   const publicAppUrl = process.env.APP_BASE_URL ?? process.env.RENDER_EXTERNAL_URL;
   const unsubscribe = publicAppUrl
     ? new UnsubscribeService(new PostgresUnsubscribeRepository(pool), publicAppUrl)
     : undefined;
-  const sendOperations = new PostgresSendOperationRepository(pool);
-  const bulkExecution = process.env.BREVO_TEST_SENDS_ENABLED === "true" && unsubscribe
+  const sendOperations = new PostgresSendOperationRepository(scopedPoolClient);
+  const bulkExecution = process.env.GMAIL_SENDING_ENABLED === "true" && unsubscribe && gmailSubmission
     ? new DurableBulkExecutionService(
-        new BrevoSubmissionService(sender, process.env.BREVO_API_KEY),
+        gmailSubmission,
         sendOperations,
-        Number(process.env.BREVO_DAILY_SEND_LIMIT ?? 300),
+        Number(process.env.GMAIL_DAILY_SEND_LIMIT ?? 480),
         unsubscribe,
-        120,
-        providerQuota
+        120
       )
     : undefined;
-  const recipients = new RecipientService(new PostgresRecipientRepository(pool));
-  const composition = new CompositionService(new PostgresCompositionRepository(pool));
-  const webhook = new BrevoWebhookService(new PostgresBrevoWebhookRepository(pool));
+  const recipients = new RecipientService(new PostgresRecipientRepository(scopedPoolClient));
+  const composition = new CompositionService(new PostgresCompositionRepository(scopedPoolClient));
   const invitations = new InvitationService(pool);
-  const webhookToken = process.env.BREVO_WEBHOOK_BEARER_TOKEN;
   const invitationAdminToken = process.env.INVITATION_ADMIN_TOKEN;
-  const app = buildServer({ auth, sender, recipients, composition, providerQuota, operationalSummary: sendOperations, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), webhook, invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
+  const app = buildServer({ auth, sender, ...(gmailConnection ? { gmailConnection } : {}), ...(signup ? { signup } : {}), accountContext, accountDatabase, recipients, composition, operationalSummary: sendOperations, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}) });
 
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? "0.0.0.0";
   await app.listen({ port, host });
 
+  if (process.env.GMAIL_SENDING_ENABLED === "true") {
+    void startGmailWorker().catch((error: unknown) => {
+      console.error("Background Gmail worker failed.", error instanceof Error ? error.message : "Unknown worker error.");
+    });
+  }
+
   const shutdown = async () => {
     await app.close();
+    if (appPool !== pool) await appPool.end();
     await pool.end();
-    process.exit(0);
   };
   process.once("SIGTERM", shutdown);
   process.once("SIGINT", shutdown);

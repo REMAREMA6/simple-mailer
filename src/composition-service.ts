@@ -124,7 +124,7 @@ function normalizeTemplateInput(input: {
 function senderReady(sender: SenderSnapshot): boolean {
   return Boolean(sender.display_name.trim())
     && isValidRecipientEmail(sender.sender_email)
-    && sender.sender_verified;
+    && isValidRecipientEmail(sender.reply_to_email);
 }
 
 export interface CompositionPreview {
@@ -349,7 +349,7 @@ export class CompositionService {
 
     const ready = senderReady(sender);
     const blocked: string[] = [];
-    if (!ready) blocked.push("Sender identity is not fully configured and verified.");
+    if (!ready) blocked.push("Add your sender name, From email and Reply-To address in Gmail settings.");
     if (!eligible.length) blocked.push("There are no eligible recipients in this composition.");
 
     return {

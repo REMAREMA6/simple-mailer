@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - design/keel-theme
+      - feature/gmail-smtp-provider
   pull_request:
     branches:
       - main

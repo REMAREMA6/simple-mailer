@@ -37,7 +37,7 @@ const server = createServer(async (request, response) => {
   }
   if (pathname === "/") {
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-    response.end('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><meta name="color-scheme" content="dark"><link rel="stylesheet" href="/static/theme.css"><body><main><div class="brand">Simple Mailer</div><h1>Home</h1><p>Signed in as owner@example.test</p><nav><a href="/compose">Compose</a><a href="/history">Send history</a><a href="/settings/recipients">Contacts & groups</a><a href="/settings/sender">Sender settings</a></nav></main><script src="/static/shell.js" defer></script><script src="/static/queue-runner.js" defer></script></body></html>');
+    response.end('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><meta name="color-scheme" content="dark"><link rel="stylesheet" href="/static/theme.css"><body><main><div class="brand">Simple Mailer</div><h1>Home</h1><p>Signed in as owner@example.test</p><nav><a href="/compose">Compose</a><a href="/history">Send history</a><a href="/settings/recipients">Contacts & groups</a><a href="/settings/gmail">Gmail connection</a></nav></main><script src="/static/shell.js" defer></script><script src="/static/queue-runner.js" defer></script></body></html>');
     return;
   }
   if (pathname === "/demo") {
@@ -51,7 +51,9 @@ const server = createServer(async (request, response) => {
       ? "signup.html"
     : pathname === "/admin/invitations"
       ? "admin-invitations.html"
-      : pathname === "/settings/recipients" || pathname === "/recipients.html"
+      : pathname === "/onboarding" || pathname === "/settings/gmail"
+      ? "gmail.html"
+    : pathname === "/settings/recipients" || pathname === "/recipients.html"
         ? "recipients.html"
     : pathname === "/settings/sender" || pathname === "/sender.html"
       ? "sender.html"
@@ -126,6 +128,8 @@ let drafts = [];
 let templates = [];
 let senderConfig = {
   id: 1,
+  company_name: "Example Company",
+  company_name: "Example Company",
   display_name: "Example Team",
   sender_email: "mailer@example.com",
   reply_to_email: "replies@example.net",
@@ -159,19 +163,13 @@ try {
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await context.route("**/auth/session", async (route) => route.fulfill({ json: { email: "owner@example.test" } }));
+  let gmailConnection = { connected: false, email: null, accounts: [] };
   await context.route("**/api/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const method = request.method();
     const body = method !== "GET" && method !== "DELETE" ? request.postDataJSON() : null;
 
-    if (url.pathname === "/api/provider/quota" && method === "GET") {
-      return route.fulfill({ json: {
-        planType: "free", planLabel: "Free", dailyLimit: 300, usedToday: 0, remainingCredits: 300,
-        resetDescription: "Brevo resets the Free-plan allowance daily; exact reset time zone is not exposed.",
-        periodEndsAt: null, checkedAt: "2026-12-14T01:31:47.120Z", cached: false, stale: false
-      } });
-    }
     if (url.pathname === "/api/operational-summary" && method === "GET") {
       return route.fulfill({ json: { processing: 2, waiting: 5, failedLast30Days: 1, notSentLast30Days: 3, unknownNeedsReview: 1 } });
     }
@@ -476,12 +474,25 @@ try {
       templates = templates.filter((template) => template.id !== id);
       return route.fulfill({ status: 204, body: "" });
     }
+    if (url.pathname === "/api/gmail/connection" && method === "GET") {
+      return route.fulfill({ json: gmailConnection });
+    }
+    if (url.pathname === "/api/gmail/connection" && method === "PUT") {
+      gmailConnection = { connected: true, email: body.email, accounts: [{ id: "credential-ui-1", email: body.email }] };
+      return route.fulfill({ json: gmailConnection });
+    }
+    if (url.pathname === "/api/gmail/connection" && method === "DELETE") {
+      gmailConnection = { connected: false, email: null, accounts: [] };
+      return route.fulfill({ status: 204, body: "" });
+    }
     if (url.pathname === "/api/sender" && method === "GET") {
       return route.fulfill({ json: senderConfig });
     }
     if (url.pathname === "/api/sender" && method === "PUT") {
       senderConfig = {
         ...senderConfig,
+        company_name: body.companyName,
+        company_name: body.companyName,
         display_name: body.displayName,
         sender_email: body.senderEmail,
         sending_domain: body.sendingDomain,
@@ -507,69 +518,44 @@ try {
     return route.fulfill({ status: 404, json: { error: "Unmocked UI API request: " + method + " " + url.pathname } });
   });
 
-  // Live dashboard allowance and persisted queue status (mocked provider snapshot; no send action).
+  // Authenticated home navigation.
   await page.goto(baseUrl + "/");
-  await page.getByRole("heading", { name: /Know what was sent/ }).waitFor();
-  await page.locator('[data-id="sent"] .v').filter({ hasText: "0" }).waitFor();
-  await page.locator('[data-metric="remaining"] .q-value').filter({ hasText: "300" }).waitFor();
-  await page.locator('[data-metric="processing"] .q-value').filter({ hasText: "2" }).waitFor();
+  await page.locator(".hero h1").waitFor();
+  await page.locator(".allowance .k").getByText("Gmail connection", { exact: true }).waitFor();
   await captureScreenshot(page, "home-desktop.png");
   await page.setViewportSize({ width: 390, height: 844 });
   await captureScreenshot(page, "home-mobile.png", false);
-  await page.locator(".card.allowance").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(150);
-  await captureScreenshot(page, "home-mobile-allowance.png", false, false);
-  await page.locator(".card.queue").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(150);
-  await captureScreenshot(page, "home-mobile-queue.png", false, false);
   const homeMobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-  assert.equal(homeMobileOverflow, false, "Home dashboard should not overflow horizontally on mobile.");
-  await page.setViewportSize({ width: 1024, height: 768 });
-  await captureScreenshot(page, "home-compact-desktop.png");
-  const homeCompactOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-  assert.equal(homeCompactOverflow, false, "Home dashboard should not overflow at compact desktop width.");
-  // Private signup and administrator invitation screens.
-  await page.goto(baseUrl + "/signup");
-  await page.locator("#signup").waitFor({ state: "hidden" });
-  await page.getByText("This signup link is missing or invalid.").waitFor();
-  await page.goto("about:blank");
-  await page.goto(baseUrl + "/signup#token=" + "a".repeat(43));
-  await page.waitForTimeout(100);
-  const signupState = await page.evaluate(() => ({
-    href: location.href,
-    hash: location.hash,
-    formHidden: document.querySelector("#signup")?.hidden,
-    status: document.querySelector("#status")?.textContent
-  }));
-  assert.equal(signupState.formHidden, false, "Valid signup token was not accepted by the page: " + JSON.stringify(signupState));
-  assert.equal(new URL(page.url()).hash, "", "Signup token must be removed from the visible browser URL.");
+  assert.equal(homeMobileOverflow, false, "Home page should not overflow horizontally on mobile.");
 
-  const adminPage = await context.newPage();
-  adminPage.on("pageerror", (error) => pageErrors.push(error.message));
-  await adminPage.goto(baseUrl + "/admin/invitations");
-  await adminPage.getByRole("heading", { name: "Create a client signup link" }).waitFor();
-  await adminPage.getByLabel("Administrator key").fill("test-admin-key-0123456789-abcdef-0123456789");
-  await adminPage.getByLabel("Person's email address").fill("client@example.test");
-  await adminPage.getByRole("button", { name: "Create one-time link" }).click();
-  await adminPage.waitForFunction(() => {
-    const createButton = document.querySelector("#create");
-    const status = document.querySelector("#status");
-    return createButton && !createButton.disabled && status && status.textContent !== "Creating invitation…";
-  });
-  assert.equal(
-    await adminPage.locator("#result").isHidden(),
-    false,
-    "Invitation creation failed: " + await adminPage.locator("#status").textContent() + "; browser errors: " + pageErrors.join(" | ")
-  );
-  assert.match(await adminPage.locator("#signup-link").inputValue(), /#token=/);
-  assert.equal(new URL(adminPage.url()).pathname, "/admin/invitations");
-  await captureScreenshot(adminPage, "admin-invitations-desktop.png");
-  await adminPage.getByRole("button", { name: "Revoke this link" }).click();
-  await adminPage.getByText("Invitation revoked. Its signup link can no longer be used.").waitFor();
-  await adminPage.setViewportSize({ width: 390, height: 844 });
-  const adminOverflow = await adminPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-  assert.equal(adminOverflow, false, "Admin invitation page should not overflow horizontally on mobile.");
-  await adminPage.close();
+  // Public email-code signup and optional Gmail onboarding.
+  const onboardingPage = await context.newPage();
+  onboardingPage.on("pageerror", (error) => pageErrors.push(error.message));
+  await onboardingPage.goto(baseUrl + "/onboarding");
+  await onboardingPage.getByRole("heading", { name: "Set up your sending profile" }).waitFor();
+  await onboardingPage.getByLabel("Company name").fill("New Client Company");
+  await onboardingPage.getByLabel("Company name").fill("New Client Company");
+  await onboardingPage.getByLabel("Sender display name").fill("New Client");
+  await onboardingPage.getByLabel("From email (Gmail account)").fill("mailer@gmail.com");
+  await onboardingPage.getByLabel("Reply-To email").fill("support@example.net");
+  await onboardingPage.getByRole("button", { name: "Save settings" }).click();
+  await onboardingPage.getByText("Sender and Reply-To settings saved. Gmail connection was not changed.").waitFor();
+  await onboardingPage.getByText("No Gmail accounts are connected.").waitFor();
+  await captureScreenshot(onboardingPage, "onboarding-desktop.png");
+  await onboardingPage.setViewportSize({ width: 390, height: 844 });
+  await captureScreenshot(onboardingPage, "onboarding-mobile.png", false);
+  const onboardingOverflow = await onboardingPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  assert.equal(onboardingOverflow, false, "Onboarding should not overflow horizontally on mobile.");
+
+  await onboardingPage.goto(baseUrl + "/settings/gmail");
+  await onboardingPage.getByRole("heading", { name: "Gmail sending settings" }).waitFor();
+  await onboardingPage.getByLabel("Gmail App Password").fill("mock-app-password");
+  await onboardingPage.getByRole("button", { name: "Save settings" }).click();
+  await onboardingPage.getByText("Settings saved and Gmail connection verified.").waitFor();
+  await onboardingPage.getByText("1 Gmail sender account connected.").waitFor();
+  await onboardingPage.getByText("mailer@gmail.com").waitFor();
+  await captureScreenshot(onboardingPage, "gmail-settings-desktop.png");
+  await onboardingPage.close();
 
   // Contacts, derived groups and CSV preview/finalization.
   await page.goto(baseUrl + "/settings/recipients");
@@ -619,36 +605,6 @@ try {
   await captureScreenshot(page, "recipients-compact-desktop.png");
   const recipientCompactOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(recipientCompactOverflow, false, "Recipients page should not overflow at compact desktop width.");
-
-  // Sender configuration and provider-verification status.
-  const senderPage = await context.newPage();
-  senderPage.on("pageerror", (error) => pageErrors.push(error.message));
-  await senderPage.goto(baseUrl + "/settings/sender");
-  await senderPage.getByRole("heading", { name: "Sender identity" }).waitFor();
-  await senderPage.getByLabel("Sender display name").fill("Example Operations");
-  await senderPage.getByLabel("Sender email").fill("updates@example.com");
-  await senderPage.getByLabel("Sending domain").fill("example.com");
-  await senderPage.getByLabel("Default Reply-To email").fill("support@example.net");
-  const senderSaveResponse = senderPage.waitForResponse((response) =>
-    response.url().endsWith("/api/sender") && response.request().method() === "PUT"
-  );
-  await senderPage.getByRole("button", { name: "Save sender settings" }).click();
-  const senderSave = await senderSaveResponse;
-  assert.equal(senderSave.status(), 200, "Sender settings API should save successfully.");
-  await senderPage.waitForFunction(() =>
-    document.querySelector("#message")?.textContent?.includes("Sender settings saved.") === true
-  );
-  await senderPage.getByRole("button", { name: "Refresh Brevo verification" }).click();
-  await senderPage.getByText("Brevo verification status refreshed.").waitFor();
-  await senderPage.getByText("Verified", { exact: true }).first().waitFor();
-  await senderPage.getByText("Live sending blocked — test-only mode").waitFor();
-  await captureScreenshot(senderPage, "sender-desktop.png");
-
-  await senderPage.setViewportSize({ width: 390, height: 844 });
-  await captureScreenshot(senderPage, "sender-mobile.png", false);
-  const senderOverflow = await senderPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-  assert.equal(senderOverflow, false, "Sender page should not overflow horizontally on mobile.");
-
 
   // Plain-text composition, draft restore, template isolation and bulk preview.
   const composePage = await context.newPage();

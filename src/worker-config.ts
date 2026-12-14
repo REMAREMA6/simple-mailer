@@ -1,3 +1,3 @@
 export function isWorkerSendingEnabled(environment: Record<string, string | undefined>): boolean {
-  return environment.BREVO_TEST_SENDS_ENABLED === "true";
+  return environment.GMAIL_SENDING_ENABLED === "true";
 }

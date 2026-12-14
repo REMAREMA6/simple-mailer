@@ -1,4 +1,5 @@
 import { Pool, type PoolClient } from "pg";
+import { AccountScopedDatabase } from "./account-database.js";
 import type { RecipientImportRow } from "./recipients.js";
 
 export interface ContactRecord {
@@ -59,15 +60,25 @@ export class RecipientRepositoryError extends Error {
 }
 
 export class PostgresRecipientRepository implements RecipientRepository {
-  constructor(private readonly database: Pool | PoolClient) {}
+  constructor(private readonly database: Pool | PoolClient | AccountScopedDatabase) {}
 
   private async withClient<T>(
     work: (client: PoolClient) => Promise<T>,
     transactional = false
   ): Promise<T> {
-    if (!(this.database instanceof Pool)) {
-      return work(this.database);
+    if (this.database instanceof AccountScopedDatabase) {
+      if (!transactional) return work(this.database as unknown as PoolClient);
+      await this.database.query("BEGIN");
+      try {
+        const result = await work(this.database as unknown as PoolClient);
+        await this.database.query("COMMIT");
+        return result;
+      } catch (error) {
+        await this.database.query("ROLLBACK");
+        throw error;
+      }
     }
+    if (!(this.database instanceof Pool)) return work(this.database);
 
     const client = await this.database.connect();
     try {
@@ -239,7 +250,7 @@ export class PostgresRecipientRepository implements RecipientRepository {
         const contactResult = await client.query<{ id: string }>(
           `INSERT INTO contacts(email, display_name)
            VALUES ($1, NULLIF($2, ''))
-           ON CONFLICT (email_normalized) DO UPDATE SET
+           ON CONFLICT (account_id, email_normalized) DO UPDATE SET
              display_name = COALESCE(NULLIF(contacts.display_name, ''), EXCLUDED.display_name),
              updated_at = now()
            RETURNING id`,

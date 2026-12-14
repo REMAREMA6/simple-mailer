@@ -1,5 +1,4 @@
-import { BrevoSubmissionService, type ProviderSubmissionResult } from "./brevo-submission.js";
-import type { BrevoAccountService } from "./brevo-account.js";
+import type { ProviderSubmissionResult, SubmissionProvider } from "./submission-provider.js";
 import { isValidRecipientEmail, normalizeRecipientAddress } from "./recipients.js";
 import type { UnsubscribeService } from "./unsubscribe-service.js";
 import {
@@ -24,12 +23,11 @@ export interface BulkExecutionResult {
  */
 export class DurableBulkExecutionService {
   constructor(
-    private readonly provider: BrevoSubmissionService,
+    private readonly provider: SubmissionProvider,
     private readonly operations: PostgresSendOperationRepository,
     private readonly dailyLimit: number,
     private readonly unsubscribe: Pick<UnsubscribeService, "issueForAttempt">,
     private readonly leaseSeconds = 120,
-    private readonly providerQuota?: Pick<BrevoAccountService, "getQuota">,
     private readonly quotaScope = "global"
   ) {
     if (!Number.isSafeInteger(dailyLimit) || dailyLimit < 1) {
@@ -38,18 +36,10 @@ export class DurableBulkExecutionService {
     if (!/^[A-Za-z0-9._:-]{1,128}$/.test(quotaScope)) throw new Error("A valid daily quota scope is required.");
   }
 
-  private providerDailyLimitSnapshot: { checkedAt: string; dailyLimit: number } | null = null;
-
   private async resolveDailyLimit(): Promise<number> {
-    if (!this.providerQuota) return this.dailyLimit;
-    const quota = await this.providerQuota.getQuota();
-    if (quota.stale) throw new Error("Brevo account allowance is stale; new submissions are paused until it can be verified.");
-    if (this.providerDailyLimitSnapshot?.checkedAt === quota.checkedAt) return this.providerDailyLimitSnapshot.dailyLimit;
-    const usage = await this.operations.getDailyQuotaUsage(this.quotaScope);
-    const dailyLimit = Math.min(this.dailyLimit, usage.reservedCount + quota.remainingCredits);
-    this.providerDailyLimitSnapshot = { checkedAt: quota.checkedAt, dailyLimit };
-    return dailyLimit;
+    return this.dailyLimit;
   }
+
   async create(input: { recipients: Array<{ email: string; name?: string; occurrenceKey?: string; contactId?: string | null }>; subject: string; textContent: string; replyToEmail: string; includeUnsubscribeLink?: boolean }): Promise<SendOperationRecord> {
     const recipients = this.provider.assertRecipientsAllowed(input.recipients);
     const suppressed = await this.operations.findSuppressedRecipients(recipients.map((recipient) => recipient.email));
@@ -114,13 +104,43 @@ export class DurableBulkExecutionService {
     let processed = 0;
     let stopReason: BulkExecutionResult["stopReason"] = "idle";
     const dailyLimit = await this.resolveDailyLimit();
+    const rotatingProvider = this.provider as SubmissionProvider & {
+      getQuotaScopes?: () => Promise<string[]>;
+    };
+    const quotaScopes = rotatingProvider.getQuotaScopes
+      ? await rotatingProvider.getQuotaScopes()
+      : null;
 
     while (processed < batchLimit) {
-      const claim = await this.operations.claimNextAttempt(
-        operationId, workerId, dailyLimit, this.leaseSeconds, this.quotaScope
-      );
-      if (claim.kind !== "claimed") {
-        stopReason = claim.kind;
+      let claim: Awaited<ReturnType<PostgresSendOperationRepository["claimNextAttempt"]>> | null = null;
+      let selectedQuotaScope = this.quotaScope;
+      if (quotaScopes) {
+        let lastKind: "idle" | "quota_exhausted" | "cancelled" | "unknown_reconciliation_required" | "suppressed" = "idle";
+        let claimed = false;
+        for (const scope of quotaScopes) {
+          const candidate = await this.operations.claimNextAttempt(
+            operationId, workerId, dailyLimit, this.leaseSeconds, scope
+          );
+          if (candidate.kind === "claimed") {
+            selectedQuotaScope = scope;
+            claim = candidate;
+            claimed = true;
+            break;
+          }
+          lastKind = candidate.kind;
+          if (candidate.kind !== "quota_exhausted" && candidate.kind !== "idle") break;
+        }
+        if (!claimed) {
+          stopReason = lastKind;
+          break;
+        }
+      } else {
+        claim = await this.operations.claimNextAttempt(
+          operationId, workerId, dailyLimit, this.leaseSeconds, this.quotaScope
+        );
+      }
+      if (!claim || claim.kind !== "claimed") {
+        stopReason = claim?.kind ?? stopReason;
         break;
       }
 
@@ -148,7 +168,8 @@ export class DurableBulkExecutionService {
           textContent,
           htmlContent,
           replyToEmail: operation.reply_to_email_snapshot ?? "",
-          correlationId: claim.attempt.id
+          correlationId: claim.attempt.id,
+          quotaScope: selectedQuotaScope
         });
         const firstResult = results[0];
         if (!firstResult) throw new Error("The provider returned no recipient outcome.");
@@ -156,7 +177,7 @@ export class DurableBulkExecutionService {
       } catch {
         // Errors thrown before a provider response are recorded as failed only
         // when the provider adapter guarantees no request was accepted. Network
-        // ambiguity is normalized to 'unknown' by BrevoSubmissionService.
+        // ambiguity is normalized to 'unknown' by the active SMTP submission adapter.
         result = {
           recipient: claim.attempt.recipient_email,
           state: "failed",

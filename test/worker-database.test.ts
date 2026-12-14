@@ -1,10 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 import { PostgresSendOperationRepository } from "../src/send-operation-repository.js";
 
 const databaseUrl = process.env.DATABASE_URL;
+
+async function setTestAccount(client: PoolClient): Promise<void> {
+  const account = await client.query<{ id: string }>(
+    "SELECT id FROM app_account ORDER BY created_at, id LIMIT 1"
+  );
+  const accountId = account.rows[0]?.id;
+  if (!accountId) throw new Error("The isolated Neon test database needs an existing owner account.");
+  await client.query("SELECT set_config('app.account_id', $1, true)", [accountId]);
+}
 
 test("background worker discovers only persisted operations with queued recipient occurrences", {
   skip: !databaseUrl
@@ -13,6 +22,7 @@ test("background worker discovers only persisted operations with queued recipien
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    await setTestAccount(client);
     const repository = new PostgresSendOperationRepository(client);
     const operation = await repository.createOperation({
       subject: `worker-queue-${randomUUID()}`,

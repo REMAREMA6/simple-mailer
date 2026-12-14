@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Sending profile · Simple Mailer</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/theme.css">
+  <script src="/static/shell.js" defer></script>
+</head>
+<body>
+  <main>
+    <div class="top"><a href="/">← Simple Mailer</a><a href="/">Skip setup</a></div>
+    <p><a href="/compose">Compose</a> · <a href="/history">Send history</a> · <a href="/settings/recipients">Contacts</a></p>
+    <section class="panel">
+      <h1 id="page-heading">Set up your sending profile</h1>
+      <p id="page-intro">Add your sender display name, the Gmail address and App Password for the account you want to connect, and the address that should receive replies. Repeat this to connect additional Gmail senders. The Reply-To address never needs an App Password.</p>
+      <form id="settings-form">
+        <label for="companyName">Company name</label>
+        <input id="companyName" maxlength="100" autocomplete="organization" required>
+        <label for="displayName">Sender display name</label>
+        <input id="displayName" maxlength="70" autocomplete="name" required>
+        <label for="senderEmail">From email (Gmail account)</label>
+        <input id="senderEmail" type="email" maxlength="320" autocomplete="email" required>
+        <label for="replyToEmail">Reply-To email</label>
+        <input id="replyToEmail" type="email" maxlength="320" autocomplete="email" required>
+        <label for="appPassword">Gmail App Password</label>
+        <input id="appPassword" type="password" maxlength="256" autocomplete="new-password" placeholder="Enter your Google App Password">
+        <p class="muted">Enter the App Password for the Gmail address above. Repeat with another address to add another sender. Passwords are encrypted before storage and are never sent back to this page. Leave it blank to keep the existing connection.</p>
+        <div class="actions">
+          <button id="save" type="submit">Save settings</button>
+          <button id="disconnect" class="secondary" type="button">Disconnect all Gmail accounts</button>
+        </div>
+        <p id="message" role="status" aria-live="polite"></p>
+        <p><a href="/settings/recipients">Import contacts later</a> · <a href="/compose">Open composer</a></p>
+      </form>
+    </section>
+    <section class="panel">
+      <h2>Gmail connection</h2>
+      <p id="connection-status" role="status" aria-live="polite">Checking connection…</p>
+      <p id="connection-note" class="muted">Connect Gmail accounts to enable sending.</p>
+      <div id="connected-accounts"></div>
+    </section>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const form = $("settings-form");
+    if (location.pathname === "/settings/gmail") {
+      document.title = "Gmail sending settings · Simple Mailer";
+      $("page-heading").textContent = "Gmail sending settings";
+      $("page-intro").textContent = "Connect one Gmail address and its App Password at a time. You can add multiple sender accounts; Simple Mailer rotates between them automatically. Replies go to your Reply-To address, which does not need an App Password.";
+    }
+    let connection = { connected: false, email: null, accounts: [] };
+
+    async function api(url, method = "GET", body) {
+      const response = await fetch(url, {
+        method,
+        headers: body ? { "content-type": "application/json" } : {},
+        body: body ? JSON.stringify(body) : undefined
+      });
+      if (response.status === 204) return null;
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Request failed.");
+      return result;
+    }
+
+    function renderConnection() {
+      const status = $("connection-status");
+      const note = $("connection-note");
+      const accounts = Array.isArray(connection.accounts)
+        ? connection.accounts
+        : (connection.email ? [{ id: "", email: connection.email }] : []);
+      const list = $("connected-accounts");
+      list.textContent = "";
+      $("disconnect").hidden = accounts.length === 0;
+
+      if (!accounts.length) {
+        status.textContent = "No Gmail accounts are connected.";
+        note.textContent = "Connect one or more Gmail accounts above. Simple Mailer will rotate between connected senders as their sending limits are reached.";
+        return;
+      }
+
+      status.textContent = accounts.length + " Gmail sender account" + (accounts.length === 1 ? "" : "s") + " connected.";
+      note.textContent = "Each Gmail address has its own 480-message rolling 24-hour allowance. Simple Mailer rotates between connected senders and keeps remaining recipients queued when all are at their limits.";
+
+      for (const account of accounts) {
+        const row = document.createElement("div");
+        row.className = "actions";
+        const address = document.createElement("span");
+        address.textContent = account.email;
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "secondary";
+        remove.textContent = "Remove";
+        remove.addEventListener("click", async () => {
+          remove.disabled = true;
+          try {
+            await api("/api/gmail/connection?email=" + encodeURIComponent(account.email), "DELETE");
+            connection = await api("/api/gmail/connection");
+            renderConnection();
+            $("message").textContent = "Gmail account removed.";
+            $("message").style.color = "#126b34";
+          } catch (error) {
+            $("message").textContent = error instanceof Error ? error.message : "Unable to remove Gmail account.";
+            $("message").style.color = "#b42318";
+            remove.disabled = false;
+          }
+        });
+        row.append(address, remove);
+        list.append(row);
+      }
+    }
+
+    async function load() {
+      try {
+        const [sender, gmail] = await Promise.all([
+          api("/api/sender"),
+          api("/api/gmail/connection")
+        ]);
+        $("companyName").value = sender.company_name || "";
+        $("displayName").value = sender.display_name || "";
+        $("senderEmail").value = sender.sender_email || "";
+        $("replyToEmail").value = sender.reply_to_email || "";
+        connection = gmail;
+        renderConnection();
+      } catch (error) {
+        $("message").textContent = error instanceof Error ? error.message : "Unable to load settings.";
+      }
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      $("save").disabled = true;
+      $("message").textContent = "";
+      try {
+        const senderEmail = $("senderEmail").value.trim().toLowerCase();
+        const domain = senderEmail.split("@")[1] || "";
+        await api("/api/sender", "PUT", {
+          companyName: $("companyName").value,
+          displayName: $("displayName").value,
+          senderEmail,
+          replyToEmail: $("replyToEmail").value,
+          sendingDomain: domain
+        });
+        const appPassword = $("appPassword").value;
+        if (appPassword.trim()) {
+          connection = await api("/api/gmail/connection", "PUT", { email: senderEmail, appPassword });
+          $("appPassword").value = "";
+          $("message").textContent = "Settings saved and Gmail connection verified.";
+        } else {
+          $("message").textContent = "Sender and Reply-To settings saved. Gmail connection was not changed.";
+        }
+        $("message").style.color = "#126b34";
+        renderConnection();
+      } catch (error) {
+        $("message").textContent = error instanceof Error ? error.message : "Unable to save settings.";
+        $("message").style.color = "#b42318";
+      } finally {
+        $("save").disabled = false;
+      }
+    });
+
+    $("disconnect").addEventListener("click", async () => {
+      $("disconnect").disabled = true;
+      try {
+        await api("/api/gmail/connection", "DELETE");
+        connection = { connected: false, email: null, accounts: [] };
+        $("appPassword").value = "";
+        $("message").textContent = "Gmail disconnected. You can reconnect it at any time.";
+        $("message").style.color = "#126b34";
+        renderConnection();
+      } catch (error) {
+        $("message").textContent = error instanceof Error ? error.message : "Unable to disconnect Gmail.";
+        $("message").style.color = "#b42318";
+      } finally {
+        $("disconnect").disabled = false;
+      }
+    });
+
+    load();
+  </script>
+</body>
+</html>

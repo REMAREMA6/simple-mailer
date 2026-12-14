@@ -20,6 +20,7 @@ test("durable test-send coordinator records each mocked Brevo response before co
   const client = await pool.connect();
   const sender: SenderConfig = {
     id: 1,
+    company_name: "Example Company",
     display_name: "Owner Test Sender",
     sender_email: "mailer@example.invalid",
     reply_to_email: "reply@example.invalid",

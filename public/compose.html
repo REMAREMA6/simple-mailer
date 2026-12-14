@@ -146,7 +146,7 @@
       draftId: null,
       templateEditingId: null,
       preview: null,
-      providerQuota: null,
+      gmailConnection: null,
       sendEnabled: false,
       activeOperationId: null,
       lastOperationId: null,
@@ -251,12 +251,9 @@
       state.sender = context.sender;
       state.groups = context.groups;
       state.sendEnabled = context.sendEnabled === true;
-      const ready = context.sender.sender_verified;
       $("sender-context").textContent = context.sender.display_name && context.sender.sender_email
-        ? "From: " + context.sender.display_name + " <" + context.sender.sender_email + "> · " + (ready
-          ? "Verified"
-          : "Sending blocked until sender address is verified")
-        : "Sender identity has not been configured yet. Configure it in Sender settings before sending.";
+        ? "From: " + context.sender.display_name + " <" + context.sender.sender_email + "> · Reply-To: " + (context.sender.reply_to_email || "not set")
+        : "Set your name, From email and Reply-To address in Gmail settings before sending.";
       $("reply-to").value = context.sender.reply_to_email || "";
       renderGroups();
     }
@@ -458,24 +455,25 @@
       try {
         const preview = await api("/api/composition/preview", "POST", currentDraftInput());
         state.preview = preview;
-        let quotaError = null;
-        try { state.providerQuota = await api("/api/provider/quota"); }
-        catch (error) { state.providerQuota = null; quotaError = error; }
-        const quotaReady = Boolean(state.providerQuota && !state.providerQuota.stale && state.providerQuota.remainingCredits > 0);
+        let gmailError = null;
+        try { state.gmailConnection = await api("/api/gmail/connection"); }
+        catch (error) { state.gmailConnection = null; gmailError = error; }
         const senderReady = Boolean(preview.sender.ready);
-        const canSend = !state.activeOperationId && state.sendEnabled && senderReady && preview.recipientCount > 0 && quotaReady && !(preview.sendBlockedReasons || []).length;
+        const gmailReady = Boolean(
+          state.gmailConnection?.connected &&
+          state.gmailConnection.email?.toLowerCase() === preview.sender.email?.toLowerCase()
+        );
+        const canSend = !state.activeOperationId && state.sendEnabled && senderReady && gmailReady && preview.recipientCount > 0 && !(preview.sendBlockedReasons || []).length;
         $("send-emails").disabled = !canSend;
         $("send-emails").innerHTML = '<span aria-hidden="true">✉</span> Send';
         $("send-result").textContent = "";
         $("send-result").style.color = "";
         if (!$("review-modal").open) $("review-modal").showModal();
-        $("preview-status").textContent = canSend ? "Ready to send" : !state.sendEnabled ? "Sending unavailable" : quotaError || !quotaReady ? "Sending paused — provider allowance unavailable" : "Sending blocked";
+        $("preview-status").textContent = canSend ? "Ready to send" : !state.sendEnabled ? "Sending unavailable" : gmailError || !gmailReady ? "Connect Gmail to send" : "Sending blocked";
         $("preview-status").classList.toggle("blocked", !canSend);
         const blockedReasons = [...(preview.sendBlockedReasons || [])];
         if (!state.sendEnabled) blockedReasons.push("Sending is disabled in this environment. Sending is currently unavailable on this service.");
-        if (quotaError) blockedReasons.push("Brevo account credits could not be verified. New submissions are paused.");
-        else if (state.providerQuota?.stale) blockedReasons.push("The Brevo quota snapshot is stale. New submissions are paused until it refreshes.");
-        else if (state.providerQuota && state.providerQuota.remainingCredits === 0) blockedReasons.push("Brevo reports no remaining send credits.");
+        if (gmailError || !gmailReady) blockedReasons.push("Connect the Gmail account that matches your From email in Settings. Your Reply-To address does not need an App Password.");
         $("preview-blocked").textContent = blockedReasons.join(" ");
         $("preview-from").textContent = preview.sender.displayName + " <" + preview.sender.email + ">";
         $("preview-reply-to").textContent = preview.replyToEmail;
@@ -496,18 +494,7 @@
         $("preview-subject").textContent = preview.subject;
         $("preview-body").textContent = preview.bodyText;
         $("preview-unsubscribe").classList.toggle("hidden", !preview.includeUnsubscribeLink);
-        const quota = state.providerQuota;
-        const limitNotes = [preview.sendingLimitNote].filter(Boolean);
-        if (quota) {
-          const providerLimit = quota.dailyLimit === null ? "Provider credits available: " + quota.remainingCredits + "." : "Brevo " + quota.planLabel + " plan: " + quota.remainingCredits + " of " + quota.dailyLimit + " daily sends remain.";
-          limitNotes.push(providerLimit);
-          const warningThreshold = quota.dailyLimit === null ? Math.max(10, Math.ceil(quota.remainingCredits * 0.1)) : Math.max(10, Math.ceil(quota.dailyLimit * 0.1));
-          if (quota.remainingCredits <= warningThreshold) limitNotes.push("You are approaching the provider allowance.");
-          if (preview.recipientCount > quota.remainingCredits) limitNotes.push("This batch exceeds current provider credits by " + (preview.recipientCount - quota.remainingCredits) + "; excess recipients will be marked Not sent.");
-          if (quota.stale) limitNotes.push("This snapshot is stale; sending is paused.");
-        } else {
-          limitNotes.push("Current provider credits are unavailable; sending is paused.");
-        }
+        const limitNotes = [preview.sendingLimitNote, "Each message is sent separately. The background queue processes up to 50 recipients per batch."].filter(Boolean);
         $("preview-limit-note").textContent = limitNotes.join(" ");
       } catch (error) {
         setMessage("compose-message", error.message);
@@ -598,8 +585,11 @@
 
     $("send-emails").addEventListener("click", async () => {
       const preview = state.preview;
-      const quota = state.providerQuota;
-      if (!preview || !preview.sender.ready || preview.recipientCount === 0 || !quota || quota.stale || quota.remainingCredits <= 0 || state.activeOperationId) return;
+      const gmailReady = Boolean(
+        state.gmailConnection?.connected &&
+        state.gmailConnection.email?.toLowerCase() === preview?.sender.email?.toLowerCase()
+      );
+      if (!preview || !preview.sender.ready || !gmailReady || preview.recipientCount === 0 || state.activeOperationId) return;
       const recipients = preview.recipients.map((recipient) => ({
         email: recipient.email,
         ...(recipient.name ? { name: recipient.name } : {}),

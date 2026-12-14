@@ -1,11 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 import { PostgresSendOperationRepository } from "../src/send-operation-repository.js";
+import { AccountContext, AccountScopedDatabase } from "../src/account-database.js";
 import { DurableBulkExecutionService } from "../src/durable-bulk-execution.js";
 
 const databaseUrl = process.env.DATABASE_URL;
+
+async function setTestAccount(client: PoolClient): Promise<void> {
+  const account = await client.query<{ id: string }>(
+    "SELECT id FROM app_account ORDER BY created_at, id LIMIT 1"
+  );
+  const accountId = account.rows[0]?.id;
+  if (!accountId) throw new Error("The isolated Neon test database needs an existing owner account.");
+  await client.query("SELECT set_config('app.account_id', $1, true)", [accountId]);
+}
 
 test("bulk execution claims are quota-limited, cancellable, recover conservatively and report persisted progress", {
   skip: !databaseUrl
@@ -18,6 +28,7 @@ test("bulk execution claims are quota-limited, cancellable, recover conservative
   let operationId = "";
   try {
     await client.query("BEGIN");
+    await setTestAccount(client);
     const operation = await repository.createOperation({
       subject: `O-007 recovery ${suffix}`,
       bodyText: "Durable bulk recovery test.",
@@ -45,19 +56,18 @@ test("bulk execution claims are quota-limited, cancellable, recover conservative
     assert.equal(await repository.recordOutcome({
       operationId: operation.id, attemptId: second.attempt.id, state: "failed", reason: "mock provider rejection"
     }), true);
-    assert.equal(await repository.finalizeOperation(operation.id), "partial");
+    assert.equal(await repository.finalizeOperation(operation.id), "running", "quota-blocked recipients stay queued for a later rolling window");
     const progress = await repository.getProgress(operation.id);
     assert.deepEqual(progress, {
-      queued: 0, submitting: 0, accepted: 1, delivered: 0, failed: 1,
-      not_attempted: 1, unknown: 0, bounced: 0
+      queued: 1, submitting: 0, accepted: 1, delivered: 0, failed: 1,
+      not_attempted: 0, unknown: 0, bounced: 0
     });
 
     const operational = await repository.getOperationalSummary();
     assert.ok(operational.failedLast30Days >= 1, "recent provider rejections should be visible in the operational summary");
-    assert.ok(operational.notSentLast30Days >= 1, "quota-blocked recipients should be visible as not sent");
     assert.ok(Number.isInteger(operational.processing) && Number.isInteger(operational.waiting));
 
-    await client.query("DELETE FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope = $1", [quotaScope]);
+
 
     const raisedScope = `raised_${suffix}`;
     const raisedOperation = await repository.createOperation({
@@ -66,8 +76,8 @@ test("bulk execution claims are quota-limited, cancellable, recover conservative
     });
     assert.equal((await repository.claimNextAttempt(raisedOperation.id, "worker-raise-a", 1, 120, raisedScope)).kind, "claimed");
     assert.equal((await repository.claimNextAttempt(raisedOperation.id, "worker-raise-b", 3, 120, raisedScope)).kind, "claimed");
-    const raisedQuota = await client.query<{ daily_limit: number; reserved_count: number }>("SELECT daily_limit, reserved_count FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope = $1", [raisedScope]);
-    assert.deepEqual(raisedQuota.rows[0], { daily_limit: 3, reserved_count: 2 });
+    const raisedQuota = await repository.getDailyQuotaUsage(raisedScope);
+    assert.equal(raisedQuota.reservedCount, 2);
     const loweredScope = `lowered_${suffix}`;
     const loweredOperation = await repository.createOperation({
       subject: `O-007 quota lower ${suffix}`, bodyText: "Quota limit cannot invalidate existing reservations.", replyToEmail: "reply@example.invalid",
@@ -76,9 +86,9 @@ test("bulk execution claims are quota-limited, cancellable, recover conservative
     assert.equal((await repository.claimNextAttempt(loweredOperation.id, "worker-lower-a", 3, 120, loweredScope)).kind, "claimed");
     assert.equal((await repository.claimNextAttempt(loweredOperation.id, "worker-lower-b", 3, 120, loweredScope)).kind, "claimed");
     assert.equal((await repository.claimNextAttempt(loweredOperation.id, "worker-lower-c", 1, 120, loweredScope)).kind, "quota_exhausted");
-    const loweredQuota = await client.query<{ daily_limit: number; reserved_count: number }>("SELECT daily_limit, reserved_count FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope = $1", [loweredScope]);
-    assert.deepEqual(loweredQuota.rows[0], { daily_limit: 2, reserved_count: 2 });
-    await client.query("DELETE FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope IN ($1, $2)", [raisedScope, loweredScope]);
+    const loweredQuota = await repository.getDailyQuotaUsage(loweredScope);
+    assert.equal(loweredQuota.reservedCount, 2);
+    await client.query("DELETE FROM send_quota_reservations WHERE quota_scope IN ($1, $2)", [raisedScope, loweredScope]);
 
     const cancelledOperation = await repository.createOperation({
       subject: `O-007 cancellation ${suffix}`,
@@ -126,75 +136,76 @@ test("bulk execution claims are quota-limited, cancellable, recover conservative
   }
 });
 
-test("provider-reported remaining credits cap submissions and zero credits block without provider calls", {
+test("the account daily send limit caps submissions and blocks later queue items", {
   skip: !databaseUrl
 }, async () => {
   const pool = new Pool({ connectionString: databaseUrl, max: 2, ssl: { rejectUnauthorized: true } });
   const client = await pool.connect();
   const repository = new PostgresSendOperationRepository(client);
   const suffix = randomUUID();
-  const twoCreditScope = `provider_${suffix}`;
-  const zeroCreditScope = `provider_zero_${suffix}`;
+  const quotaScope = `gmail_daily_${suffix}`;
   let submitted = 0;
   try {
     await client.query("BEGIN");
-    const twoCreditOperation = await repository.createOperation({
-      subject: `O-007 provider cap ${suffix}`, bodyText: "Only two provider credits remain.", replyToEmail: "reply@example.invalid",
-      recipients: [{ email: `provider-one-${suffix}@example.invalid` }, { email: `provider-two-${suffix}@example.invalid` }, { email: `provider-three-${suffix}@example.invalid` }]
+    await setTestAccount(client);
+    const first = await repository.createOperation({
+      subject: `Gmail daily limit ${suffix}`,
+      bodyText: "A daily limit applies across the account's queue.",
+      replyToEmail: "reply@example.invalid",
+      recipients: [
+        { email: `daily-one-${suffix}@example.invalid` },
+        { email: `daily-two-${suffix}@example.invalid` },
+        { email: `daily-three-${suffix}@example.invalid` }
+      ]
     });
     const provider = {
+      assertRecipientsAllowed(recipients: Array<{ email: string }>) { return recipients; },
       async submit(input: { recipients: Array<{ email: string }> }) {
         submitted += 1;
-        return [{ recipient: input.recipients[0]!.email, state: "accepted" as const, providerMessageId: `provider-${submitted}`, reason: null }];
+        return [{ recipient: input.recipients[0]!.email, state: "accepted" as const, providerMessageId: `gmail-${submitted}`, reason: null }];
       }
     };
-    const quota = {
-      async getQuota() {
-        return { planType: "free", planLabel: "Free", dailyLimit: 300, usedToday: 298, remainingCredits: 2, resetDescription: "Daily", periodEndsAt: null, checkedAt: "2026-12-14T02:00:00.000Z", cached: false, stale: false };
-      }
-    };
-    const execution = new DurableBulkExecutionService(provider as never, repository, 300, { async issueForAttempt() { return "https://example.invalid/unsubscribe/token"; } }, 120, quota, twoCreditScope);
-    const limited = await execution.execute(twoCreditOperation.id, "provider-cap-worker", 3);
-    assert.equal(submitted, 2, "the worker must not submit more than Brevo credits remaining");
+    const execution = new DurableBulkExecutionService(
+      provider as never,
+      repository,
+      2,
+      { async issueForAttempt() { return "https://example.invalid/unsubscribe/token"; } },
+      120,
+      quotaScope
+    );
+    const limited = await execution.execute(first.id, "gmail-daily-worker", 3);
+    assert.equal(submitted, 2);
     assert.equal(limited.stopReason, "quota_exhausted");
     assert.equal(limited.progress.accepted, 2);
-    assert.equal(limited.progress.not_attempted, 1);
+    assert.equal(limited.progress.queued, 1, "the remaining recipient must stay queued");
+    assert.equal(limited.progress.not_attempted, 0);
 
-    const zeroCreditOperation = await repository.createOperation({
-      subject: `O-007 zero provider credits ${suffix}`, bodyText: "No provider credits remain.", replyToEmail: "reply@example.invalid",
-      recipients: [{ email: `zero-one-${suffix}@example.invalid` }, { email: `zero-two-${suffix}@example.invalid` }]
+    const second = await repository.createOperation({
+      subject: `Gmail daily limit second queue ${suffix}`,
+      bodyText: "The remaining daily allowance is zero.",
+      replyToEmail: "reply@example.invalid",
+      recipients: [
+        { email: `daily-four-${suffix}@example.invalid` },
+        { email: `daily-five-${suffix}@example.invalid` }
+      ]
     });
-    const zeroQuota = {
-      async getQuota() {
-        return { planType: "free", planLabel: "Free", dailyLimit: 300, usedToday: 300, remainingCredits: 0, resetDescription: "Daily", periodEndsAt: null, checkedAt: "2026-12-14T02:01:00.000Z", cached: false, stale: false };
-      }
-    };
-    const zeroExecution = new DurableBulkExecutionService(provider as never, repository, 300, { async issueForAttempt() { return "https://example.invalid/unsubscribe/token"; } }, 120, zeroQuota, zeroCreditScope);
-    const blocked = await zeroExecution.execute(zeroCreditOperation.id, "provider-zero-worker", 3);
-    assert.equal(submitted, 2, "zero credits must block before provider submission");
+    const blocked = await execution.execute(second.id, "gmail-daily-worker", 2);
+    assert.equal(submitted, 2, "a later operation must not exceed the account's daily allowance");
     assert.equal(blocked.stopReason, "quota_exhausted");
-    assert.equal(blocked.progress.not_attempted, 2);
+    assert.equal(blocked.progress.queued, 2, "a later operation must remain queued while the sender is at quota");
+    assert.equal(blocked.progress.not_attempted, 0);
 
-    const staleOperation = await repository.createOperation({
-      subject: `O-007 stale provider quota ${suffix}`, bodyText: "Stale account snapshots must pause sends.", replyToEmail: "reply@example.invalid",
-      recipients: [{ email: `stale-one-${suffix}@example.invalid` }]
-    });
-    const staleQuota = {
-      async getQuota() {
-        return { planType: "free", planLabel: "Free", dailyLimit: 300, usedToday: 0, remainingCredits: 300, resetDescription: "Daily", periodEndsAt: null, checkedAt: "2026-12-14T01:00:00.000Z", cached: true, stale: true };
-      }
-    };
-    const staleExecution = new DurableBulkExecutionService(provider as never, repository, 300, { async issueForAttempt() { return "https://example.invalid/unsubscribe/token"; } }, 120, staleQuota, `provider_stale_${suffix}`);
-    await assert.rejects(staleExecution.execute(staleOperation.id, "provider-stale-worker", 3), /stale/);
-    assert.equal(submitted, 2, "stale provider credits must never reach the provider submission method");
-    const stalePersisted = await repository.getOperation(staleOperation.id);
-    assert.equal(stalePersisted?.attempts[0]?.status, "queued", "the pending recipient remains resumable after a provider quota outage");
+    await client.query("UPDATE send_quota_reservations SET reserved_at = now() - interval '24 hours 1 second' WHERE quota_scope = $1", [quotaScope]);
+    const resumed = await execution.execute(second.id, "gmail-daily-worker", 2);
+    assert.equal(submitted, 4, "queued recipients resume after their sender's rolling 24-hour window expires");
+    assert.equal(resumed.progress.accepted, 2);
   } finally {
     await client.query("ROLLBACK");
     client.release();
     await pool.end();
   }
 });
+
 test("concurrent workers cannot claim the same queued recipient occurrence", {
   skip: !databaseUrl
 }, async () => {
@@ -202,9 +213,13 @@ test("concurrent workers cannot claim the same queued recipient occurrence", {
   const suffix = randomUUID();
   const quotaScope = `test_${suffix}`;
   let operationId = "";
+  let createClient: PoolClient | undefined;
   try {
-    const repository = new PostgresSendOperationRepository(pool);
-    const operation = await repository.createOperation({
+    createClient = await pool.connect();
+    await createClient.query("BEGIN");
+    await setTestAccount(createClient);
+    const createRepository = new PostgresSendOperationRepository(createClient);
+    const operation = await createRepository.createOperation({
       subject: `O-007 concurrency ${suffix}`,
       bodyText: "Two workers race for the same durable queue.",
       replyToEmail: "reply@example.invalid",
@@ -214,22 +229,47 @@ test("concurrent workers cannot claim the same queued recipient occurrence", {
       ]
     });
     operationId = operation.id;
-    const claims = await Promise.all([
-      repository.claimNextAttempt(operation.id, "concurrent-worker-a", 100, 120, quotaScope),
-      repository.claimNextAttempt(operation.id, "concurrent-worker-b", 100, 120, quotaScope)
+    await createClient.query("COMMIT");
+    createClient.release();
+    createClient = undefined;
+
+    const account = await pool.query<{ id: string }>("SELECT id FROM app_account ORDER BY created_at, id LIMIT 1");
+    const accountId = account.rows[0]?.id;
+    if (!accountId) throw new Error("The isolated Neon test database needs an existing owner account.");
+
+    const contextA = new AccountContext();
+    const contextB = new AccountContext();
+    const repositoryA = new PostgresSendOperationRepository(new AccountScopedDatabase(pool, contextA) as unknown as PoolClient);
+    const repositoryB = new PostgresSendOperationRepository(new AccountScopedDatabase(pool, contextB) as unknown as PoolClient);
+
+    const [claimsA, claimsB] = await Promise.all([
+      contextA.run(async () => {
+        contextA.setAccountId(accountId);
+        return repositoryA.claimNextAttempt(operation.id, "concurrent-worker-a", 100, 120, quotaScope);
+      }),
+      contextB.run(async () => {
+        contextB.setAccountId(accountId);
+        return repositoryB.claimNextAttempt(operation.id, "concurrent-worker-b", 100, 120, quotaScope);
+      })
     ]);
+    const claims = [claimsA, claimsB];
     assert.ok(claims.every((claim) => claim.kind === "claimed"));
     const claimedIds = claims.flatMap((claim) => claim.kind === "claimed" ? [claim.attempt.id] : []);
     assert.equal(new Set(claimedIds).size, 2);
     assert.equal(claimedIds.length, 2);
   } finally {
+    if (createClient) {
+      await createClient.query("ROLLBACK").catch(() => undefined);
+      createClient.release();
+    }
     if (operationId) {
       const cleanup = await pool.connect();
       try {
         await cleanup.query("BEGIN");
+        await setTestAccount(cleanup);
         await cleanup.query("DELETE FROM recipient_attempts WHERE operation_id = $1", [operationId]);
         await cleanup.query("DELETE FROM send_operations WHERE id = $1", [operationId]);
-        await cleanup.query("DELETE FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope = $1 AND reserved_count = 2", [quotaScope]);
+        await cleanup.query("DELETE FROM send_quota_reservations WHERE quota_scope = $1", [quotaScope]);
         await cleanup.query("COMMIT");
       } catch (error) {
         await cleanup.query("ROLLBACK");

@@ -28,17 +28,11 @@ services:
         sync: false
       - key: RATE_LIMIT_PEPPER
         generateValue: true
-      - key: ACCOUNT_BOOTSTRAP_TOKEN
+      - key: GMAIL_CREDENTIAL_ENCRYPTION_KEY
         generateValue: true
-      - key: BREVO_WEBHOOK_BEARER_TOKEN
-        generateValue: true
-      - key: BREVO_API_KEY
-        sync: false
       - key: APP_BASE_URL
         value: https://simple-mailer-3q2c.onrender.com
-      - key: INVITATION_ADMIN_TOKEN
-        sync: false
-      - key: BREVO_TEST_SENDS_ENABLED
-        value: "false"
-      - key: BREVO_DAILY_SEND_LIMIT
-        value: "300"
+      - key: GMAIL_SENDING_ENABLED
+        value: "true"
+      - key: GMAIL_DAILY_SEND_LIMIT
+        value: "480"

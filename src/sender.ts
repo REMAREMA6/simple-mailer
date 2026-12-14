@@ -4,6 +4,7 @@ export type VerificationStatus = "not_checked" | "verified" | "incomplete" | "un
 
 export interface SenderConfig {
   id: number;
+  company_name: string;
   display_name: string;
   sender_email: string;
   reply_to_email: string;
@@ -18,6 +19,7 @@ export interface SenderConfig {
 }
 
 export interface SenderConfigInput {
+  companyName?: string;
   displayName: string;
   senderEmail: string;
   replyToEmail?: string;
@@ -35,6 +37,7 @@ export interface SenderVerification {
 export interface SenderRepository {
   getConfig(): Promise<SenderConfig>;
   updateConfig(input: {
+    companyName: string;
     displayName: string;
     senderEmail: string;
     replyToEmail: string;
@@ -81,11 +84,15 @@ export class SenderService {
       || (input.replyToEmail !== undefined && typeof input.replyToEmail !== "string")) {
       throw new SenderError(400, "Sender settings must be text values.");
     }
+    const companyName = (input.companyName ?? input.displayName).trim();
     const displayName = input.displayName.trim();
     const senderEmail = input.senderEmail.trim().toLowerCase();
     const replyToEmail = (input.replyToEmail ?? "").trim().toLowerCase();
     const sendingDomain = input.sendingDomain.trim().toLowerCase().replace(/\.$/, "");
 
+    if (!companyName || companyName.length > 100 || /[\r\n\u0000-\u001f]/.test(companyName)) {
+      throw new SenderError(400, "Enter a company name between 1 and 100 characters.");
+    }
     if (!displayName || displayName.length > 70 || /[\r\n\u0000-\u001f]/.test(displayName)) {
       throw new SenderError(400, "Enter a sender name between 1 and 70 characters.");
     }
@@ -103,6 +110,7 @@ export class SenderService {
     }
 
     return this.repository.updateConfig({
+      companyName,
       displayName,
       senderEmail,
       replyToEmail,

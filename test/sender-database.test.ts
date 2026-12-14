@@ -18,12 +18,18 @@ test("Neon sender configuration and provider verification state persist inside a
 
   try {
     await client.query("BEGIN");
+    const account = await client.query<{ id: string }>("SELECT id FROM app_account ORDER BY created_at, id LIMIT 1");
+    const accountId = account.rows[0]?.id;
+    if (!accountId) throw new Error("The isolated Neon test database needs an existing owner account.");
+    await client.query("SELECT set_config('app.account_id', $1, true)", [accountId]);
     const saved = await repository.updateConfig({
+      companyName: "O-003 test company",
       displayName: "O-003 test sender",
       senderEmail: "sender@example.invalid",
       replyToEmail: "reply@example.invalid",
       sendingDomain: "example.invalid"
     });
+    assert.equal(saved.company_name, "O-003 test company");
     assert.equal(saved.display_name, "O-003 test sender");
     assert.equal(saved.sender_email, "sender@example.invalid");
     assert.equal(saved.reply_to_email, "reply@example.invalid");
@@ -46,6 +52,7 @@ test("Neon sender configuration and provider verification state persist inside a
     assert.ok(verified.verification_checked_at instanceof Date);
 
     const reread = await repository.getConfig();
+    assert.equal(reread.company_name, "O-003 test company");
     assert.equal(reread.sender_email, "sender@example.invalid");
     assert.equal(reread.verification_status, "verified");
   } finally {

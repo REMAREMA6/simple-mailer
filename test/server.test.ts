@@ -28,7 +28,7 @@ function fakeAuth() {
 }
 
 test("unauthenticated requests are rejected by default across app, data, send and recovery routes", async () => {
-  const app = buildServer({ auth: fakeAuth(), webhookToken: "w".repeat(48) });
+  const app = buildServer({ auth: fakeAuth() });
   app.get("/test/protected", async () => ({ private: true }));
   app.post("/api/send", async () => ({ sent: true }));
   app.post("/auth/recovery", async () => ({ recovered: true }));
@@ -37,17 +37,16 @@ test("unauthenticated requests are rejected by default across app, data, send an
     ["GET", "/auth/session"],
     ["POST", "/api/send"],
     ["POST", "/api/send-operations/resume-pending"],
-    ["GET", "/api/provider/quota"],
+    ["GET", "/api/gmail/connection"],
     ["GET", "/api/operational-summary"],
     ["POST", "/auth/recovery"],
     ["GET", "/api/sender"],
-    ["POST", "/api/sender/verification/refresh"],
+    
     ["GET", "/api/contacts"],
     ["POST", "/api/contacts"],
     ["GET", "/api/groups"],
     ["POST", "/api/groups/import/preview"],
     ["POST", "/api/groups/derived"],
-    ["GET", "/static/sender.html"],
     ["GET", "/static/recipients.html"],
     ["GET", "/static/compose.html"],
     ["GET", "/api/composition/context"],
@@ -88,35 +87,35 @@ test("foreground queue endpoint resumes bounded durable work for an authenticate
   assert.equal(response.statusCode, 200);
   assert.equal(processed, 1);
   assert.equal(batchArguments[1], 3);
-  assert.equal(batchArguments[2], 10);
+  assert.equal(batchArguments[2], 50);
   assert.deepEqual(response.json(), { processedOperations: 1, hasPending: true, shouldContinue: true, blocked: false });
   await app.close();
 });
 
-test("authenticated dashboard endpoints expose provider quota and persisted queue counts", async () => {
+test("authenticated dashboard endpoints expose Gmail connection and persisted queue counts", async () => {
   const app = buildServer({
     auth: { login: async () => { throw new Error("Not used."); }, authenticate: async () => ({ id: "session", account_id: "account", email: "owner@example.invalid" }), logout: async () => {} },
-    providerQuota: {
-      async getQuota() {
-        return { planType: "free", planLabel: "Free", dailyLimit: 300, usedToday: 0, remainingCredits: 300, resetDescription: "Daily reset", periodEndsAt: null, checkedAt: "2026-12-14T01:00:00.000Z", cached: false, stale: false };
+    gmailConnection: {
+      async getStatus(accountId: string) {
+        assert.equal(accountId, "account");
+        return { connected: true, email: "sender@example.invalid", accounts: [{ id: "credential-1", email: "sender@example.invalid" }] };
       }
-    },
+    } as never,
     operationalSummary: {
       async getOperationalSummary() {
         return { processing: 2, waiting: 5, failedLast30Days: 1, notSentLast30Days: 3, unknownNeedsReview: 1 };
       }
     }
   });
-  const quota = await app.inject({ method: "GET", url: "/api/provider/quota" });
-  assert.equal(quota.statusCode, 200);
-  assert.equal(quota.json().dailyLimit, 300);
-  assert.equal(quota.json().remainingCredits, 300);
-  assert.equal(quota.json().usedToday, 0);
+  const connection = await app.inject({ method: "GET", url: "/api/gmail/connection" });
+  assert.equal(connection.statusCode, 200);
+  assert.deepEqual(connection.json(), { connected: true, email: "sender@example.invalid", accounts: [{ id: "credential-1", email: "sender@example.invalid" }] });
   const summary = await app.inject({ method: "GET", url: "/api/operational-summary" });
   assert.equal(summary.statusCode, 200);
   assert.deepEqual(summary.json(), { processing: 2, waiting: 5, failedLast30Days: 1, notSentLast30Days: 3, unknownNeedsReview: 1 });
   await app.close();
 });
+
 test("composer context reports whether the durable send workflow is enabled", async () => {
   const auth = {
     async login() { return { token: "x".repeat(48), accountId: "account-1", email: "owner@example.test", expiresAt: new Date(Date.now() + 60_000) }; },
@@ -125,7 +124,7 @@ test("composer context reports whether the durable send workflow is enabled", as
   };
   const composition = {
     async getContext() {
-      return { sender: { sender_verified: true, display_name: "Owner", sender_email: "owner@example.test", reply_to_email: "reply@example.test" }, groups: [] };
+      return { sender: { sender_verified: true, company_name: "Owner Company", display_name: "Owner", sender_email: "owner@example.test", reply_to_email: "reply@example.test" }, groups: [] };
     }
   };
   const disabledApp = buildServer({ auth: auth as never, composition: composition as never });
@@ -157,7 +156,7 @@ test("signed-out visitors are sent to sign-in and the misleading public demo is 
 });
 
 test("login issues HttpOnly, SameSite and Secure cookies", async () => {
-  const app = buildServer({ auth: fakeAuth(), webhookToken: "w".repeat(48), production: true });
+  const app = buildServer({ auth: fakeAuth(), production: true });
   const response = await app.inject({
     method: "POST", url: "/auth/login",
     payload: { email: "owner@example.test", password: "valid-password" }
@@ -173,7 +172,7 @@ test("login issues HttpOnly, SameSite and Secure cookies", async () => {
 
 test("protected session route requires a valid session cookie", async () => {
   const auth = fakeAuth();
-  const app = buildServer({ auth, webhookToken: "w".repeat(48) });
+  const app = buildServer({ auth });
   const denied = await app.inject({ method: "GET", url: "/auth/session" });
   assert.equal(denied.statusCode, 401);
 
@@ -196,7 +195,7 @@ test("protected session route requires a valid session cookie", async () => {
 
 test("logout revokes the session and clears the cookie", async () => {
   const auth = fakeAuth();
-  const app = buildServer({ auth, webhookToken: "w".repeat(48) });
+  const app = buildServer({ auth });
   const login = await app.inject({
     method: "POST", url: "/auth/login",
     payload: { email: "owner@example.test", password: "valid-password" }
@@ -220,7 +219,6 @@ test("public unsubscribe confirmation route does not require a session", async (
   let confirmations = 0;
   const app = buildServer({
     auth: fakeAuth(),
-    webhookToken: "w".repeat(48),
     unsubscribe: {
       async getConfirmation() { return "valid" as const; },
       async confirm() { confirmations += 1; return { status: "unsubscribed" as const }; }
@@ -238,34 +236,19 @@ test("public unsubscribe confirmation route does not require a session", async (
   await app.close();
 });
 
-test("Brevo webhook bypasses browser session only with valid bearer authentication", async () => {
-  let calls = 0;
+test("legacy Brevo webhook endpoint is no longer registered", async () => {
   const app = buildServer({
-    auth: fakeAuth(),
-    webhookToken: "w".repeat(48),
-    webhook: { async handle() { calls += 1; return { status: "applied" as const, attemptId: "attempt-1" }; } }
+    auth: { login: async () => { throw new Error("Not used."); }, authenticate: async () => ({ id: "session", account_id: "account", email: "owner@example.test" }), logout: async () => {} }
   });
-  const denied = await app.inject({ method: "POST", url: "/webhooks/brevo", payload: { event: "delivered" } });
-  assert.equal(denied.statusCode, 401);
-  assert.equal(calls, 0);
-
-  const accepted = await app.inject({
-    method: "POST", url: "/webhooks/brevo",
-    headers: { authorization: "Bearer " + "w".repeat(48) },
-    payload: { event: "delivered" }
-  });
-  assert.equal(accepted.statusCode, 200);
-  assert.deepEqual(accepted.json(), { accepted: true, status: "applied" });
-  assert.equal(calls, 1);
+  const response = await app.inject({ method: "POST", url: "/webhooks/brevo", payload: { event: "delivered" } });
+  assert.equal(response.statusCode, 404);
   await app.close();
 });
 
-test("health endpoint is public and missing webhook configuration fails closed", async () => {
+test("health endpoint is public", async () => {
   const app = buildServer({ auth: fakeAuth() });
   const health = await app.inject({ method: "GET", url: "/health" });
   assert.equal(health.statusCode, 200);
-  const webhook = await app.inject({ method: "POST", url: "/webhooks/brevo", payload: {} });
-  assert.equal(webhook.statusCode, 503);
   await app.close();
 });
 
@@ -278,7 +261,7 @@ test("health endpoint reports database connectivity failures as unavailable", as
 });
 
 test("login page is public without creating a registration route", async () => {
-  const app = buildServer({ auth: fakeAuth(), webhookToken: "w".repeat(48) });
+  const app = buildServer({ auth: fakeAuth() });
   const response = await app.inject({ method: "GET", url: "/login" });
   assert.equal(response.statusCode, 200);
   assert.match(response.body, /Sign in/);
@@ -286,7 +269,7 @@ test("login page is public without creating a registration route", async () => {
 });
 
 test("each successful login rotates the opaque session token", async () => {
-  const app = buildServer({ auth: fakeAuth(), webhookToken: "w".repeat(48) });
+  const app = buildServer({ auth: fakeAuth() });
   const first = await app.inject({
     method: "POST", url: "/auth/login",
     payload: { email: "owner@example.test", password: "valid-password" }
@@ -301,48 +284,46 @@ test("each successful login rotates the opaque session token", async () => {
   await app.close();
 });
 
-test("invitation signup page is public but protected by no-store and no-referrer headers", async () => {
-  const app = buildServer({
-    auth: fakeAuth(),
-    invitations: { async redeem() {}, async create() { return { id: "invite-1", email: "client@example.test", token: "a".repeat(43), expiresAt: new Date(Date.now() + 3600000) }; }, async revoke() { return true; } }
-  });
+test("public signup page is disabled for the single-owner app", async () => {
+  const app = buildServer({ auth: fakeAuth() });
   const response = await app.inject({ method: "GET", url: "/signup" });
-  assert.equal(response.statusCode, 200);
-  assert.match(String(response.headers["cache-control"]), /no-store/i);
-  assert.equal(response.headers["referrer-policy"], "no-referrer");
-  assert.match(response.body, /Create your account/);
-  assert.match(response.body, /<form id="signup" hidden>/);
+  assert.equal(response.statusCode, 404);
   await app.close();
 });
 
-test("invitation signup endpoint redeems a link without requiring a prior session", async () => {
-  const redeemed: string[] = [];
+test("invitation signup endpoint is disabled", async () => {
+  const app = buildServer({ auth: fakeAuth() });
+  const response = await app.inject({ method: "POST", url: "/auth/signup", payload: {} });
+  assert.equal(response.statusCode, 404);
+  await app.close();
+});
+
+test("administrator invitation API is disabled for the single-owner app", async () => {
   const app = buildServer({
     auth: fakeAuth(),
+    invitationAdminToken: "k".repeat(64),
+    publicAppUrl: "https://simple-mailer.example.test",
     invitations: {
-      async redeem(token: string, email: string, password: string) {
-        redeemed.push(token, email, password);
-      },
-      async create() { return { id: "invite-1", email: "client@example.test", token: "a".repeat(43), expiresAt: new Date(Date.now() + 3600000) }; },
-      async revoke() { return true; }
+      async redeem() {},
+      async create() { throw new Error("Invitation creation must remain disabled."); },
+      async revoke() { throw new Error("Invitation revocation must remain disabled."); }
     }
   });
-  const response = await app.inject({
-    method: "POST",
-    url: "/auth/signup",
-    payload: {
-      token: "a".repeat(43),
-      email: "client@example.test",
-      password: "a-strong-test-password"
-    }
-  });
-  assert.equal(response.statusCode, 201);
-  assert.deepEqual(redeemed, ["a".repeat(43), "client@example.test", "a-strong-test-password"]);
+  for (const [method, url] of [["POST", "/admin/api/invitations"], ["POST", "/admin/api/invitations/id/revoke"]] as const) {
+    const response = await app.inject({ method, url, payload: {}, headers: { authorization: "Bearer " + "k".repeat(64) } });
+    assert.equal(response.statusCode, 404);
+  }
   await app.close();
 });
 
+test("administrator invitation page is disabled", async () => {
+  const app = buildServer({ auth: fakeAuth() });
+  const response = await app.inject({ method: "GET", url: "/admin/invitations" });
+  assert.equal(response.statusCode, 404);
+  await app.close();
+});
 
-test("administrator invitation API rejects requests without the admin key", async () => {
+test("administrator invitation API remains disabled regardless of admin key", async () => {
   let createCalls = 0;
   const app = buildServer({
     auth: fakeAuth(),
@@ -350,97 +331,16 @@ test("administrator invitation API rejects requests without the admin key", asyn
     publicAppUrl: "https://simple-mailer.example.test",
     invitations: {
       async redeem() {},
-      async create() {
-        createCalls += 1;
-        return { id: "invite-1", email: "client@example.test", token: "a".repeat(43), expiresAt: new Date(Date.now() + 3600000) };
-      },
-      async revoke() { return true; }
+      async create() { createCalls += 1; throw new Error("Must not be called."); },
+      async revoke() { throw new Error("Must not be called."); }
     }
   });
-  const denied = await app.inject({
-    method: "POST", url: "/admin/api/invitations",
-    payload: { email: "client@example.test", ttlHours: 72 }
-  });
-  assert.equal(denied.statusCode, 401);
-  assert.equal(createCalls, 0);
-
-  const accepted = await app.inject({
+  const response = await app.inject({
     method: "POST", url: "/admin/api/invitations",
     headers: { authorization: "Bearer " + "k".repeat(64) },
     payload: { email: "client@example.test", ttlHours: 72 }
   });
-  assert.equal(accepted.statusCode, 201);
-  assert.equal(accepted.json().url, "https://simple-mailer.example.test/signup#token=" + "a".repeat(43));
-  assert.equal(createCalls, 1);
-
-  const revokeDenied = await app.inject({ method: "POST", url: "/admin/api/invitations/invite-1/revoke" });
-  assert.equal(revokeDenied.statusCode, 401);
-  const revokeAccepted = await app.inject({
-    method: "POST",
-    url: "/admin/api/invitations/invite-1/revoke",
-    headers: { authorization: "Bearer " + "k".repeat(64) }
-  });
-  assert.equal(revokeAccepted.statusCode, 204);
-  await app.close();
-});
-
-test("administrator invitation page is non-cacheable and does not expose the admin key", async () => {
-  const app = buildServer({
-    auth: fakeAuth(),
-    invitations: {
-      async redeem() {},
-      async create() { return { id: "invite-1", email: "client@example.test", token: "a".repeat(43), expiresAt: new Date() }; },
-      async revoke() { return true; }
-    }
-  });
-  const response = await app.inject({ method: "GET", url: "/admin/invitations" });
-  assert.equal(response.statusCode, 200);
-  assert.match(String(response.headers["cache-control"]), /no-store/i);
-  assert.equal(response.headers["referrer-policy"], "no-referrer");
-  assert.doesNotMatch(response.body, /INVITATION_ADMIN_TOKEN/);
-  await app.close();
-});
-
-
-
-test("administrator invitation API fails closed when the admin key is missing or too short", async () => {
-  let createCalls = 0;
-  const invitations = {
-    async redeem() {},
-    async create() {
-      createCalls += 1;
-      return { id: "invite-1", email: "client@example.test", token: "a".repeat(43), expiresAt: new Date(Date.now() + 3600000) };
-    },
-    async revoke() { return true; }
-  };
-
-  const missingKeyApp = buildServer({
-    auth: fakeAuth(),
-    publicAppUrl: "https://simple-mailer.example.test",
-    invitations
-  });
-  const missingKey = await missingKeyApp.inject({
-    method: "POST",
-    url: "/admin/api/invitations",
-    headers: { authorization: "Bearer " + "k".repeat(64) },
-    payload: { email: "client@example.test", ttlHours: 72 }
-  });
-  assert.equal(missingKey.statusCode, 503);
-  await missingKeyApp.close();
-
-  const shortKeyApp = buildServer({
-    auth: fakeAuth(),
-    invitationAdminToken: "too-short",
-    publicAppUrl: "https://simple-mailer.example.test",
-    invitations
-  });
-  const shortKey = await shortKeyApp.inject({
-    method: "POST",
-    url: "/admin/api/invitations",
-    headers: { authorization: "Bearer too-short" },
-    payload: { email: "client@example.test", ttlHours: 72 }
-  });
-  assert.equal(shortKey.statusCode, 503);
+  assert.equal(response.statusCode, 404);
   assert.equal(createCalls, 0);
-  await shortKeyApp.close();
+  await app.close();
 });

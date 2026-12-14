@@ -114,7 +114,8 @@ test("authenticated application pages return personalized, meaningful HTML befor
 
   try {
     const cases = [
-      ["/settings/sender", ["sender@example.test", "SSR Sender", "Verified"]],
+      ["/settings/gmail", ["Gmail sending settings", "Gmail App Password", "Reply-To email"]],
+      ["/onboarding", ["Set up your sending profile", "Gmail App Password", "Reply-To email"]],
       ["/settings/recipients", ["contact@example.test", "SSR Contact", "SSR Group"]],
       ["/compose", ["SSR Sender", "SSR Group", "SSR draft subject", "SSR Template"]],
       ["/history", ["SSR history subject", "completed", "3"]]

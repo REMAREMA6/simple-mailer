@@ -14,6 +14,7 @@ import { PostgresSendOperationRepository } from "../src/send-operation-repositor
 
 const senderConfig: SenderConfig = {
   id: 1,
+  company_name: "Example Company",
   display_name: "Owner Test Sender",
   sender_email: "mailer@example.invalid",
   reply_to_email: "reply@example.invalid",

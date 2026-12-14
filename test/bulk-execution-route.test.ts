@@ -65,7 +65,24 @@ test("bulk operation routes expose queued creation, progress, bounded resume and
     },
     async list() { return []; }
   } as unknown as Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get" | "list">;
-  const app = buildServer({ auth, bulkExecution: bulk, publicDir: path.resolve(process.cwd(), "public") });
+  const app = buildServer({
+    auth,
+    bulkExecution: bulk,
+    sender: { async getConfig() {
+      return {
+        display_name: "Demo Sender",
+        sender_email: "owner@example.invalid",
+        reply_to_email: "reply@example.invalid"
+      } as never;
+    } } as never,
+    gmailConnection: {
+      async getStatus(accountId: string) {
+        assert.equal(accountId, "account");
+        return { connected: true, email: "owner@example.invalid" };
+      }
+    } as never,
+    publicDir: path.resolve(process.cwd(), "public")
+  });
   try {
     await app.ready();
     const created = await app.inject({

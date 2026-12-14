@@ -5,7 +5,7 @@ export class PostgresSenderRepository implements SenderRepository {
   constructor(private readonly pool: Pool | PoolClient) {}
 
   private async ensureRow(): Promise<void> {
-    await this.pool.query("INSERT INTO sender_config DEFAULT VALUES ON CONFLICT (id) DO NOTHING");
+    await this.pool.query("INSERT INTO sender_config DEFAULT VALUES ON CONFLICT (account_id, id) DO NOTHING");
   }
 
   private mapRow(row: SenderConfig): SenderConfig {
@@ -18,7 +18,7 @@ export class PostgresSenderRepository implements SenderRepository {
   async getConfig(): Promise<SenderConfig> {
     await this.ensureRow();
     const result = await this.pool.query<SenderConfig>(
-      `SELECT id, display_name, sender_email, reply_to_email, sending_domain,
+      `SELECT id, company_name, display_name, sender_email, reply_to_email, sending_domain,
               domain_verified, sender_verified, brevo_sender_id,
               verification_checked_at, verification_status, verification_error, updated_at
        FROM sender_config WHERE id = 1`
@@ -29,6 +29,7 @@ export class PostgresSenderRepository implements SenderRepository {
   }
 
   async updateConfig(input: {
+    companyName: string;
     displayName: string;
     senderEmail: string;
     replyToEmail: string;
@@ -37,10 +38,11 @@ export class PostgresSenderRepository implements SenderRepository {
     await this.ensureRow();
     const result = await this.pool.query<SenderConfig>(
       `UPDATE sender_config
-       SET display_name = $1,
-           sender_email = $2,
-           reply_to_email = $3,
-           sending_domain = $4,
+       SET company_name = $1,
+           display_name = $2,
+           sender_email = $3,
+           reply_to_email = $4,
+           sending_domain = $5,
            domain_verified = false,
            sender_verified = false,
            brevo_sender_id = NULL,
@@ -49,10 +51,10 @@ export class PostgresSenderRepository implements SenderRepository {
            verification_error = NULL,
            updated_at = now()
        WHERE id = 1
-       RETURNING id, display_name, sender_email, reply_to_email, sending_domain,
+       RETURNING id, company_name, display_name, sender_email, reply_to_email, sending_domain,
                  domain_verified, sender_verified, brevo_sender_id,
                  verification_checked_at, verification_status, verification_error, updated_at`,
-      [input.displayName, input.senderEmail, input.replyToEmail, input.sendingDomain]
+      [input.companyName, input.displayName, input.senderEmail, input.replyToEmail, input.sendingDomain]
     );
     const row = result.rows[0];
     if (!row) throw new Error("Sender configuration could not be updated.");
@@ -71,7 +73,7 @@ export class PostgresSenderRepository implements SenderRepository {
            verification_checked_at = now(),
            updated_at = now()
        WHERE id = 1
-       RETURNING id, display_name, sender_email, reply_to_email, sending_domain,
+       RETURNING id, company_name, display_name, sender_email, reply_to_email, sending_domain,
                  domain_verified, sender_verified, brevo_sender_id,
                  verification_checked_at, verification_status, verification_error, updated_at`,
       [input.domainVerified, input.senderVerified, input.senderId, input.status, input.error]

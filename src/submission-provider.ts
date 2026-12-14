@@ -21,5 +21,6 @@ export interface SubmissionProvider {
     htmlContent?: string;
     replyToEmail: string;
     correlationId?: string;
+    quotaScope?: string;
   }): Promise<ProviderSubmissionResult[]>;
 }
