@@ -97,12 +97,12 @@ test("Gmail submission selects the sender chosen by its quota scope", async () =
   );
   const scopes = await service.getQuotaScopes();
   assert.equal(scopes.length, 2);
-  service.selectQuotaScope(scopes[1]!);
   const results = await service.submit({
     recipients: [{ email: "recipient@example.test" }],
     subject: "Rotation",
     textContent: "Selected sender",
-    replyToEmail: sender.reply_to_email
+    replyToEmail: sender.reply_to_email,
+    quotaScope: scopes[1]
   });
   assert.equal(results[0]?.state, "accepted");
   assert.deepEqual(sent, [{ fromEmail: "second@example.test", appPassword: "second-secret" }]);
