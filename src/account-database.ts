@@ -24,27 +24,7 @@ export class AccountContext {
   }
 }
 
-const TENANT_TABLES = [
-  "app_account", "account_gmail_credentials", "sender_config", "auth_sessions", "auth_login_attempts", "account_signup_invitations", "signup_verification_codes", "audit_events", "contacts", "recipient_groups", "group_members",
-  "email_templates", "drafts", "send_operations", "recipient_attempts", "send_quota_usage",
-  "suppression_entries", "unsubscribe_tokens", "unsubscribe_events", "provider_webhook_events", "send_quota_reservations"
-];
-
-/** Refuse startup if the app connection can bypass row-level security. */
-export async function assertRowLevelSecurityEnforced(appPool: Pool): Promise<void> {
-  const result = await appPool.query<{ name: string }>(
-    "SELECT name FROM unnest($1::text[]) AS tenant(name) WHERE NOT row_security_active(name)",
-    [TENANT_TABLES]
-  );
-  if (result.rows.length) {
-    throw new Error(
-      `DATABASE_APP_URL does not enforce account isolation on: ${result.rows.map((row) => row.name).join(", ")}. ` +
-      "Use the dedicated non-owner, non-BYPASSRLS application database role."
-    );
-  }
-}
-
-/** Runs each tenant query in a transaction-local authenticated account context. */
+/** Runs owner data queries in a transaction-local account context. */
 export class AccountScopedDatabase {
   constructor(
     private readonly pool: Pool,
@@ -56,7 +36,7 @@ export class AccountScopedDatabase {
     values?: unknown[]
   ): Promise<QueryResult<R>> {
     const state = this.context.current();
-    if (!state?.accountId) throw new Error("An authenticated account context is required.");
+    if (!state?.accountId) throw new Error("The existing owner account context is required.");
 
     const sql = typeof query === "string" ? query : query.text ?? "";
     if (/^\s*BEGIN\b/i.test(sql)) {
