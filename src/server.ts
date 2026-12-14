@@ -15,16 +15,11 @@ import { CompositionError, CompositionService } from "./composition-service.js";
 import { PostgresCompositionRepository } from "./composition-repository.js";
 import { Pool, type PoolClient } from "pg";
 import { InvitationError, InvitationService } from "./invitation-service.js";
-import { BrevoSubmissionError, BrevoSubmissionService } from "./brevo-submission.js";
-import { BrevoAccountError, BrevoAccountService } from "./brevo-account.js";
 import { PostgresSendOperationRepository } from "./send-operation-repository.js";
-import type { DurableTestRecipient } from "./durable-brevo-submission.js";
+type DurableRecipientInput = { email: string; name?: string; occurrenceKey?: string; contactId?: string };
 import { DurableBulkExecutionService } from "./durable-bulk-execution.js";
 import { PostgresUnsubscribeRepository } from "./unsubscribe-repository.js";
 import { UnsubscribeService } from "./unsubscribe-service.js";
-import { PostgresBrevoWebhookRepository } from "./brevo-webhook-repository.js";
-import { BrevoWebhookPayloadError, BrevoWebhookService } from "./brevo-webhook-service.js";
-import { evaluateProductionSendGate } from "./production-send-gate.js";
 import { GmailConnectionService } from "./gmail-connection.js";
 import { GmailCredentialCipher } from "./gmail-credential-crypto.js";
 import { GmailCredentialRepository } from "./gmail-credential-repository.js";
@@ -43,7 +38,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 
 export function buildServer(options: {
   auth: Pick<AuthService, "login" | "authenticate" | "logout">;
-  sender?: Pick<SenderService, "getConfig" | "updateConfig" | "refreshVerification">;
+  sender?: Pick<SenderService, "getConfig" | "updateConfig">;
   gmailConnection?: Pick<GmailConnectionService, "getStatus" | "connect" | "disconnect">;
   signup?: Pick<SignupVerificationService, "requestCode" | "verifyCode">;
   accountContext?: Pick<AccountContext, "run" | "setAccountId">;
@@ -57,11 +52,8 @@ export function buildServer(options: {
     | "listTemplates" | "getTemplate" | "createTemplate" | "updateTemplate" | "deleteTemplate"
   >;
   bulkExecution?: Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get" | "list"> & Partial<Pick<DurableBulkExecutionService, "processRunnableOperations" | "getOperationalSummary">>;
-  providerQuota?: Pick<BrevoAccountService, "getQuota">;
   operationalSummary?: Pick<PostgresSendOperationRepository, "getOperationalSummary">;
   unsubscribe?: Pick<UnsubscribeService, "getConfirmation" | "confirm">;
-  webhookToken?: string;
-  webhook?: Pick<BrevoWebhookService, "handle">;
   invitations?: Pick<InvitationService, "create" | "redeem" | "revoke">;
   invitationAdminToken?: string;
   publicAppUrl?: string;
@@ -98,18 +90,6 @@ export function buildServer(options: {
 
     if ((request.method === "GET" && /^\/unsubscribe\/[^/]+$/.test(pathname))
       || (request.method === "POST" && /^\/unsubscribe\/[^/]+\/confirm$/.test(pathname))) return;
-
-    if (pathname === "/webhooks/brevo" && request.method === "POST") {
-      if (!options.webhookToken) {
-        return reply.code(503).send({ error: "Webhook authentication is not configured." });
-      }
-      const authorization = request.headers.authorization ?? "";
-      const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-      if (!safeEqual(supplied, options.webhookToken)) {
-        return reply.code(401).send({ error: "Unauthorized webhook request." });
-      }
-      return;
-    }
 
     const token = request.cookies[SESSION_COOKIE];
     const session = await options.auth.authenticate(token);
@@ -443,17 +423,6 @@ export function buildServer(options: {
     email: request.authSession?.email
   }));
 
-  app.get("/api/sending/readiness", async () => {
-    const gate = evaluateProductionSendGate(process.env);
-    return {
-      mode: gate.mode,
-      liveSendingEnabled: gate.liveSendingEnabled,
-      canEnableLiveSending: gate.canEnableLiveSending,
-      testSendingConfigured: gate.testSendingConfigured,
-      blockers: gate.blockers
-    };
-  });
-
   app.get("/api/sender", async (_request, reply) => {
     if (!options.sender) return reply.code(503).send({ error: "Sender settings are unavailable." });
     return options.sender.getConfig();
@@ -477,16 +446,6 @@ export function buildServer(options: {
       }
     }
   );
-
-  app.post("/api/sender/verification/refresh", async (request, reply) => {
-    if (!options.sender) return reply.code(503).send({ error: "Sender settings are unavailable." });
-    try {
-      return await options.sender.refreshVerification();
-    } catch (error) {
-      request.log.error({ err: error }, "Sender verification refresh failed.");
-      return reply.code(500).send({ error: "Unable to refresh sender verification." });
-    }
-  });
 
   app.get("/api/gmail/connection", async (request, reply) => {
     if (!options.gmailConnection) return reply.code(503).send({ error: "Gmail connection is not configured on this service yet." });
@@ -520,7 +479,7 @@ export function buildServer(options: {
 
   app.post<{
     Body: {
-      recipients?: DurableTestRecipient[];
+      recipients?: DurableRecipientInput[];
       subject?: string;
       textContent?: string;
       replyToEmail?: string;
@@ -554,8 +513,8 @@ export function buildServer(options: {
         stopReason: result.stopReason
       });
     } catch (error) {
-      if (error instanceof BrevoSubmissionError) {
-        return reply.code(error.statusCode).send({ error: error.message });
+      if (error instanceof GmailSmtpError) {
+        return reply.code(400).send({ error: error.message });
       }
       request.log.error({ err: error }, "Test send submission failed.");
       return reply.code(500).send({ error: "Unable to complete the test send operation." });
@@ -592,7 +551,7 @@ export function buildServer(options: {
         });
         return reply.code(201).send({ operationId: operation.id, status: operation.status, recipientTotal: operation.recipient_total });
       } catch (error) {
-        if (error instanceof BrevoSubmissionError) return reply.code(error.statusCode).send({ error: error.message });
+        if (error instanceof GmailSmtpError) return reply.code(400).send({ error: error.message });
         request.log.error({ err: error }, "Bulk operation creation failed.");
         return reply.code(400).send({ error: "Unable to create the bulk operation." });
       }
@@ -610,17 +569,6 @@ export function buildServer(options: {
         ["quota_exhausted", "unknown_reconciliation_required", "suppressed", "cancelled"].includes(item.result.stopReason));
     const blocked = results.length > 0 && results.every(isBlocked);
     return { processedOperations: results.length, hasPending: pending.length > 0, shouldContinue: pending.length > 0 && !blocked, blocked };
-  });
-
-  app.get("/api/provider/quota", async (request, reply) => {
-    if (!options.providerQuota) return reply.code(503).send({ error: "Brevo account quota is unavailable." });
-    try {
-      return await options.providerQuota.getQuota();
-    } catch (error) {
-      request.log.warn({ err: error }, "Brevo account quota lookup failed.");
-      const statusCode = error instanceof BrevoAccountError ? error.statusCode : 503;
-      return reply.code(statusCode).send({ error: "Unable to check the Brevo account allowance right now." });
-    }
   });
 
   app.get("/api/operational-summary", async (request, reply) => {
@@ -1100,26 +1048,6 @@ export function buildServer(options: {
     return reply.send("<main><h1>You are unsubscribed</h1><p>This email address will no longer receive campaign messages.</p></main>");
   });
 
-  app.post("/webhooks/brevo", async (request, reply) => {
-    if (!options.webhook) {
-      return reply.code(503).send({ error: "Webhook processing is unavailable." });
-    }
-    try {
-      const result = await options.webhook.handle(request.body);
-      if (result.status === "unmatched") {
-        return reply.code(429).send({ accepted: false, status: "unmatched" });
-      }
-      return reply.code(200).send({ accepted: true, status: result.status });
-    } catch (error) {
-      if (error instanceof BrevoWebhookPayloadError) {
-        return reply.code(400).send({ error: error.message });
-      }
-      request.log.error({ err: error }, "Brevo webhook processing failed.");
-      // Brevo retries 429 responses; its documentation says other 4xx and 5xx responses stop retries.
-      return reply.code(429).send({ error: "Webhook processing should be retried." });
-    }
-  });
-
   app.get("/", async (request, reply) => {
     const session = await options.auth.authenticate(request.cookies[SESSION_COOKIE]);
     if (!session) {
@@ -1209,11 +1137,9 @@ async function main() {
     : undefined;
   const recipients = new RecipientService(new PostgresRecipientRepository(scopedPoolClient));
   const composition = new CompositionService(new PostgresCompositionRepository(scopedPoolClient));
-  const webhook = new BrevoWebhookService(new PostgresBrevoWebhookRepository(pool));
   const invitations = new InvitationService(pool);
-  const webhookToken = process.env.BREVO_WEBHOOK_BEARER_TOKEN;
   const invitationAdminToken = process.env.INVITATION_ADMIN_TOKEN;
-  const app = buildServer({ auth, sender, ...(gmailConnection ? { gmailConnection } : {}), ...(signup ? { signup } : {}), accountContext, accountDatabase, recipients, composition, operationalSummary: sendOperations, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), webhook, invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
+  const app = buildServer({ auth, sender, ...(gmailConnection ? { gmailConnection } : {}), ...(signup ? { signup } : {}), accountContext, accountDatabase, recipients, composition, operationalSummary: sendOperations, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), webhook, invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}) });
 
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? "0.0.0.0";
