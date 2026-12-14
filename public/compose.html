@@ -413,7 +413,9 @@
           $("send-test-email").disabled = true;
           $("send-test-email").textContent = "Preview again to send";
           $("send-result").textContent = progress.processed + " of " + progress.total + " recipient attempts processed. Review the progress panel or Send history for details.";
-          $("send-result").style.color = progress.status === "completed" ? "#1f6843" : "#9a302b";
+          $("send-result").style.color = progress.status === "completed" ? "#1f6843" : progress.status === "cancelled" ? "#607287" : "#9a302b";
+          $("preview-status").textContent = progress.status === "completed" ? "Operation complete — preview again before another send" : progress.status === "cancelled" ? "Operation stopped — preview again before another send" : progress.status === "failed" ? "Operation failed — preview again before another send" : "Operation finished with issues — preview again before another send";
+          $("preview-status").classList.toggle("blocked", progress.status === "partial" || progress.status === "failed");
           state.preview = null;
           return;
         }
@@ -457,6 +459,8 @@
         if (!result.operationId) throw new Error("The send operation was not saved.");
         state.activeOperationId = result.operationId;
         $("send-progress-panel").classList.remove("hidden");
+        $("preview-status").textContent = "Sending in progress";
+        $("preview-status").classList.remove("blocked");
         $("send-progress-title").textContent = "Sending started";
         $("send-progress-summary").textContent = "Saved operation " + result.operationId + " contains " + recipients.length + " separate recipient messages.";
         $("send-progress-count").textContent = "0 / " + recipients.length + " processed";
