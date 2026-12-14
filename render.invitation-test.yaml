@@ -5,7 +5,7 @@ services:
     plan: free
     region: frankfurt
     branch: feat/73-per-user-brevo-accounts
-    buildCommand: npm install --include=dev && npm run build && npm test
+    buildCommand: npm install --include=dev && npm run build && npm test && npx playwright install --with-deps chromium && npm run test:ui
     startCommand: npm start
     healthCheckPath: /health
     autoDeployTrigger: commit
@@ -18,6 +18,8 @@ services:
         - tsconfig.json
         - db/migrations/**
         - test/**
+        - scripts/**
+        - render.invitation-test.yaml
     envVars:
       - key: NODE_ENV
         value: production
