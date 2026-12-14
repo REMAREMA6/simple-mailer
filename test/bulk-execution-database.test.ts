@@ -58,6 +58,27 @@ test("bulk execution claims are quota-limited, cancellable, recover conservative
 
     await client.query("DELETE FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope = $1", [quotaScope]);
 
+    const raisedScope = `raised_${suffix}`;
+    const raisedOperation = await repository.createOperation({
+      subject: `O-007 quota raise ${suffix}`, bodyText: "Quota limit can increase safely.", replyToEmail: "reply@example.invalid",
+      recipients: [{ email: `raise-one-${suffix}@example.invalid` }, { email: `raise-two-${suffix}@example.invalid` }]
+    });
+    assert.equal((await repository.claimNextAttempt(raisedOperation.id, "worker-raise-a", 1, 120, raisedScope)).kind, "claimed");
+    assert.equal((await repository.claimNextAttempt(raisedOperation.id, "worker-raise-b", 3, 120, raisedScope)).kind, "claimed");
+    const raisedQuota = await client.query<{ daily_limit: number; reserved_count: number }>("SELECT daily_limit, reserved_count FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope = $1", [raisedScope]);
+    assert.deepEqual(raisedQuota.rows[0], { daily_limit: 3, reserved_count: 2 });
+    const loweredScope = `lowered_${suffix}`;
+    const loweredOperation = await repository.createOperation({
+      subject: `O-007 quota lower ${suffix}`, bodyText: "Quota limit cannot invalidate existing reservations.", replyToEmail: "reply@example.invalid",
+      recipients: [{ email: `lower-one-${suffix}@example.invalid` }, { email: `lower-two-${suffix}@example.invalid` }, { email: `lower-three-${suffix}@example.invalid` }]
+    });
+    assert.equal((await repository.claimNextAttempt(loweredOperation.id, "worker-lower-a", 3, 120, loweredScope)).kind, "claimed");
+    assert.equal((await repository.claimNextAttempt(loweredOperation.id, "worker-lower-b", 3, 120, loweredScope)).kind, "claimed");
+    assert.equal((await repository.claimNextAttempt(loweredOperation.id, "worker-lower-c", 1, 120, loweredScope)).kind, "quota_exhausted");
+    const loweredQuota = await client.query<{ daily_limit: number; reserved_count: number }>("SELECT daily_limit, reserved_count FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope = $1", [loweredScope]);
+    assert.deepEqual(loweredQuota.rows[0], { daily_limit: 2, reserved_count: 2 });
+    await client.query("DELETE FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope IN ($1, $2)", [raisedScope, loweredScope]);
+
     const cancelledOperation = await repository.createOperation({
       subject: `O-007 cancellation ${suffix}`,
       bodyText: "Cancellation test.",
