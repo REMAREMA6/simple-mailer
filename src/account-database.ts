@@ -52,6 +52,7 @@ export class AccountScopedDatabase {
         state.client = client;
         return result as QueryResult<R>;
       } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
         client.release();
         throw error;
       }
@@ -62,6 +63,9 @@ export class AccountScopedDatabase {
       if (!client) throw new Error("No tenant transaction is active.");
       try {
         return await client.query<R>(query as any, values as any[]);
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
       } finally {
         state.client = undefined;
         client.release();
