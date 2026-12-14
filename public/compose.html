@@ -342,42 +342,153 @@
     }
     $("preview-composition").addEventListener("click", previewComposition);
 
+    function renderOperationProgress(result) {
+      const operation = result.operation;
+      const progress = result.progress || {};
+      const attempts = operation.attempts || [];
+      const total = Number(operation.recipient_total || operation.recipientTotal || attempts.length || 0);
+      const queued = Number(progress.queued || 0);
+      const processing = Number(progress.submitting || 0);
+      const processed = Math.max(0, total - queued - processing);
+      const percent = total ? Math.min(100, Math.round((processed / total) * 100)) : 0;
+      const status = operation.status || "queued";
+      const terminal = ["completed", "partial", "failed"].includes(status) || (status === "cancelled" && queued === 0 && processing === 0);
+      $("send-progress-panel").classList.remove("hidden");
+      $("send-progress-bar").style.width = percent + "%";
+      $("send-progress-bar").parentElement.setAttribute("aria-valuenow", String(percent));
+      $("send-progress-count").textContent = processed + " / " + total + " processed";
+      $("send-progress-title").textContent = status === "completed" ? "Sending complete" : status === "partial" ? "Completed with exceptions" : status === "failed" ? "Sending failed" : status === "cancelled" ? (processing ? "Stop requested" : "Sending stopped") : "Sending in progress";
+      if (status === "cancelled" && processing > 0) {
+        $("send-progress-summary").textContent = "Queued recipients were stopped. " + processing + " in-flight submission(s) may still finish; messages already submitted cannot be recalled.";
+      } else if (status === "cancelled") {
+        $("send-progress-summary").textContent = "Stopped. Already submitted messages keep their recorded status; remaining recipients were not sent.";
+      } else if (status === "partial" || status === "failed") {
+        $("send-progress-summary").textContent = "The operation reached a terminal state. Review failed, not-sent and unknown recipients below.";
+      } else if (status === "completed") {
+        $("send-progress-summary").textContent = "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.";
+      } else {
+        $("send-progress-summary").textContent = "This operation is saved. Progress refreshes automatically; you can stop recipients that have not been submitted yet.";
+      }
+      $("send-progress-stats").textContent =
+        Number(progress.accepted || 0) + " accepted · " + Number(progress.delivered || 0) + " delivered · " +
+        Number(progress.bounced || 0) + " bounced · " + Number(progress.failed || 0) + " failed · " +
+        Number(progress.not_attempted || 0) + " not sent · " + Number(progress.unknown || 0) + " unknown · " +
+        processing + " processing · " + queued + " waiting";
+      const issues = attempts.filter((attempt) => ["failed", "not_attempted", "unknown"].includes(attempt.status));
+      const issuePanel = $("send-progress-issues");
+      issuePanel.replaceChildren();
+      if (!issues.length) {
+        issuePanel.append(node("p", "No failed, blocked or unknown recipients reported so far.", "muted"));
+      } else {
+        const heading = node("h3", "Recipients needing attention");
+        const list = node("ul", undefined, "progress-issue-list");
+        for (const attempt of issues.slice(0, 20)) {
+          const item = node("li");
+          item.append(node("strong", attempt.recipient_email + " · " + attempt.status.replace("_", " ")));
+          item.append(node("span", attempt.failure_reason || "No provider reason was recorded."));
+          list.append(item);
+        }
+        issuePanel.append(heading, list);
+        if (issues.length > 20) issuePanel.append(node("p", "Showing 20 of " + issues.length + " recipients needing attention. Open Send history for the complete list.", "muted"));
+      }
+      $("send-cancel").classList.toggle("hidden", terminal || status === "cancelled");
+      $("send-cancel").disabled = terminal || status === "cancelled";
+      return { terminal, total, processed, queued, processing, status };
+    }
+
+    async function pollOperation(operationId) {
+      if (state.activeOperationId !== operationId) return;
+      try {
+        const result = await api("/api/send-operations/" + encodeURIComponent(operationId));
+        if (!result.operation) throw new Error("The saved send operation could not be found.");
+        const progress = renderOperationProgress(result);
+        if (progress.terminal) {
+          state.activeOperationId = null;
+          if (state.progressTimer) clearTimeout(state.progressTimer);
+          state.progressTimer = null;
+          $("send-test-email").disabled = true;
+          $("send-test-email").textContent = "Preview again to send";
+          $("send-result").textContent = progress.processed + " of " + progress.total + " recipient attempts processed. Review the progress panel or Send history for details.";
+          $("send-result").style.color = progress.status === "completed" ? "#1f6843" : "#9a302b";
+          state.preview = null;
+          return;
+        }
+        state.progressTimer = setTimeout(() => pollOperation(operationId), 1000);
+      } catch (error) {
+        $("send-progress-summary").textContent = "Progress could not be refreshed: " + error.message + " The operation remains saved; retrying automatically. You can also open Send history.";
+        state.progressTimer = setTimeout(() => pollOperation(operationId), 3000);
+      }
+    }
+
     $("send-test-email").addEventListener("click", async () => {
       const preview = state.preview;
-      if (!preview || !preview.sender.ready || preview.recipientCount === 0) return;
+      const quota = state.providerQuota;
+      if (!preview || !preview.sender.ready || preview.recipientCount === 0 || !quota || quota.stale || quota.remainingCredits <= 0 || state.activeOperationId) return;
       const recipients = preview.recipients.map((recipient) => ({
         email: recipient.email,
         ...(recipient.name ? { name: recipient.name } : {}),
         ...(recipient.occurrenceKey ? { occurrenceKey: recipient.occurrenceKey } : {})
       }));
-      if (!confirm("Send " + recipients.length + " message(s) through Brevo? Each recipient receives a separate message.")) return;
+      const largeBatch = recipients.length >= 50;
+      let confirmation = largeBatch
+        ? "Large batch: start " + recipients.length + " separate email messages?"
+        : "Start " + recipients.length + " separate email message(s)?";
+      if (recipients.length > quota.remainingCredits) confirmation += " Brevo currently reports " + quota.remainingCredits + " credits remaining; recipients beyond the available allowance will be marked Not sent.";
+      confirmation += " You can stop recipients that have not been submitted. Messages already submitted to Brevo cannot be recalled.";
+      if (!confirm(confirmation)) return;
       const button = $("send-test-email");
       button.disabled = true;
-      button.textContent = "Sending…";
-      $("send-result").textContent = "Submitting through Brevo. Please keep this page open.";
+      button.textContent = "Starting…";
+      $("send-result").textContent = "Creating a saved send operation…";
       try {
-        const result = await api("/api/test-sends", "POST", {
+        const result = await api("/api/send-operations", "POST", {
           recipients,
           subject: preview.subject,
           textContent: preview.bodyText,
           replyToEmail: preview.replyToEmail
         });
-        const attempts = result.attempts || [];
-        const accepted = attempts.filter((attempt) => attempt.status === "accepted").length;
-        const failed = attempts.filter((attempt) => attempt.status === "failed").length;
-        const unknown = attempts.filter((attempt) => attempt.status === "unknown").length;
-        $("send-result").textContent = "Brevo accepted " + accepted + " of " + recipients.length + " test message(s). Failed: " + failed + "; unknown: " + unknown + ". Operation: " + result.operationId;
-        $("send-result").style.color = accepted ? "#1f6843" : "#9a302b";
+        if (!result.operationId) throw new Error("The send operation was not saved.");
+        state.activeOperationId = result.operationId;
+        $("send-progress-panel").classList.remove("hidden");
+        $("send-progress-title").textContent = "Sending started";
+        $("send-progress-summary").textContent = "Saved operation " + result.operationId + " contains " + recipients.length + " separate recipient messages.";
+        $("send-progress-count").textContent = "0 / " + recipients.length + " processed";
+        $("send-progress-bar").style.width = "0%";
+        $("send-progress-bar").parentElement.setAttribute("aria-valuenow", "0");
+        $("send-progress-stats").textContent = "0 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown";
+        $("send-progress-issues").replaceChildren(node("p", "No failed, blocked or unknown recipients reported so far.", "muted"));
+        $("send-cancel").classList.remove("hidden");
+        $("send-cancel").disabled = false;
+        $("send-result").textContent = "Operation saved. Live progress is shown below.";
+        document.dispatchEvent(new Event("simplemailer:operation-created"));
+        await pollOperation(result.operationId);
       } catch (error) {
+        state.activeOperationId = null;
+        button.disabled = false;
+        button.textContent = "Send emails";
         $("send-result").textContent = error.message;
         $("send-result").style.color = "#9a302b";
-      } finally {
-        button.disabled = false;
-        button.textContent = "Send test email";
       }
     });
 
-    async function loadDrafts() {
+    $("send-cancel").addEventListener("click", async () => {
+      const operationId = state.activeOperationId;
+      if (!operationId) return;
+      if (!confirm("Stop sending recipients that have not been submitted? Messages already submitted or currently in flight may still complete.")) return;
+      $("send-cancel").disabled = true;
+      try {
+        const result = await api("/api/send-operations/" + encodeURIComponent(operationId) + "/cancel", "POST");
+        $("send-progress-summary").textContent = result && result.cancelled
+          ? "Stop requested. Queued recipients are being marked Not sent; in-flight submissions may still finish."
+          : "This operation may already be complete. Refreshing its final status…";
+        await pollOperation(operationId);
+      } catch (error) {
+        $("send-progress-summary").textContent = "Stop request failed: " + error.message + ". The saved operation is still visible in Send history.";
+        $("send-cancel").disabled = false;
+      }
+    });
+
+        async function loadDrafts() {
       state.drafts = await api("/api/drafts");
       const list = $("draft-list");
       list.replaceChildren();
