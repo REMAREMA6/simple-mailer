@@ -432,12 +432,13 @@ export function buildServer(options: {
     return options.sender.getConfig();
   });
 
-  app.put<{ Body: { displayName?: string; senderEmail?: string; replyToEmail?: string; sendingDomain?: string } }>(
+  app.put<{ Body: { companyName?: string; displayName?: string; senderEmail?: string; replyToEmail?: string; sendingDomain?: string } }>(
     "/api/sender",
     async (request, reply) => {
       if (!options.sender) return reply.code(503).send({ error: "Sender settings are unavailable." });
       try {
         return await options.sender.updateConfig({
+          companyName: request.body?.companyName ?? request.body?.displayName ?? "",
           displayName: request.body?.displayName ?? "",
           senderEmail: request.body?.senderEmail ?? "",
           replyToEmail: request.body?.replyToEmail ?? "",
