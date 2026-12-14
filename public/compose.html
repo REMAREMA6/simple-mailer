@@ -141,6 +141,7 @@
       templateEditingId: null,
       preview: null,
       providerQuota: null,
+      sendEnabled: false,
       activeOperationId: null,
       progressTimer: null
     };
@@ -232,6 +233,7 @@
       const context = await api("/api/composition/context");
       state.sender = context.sender;
       state.groups = context.groups;
+      state.sendEnabled = context.sendEnabled === true;
       const ready = context.sender.sender_verified;
       $("sender-context").textContent = context.sender.display_name && context.sender.sender_email
         ? "From: " + context.sender.display_name + " <" + context.sender.sender_email + "> · " + (ready
@@ -292,14 +294,15 @@
         catch (error) { state.providerQuota = null; quotaError = error; }
         const quotaReady = Boolean(state.providerQuota && !state.providerQuota.stale && state.providerQuota.remainingCredits > 0);
         const senderReady = Boolean(preview.sender.ready);
-        const canSend = senderReady && preview.recipientCount > 0 && quotaReady && !(preview.sendBlockedReasons || []).length;
+        const canSend = state.sendEnabled && senderReady && preview.recipientCount > 0 && quotaReady && !(preview.sendBlockedReasons || []).length;
         $("send-test-email").disabled = !canSend;
         $("send-test-email").textContent = "Send emails";
         $("send-result").textContent = "";
         $("preview-panel").classList.remove("hidden");
-        $("preview-status").textContent = canSend ? "Ready to start a saved send operation" : quotaError || !quotaReady ? "Sending paused — provider allowance unavailable" : "Sending blocked";
+        $("preview-status").textContent = canSend ? "Ready to start a saved send operation" : !state.sendEnabled ? "Sending disabled in this environment" : quotaError || !quotaReady ? "Sending paused — provider allowance unavailable" : "Sending blocked";
         $("preview-status").classList.toggle("blocked", !canSend);
         const blockedReasons = [...(preview.sendBlockedReasons || [])];
+        if (!state.sendEnabled) blockedReasons.push("Sending is disabled in this environment. The server has not enabled the send workflow.");
         if (quotaError) blockedReasons.push("Brevo account credits could not be verified. New submissions are paused.");
         else if (state.providerQuota?.stale) blockedReasons.push("The Brevo quota snapshot is stale. New submissions are paused until it refreshes.");
         else if (state.providerQuota && state.providerQuota.remainingCredits === 0) blockedReasons.push("Brevo reports no remaining send credits.");
