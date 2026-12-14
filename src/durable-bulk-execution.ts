@@ -113,7 +113,7 @@ export class DurableBulkExecutionService {
       : null;
 
     while (processed < batchLimit) {
-      let claim: Awaited<ReturnType<PostgresSendOperationRepository["claimNextAttempt"]>>;
+      let claim: Awaited<ReturnType<PostgresSendOperationRepository["claimNextAttempt"]>> | null = null;
       if (quotaScopes && rotatingProvider.selectQuotaScope) {
         let lastKind: "idle" | "quota_exhausted" | "cancelled" | "unknown_reconciliation_required" | "suppressed" = "idle";
         let claimed = false;
@@ -139,8 +139,8 @@ export class DurableBulkExecutionService {
           operationId, workerId, dailyLimit, this.leaseSeconds, this.quotaScope
         );
       }
-      if (claim.kind !== "claimed") {
-        stopReason = claim.kind;
+      if (!claim || claim.kind !== "claimed") {
+        stopReason = claim?.kind ?? stopReason;
         break;
       }
 
