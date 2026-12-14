@@ -78,8 +78,9 @@ try {
     };
     return route.fulfill({ json: sender });
   });
-  await page.route("**/api/gmail/connection", (route) => {
+  await page.route("**/api/gmail/connection", async (route) => {
     if (route.request().method() === "GET") return route.fulfill({ json: gmail });
+    if (route.request().method() === "PUT") await new Promise((resolve) => setTimeout(resolve, 650));
     if (route.request().method() === "DELETE") {
       gmail = { connected: false, email: null, accounts: [] };
       return route.fulfill({ status: 204, body: "" });
@@ -100,8 +101,15 @@ try {
   await page.locator("[data-sender-email]").nth(1).fill("second@gmail.com");
   await page.locator("[data-sender-password]").nth(1).fill("second-mock-password");
   await page.getByLabel("Reply-To email").fill("support@example.net");
-  await page.getByRole("button", { name: "Save settings" }).click();
+  const saveButton = page.locator("#save");
+  await saveButton.click();
+  await page.getByRole("button", { name: /Saving/ }).waitFor();
+  assert.equal(await saveButton.isDisabled(), true, "Save must be disabled during the request");
+  await page.locator("#save .save-spinner").waitFor();
+  await page.locator("#save-toast.visible").waitFor();
   await page.getByText("Gmail sender accounts saved and verified.").waitFor();
+  assert.equal(await saveButton.isDisabled(), false, "Save must be enabled again after completion");
+  assert.equal(await saveButton.getAttribute("aria-busy"), null);
   await page.getByText("2 Gmail sender accounts connected.").waitFor();
   await page.screenshot({ path: path.join(artifactsDir, "gmail-onboarding-desktop.png"), fullPage: true });
 
