@@ -40,10 +40,10 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 function renderServerState(html: string, state: Record<string, unknown>): string {
   const serialized = JSON.stringify(state)
     .replace(/</g, "\\u003c")
-    .replace(/\\u2028/g, "\\u2028")
-    .replace(/\\u2029/g, "\\u2029");
-  const script = `<script id="ssr-state" type="application/json">${serialized}</script>`;
-  return html.replace("</head>", `${script}\\n</head>`);
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+  const script = \`<script id="ssr-state" type="application/json">\${serialized}</script>\`;
+  return html.replace("</head>", \`\${script}\n</head>\`);
 }
 
 export function buildServer(options: {
