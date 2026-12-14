@@ -1090,15 +1090,13 @@ function renderInputValue(html: string, id: string, value: string): string {
 
 async function main() {
   const databaseUrl = process.env.DATABASE_URL;
-  const appDatabaseUrl = process.env.DATABASE_APP_URL?.trim();
   const pepper = process.env.RATE_LIMIT_PEPPER;
   if (!databaseUrl) throw new Error("DATABASE_URL is required.");
   if (!pepper || pepper.length < 32) throw new Error("RATE_LIMIT_PEPPER must contain at least 32 characters.");
 
   const pool = new Pool({ connectionString: databaseUrl, max: 10, ssl: { rejectUnauthorized: true } });
-  // Single-owner deployments can reuse DATABASE_URL; a dedicated app role remains optional.
-  const appPool = new Pool({ connectionString: appDatabaseUrl || databaseUrl, max: 10, ssl: { rejectUnauthorized: true } });
-  if (appDatabaseUrl && appDatabaseUrl !== databaseUrl) await assertRowLevelSecurityEnforced(appPool);
+  // One existing owner uses one database connection; no separate tenant role is needed.
+  const appPool = pool;
   const accountContext = new AccountContext();
   const accountDatabase = new AccountScopedDatabase(appPool, accountContext);
   const scopedPoolClient = accountDatabase as unknown as PoolClient;
