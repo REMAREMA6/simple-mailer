@@ -5,7 +5,7 @@ import { Pool } from "pg";
 import { PostgresCompositionRepository } from "../src/composition-repository.js";
 import { PostgresRecipientRepository } from "../src/recipient-repository.js";
 
-const databaseUrl = process.env.DATABASE_URL;
+const databaseUrl = process.env.DATABASE_TEST_URL;
 
 test("Neon persists individual/bulk drafts, per-send Reply-To and independent templates", {
   skip: !databaseUrl
