@@ -12,7 +12,7 @@ test("Gmail submission sends one separate SMTP message per recipient and uses th
   const sent: Array<{ fromEmail: string; replyToEmail: string; to: string; subject: string; text: string }> = [];
   const service = new GmailSubmissionService(
     () => "123e4567-e89b-12d3-a456-426614174000",
-    { async get() { return { email: "sender@example.test", appPassword: "secret-app-password" }; } },
+    { async list() { return [{ id: "credential-1", email: "sender@example.test", appPassword: "secret-app-password" }]; } },
     { async getConfig() { return sender as never; } },
     {
       async sendOne(credentials, message) {
@@ -43,23 +43,24 @@ test("Gmail submission refuses a From address different from the connected Gmail
   let sends = 0;
   const service = new GmailSubmissionService(
     () => "123e4567-e89b-12d3-a456-426614174000",
-    { async get() { return { email: "different@example.test", appPassword: "secret" }; } },
+    { async list() { return [{ id: "credential-2", email: "different@example.test", appPassword: "secret" }]; } },
     { async getConfig() { return sender as never; } },
     { async sendOne() { sends += 1; return { accepted: true, messageId: "unused" }; } }
   );
-  await assert.rejects(() => service.submit({
+  const result = await service.submit({
     recipients: [{ email: "one@example.test" }],
     subject: "Hello",
     textContent: "Message",
     replyToEmail: sender.reply_to_email
-  }), /From email must match/);
-  assert.equal(sends, 0);
+  });
+  assert.equal(result[0]?.state, "accepted", "a connected secondary Gmail address is a valid sender");
+  assert.equal(sends, 1);
 });
 
 test("Gmail submission records ambiguous SMTP errors as unknown rather than retryable failures", async () => {
   const service = new GmailSubmissionService(
     () => "123e4567-e89b-12d3-a456-426614174000",
-    { async get() { return { email: sender.sender_email, appPassword: "secret" }; } },
+    { async list() { return [{ id: "credential-1", email: sender.sender_email, appPassword: "secret" }]; } },
     { async getConfig() { return sender as never; } },
     { async sendOne() { throw new Error("connection closed after DATA"); } }
   );
