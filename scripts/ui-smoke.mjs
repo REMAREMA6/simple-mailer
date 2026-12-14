@@ -742,7 +742,9 @@ try {
   await composePage.reload();
   await composePage.getByRole("heading", { name: "Compose a message" }).waitFor();
   await composePage.getByRole("heading", { name: "Sending in progress" }).waitFor();
-  await composePage.getByText(/Restored saved operation/).waitFor();
+  await composePage.getByText("0 / 2 processed", { exact: true }).waitFor();
+  assert.match(await composePage.locator("#send-progress-stats").textContent(), /1 processing · 1 waiting/,
+    "Refreshing during a send must restore the persisted in-flight and queued counts.");
   await composePage.getByRole("button", { name: "Stop remaining sends" }).click();
   await composePage.getByRole("heading", { name: "Sending stopped" }).waitFor();
   await composePage.getByText(/1 not sent/).waitFor();
