@@ -8,6 +8,7 @@ import {
 class FakeSenderRepository implements SenderRepository {
   config: SenderConfig = {
     id: 1,
+    company_name: "",
     display_name: "",
     sender_email: "",
     reply_to_email: "",
@@ -24,10 +25,11 @@ class FakeSenderRepository implements SenderRepository {
   async getConfig() { return { ...this.config }; }
 
   async updateConfig(input: {
-    displayName: string; senderEmail: string; replyToEmail: string; sendingDomain: string;
+    companyName: string; displayName: string; senderEmail: string; replyToEmail: string; sendingDomain: string;
   }) {
     this.config = {
       ...this.config,
+      company_name: input.companyName,
       display_name: input.displayName,
       sender_email: input.senderEmail,
       reply_to_email: input.replyToEmail,
@@ -59,6 +61,7 @@ class FakeSenderRepository implements SenderRepository {
 async function configuredRepository() {
   const repository = new FakeSenderRepository();
   await repository.updateConfig({
+    companyName: "Mailer Company",
     displayName: "Mailer Team",
     senderEmail: "mailer@example.com",
     replyToEmail: "replies@example.net",
@@ -81,6 +84,7 @@ test("sender settings normalize values and reset stale verification", async () =
     sendingDomain: "EXAMPLE.COM."
   });
 
+  assert.equal(updated.company_name, "Example Team");
   assert.equal(updated.display_name, "Example Team");
   assert.equal(updated.sender_email, "mailer@example.com");
   assert.equal(updated.reply_to_email, "replies@example.net");
