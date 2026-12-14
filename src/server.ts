@@ -476,7 +476,9 @@ export function buildServer(options: {
     if (!options.gmailConnection) return reply.code(503).send({ error: "Gmail connection is not configured on this service yet." });
     const accountId = request.authSession?.account_id;
     if (!accountId) return reply.code(401).send({ error: "Authentication required." });
-    await options.gmailConnection.disconnect(accountId);
+    const query = request.query as { email?: unknown };
+    const email = typeof query.email === "string" ? query.email : undefined;
+    await options.gmailConnection.disconnect(accountId, email);
     return reply.code(204).send();
   });
 
@@ -538,9 +540,6 @@ export function buildServer(options: {
         ]);
         if (!gmail.connected || !gmail.email) {
           return reply.code(409).send({ error: "Connect your Gmail account in Settings before sending." });
-        }
-        if (senderConfig.sender_email.trim().toLowerCase() !== gmail.email) {
-          return reply.code(409).send({ error: "Your From email must match the Gmail account connected in Settings." });
         }
         if (!senderConfig.display_name.trim() || !senderConfig.reply_to_email.trim()) {
           return reply.code(409).send({ error: "Complete your sender name and Reply-To email in Settings before sending." });
