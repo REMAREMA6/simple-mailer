@@ -1,0 +1,38 @@
+name: GitHub email sender
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: simple-mailer-gmail-queue
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      GMAIL_CREDENTIAL_ENCRYPTION_KEY: ${{ secrets.GMAIL_CREDENTIAL_ENCRYPTION_KEY }}
+      APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+      GMAIL_SENDING_ENABLED: "true"
+      BULK_WORKER_ONCE: "true"
+      BULK_WORKER_OPERATION_LIMIT: "10"
+      BULK_WORKER_BATCH_LIMIT: "50"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: vercel
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.19.0"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --include=dev --no-audit --no-fund
+      - name: Build worker
+        run: npm run build
+      - name: Process queued Gmail sends
+        run: npm run worker
