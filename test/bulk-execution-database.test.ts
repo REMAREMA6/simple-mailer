@@ -51,6 +51,11 @@ test("bulk execution claims are quota-limited, cancellable, recover conservative
       not_attempted: 1, unknown: 0, bounced: 0
     });
 
+    const operational = await repository.getOperationalSummary();
+    assert.ok(operational.failedLast30Days >= 1, "recent provider rejections should be visible in the operational summary");
+    assert.ok(operational.notSentLast30Days >= 1, "quota-blocked recipients should be visible as not sent");
+    assert.ok(Number.isInteger(operational.processing) && Number.isInteger(operational.waiting));
+
     await client.query("DELETE FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope = $1", [quotaScope]);
 
     const cancelledOperation = await repository.createOperation({
