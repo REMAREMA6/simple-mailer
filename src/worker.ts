@@ -27,7 +27,7 @@ function delay(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
-async function main(): Promise<void> {
+export async function startGmailWorker(): Promise<void> {
   const ownerDatabaseUrl = process.env.DATABASE_URL;
   const appDatabaseUrl = process.env.DATABASE_APP_URL?.trim();
   const encryptionKey = process.env.GMAIL_CREDENTIAL_ENCRYPTION_KEY;
@@ -135,7 +135,7 @@ async function main(): Promise<void> {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main().catch((error: unknown) => {
+  startGmailWorker().catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : "Background worker failed.");
     process.exitCode = 1;
   });
