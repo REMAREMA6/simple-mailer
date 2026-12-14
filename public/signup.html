@@ -3,66 +3,102 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Create your Simple Mailer account</title>
   <meta name="color-scheme" content="light">
+  <title>Create your Simple Mailer account</title>
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <link rel="stylesheet" href="/static/theme.css">
 </head>
 <body class="center">
   <main>
-    <h1>Create your account</h1>
-    <p>This private signup link was issued to you. It can be used once and will expire.</p>
-    <form id="signup" hidden>
-      <label for="email">Email address</label>
-      <input id="email" name="email" type="email" autocomplete="email" required maxlength="320">
-      <label for="password">Create a password</label>
-      <input id="password" name="password" type="password" autocomplete="new-password" minlength="14" maxlength="1024" required>
-      <button id="submit" type="submit">Create account</button>
+    <div class="brand">Simple Mailer</div>
+    <h1 id="heading">Create your account</h1>
+    <p id="intro">Sign up with your name, email and password. We'll email you a verification code.</p>
+    <form id="signup-form">
+      <section id="details">
+        <label for="name">Your name</label>
+        <input id="name" name="name" type="text" autocomplete="name" required maxlength="70">
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" autocomplete="email" required maxlength="320">
+        <label for="password">Create a password</label>
+        <input id="password" name="password" type="password" autocomplete="new-password" minlength="14" maxlength="1024" required>
+        <button id="request-code" type="submit">Send verification code</button>
+      </section>
+      <section id="verification" hidden>
+        <label for="code">Verification code</label>
+        <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+        <button id="verify" type="button">Verify email and create account</button>
+        <button id="back" class="secondary" type="button">Back</button>
+      </section>
     </form>
-    <div id="status" role="status" aria-live="polite"></div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <p>Already have an account? <a href="/login">Sign in</a></p>
   </main>
   <script>
-    const tokenMatch = location.hash.match(/^#token=([A-Za-z0-9_-]{43})$/);
-    const token = tokenMatch?.[1] || "";
-    const form = document.getElementById("signup");
-    const status = document.getElementById("status");
-    const button = document.getElementById("submit");
-    // Keep the one-time credential in memory only; remove it from browser history immediately.
-    const hasTokenFragment = Boolean(tokenMatch);
-    if (hasTokenFragment) {
-      form.hidden = false;
-      history.replaceState(null, "", "/signup");
-    } else {
-      status.textContent = "This signup link is missing or invalid. Ask the administrator for a new link.";
+    const $ = (id) => document.getElementById(id);
+    const form = $("signup-form");
+    const status = $("status");
+    let pendingEmail = "";
+
+    function showError(message) {
+      status.textContent = message;
+      status.style.color = "#b42318";
     }
-    form.addEventListener("submit", async (event) => {
+
+    $("signup-form").addEventListener("submit", async (event) => {
       event.preventDefault();
-      button.disabled = true;
-      status.textContent = "Creating your account…";
+      $("request-code").disabled = true;
+      status.textContent = "Sending verification code…";
       try {
-        const response = await fetch("/auth/signup", {
+        const response = await fetch("/auth/signup/request-code", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
-            token,
-            email: document.getElementById("email").value,
-            password: document.getElementById("password").value
+            displayName: $("name").value,
+            email: $("email").value,
+            password: $("password").value
           })
         });
         const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Signup could not be completed.");
-        history.replaceState(null, "", "/signup");
-        form.hidden = true;
+        if (!response.ok) throw new Error(result.error || "Unable to send verification code.");
+        pendingEmail = $("email").value.trim();
+        $("details").hidden = true;
+        $("verification").hidden = false;
+        $("heading").textContent = "Check your email";
+        $("intro").textContent = "Enter the six-digit code we sent to " + pendingEmail + ".";
+        status.textContent = "Verification code sent. It expires in 10 minutes.";
         status.style.color = "#126b34";
-        status.textContent = "Your account is ready. You can now sign in.";
-        const link = document.createElement("a");
-        link.href = "/login";
-        link.textContent = "Go to sign in";
-        status.append(" ", link);
+        $("code").focus();
       } catch (error) {
-        status.textContent = error instanceof Error ? error.message : "Signup could not be completed.";
-        button.disabled = false;
+        showError(error instanceof Error ? error.message : "Unable to send verification code.");
+        $("request-code").disabled = false;
       }
+    });
+
+    $("verify").addEventListener("click", async () => {
+      $("verify").disabled = true;
+      status.textContent = "Verifying your email…";
+      try {
+        const response = await fetch("/auth/signup/verify", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ email: pendingEmail, code: $("code").value })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Unable to verify your email.");
+        location.replace(result.redirect || "/onboarding");
+      } catch (error) {
+        showError(error instanceof Error ? error.message : "Unable to verify your email.");
+        $("verify").disabled = false;
+      }
+    });
+
+    $("back").addEventListener("click", () => {
+      $("verification").hidden = true;
+      $("details").hidden = false;
+      $("heading").textContent = "Create your account";
+      $("intro").textContent = "Sign up with your name, email and password. We'll email you a verification code.";
+      status.textContent = "";
+      $("request-code").disabled = false;
     });
   </script>
 </body>
