@@ -75,6 +75,7 @@ export function buildServer(options: {
     });
   }
   app.addHook("onSend", async (request, reply, payload) => {
+    reply.header("Cache-Control", request.authSession ? "private, no-store, max-age=0" : "no-store");
     if (request.authSession) {
       reply.header("Cache-Control", "private, no-store, max-age=0");
       reply.header("Pragma", "no-cache");
