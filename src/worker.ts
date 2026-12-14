@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Pool, type PoolClient } from "pg";
-import { AccountContext, AccountScopedDatabase, assertRowLevelSecurityEnforced } from "./account-database.js";
+import { AccountContext, AccountScopedDatabase } from "./account-database.js";
 import { GmailCredentialCipher } from "./gmail-credential-crypto.js";
 import { GmailCredentialRepository } from "./gmail-credential-repository.js";
 import { GmailSmtpService } from "./gmail-smtp.js";
