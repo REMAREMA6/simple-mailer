@@ -296,6 +296,7 @@
       }
     }
     $("preview-composition").addEventListener("click", previewComposition);
+    $("send-now").addEventListener("click", async () => { await previewComposition(); if (state.preview && state.preview.sender.ready && state.preview.recipientCount > 0) $("send-test-email").click(); });
 
     $("send-test-email").addEventListener("click", async () => {
       const preview = state.preview;
