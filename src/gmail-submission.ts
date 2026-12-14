@@ -13,8 +13,28 @@ export class GmailSubmissionService {
     private readonly accountId: () => string | null,
     private readonly credentials: Pick<GmailCredentialRepository, "list">,
     private readonly sender: Pick<SenderService, "getConfig">,
-    private readonly smtp: Pick<GmailSmtpService, "sendOne">
+    private readonly smtp: Pick<GmailSmtpService, "sendOne">,
+    private readonly quotaReader?: { getDailyQuotaUsage(scope: string): Promise<{ reservedCount: number; dailyLimit: number | null }> }
   ) {}
+
+  async getQuotaUsage(dailyLimit = 480): Promise<Array<{ id: string; email: string; used: number; limit: number; percent: number }>> {
+    const accountId = this.accountId();
+    if (!accountId) throw new GmailSmtpError("Your account session has expired. Sign in again.");
+    if (!Number.isSafeInteger(dailyLimit) || dailyLimit < 1) throw new GmailSmtpError("The Gmail daily quota is unavailable.");
+    const credentials = await this.credentials.list(accountId);
+    return Promise.all(credentials.map(async (credential) => {
+      const scope = this.quotaScopeFor(accountId, credential.email);
+      const usage = await this.quotaReader?.getDailyQuotaUsage(scope);
+      const used = Math.min(dailyLimit, Math.max(0, usage?.reservedCount ?? 0));
+      return {
+        id: credential.id,
+        email: credential.email,
+        used,
+        limit: dailyLimit,
+        percent: Math.min(100, Math.round((used / dailyLimit) * 100))
+      };
+    }));
+  }
 
   assertRecipientsAllowed(recipients: SubmissionRecipient[]): SubmissionRecipient[] {
     if (!Array.isArray(recipients) || recipients.length < 1 || recipients.length > 5000) {
