@@ -98,7 +98,7 @@ test("authenticated dashboard endpoints expose provider quota and persisted queu
     auth: { login: async () => { throw new Error("Not used."); }, authenticate: async () => ({ id: "session", account_id: "account", email: "owner@example.invalid" }), logout: async () => {} },
     providerQuota: {
       async getQuota() {
-        return { planType: "free", planLabel: "Free", dailyLimit: 300, usedToday: 6, remainingCredits: 294, resetDescription: "Daily reset", periodEndsAt: null, checkedAt: "2026-12-14T01:00:00.000Z", cached: false, stale: false };
+        return { planType: "free", planLabel: "Free", dailyLimit: 300, usedToday: 0, remainingCredits: 300, resetDescription: "Daily reset", periodEndsAt: null, checkedAt: "2026-12-14T01:00:00.000Z", cached: false, stale: false };
       }
     },
     operationalSummary: {
