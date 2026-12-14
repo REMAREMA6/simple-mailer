@@ -430,7 +430,8 @@
       const recipients = preview.recipients.map((recipient) => ({
         email: recipient.email,
         ...(recipient.name ? { name: recipient.name } : {}),
-        ...(recipient.occurrenceKey ? { occurrenceKey: recipient.occurrenceKey } : {})
+        ...(recipient.occurrenceKey ? { occurrenceKey: recipient.occurrenceKey } : {}),
+        ...(recipient.contactId ? { contactId: recipient.contactId } : {})
       }));
       const largeBatch = recipients.length >= 50;
       const messageNoun = recipients.length === 1 ? "message" : "messages";
