@@ -128,6 +128,7 @@ let drafts = [];
 let templates = [];
 let senderConfig = {
   id: 1,
+  company_name: "Example Company",
   display_name: "Example Team",
   sender_email: "mailer@example.com",
   reply_to_email: "replies@example.net",
@@ -162,12 +163,6 @@ try {
 
   await context.route("**/auth/session", async (route) => route.fulfill({ json: { email: "owner@example.test" } }));
   let gmailConnection = { connected: false, email: null, accounts: [] };
-  await context.route("**/auth/signup/request-code", async (route) =>
-    route.fulfill({ status: 202, json: { codeSent: true } })
-  );
-  await context.route("**/auth/signup/verify", async (route) =>
-    route.fulfill({ json: { verified: true, redirect: "/onboarding" } })
-  );
   await context.route("**/api/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -502,6 +497,7 @@ try {
     if (url.pathname === "/api/sender" && method === "PUT") {
       senderConfig = {
         ...senderConfig,
+        company_name: body.companyName,
         display_name: body.displayName,
         sender_email: body.senderEmail,
         sending_domain: body.sendingDomain,
@@ -538,40 +534,32 @@ try {
   assert.equal(homeMobileOverflow, false, "Home page should not overflow horizontally on mobile.");
 
   // Public email-code signup and optional Gmail onboarding.
-  const signupPage = await context.newPage();
-  signupPage.on("pageerror", (error) => pageErrors.push(error.message));
-  await signupPage.goto(baseUrl + "/signup");
-  await signupPage.getByRole("heading", { name: "Create your account" }).waitFor();
-  await signupPage.getByLabel("Your name").fill("New Client");
-  await signupPage.getByLabel("Email address").fill("new-client@example.test");
-  await signupPage.getByLabel("Create a password").fill("a-strong-test-password");
-  await signupPage.getByRole("button", { name: "Send verification code" }).click();
-  await signupPage.getByRole("heading", { name: "Check your email" }).waitFor();
-  await signupPage.getByLabel("Verification code").fill("123456");
-  await signupPage.getByRole("button", { name: "Verify email and create account" }).click();
-  await signupPage.waitForURL("**/onboarding");
-  await signupPage.getByRole("heading", { name: "Set up your sending profile" }).waitFor();
-  await signupPage.getByLabel("Your name").fill("New Client");
-  await signupPage.getByLabel("From email (Gmail account)").fill("mailer@gmail.com");
-  await signupPage.getByLabel("Reply-To email").fill("support@example.net");
-  await signupPage.getByRole("button", { name: "Save settings" }).click();
-  await signupPage.getByText("Sender and Reply-To settings saved. Gmail connection was not changed.").waitFor();
-  await signupPage.getByText("No Gmail accounts are connected.").waitFor();
-  await captureScreenshot(signupPage, "onboarding-desktop.png");
-  await signupPage.setViewportSize({ width: 390, height: 844 });
-  await captureScreenshot(signupPage, "onboarding-mobile.png", false);
-  const onboardingOverflow = await signupPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  const onboardingPage = await context.newPage();
+  onboardingPage.on("pageerror", (error) => pageErrors.push(error.message));
+  await onboardingPage.goto(baseUrl + "/onboarding");
+  await onboardingPage.getByRole("heading", { name: "Set up your sending profile" }).waitFor();
+  await onboardingPage.getByLabel("Company name").fill("New Client Company");
+  await onboardingPage.getByLabel("Sender display name").fill("New Client");
+  await onboardingPage.getByLabel("From email (Gmail account)").fill("mailer@gmail.com");
+  await onboardingPage.getByLabel("Reply-To email").fill("support@example.net");
+  await onboardingPage.getByRole("button", { name: "Save settings" }).click();
+  await onboardingPage.getByText("Sender and Reply-To settings saved. Gmail connection was not changed.").waitFor();
+  await onboardingPage.getByText("No Gmail accounts are connected.").waitFor();
+  await captureScreenshot(onboardingPage, "onboarding-desktop.png");
+  await onboardingPage.setViewportSize({ width: 390, height: 844 });
+  await captureScreenshot(onboardingPage, "onboarding-mobile.png", false);
+  const onboardingOverflow = await onboardingPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(onboardingOverflow, false, "Onboarding should not overflow horizontally on mobile.");
 
-  await signupPage.goto(baseUrl + "/settings/gmail");
-  await signupPage.getByRole("heading", { name: "Gmail sending settings" }).waitFor();
-  await signupPage.getByLabel("Gmail App Password").fill("mock-app-password");
-  await signupPage.getByRole("button", { name: "Save settings" }).click();
-  await signupPage.getByText("Settings saved and Gmail connection verified.").waitFor();
-  await signupPage.getByText("1 Gmail sender account connected.").waitFor();
-  await signupPage.getByText("mailer@gmail.com").waitFor();
-  await captureScreenshot(signupPage, "gmail-settings-desktop.png");
-  await signupPage.close();
+  await onboardingPage.goto(baseUrl + "/settings/gmail");
+  await onboardingPage.getByRole("heading", { name: "Gmail sending settings" }).waitFor();
+  await onboardingPage.getByLabel("Gmail App Password").fill("mock-app-password");
+  await onboardingPage.getByRole("button", { name: "Save settings" }).click();
+  await onboardingPage.getByText("Settings saved and Gmail connection verified.").waitFor();
+  await onboardingPage.getByText("1 Gmail sender account connected.").waitFor();
+  await onboardingPage.getByText("mailer@gmail.com").waitFor();
+  await captureScreenshot(onboardingPage, "gmail-settings-desktop.png");
+  await onboardingPage.close();
 
   // Contacts, derived groups and CSV preview/finalization.
   await page.goto(baseUrl + "/settings/recipients");
