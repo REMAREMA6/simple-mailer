@@ -18,9 +18,9 @@
       <p id="page-intro">Add your sender display name, then enter each Gmail address with the Google App Password for that same account. Use “Add sender” to create another sender card. The Reply-To address never needs an App Password.</p>
       <form id="settings-form">
         <label for="companyName">Company name</label>
-        <input id="companyName" maxlength="100" autocomplete="organization" required>
+        <input id="companyName" maxlength="100" autocomplete="organization" placeholder="e.g. Acme Studio" required>
         <label for="displayName">Sender display name</label>
-        <input id="displayName" maxlength="70" autocomplete="name" required>
+        <input id="displayName" maxlength="70" autocomplete="name" placeholder="e.g. Acme Support Team" required>
         <div class="actions" style="align-items:center;justify-content:space-between"><h2>Gmail sender accounts</h2><button id="add-sender" class="secondary" type="button">＋ Add sender</button></div>
         <p class="muted">Each sender is a Gmail address paired with the Google App Password for that exact account.</p>
         <div id="sender-forms"><div class="sender-entry panel" data-sender-entry>
@@ -29,7 +29,7 @@
           <label>Google App Password for this Gmail address</label><input type="password" data-sender-password maxlength="256" autocomplete="new-password" placeholder="Paste this account's 16-character App Password">
         </div></div>
         <label for="replyToEmail">Reply-To email</label>
-        <input id="replyToEmail" type="email" maxlength="320" autocomplete="email" required>
+        <input id="replyToEmail" type="email" maxlength="320" autocomplete="email" placeholder="replies@example.com" required>
         <div class="actions">
           <button id="save" type="submit">Save settings</button>
           <button id="disconnect" class="secondary" type="button">Disconnect all Gmail accounts</button>
