@@ -1,0 +1,123 @@
+{
+  "checkedAt": "2026-12-14T09:07:53Z",
+  "environment": "https://simple-mailer-3q2c.onrender.com/settings/recipients",
+  "method": "Attached to the visible Chrome session over CDP, opened the CSV import tab, selected each CSV through the real file input, and clicked Preview CSV. No group was finalized or created.",
+  "cases": [
+    {
+      "name": "valid",
+      "bytes": 51,
+      "response": {
+        "status": 200,
+        "body": {
+          "totalRows": 2,
+          "validCount": 2,
+          "duplicateCount": 0,
+          "invalidCount": 0,
+          "eligibleIfAllowed": 2,
+          "eligibleIfRejected": 2,
+          "rows": [
+            { "rowNumber": 2, "email": "one@example.com", "name": "One", "status": "valid" },
+            { "rowNumber": 3, "email": "two@example.com", "name": "Two", "status": "valid" }
+          ]
+        }
+      },
+      "ui": {
+        "message": "Preview ready. Invalid rows will be excluded.",
+        "previewVisible": true,
+        "summary": { "rows": 2, "uniqueValid": 2, "duplicates": 0, "invalid": 0, "keepIfAllowed": 2, "keepIfRejected": 2 }
+      }
+    },
+    {
+      "name": "invalid-rows",
+      "bytes": 52,
+      "response": {
+        "status": 200,
+        "body": {
+          "totalRows": 2,
+          "validCount": 1,
+          "duplicateCount": 0,
+          "invalidCount": 1,
+          "eligibleIfAllowed": 1,
+          "eligibleIfRejected": 1,
+          "rows": [
+            { "rowNumber": 2, "rawEmail": "not-an-email", "email": null, "name": "Bad", "status": "invalid", "reason": "Email address is invalid or empty." },
+            { "rowNumber": 3, "email": "valid@example.com", "name": "Valid", "status": "valid" }
+          ]
+        }
+      },
+      "ui": {
+        "message": "Preview ready. Invalid rows will be excluded.",
+        "previewVisible": true,
+        "summary": { "rows": 2, "uniqueValid": 1, "duplicates": 0, "invalid": 1, "keepIfAllowed": 1, "keepIfRejected": 1 }
+      }
+    },
+    {
+      "name": "duplicates",
+      "bytes": 56,
+      "response": {
+        "status": 200,
+        "body": {
+          "totalRows": 2,
+          "validCount": 1,
+          "duplicateCount": 1,
+          "invalidCount": 0,
+          "eligibleIfAllowed": 2,
+          "eligibleIfRejected": 1,
+          "rows": [
+            { "rowNumber": 2, "email": "dup@example.com", "name": "First", "status": "valid" },
+            { "rowNumber": 3, "email": "dup@example.com", "name": "Second", "status": "duplicate", "duplicateOfRow": 2, "reason": "Duplicate of row 2." }
+          ]
+        }
+      },
+      "ui": {
+        "message": "Preview ready. Invalid rows will be excluded.",
+        "previewVisible": true,
+        "duplicateChoiceVisible": true,
+        "summary": { "rows": 2, "uniqueValid": 1, "duplicates": 1, "invalid": 0, "keepIfAllowed": 2, "keepIfRejected": 1 }
+      }
+    },
+    {
+      "name": "malformed-header",
+      "bytes": 9,
+      "response": {
+        "status": 400,
+        "body": { "error": "CSV must contain exactly one required Email column." }
+      },
+      "ui": {
+        "message": "CSV must contain exactly one required Email column.",
+        "previewVisible": false
+      }
+    },
+    {
+      "name": "empty",
+      "bytes": 0,
+      "response": {
+        "status": 400,
+        "body": { "error": "CSV must contain a header and at least one recipient row." }
+      },
+      "ui": {
+        "message": "CSV must contain a header and at least one recipient row.",
+        "previewVisible": false
+      }
+    },
+    {
+      "name": "oversized-1.39mb",
+      "bytes": 1388901,
+      "rowCount": 40000,
+      "response": {
+        "status": 413,
+        "body": {
+          "statusCode": 413,
+          "code": "FST_ERR_CTP_BODY_TOO_LARGE",
+          "error": "Payload Too Large",
+          "message": "Request body is too large"
+        }
+      },
+      "ui": {
+        "message": "Payload Too Large",
+        "previewVisible": false
+      }
+    }
+  ],
+  "conclusion": "Valid, invalid, duplicate, malformed-header, and empty cases behave as expected. A 1,388,901-byte CSV inside the documented 2 MB limit is rejected by the server's 1 MiB request-body limit with an unhelpful 413. This is tracked as finding F11 / issue #76."
+}

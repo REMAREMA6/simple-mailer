@@ -16,6 +16,7 @@ production application was exercised through the owner's signed-in visible Chrom
 | Compose — review | Recipient counts, separate-message count, sender, Reply-To, subject, body, quota, unsubscribe note, close/Escape | `evidence/compose-validation.json`, `evidence/compose-behavior.json` |
 | Compose — recovery/autosave | Recovered composition after refresh; autosave status; state preserved across mode switch | `inventory/compose-inspect.json`, `evidence/compose-behavior.json` |
 | History | List, detail panel, recipient outcome, provider-event section, refresh | `evidence/history.json` |
+| CSV import preview | Valid, invalid, duplicate, malformed header, empty, and 1.39 MB body-limit case; finalize not run | `evidence/csv-preview.json` |
 | Contacts | Add, duplicate rejection, search, no-results state, edit, delete, confirmation, tabs | `evidence/contacts.json` |
 | Sender settings | Load, native validation, verification refresh, readiness panel, provider verification panel | `evidence/sender.json` |
 | Responsive | Sender at 390 px; history and contacts at 390 px, including scroll-container reachability; initial desktop widths | `evidence/sender.json`, `evidence/history.json`, `evidence/contacts.json`, `evidence/responsive-tables.json` |
@@ -38,6 +39,7 @@ the live deployment, not a local or mocked environment.
 | F8 — contacts duplicate error is sticky | Low | #71 |
 | F9 — history/contacts table overflow at 390 px | — | Not a defect; tables scroll inside `.table-wrap` |
 | F10 — public favicon returns 401 | Low | #72 |
+| F11 — CSV size promise exceeds the server body limit | Medium | #76 |
 
 ### F1 — Critical: the live state contradicts the production-sending gate
 
@@ -158,6 +160,19 @@ client sees.
 
 Evidence: `evidence/unauthenticated.json` (`/static/favicon.svg`, `/static/theme.css`).
 
+### F11 — Medium: the CSV UI promises 2 MB but the server rejects files over 1 MiB
+
+**Production-verified.** The CSV import page says “Maximum 2 MB and 5,000 recipient rows.” A
+1,388,901-byte (1.32 MiB) CSV with valid rows is rejected with `413 Payload Too Large` and the UI
+shows only “Payload Too Large.” Fastify's default request-body limit is 1 MiB, and the CSV parser's
+own 2 MB check never runs. A file inside the documented limit cannot be previewed or imported.
+
+Valid, invalid, duplicate, malformed-header, and empty CSVs behave correctly. The failure is
+specifically the 1–2 MiB range.
+
+Evidence: `evidence/csv-preview.json`, `evidence/live-api-snapshot.json`; code at
+`src/recipients.ts:145` and the import routes in `src/server.ts`.
+
 ## Access-control observations (not yet classified as defects)
 
 - `/admin/invitations` is a public page. The create/revoke APIs require a separate bearer key
@@ -197,7 +212,7 @@ defects:
 | Real single, multi, and group sends | Need access to the owner-controlled inboxes (`owner-recipient-a@example.invalid`, `owner-recipient-b@example.invalid`) or owner confirmation of arrival. The automation Chrome is signed in only as the sender account. |
 | Inbox arrival and spam/promotions placement | Same inbox-access blocker; provider acceptance alone is not sufficient. |
 | Delivery webhook | Not registered/verified; provider events absent from the live operation. |
-| CSV import preview/finalize and 1–2 MB boundary | Not yet exercised; finalizing creates a server-persisted group, so cleanup must be agreed. |
+| CSV import finalize | Preview is tested, including the 1.39 MB size failure (F11 / #76). Finalizing creates a server-persisted group, so cleanup must be agreed. |
 | Drafts and templates CRUD | Not yet exercised end to end. |
 | Group creation and group send | Not yet exercised; the UI has no group delete, so test-data cleanup must be agreed. |
 | Admin invitation create/revoke | Requires the administrator key; not held by the audit session. |
@@ -209,9 +224,9 @@ defects:
 
 ## Next actions
 
-1. Defect issues are filed: #66 (F1), #67 (F4), #68 (F5), #69 (F6), #70 (F7), #71 (F8), and
-   #72 (F10). F2 is linked to existing #20; F3 is linked to existing #52. F9 was checked and
-   closed as not a defect: both tables scroll inside `.table-wrap` at 390 px.
+1. Defect issues are filed: #66 (F1), #67 (F4), #68 (F5), #69 (F6), #70 (F7), #71 (F8),
+   #72 (F10), and #76 (F11). F2 is linked to existing #20; F3 is linked to existing #52. F9 was
+   checked and closed as not a defect: both tables scroll inside `.table-wrap` at 390 px.
 2. Fix the small UI/accessibility defects through branches and PRs; deploy and re-verify on
    production.
 3. Ask the owner for a decision on F1 and F2/F3: whether to make real-recipient sending explicit,

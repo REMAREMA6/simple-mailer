@@ -30,6 +30,7 @@ progresses; it is not the final report and does not claim completion.
 | `evidence/live-api-snapshot.json` | Live API responses, readiness/sender/quota/context, authenticated page headers, latest operation detail |
 | `evidence/unauthenticated.json` | Unauthenticated route/API access checks, public static assets, public/admin/signup headers |
 | `evidence/responsive-tables.json` | 390 px scroll-container measurements for history and contacts tables |
+| `evidence/csv-preview.json` | CSV preview: valid, invalid, duplicate, malformed header, empty, and 1.39 MB body-limit cases |
 
 ## Defect tracking
 
