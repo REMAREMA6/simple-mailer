@@ -113,7 +113,7 @@ export function buildServer(options: {
       || (pathname === "/auth/signup" && request.method === "POST")
       || (pathname === "/auth/signup/request-code" && request.method === "POST")
       || (pathname === "/auth/signup/verify" && request.method === "POST")
-      || (request.method === "POST" && /^\\/api\\/internal\\/github-runner\\/batches\\/[0-9a-f-]+\\/(claim|report)$/.test(pathname))) return;
+      || (request.method === "POST" && /^\/api\/internal\/github-runner\/batches\/[0-9a-f-]+\/(claim|report)$/.test(pathname))) return;
 
     if ((request.method === "GET" && /^\/unsubscribe\/[^/]+$/.test(pathname))
       || (request.method === "POST" && /^\/unsubscribe\/[^/]+\/confirm$/.test(pathname))) return;
