@@ -15,10 +15,10 @@ function fixture() {
   }));
   const operation: SendOperationRecord = {
     id: operationId, status: "queued", subject_snapshot: "Queued demo", body_snapshot: "Plain text",
-    reply_to_email_snapshot: "reply@example.invalid", recipient_total: attempts.length,
+    reply_to_email_snapshot: "reply@example.invalid", include_unsubscribe_link: true, recipient_total: attempts.length,
     created_at: now, started_at: null, completed_at: null, attempts
   };
-  const calls: Array<{ to: Array<{ email: string }>; replyTo: { email: string }; textContent: string; headers?: Record<string, string> }> = [];
+  const calls: Array<{ to: Array<{ email: string }>; replyTo: { email: string }; textContent: string; htmlContent?: string; headers?: Record<string, string> }> = [];
   const repository = {
     async listRunnableOperations() { return [operation.id]; },
     async findSuppressedRecipients() { return []; },
@@ -59,7 +59,7 @@ function fixture() {
   };
   const provider = new BrevoSubmissionService({ async assertReadyForSend() { return sender; } },
     "mock-provider-key", async (_url, init) => {
-      const payload = JSON.parse(String(init?.body)) as { to: Array<{ email: string }>; replyTo: { email: string }; textContent: string; headers?: Record<string, string> };
+      const payload = JSON.parse(String(init?.body)) as { to: Array<{ email: string }>; replyTo: { email: string }; textContent: string; htmlContent?: string; headers?: Record<string, string> };
       calls.push(payload);
       return new Response(JSON.stringify({ messageId: `mock-${calls.length}` }), { status: 201 });
     });
@@ -75,7 +75,9 @@ test("bulk worker submits one recipient per request and persists each accepted o
   assert.ok(f.calls.every((call) => call.to[0]?.email === "owner@example.invalid"));
   assert.ok(f.calls.every((call) => call.replyTo.email === "reply@example.invalid"));
   assert.ok(f.calls.every((call) => call.textContent.includes("https://demo.example.invalid/unsubscribe/")));
-  assert.ok(f.calls.every((call) => call.textContent === "Plain text\n\nTo unsubscribe from future emails, visit: https://demo.example.invalid/unsubscribe/mock-token"));
+  assert.ok(f.calls.every((call) => call.textContent === "Plain text\n\nUnsubscribe: https://demo.example.invalid/unsubscribe/mock-token"));
+  assert.ok(f.calls.every((call) => call.htmlContent?.includes('<a href="https://demo.example.invalid/unsubscribe/mock-token"')));
+  assert.ok(f.calls.every((call) => call.htmlContent?.includes("Unsubscribe</a>")));
   assert.deepEqual(f.calls.map((call) => call.headers?.["X-Mailin-custom"]), f.attempts.map((attempt) => `simple-mailer-attempt:${attempt.id}`));
   assert.deepEqual(f.attempts.map((attempt) => attempt.status), ["accepted", "accepted"]);
   assert.deepEqual(result.progress, {
@@ -84,6 +86,20 @@ test("bulk worker submits one recipient per request and persists each accepted o
   assert.equal(result.operation.status, "completed");
 });
 
+
+
+test("bulk worker omits unsubscribe token and link when the sender opts out", async () => {
+  const f = fixture();
+  f.operation.include_unsubscribe_link = false;
+  let issued = 0;
+  const service = new DurableBulkExecutionService(f.provider, f.repository, 10, {
+    async issueForAttempt() { issued += 1; return "https://demo.example.invalid/unsubscribe/should-not-exist"; }
+  });
+  await service.execute(f.operation.id, "worker-no-unsubscribe-test", 10);
+  assert.equal(issued, 0, "No unsubscribe token should be created when the option is off.");
+  assert.ok(f.calls.every((call) => call.textContent === "Plain text"));
+  assert.ok(f.calls.every((call) => !call.htmlContent?.includes("Unsubscribe")));
+});
 
 test("background worker polls queued operations and processes them through the durable execution service", async () => {
   const f = fixture();
