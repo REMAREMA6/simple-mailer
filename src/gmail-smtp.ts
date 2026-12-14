@@ -235,7 +235,9 @@ export class GmailSmtpService {
       });
       return { accepted: true, messageId: result.messageId };
     } catch (error) {
-      throw new GmailSmtpError(smtpFailureMessage(error, "submission"));
+      const reason = smtpFailureMessage(error, "submission");
+      console.error(JSON.stringify({ event: "gmail_python_smtp_submission_failed", reason }));
+      throw new GmailSmtpError(reason);
     } finally {
       transport.close();
     }
