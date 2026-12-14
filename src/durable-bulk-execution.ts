@@ -43,7 +43,7 @@ export class DurableBulkExecutionService {
   private async resolveDailyLimit(): Promise<number> {
     if (!this.providerQuota) return this.dailyLimit;
     const quota = await this.providerQuota.getQuota();
-    if (quota.dailyLimit === null) return this.dailyLimit;
+    if (quota.stale) throw new Error("Brevo account allowance is stale; new submissions are paused until it can be verified.");
     if (this.providerDailyLimitSnapshot?.checkedAt === quota.checkedAt) return this.providerDailyLimitSnapshot.dailyLimit;
     const usage = await this.operations.getDailyQuotaUsage(this.quotaScope);
     const dailyLimit = Math.min(this.dailyLimit, usage.reservedCount + quota.remainingCredits);
