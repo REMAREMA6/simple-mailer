@@ -112,7 +112,8 @@ test("test-send API delegates to quota-aware execution and returns persisted out
       recipients: [{ email: "OWNER@example.invalid", occurrenceKey: (received as { recipients: Array<{ occurrenceKey: string }> }).recipients[0]!.occurrenceKey }],
       subject: "Owner test",
       textContent: "Plain text",
-      replyToEmail: "reply@example.invalid"
+      replyToEmail: "reply@example.invalid",
+      includeUnsubscribeLink: false
     });
     const body = JSON.parse(response.body) as {
       operationId: string;
