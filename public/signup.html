@@ -18,7 +18,7 @@
 <body>
   <main>
     <h1>Create your account</h1>
-    <p>This private signup link was issued to you. Connect your own Brevo account using its API key. Do not enter your Brevo password.</p>
+    <p>This private signup link was issued to you. Connect your own Brevo account using its API key. Use the same email address as your Brevo account. Do not enter your Brevo password.</p>
     <form id="signup" hidden>
       <label for="displayName">Your name</label>
       <input id="displayName" name="displayName" type="text" autocomplete="name" required maxlength="100">
@@ -26,6 +26,7 @@
       <input id="email" name="email" type="email" autocomplete="email" required maxlength="320">
       <label for="brevoApiKey">Brevo API key</label>
       <input id="brevoApiKey" name="brevoApiKey" type="password" autocomplete="off" required maxlength="4096" spellcheck="false">
+      <small>Your API key is verified on the server and stored encrypted. It is never returned to the browser.</small>
       <label for="password">Create a Simple Mailer password</label>
       <input id="password" name="password" type="password" autocomplete="new-password" minlength="14" maxlength="1024" required>
       <button id="submit" type="submit">Create account</button>
