@@ -157,7 +157,15 @@
   </main>
 
   <script>
-    const state = { contacts: [], groups: [], preview: null, csvText: "", editingId: null };
+    const ssrNode = document.getElementById("ssr-state");
+    const ssrState = ssrNode ? JSON.parse(ssrNode.textContent || "{}") : {};
+    const state = {
+      contacts: Array.isArray(ssrState.contacts) ? ssrState.contacts : [],
+      groups: Array.isArray(ssrState.groups) ? ssrState.groups : [],
+      initialContacts: Array.isArray(ssrState.contacts),
+      initialGroups: Array.isArray(ssrState.groups),
+      preview: null, csvText: "", editingId: null
+    };
     const $ = (id) => document.getElementById(id);
 
     async function api(url, method = "GET", body) {
@@ -259,7 +267,8 @@
     }
 
     async function loadContacts() {
-      state.contacts = await api("/api/contacts?search=" + encodeURIComponent($("contact-search").value));
+      if (state.initialContacts) state.initialContacts = false;
+      else state.contacts = await api("/api/contacts?search=" + encodeURIComponent($("contact-search").value));
       renderContacts();
     }
 
@@ -310,7 +319,8 @@
     }
 
     async function loadGroups() {
-      state.groups = await api("/api/groups");
+      if (state.initialGroups) state.initialGroups = false;
+      else state.groups = await api("/api/groups");
       renderGroups();
       renderSourceGroups();
     }
