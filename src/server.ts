@@ -321,6 +321,7 @@ export function buildServer(options: {
       subject?: string;
       textContent?: string;
       replyToEmail?: string;
+      includeUnsubscribeLink?: boolean;
     };
   }>("/api/test-sends", async (request, reply) => {
     if (!options.bulkExecution) {
@@ -331,7 +332,8 @@ export function buildServer(options: {
         recipients: Array.isArray(request.body?.recipients) ? request.body.recipients : [],
         subject: typeof request.body?.subject === "string" ? request.body.subject : "",
         textContent: typeof request.body?.textContent === "string" ? request.body.textContent : "",
-        replyToEmail: typeof request.body?.replyToEmail === "string" ? request.body.replyToEmail : ""
+        replyToEmail: typeof request.body?.replyToEmail === "string" ? request.body.replyToEmail : "",
+        includeUnsubscribeLink: request.body?.includeUnsubscribeLink === true
       });
       const result = await options.bulkExecution.execute(operation.id, randomUUID(), 500);
       return reply.code(201).send({
