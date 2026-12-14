@@ -1051,7 +1051,7 @@ function renderInputValue(html: string, id: string, value: string): string {
   const escapedId = id;
   const pattern = new RegExp(`<input\\b([^>]*\\bid="${escapedId}"[^>]*)>`, "i");
   return html.replace(pattern, (_match, attributes: string) => {
-    const clean = attributes.replace(/\\svalue=(?:"[^"]*"|'[^']*')/i, "");
+    const clean = attributes.replace(/\svalue=(?:"[^"]*"|'[^']*')/i, "");
     return `<input${clean} value="${escapeHtml(value)}">`;
   });
 }
