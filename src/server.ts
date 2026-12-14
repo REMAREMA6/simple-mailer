@@ -62,7 +62,7 @@ export function buildServer(options: {
   publicDir?: string;
 }) {
   const isProduction = options.production ?? process.env.NODE_ENV === "production";
-  const app = Fastify({ logger: false, trustProxy: false });
+  const app = Fastify({ logger: false, trustProxy: isProduction && process.env.VERCEL === "1" });
 
   app.register(cookie);
   app.addHook("onResponse", async () => {
@@ -563,7 +563,7 @@ export function buildServer(options: {
 
   app.post("/api/send-operations/resume-pending", async (_request, reply) => {
     if (!options.bulkExecution?.processRunnableOperations) return reply.code(503).send({ error: "Foreground queue execution is unavailable." });
-    const results = await options.bulkExecution.processRunnableOperations(randomUUID(), 3, 50);
+    const results = await options.bulkExecution.processRunnableOperations(randomUUID(), 1, 20);
     const pending = (await options.bulkExecution.list(100)).filter((operation) =>
       operation.status === "queued" || operation.status === "running"
     );
