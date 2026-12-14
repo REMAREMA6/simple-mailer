@@ -4,9 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       recipients:
-        description: Email addresses separated by commas
+        description: Email addresses separated by commas; no default recipients
         required: true
-        default: victormakuo2002@gmail.com, igbokesomto@gmail.com
       subject:
         description: Subject
         required: true
@@ -44,14 +43,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22.19.0
-      - name: Send
+      - name: Send (inputs are read from the runner event file, not step environment)
         env:
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
-          RECIPIENTS: ${{ inputs.recipients }}
-          SUBJECT: ${{ inputs.subject }}
-          MESSAGE: ${{ inputs.message }}
-          SENDER_EMAIL: ${{ inputs.sender_email }}
-          SENDER_NAME: ${{ inputs.sender_name }}
-          REPLY_TO: ${{ inputs.reply_to }}
-          DRY_RUN: ${{ inputs.dry_run }}
         run: node scripts/bulk-send.mjs

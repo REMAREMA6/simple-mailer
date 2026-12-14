@@ -34,6 +34,45 @@ export class BrevoSubmissionError extends Error {
   }
 }
 
+type BrevoErrorBody = { code?: unknown; message?: unknown; error?: unknown };
+
+async function readProviderErrorDetail(response: Response): Promise<string> {
+  try {
+    const body = await response.json() as BrevoErrorBody;
+    return [body.code, body.message, body.error]
+      .filter((value): value is string => typeof value === "string")
+      .join(" ")
+      .slice(0, 512)
+      .toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+function classifyProviderRejection(status: number, detail: string): { state: "failed" | "unknown"; reason: string } {
+  if (status === 401 || status === 403 || /unauthori[sz]ed|invalid api.?key|authentication|permission denied/.test(detail)) {
+    return { state: "failed", reason: `Brevo rejected authentication or account permissions (HTTP ${status}). Verify the API key, account access and sender permissions.` };
+  }
+  if (status === 402 || /daily.{0,20}limit|send.{0,20}quota|not enough credits|insufficient credits|credit balance/.test(detail)) {
+    return { state: "failed", reason: "Brevo reports that the account has no available send credits or has reached its plan limit. Check the account allowance and daily reset; this recipient was not retried." };
+  }
+  if (status === 429) {
+    return { state: "unknown", reason: "Brevo rate limit reached (HTTP 429). The provider outcome is not confirmed; do not retry automatically. Check account activity before resubmitting." };
+  }
+  if (status >= 500 || status === 408) {
+    return { state: "unknown", reason: `Brevo returned a temporary server response (HTTP ${status}). The provider outcome is unknown; do not retry automatically.` };
+  }
+  if (/sender.{0,30}(not verified|invalid|unauthori[sz]ed|not authenticated)|domain.{0,30}(not verified|not authenticated|invalid)/.test(detail)) {
+    return { state: "failed", reason: "Brevo rejected the sender identity or sending domain. Verify the sender address and authenticate the sending domain before trying again." };
+  }
+  if (/recipient.{0,30}(invalid|not valid|blocked)|invalid.{0,20}(recipient|email)|email address.{0,20}(invalid|not valid)/.test(detail)) {
+    return { state: "failed", reason: "Brevo rejected this recipient address. Check the address format and recipient eligibility before trying again." };
+  }
+  if (status === 400 || status === 422) {
+    return { state: "failed", reason: "Brevo rejected the sender, recipient or message payload. Verify the sender, recipient address, Reply-To, subject and plain-text body." };
+  }
+  return { state: "failed", reason: `Brevo rejected the submission (HTTP ${status}). Review sender, recipient, account permissions and message settings.` };
+}
 export class BrevoSubmissionService {
   constructor(
     private readonly sender: SenderReadiness,
@@ -144,21 +183,9 @@ export class BrevoSubmissionService {
             // A successful HTTP response still means accepted; absence of a reference is recorded honestly.
           }
           result = { recipient: recipient.email, state: "accepted", providerMessageId, reason: null };
-        } else if (response.status >= 500 || response.status === 408 || response.status === 429) {
-          // Do not retry ambiguous provider outcomes. Reconciliation belongs to the recovery outcome.
-          result = {
-            recipient: recipient.email,
-            state: "unknown",
-            providerMessageId: null,
-            reason: `Provider outcome is unknown (HTTP ${response.status}); do not retry automatically.`
-          };
         } else {
-          result = {
-            recipient: recipient.email,
-            state: "failed",
-            providerMessageId: null,
-            reason: `Brevo rejected the submission (HTTP ${response.status}).`
-          };
+          const classified = classifyProviderRejection(response.status, await readProviderErrorDetail(response));
+          result = { recipient: recipient.email, state: classified.state, providerMessageId: null, reason: classified.reason };
         }
       } catch {
         result = {

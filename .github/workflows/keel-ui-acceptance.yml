@@ -1,0 +1,45 @@
+name: Keel theme UI acceptance
+
+on:
+  push:
+    branches:
+      - design/keel-theme
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "public/**"
+      - "scripts/ui-smoke.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/keel-ui-acceptance.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keel-ui-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run test:ui
+      - name: Upload desktop and mobile screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: keel-theme-ui-evidence
+          path: artifacts/*.png
+          if-no-files-found: warn
+          retention-days: 14

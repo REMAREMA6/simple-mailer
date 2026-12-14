@@ -147,9 +147,42 @@
     card.dataset.id = id;
     return card;
   };
-  const sentCard = stat("Messages sent", "sent");
+  const sentCard = stat("Sent today", "sent");
   const opsCard = stat("Send operations", "ops");
   const groupsCard = stat("Recipient groups", "groups");
+  const quotaMetric = (label, id) => {
+    const metric = el("div", "quota-metric");
+    const labelNode = text("span", "q-label", label);
+    const valueNode = text("strong", "q-value skeleton", "—");
+    metric.dataset.metric = id;
+    metric.append(labelNode, valueNode);
+    return { metric, labelNode, valueNode };
+  };
+  const setMetric = (metric, value) => {
+    metric.valueNode.textContent = value;
+    metric.valueNode.classList.remove("skeleton");
+  };
+  const allowanceCard = el("section", "card allowance");
+  allowanceCard.append(text("p", "k", "Brevo allowance"));
+  const quotaGrid = el("div", "quota-grid");
+  const quotaLimit = quotaMetric("Daily limit", "daily-limit");
+  const quotaRemaining = quotaMetric("Remaining today", "remaining");
+  const quotaReset = quotaMetric("Reset", "reset");
+  quotaGrid.append(quotaLimit.metric, quotaRemaining.metric, quotaReset.metric);
+  const allowanceNote = text("p", "s", "Checking the Brevo account allowance…");
+  allowanceCard.append(quotaGrid, allowanceNote);
+
+  const queueCard = el("section", "card queue");
+  queueCard.append(text("p", "k", "Queue status"));
+  const queueGrid = el("div", "queue-grid");
+  const queueProcessing = quotaMetric("Processing", "processing");
+  const queueWaiting = quotaMetric("Waiting", "waiting");
+  const queueFailed = quotaMetric("Failed · 30 days", "failed");
+  const queueNotSent = quotaMetric("Not sent · 30 days", "not-sent");
+  const queueUnknown = quotaMetric("Needs review", "unknown");
+  queueGrid.append(queueProcessing.metric, queueWaiting.metric, queueFailed.metric, queueNotSent.metric, queueUnknown.metric);
+  const queueNote = text("p", "s", "Loading persisted queue status…");
+  queueCard.append(queueGrid, queueNote);
   const setStat = (card, value, sub) => {
     const v = card.querySelector(".v");
     v.textContent = value;
@@ -174,7 +207,7 @@
     links.append(row);
   }
 
-  bento.append(cta, senderCard, sentCard, opsCard, groupsCard, activity, links);
+  bento.append(cta, senderCard, sentCard, opsCard, groupsCard, allowanceCard, queueCard, activity, links);
   wrap.append(head, bento);
   main.append(wrap);
 
@@ -201,12 +234,43 @@
     setStat(groupsCard, "—", "could not load");
   });
 
+  fetch("/api/provider/quota").then((r) => (r.ok ? r.json() : Promise.reject())).then((quota) => {
+    const hasDailyLimit = Number.isFinite(quota.dailyLimit);
+    setStat(sentCard, quota.usedToday === null ? "—" : String(quota.usedToday), hasDailyLimit ? "all Brevo email sends today" : "daily usage not reported by this plan");
+    quotaLimit.labelNode.textContent = hasDailyLimit ? "Daily limit" : "Daily cap";
+    setMetric(quotaLimit, hasDailyLimit ? String(quota.dailyLimit) : "Not reported");
+    quotaRemaining.labelNode.textContent = hasDailyLimit ? "Remaining today" : "Provider credits";
+    setMetric(quotaRemaining, String(quota.remainingCredits));
+    quotaReset.labelNode.textContent = quota.periodEndsAt && !hasDailyLimit ? "Period ends" : "Reset";
+    setMetric(quotaReset, quota.periodEndsAt && !hasDailyLimit ? new Date(quota.periodEndsAt).toLocaleDateString() : hasDailyLimit ? "Daily" : "Not reported");
+    const checkedAt = String(quota.checkedAt || "");
+    const checkedTime = checkedAt.length >= 16 ? checkedAt.slice(11, 16) + " UTC" : "time unavailable";
+    const freshness = quota.stale ? "stale snapshot · new sends paused" : quota.cached ? "cached snapshot" : "live provider check";
+    allowanceNote.textContent = quota.planLabel + " plan · checked " + checkedTime + " · " + freshness + ". " + quota.resetDescription;
+  }).catch(() => {
+    setStat(sentCard, "—", "Brevo account usage unavailable");
+    setMetric(quotaLimit, "Unavailable");
+    setMetric(quotaRemaining, "Unavailable");
+    setMetric(quotaReset, "Unavailable");
+    allowanceNote.textContent = "Brevo allowance could not be checked. New submissions are paused until the provider quota can be verified.";
+  });
+
+  fetch("/api/operational-summary").then((r) => (r.ok ? r.json() : Promise.reject())).then((summary) => {
+    setMetric(queueProcessing, String(summary.processing ?? 0));
+    setMetric(queueWaiting, String(summary.waiting ?? 0));
+    setMetric(queueFailed, String(summary.failedLast30Days ?? 0));
+    setMetric(queueNotSent, String(summary.notSentLast30Days ?? 0));
+    setMetric(queueUnknown, String(summary.unknownNeedsReview ?? 0));
+    queueNote.textContent = "Failed and not-sent counts cover the last 30 days. Unknown outcomes need review before retry.";
+  }).catch(() => {
+    for (const metric of [queueProcessing, queueWaiting, queueFailed, queueNotSent, queueUnknown]) setMetric(metric, "—");
+    queueNote.textContent = "Queue status is unavailable right now.";
+  });
+
+
   fetch("/api/send-operations?limit=100").then((r) => (r.ok ? r.json() : Promise.reject())).then((result) => {
     const operations = result.operations || [];
-    const counted = operations.filter((op) => ["accepted", "completed", "partial"].includes(op.status));
-    const total = counted.reduce((sum, op) => sum + (Number(op.recipientTotal) || 0), 0);
-    setStat(sentCard, String(total), "accepted by the email provider");
-    setStat(opsCard, String(operations.length), operations.length ? "last one " + ago(operations[0].createdAt) : "nothing sent yet");
+    setStat(opsCard, String(operations.length), operations.length ? "last one " + ago(operations[0].createdAt) : "no recent operations");
     actList.replaceChildren();
     if (!operations.length) {
       actList.append(text("p", "s", "No sends yet. Your first message will show up here."));
@@ -221,7 +285,6 @@
       actList.append(row);
     }
   }).catch(() => {
-    setStat(sentCard, "—", "history unavailable");
     setStat(opsCard, "—", "history unavailable");
     actList.replaceChildren(text("p", "s", "Send history is not available right now."));
   });

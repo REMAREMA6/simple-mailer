@@ -12,9 +12,9 @@ mkdirSync(artifactsDir, { recursive: true });
 
 const server = createServer(async (request, response) => {
   const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
-  if (pathname === "/static/queue-runner.js" || pathname === "/static/theme.css") {
+  if (pathname === "/static/queue-runner.js" || pathname === "/static/theme.css" || pathname === "/static/shell.js") {
     try {
-      const asset = pathname.endsWith(".css") ? "theme.css" : "queue-runner.js";
+      const asset = pathname.endsWith(".css") ? "theme.css" : pathname.endsWith("/shell.js") ? "shell.js" : "queue-runner.js";
       const script = await readFile(path.join(publicDir, asset));
       response.writeHead(200, { "content-type": asset.endsWith(".css") ? "text/css; charset=utf-8" : "application/javascript; charset=utf-8" });
       response.end(script);
@@ -22,6 +22,11 @@ const server = createServer(async (request, response) => {
       response.writeHead(404);
       response.end("Not found");
     }
+    return;
+  }
+  if (pathname === "/") {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><meta name="color-scheme" content="dark"><link rel="stylesheet" href="/static/theme.css"><body><main><div class="brand">Simple Mailer</div><h1>Home</h1><p>Signed in as owner@example.test</p><nav><a href="/compose">Compose</a><a href="/history">Send history</a><a href="/settings/recipients">Contacts & groups</a><a href="/settings/sender">Sender settings</a></nav></main><script src="/static/queue-runner.js" defer></script></body></html>');
     return;
   }
   if (pathname === "/demo") {
@@ -64,6 +69,17 @@ const address = server.address();
 if (!address || typeof address === "string") throw new Error("UI test server did not bind.");
 const baseUrl = `http://127.0.0.1:${address.port}`;
 
+async function captureScreenshot(page, filename, fullPage = true, resetScroll = true) {
+  // Wait for initial CSS entrance transitions and fonts so evidence reflects
+  // the stable rendered UI, not a transient low-opacity animation frame.
+  await page.evaluate(async (shouldResetScroll) => {
+    if (shouldResetScroll) window.scrollTo(0, 0);
+    await document.fonts.ready;
+    for (const animation of document.getAnimations()) animation.finish();
+  }, resetScroll);
+  await page.screenshot({ path: path.join(artifactsDir, filename), fullPage });
+}
+
 let contacts = [
   {
     id: "11111111-1111-4111-8111-111111111111",
@@ -92,7 +108,8 @@ let groups = [{
 let lastImport = null;
 let lastDerived = null;
 let lastCompositionPreview = null;
-let lastTestSend = null;
+let lastSendOperation = null;
+let sendOperationSequence = 0;
 let lastTemplateUpdateCount = 0;
 let drafts = [];
 let templates = [];
@@ -120,20 +137,31 @@ try {
   loginPage.on("pageerror", (error) => pageErrors.push(error.message));
   await loginPage.goto(baseUrl + "/login");
   await loginPage.getByRole("heading", { name: "Welcome back" }).waitFor();
-  await loginPage.screenshot({ path: path.join(artifactsDir, "login-desktop.png"), fullPage: true });
+  await captureScreenshot(loginPage, "login-desktop.png");
   await loginPage.setViewportSize({ width: 390, height: 844 });
-  await loginPage.screenshot({ path: path.join(artifactsDir, "login-mobile.png"), fullPage: true });
+  await captureScreenshot(loginPage, "login-mobile.png", false);
   await loginPage.close();
 
   const page = await context.newPage();
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
+  await context.route("**/auth/session", async (route) => route.fulfill({ json: { email: "owner@example.test" } }));
   await context.route("**/api/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const method = request.method();
     const body = method !== "GET" && method !== "DELETE" ? request.postDataJSON() : null;
 
+    if (url.pathname === "/api/provider/quota" && method === "GET") {
+      return route.fulfill({ json: {
+        planType: "free", planLabel: "Free", dailyLimit: 300, usedToday: 0, remainingCredits: 300,
+        resetDescription: "Brevo resets the Free-plan allowance daily; exact reset time zone is not exposed.",
+        periodEndsAt: null, checkedAt: "2026-12-14T01:31:47.120Z", cached: false, stale: false
+      } });
+    }
+    if (url.pathname === "/api/operational-summary" && method === "GET") {
+      return route.fulfill({ json: { processing: 2, waiting: 5, failedLast30Days: 1, notSentLast30Days: 3, unknownNeedsReview: 1 } });
+    }
     if (url.pathname === "/api/send-operations/resume-pending" && method === "POST") {
       return route.fulfill({ json: { processedOperations: 0, hasPending: false, shouldContinue: false, blocked: false } });
     }
@@ -279,20 +307,37 @@ try {
       } });
     }
     if (url.pathname === "/api/composition/context" && method === "GET") {
-      return route.fulfill({ json: { sender: senderConfig, groups } });
+      return route.fulfill({ json: { sendEnabled: true, sender: senderConfig, groups } });
     }
-    if (url.pathname === "/api/test-sends" && method === "POST") {
-      lastTestSend = body;
-      return route.fulfill({ status: 201, json: {
-        operationId: "test-operation-1",
-        status: "completed",
-        recipientTotal: body.recipients.length,
-        attempts: body.recipients.map((recipient) => ({
-          recipient: recipient.email, status: "accepted", providerMessageId: "mock-brevo-id"
-        })),
-        progress: { accepted: body.recipients.length },
-        stopReason: "idle"
-      } });
+    if (url.pathname === "/api/send-operations" && method === "POST") {
+      sendOperationSequence += 1;
+      lastSendOperation = { id: "operation-" + sendOperationSequence, body, cancelRequested: false };
+      return route.fulfill({ status: 201, json: { operationId: lastSendOperation.id, status: "queued", recipientTotal: body.recipients.length } });
+    }
+    const operationMatch = url.pathname.match(/^\/api\/send-operations\/([^/]+)$/);
+    if (operationMatch && method === "GET") {
+      const saved = lastSendOperation;
+      if (!saved || saved.id !== operationMatch[1]) return route.fulfill({ status: 404, json: { error: "Operation not found." } });
+      const recipients = saved.body.recipients;
+      const total = recipients.length;
+      let status = "completed";
+      let progress = { queued: 0, submitting: 0, accepted: total, delivered: 0, bounced: 0, failed: 0, not_attempted: 0, unknown: 0 };
+      let attempts = recipients.map((recipient, index) => ({ id: "attempt-" + index, recipient_email: recipient.email, status: "accepted", provider_message_id: "mock-brevo-" + index, failure_reason: null }));
+      if (saved.id === "operation-3" && !saved.cancelRequested) {
+        status = "running";
+        progress = { queued: Math.max(0, total - 1), submitting: 1, accepted: 0, delivered: 0, bounced: 0, failed: 0, not_attempted: 0, unknown: 0 };
+        attempts = recipients.map((recipient, index) => ({ id: "attempt-" + index, recipient_email: recipient.email, status: index === 0 ? "submitting" : "queued", provider_message_id: null, failure_reason: null }));
+      } else if (saved.cancelRequested) {
+        status = "cancelled";
+        progress = { queued: 0, submitting: 0, accepted: 1, delivered: 0, bounced: 0, failed: 0, not_attempted: Math.max(0, total - 1), unknown: 0 };
+        attempts = recipients.map((recipient, index) => ({ id: "attempt-" + index, recipient_email: recipient.email, status: index === 0 ? "accepted" : "not_attempted", provider_message_id: index === 0 ? "mock-brevo-0" : null, failure_reason: index === 0 ? null : "Operation cancelled before this occurrence was submitted." }));
+      }
+      return route.fulfill({ json: { operation: { id: saved.id, status, recipient_total: total, attempts }, progress, providerEvents: [] } });
+    }
+    const cancelMatch = url.pathname.match(/^\/api\/send-operations\/([^/]+)\/cancel$/);
+    if (cancelMatch && method === "POST") {
+      if (lastSendOperation && lastSendOperation.id === cancelMatch[1]) lastSendOperation.cancelRequested = true;
+      return route.fulfill({ json: { cancelled: true } });
     }
     if (url.pathname === "/api/composition/preview" && method === "POST") {
       lastCompositionPreview = body;
@@ -431,6 +476,27 @@ try {
     return route.fulfill({ status: 404, json: { error: "Unmocked UI API request: " + method + " " + url.pathname } });
   });
 
+  // Live dashboard allowance and persisted queue status (mocked provider snapshot; no send action).
+  await page.goto(baseUrl + "/");
+  await page.getByRole("heading", { name: "Overview" }).waitFor();
+  await page.locator('[data-id="sent"] .v').filter({ hasText: "0" }).waitFor();
+  await page.locator('[data-metric="remaining"] .q-value').filter({ hasText: "300" }).waitFor();
+  await page.locator('[data-metric="processing"] .q-value').filter({ hasText: "2" }).waitFor();
+  await captureScreenshot(page, "home-desktop.png");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await captureScreenshot(page, "home-mobile.png", false);
+  await page.locator(".card.allowance").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(150);
+  await captureScreenshot(page, "home-mobile-allowance.png", false, false);
+  await page.locator(".card.queue").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(150);
+  await captureScreenshot(page, "home-mobile-queue.png", false, false);
+  const homeMobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  assert.equal(homeMobileOverflow, false, "Home dashboard should not overflow horizontally on mobile.");
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await captureScreenshot(page, "home-compact-desktop.png");
+  const homeCompactOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  assert.equal(homeCompactOverflow, false, "Home dashboard should not overflow at compact desktop width.");
   // Private signup and administrator invitation screens.
   await page.goto(baseUrl + "/signup");
   await page.locator("#signup").waitFor({ state: "hidden" });
@@ -466,7 +532,7 @@ try {
   );
   assert.match(await adminPage.locator("#signup-link").inputValue(), /#token=/);
   assert.equal(new URL(adminPage.url()).pathname, "/admin/invitations");
-  await adminPage.screenshot({ path: path.join(artifactsDir, "admin-invitations-desktop.png"), fullPage: true });
+  await captureScreenshot(adminPage, "admin-invitations-desktop.png");
   await adminPage.getByRole("button", { name: "Revoke this link" }).click();
   await adminPage.getByText("Invitation revoked. Its signup link can no longer be used.").waitFor();
   await adminPage.setViewportSize({ width: 390, height: 844 });
@@ -478,7 +544,7 @@ try {
   await page.goto(baseUrl + "/settings/recipients");
   await page.getByRole("heading", { name: "Contacts & groups" }).waitFor();
   await page.getByText("first@example.com").waitFor();
-  await page.screenshot({ path: path.join(artifactsDir, "recipients-desktop.png"), fullPage: true });
+  await captureScreenshot(page, "recipients-desktop.png");
 
   await page.getByLabel("Email address").fill("new@example.com");
   await page.getByLabel("Name (optional)").fill("New Contact");
@@ -513,9 +579,15 @@ try {
   assert.equal(lastImport?.groupName, "Imported audience");
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: path.join(artifactsDir, "recipients-mobile.png"), fullPage: true });
+  await page.locator('.tab[data-tab="contacts"]').click();
+  await captureScreenshot(page, "recipients-mobile.png", false);
   const recipientOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(recipientOverflow, false, "Recipients page should not overflow horizontally on mobile.");
+
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await captureScreenshot(page, "recipients-compact-desktop.png");
+  const recipientCompactOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  assert.equal(recipientCompactOverflow, false, "Recipients page should not overflow at compact desktop width.");
 
   // Sender configuration and provider-verification status.
   const senderPage = await context.newPage();
@@ -539,10 +611,10 @@ try {
   await senderPage.getByText("Brevo verification status refreshed.").waitFor();
   await senderPage.getByText("Verified", { exact: true }).first().waitFor();
   await senderPage.getByText("Live sending blocked — test-only mode").waitFor();
-  await senderPage.screenshot({ path: path.join(artifactsDir, "sender-desktop.png"), fullPage: true });
+  await captureScreenshot(senderPage, "sender-desktop.png");
 
   await senderPage.setViewportSize({ width: 390, height: 844 });
-  await senderPage.screenshot({ path: path.join(artifactsDir, "sender-mobile.png"), fullPage: true });
+  await captureScreenshot(senderPage, "sender-mobile.png", false);
   const senderOverflow = await senderPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(senderOverflow, false, "Sender page should not overflow horizontally on mobile.");
 
@@ -566,9 +638,10 @@ try {
   assert.equal(await composePage.locator("#preview-body").textContent(), "First line\\nSecond line");
   assert.equal(await composePage.locator("#preview-message-count").textContent(), "1");
   assert.equal(lastCompositionPreview?.replyToEmail, "support@example.net");
-  assert.equal(await composePage.getByRole("button", { name: "Send test email" }).isEnabled(), true);
-  await composePage.getByRole("button", { name: "Send test email" }).click();
-  await composePage.getByText(/Brevo accepted 1 of 1 test message/).waitFor();
+  assert.equal(await composePage.getByRole("button", { name: "Send emails" }).isEnabled(), true);
+  await composePage.getByRole("button", { name: "Send emails" }).click();
+  await composePage.getByRole("heading", { name: "Sending complete" }).waitFor();
+  await composePage.getByText(/1 of 1 recipient attempts processed/).waitFor();
 
   // Editing a recipient after preview must invalidate the snapshot. Sending
   // without previewing again must be impossible and must never reuse the old address.
@@ -578,9 +651,9 @@ try {
   await composePage.getByRole("button", { name: "Preview message" }).click();
   await composePage.getByRole("heading", { name: "Final review" }).waitFor();
   assert.equal(await composePage.locator("#preview-recipients").textContent(), "second-customer@example.org");
-  await composePage.getByRole("button", { name: "Send test email" }).click();
-  await composePage.getByText(/Brevo accepted 1 of 1 test message/).waitFor();
-  assert.equal(lastTestSend?.recipients?.[0]?.email, "second-customer@example.org",
+  await composePage.getByRole("button", { name: "Send emails" }).click();
+  await composePage.getByRole("heading", { name: "Sending complete" }).waitFor();
+  assert.equal(lastSendOperation?.body?.recipients?.[0]?.email, "second-customer@example.org",
     "The second send must use the newly previewed recipient, not the previous recipient.");
 
   await composePage.getByRole("button", { name: "Save draft" }).click();
@@ -610,12 +683,25 @@ try {
   await composePage.getByRole("heading", { name: "Final review" }).waitFor();
   assert.equal(await composePage.locator("#preview-count").textContent(), "2");
   assert.equal(await composePage.locator("#preview-message-count").textContent(), "2");
-  assert.equal(await composePage.getByRole("button", { name: "Send test email" }).count(), 1, "Composer must expose the restricted Brevo test-send action.");
-  await composePage.screenshot({ path: path.join(artifactsDir, "compose-desktop.png"), fullPage: true });
+  await composePage.getByRole("button", { name: "Send emails" }).click();
+  await composePage.getByRole("heading", { name: "Sending in progress" }).waitFor();
+  await composePage.getByRole("button", { name: "Stop remaining sends" }).click();
+  await composePage.getByRole("heading", { name: "Sending stopped" }).waitFor();
+  await composePage.getByText(/1 not sent/).waitFor();
+  await captureScreenshot(composePage, "compose-progress-desktop.png");
+  assert.equal(await composePage.locator("#send-test-email").count(), 1, "Composer must expose the durable send action.");
+  assert.equal(await composePage.locator("#send-test-email").isDisabled(), true, "A completed operation must require a fresh preview before another send.");
+  assert.equal(await composePage.locator("#send-test-email").textContent(), "Preview again to send");
+  await captureScreenshot(composePage, "compose-desktop.png");
   await composePage.setViewportSize({ width: 390, height: 844 });
-  await composePage.screenshot({ path: path.join(artifactsDir, "compose-mobile.png"), fullPage: true });
+  await captureScreenshot(composePage, "compose-mobile.png", false);
   const composeOverflow = await composePage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(composeOverflow, false, "Composer page should not overflow horizontally on mobile.");
+
+  await composePage.setViewportSize({ width: 1024, height: 768 });
+  await captureScreenshot(composePage, "compose-compact-desktop.png");
+  const composeCompactOverflow = await composePage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  assert.equal(composeCompactOverflow, false, "Composer page should not overflow at compact desktop width.");
 
   // Persisted operational history and provider event provenance.
   const historyPage = await context.newPage();
@@ -627,9 +713,9 @@ try {
   await historyPage.getByRole("heading", { name: "Operation details" }).waitFor();
   await historyPage.getByText("provider-ui-id").first().waitFor();
   await historyPage.getByText("Provider event provenance").waitFor();
-  await historyPage.screenshot({ path: path.join(artifactsDir, "history-desktop.png"), fullPage: true });
+  await captureScreenshot(historyPage, "history-desktop.png");
   await historyPage.setViewportSize({ width: 390, height: 844 });
-  await historyPage.screenshot({ path: path.join(artifactsDir, "history-mobile.png"), fullPage: true });
+  await captureScreenshot(historyPage, "history-mobile.png", false);
   const historyOverflow = await historyPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(historyOverflow, false, "History page should not overflow horizontally on mobile.");
 

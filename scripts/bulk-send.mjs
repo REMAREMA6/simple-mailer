@@ -1,16 +1,29 @@
 // Bulk send through Brevo from GitHub Actions. One separate message per recipient (no CC/BCC).
-// Inputs come from environment variables so nothing is interpolated into a shell.
-import { appendFileSync } from "node:fs";
+// Dispatch inputs are read from the runner event file and never echoed into step environment logs.
+import { appendFileSync, readFileSync } from "node:fs";
 
 const env = process.env;
-const apiKey = env.BREVO_API_KEY?.trim();
-const dryRun = env.DRY_RUN === "true";
-const subject = (env.SUBJECT ?? "").trim();
-const message = (env.MESSAGE ?? "").replace(/\\n/g, "\n").trim();
-const senderName = (env.SENDER_NAME ?? "").trim() || "Simple Mailer";
-const EMAIL = /^[^\s@,;<>()"]+@[^\s@,;<>()"]+\.[^\s@,;<>()"]{2,}$/;
-
 const fail = (text) => { console.error(`::error::${text}`); process.exit(1); };
+
+// Workflow-dispatch inputs live in the runner event file. Do not map recipients,
+// message content or sender addresses into step env: GitHub prints step env in logs.
+const eventPath = env.GITHUB_EVENT_PATH;
+if (!eventPath) fail("This sender must be started from the GitHub Actions workflow.");
+let inputs;
+try {
+  const event = JSON.parse(readFileSync(eventPath, "utf8"));
+  inputs = event.inputs;
+} catch {
+  fail("The workflow input payload could not be read.");
+}
+if (!inputs || typeof inputs !== "object") fail("Workflow inputs are missing.");
+
+const apiKey = env.BREVO_API_KEY?.trim();
+const dryRun = inputs.dry_run === true || inputs.dry_run === "true";
+const subject = (inputs.subject ?? "").trim();
+const message = (inputs.message ?? "").replace(/\\n/g, "\n").trim();
+const senderName = (inputs.sender_name ?? "").trim() || "Simple Mailer";
+const EMAIL = /^[^\s@,;<>()"]+@[^\s@,;<>()"]+\.[^\s@,;<>()"]{2,}$/;
 const mask = (email) => email.replace(/^(.).*(@.*)$/, "$1***$2");
 const summary = (text) => { if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, text + "\n"); };
 
@@ -21,7 +34,7 @@ if (!message) fail("Message is empty.");
 const seen = new Set();
 const invalid = [];
 const recipients = [];
-for (const raw of (env.RECIPIENTS ?? "").split(/[\s,;]+/)) {
+for (const raw of (inputs.recipients ?? "").split(/[\s,;]+/)) {
   const email = raw.trim().toLowerCase();
   if (!email) continue;
   if (!EMAIL.test(email)) { invalid.push(email); continue; }
@@ -35,7 +48,7 @@ console.log(`Recipients: ${recipients.length} valid, ${invalid.length} invalid s
 
 const headers = { accept: "application/json", "content-type": "application/json", "api-key": apiKey ?? "" };
 
-let senderEmail = (env.SENDER_EMAIL ?? "").trim().toLowerCase();
+let senderEmail = (inputs.sender_email ?? "").trim().toLowerCase();
 if (!senderEmail && !dryRun) {
   const response = await fetch("https://api.brevo.com/v3/senders", { headers });
   if (!response.ok) fail(`Could not list Brevo senders (HTTP ${response.status}).`);
@@ -44,7 +57,7 @@ if (!senderEmail && !dryRun) {
   if (!active) fail("No active Brevo sender. Set the sender_email input to a verified sender.");
   senderEmail = String(active.email).toLowerCase();
 }
-const replyTo = (env.REPLY_TO ?? "").trim().toLowerCase() || senderEmail;
+const replyTo = (inputs.reply_to ?? "").trim().toLowerCase() || senderEmail;
 console.log(`Sender: ${senderEmail ? mask(senderEmail) : "(dry run)"}`);
 
 if (dryRun) {

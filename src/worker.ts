@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Pool } from "pg";
 import { BrevoSubmissionService } from "./brevo-submission.js";
+import { BrevoAccountService } from "./brevo-account.js";
 import { isWorkerSendingEnabled } from "./worker-config.js";
 import { DurableBulkExecutionService } from "./durable-bulk-execution.js";
 import { PostgresSendOperationRepository } from "./send-operation-repository.js";
@@ -34,7 +35,7 @@ async function main(): Promise<void> {
   const pollIntervalMs = boundedInteger(process.env.BULK_WORKER_POLL_MS, 5000, 1000, 60000);
   const batchLimit = boundedInteger(process.env.BULK_WORKER_BATCH_LIMIT, 100, 1, 500);
   const operationLimit = boundedInteger(process.env.BULK_WORKER_OPERATION_LIMIT, 10, 1, 100);
-  const dailyLimit = boundedInteger(process.env.BREVO_DAILY_SEND_LIMIT, 100, 1, 10000);
+  const dailyLimit = boundedInteger(process.env.BREVO_DAILY_SEND_LIMIT, 300, 1, 10000);
   const testSendingEnabled = isWorkerSendingEnabled(process.env);
   const workerId = process.env.BULK_WORKER_ID?.trim() || randomUUID();
 
@@ -43,7 +44,8 @@ async function main(): Promise<void> {
   const provider = new BrevoSubmissionService(sender, apiKey);
   const operations = new PostgresSendOperationRepository(pool);
   const unsubscribe = new UnsubscribeService(new PostgresUnsubscribeRepository(pool), publicAppUrl);
-  const execution = new DurableBulkExecutionService(provider, operations, dailyLimit, unsubscribe);
+  const providerQuota = new BrevoAccountService(apiKey);
+  const execution = new DurableBulkExecutionService(provider, operations, dailyLimit, unsubscribe, 120, providerQuota);
 
   let stopping = false;
   const stop = () => { stopping = true; };

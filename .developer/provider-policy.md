@@ -1,30 +1,39 @@
 # Brevo account and sending-policy verification
 
-## Read-only account verification
+## Latest read-only account verification
 
-Verified from `GET /v3/account`, `GET /v3/senders`, and `GET /v3/senders/domains` on 2026-12-13 using the configured GitHub Actions secret. The sanitized retained evidence is the `brevo-account-verification` artifact from workflow run [49103428750](https://github.com/REMAREMA6/simple-mailer/actions/runs/49103428750).
+Latest verification: [O-006 workflow run 49192779448](https://github.com/REMAREMA6/simple-mailer/actions/runs/49190833608), checked at **2026-12-14 01:36:22 UTC**. Sanitized evidence: [artifact 16708613328](https://github.com/REMAREMA6/simple-mailer/actions/runs/49190833608/artifacts/16707344090).
 
 - API authentication: successful.
-- Account plan: Free; `sendLimit` credits: 300. Brevo documents the Free transactional send allowance as 300 emails/day.
+- Account plan: **Free**; the account API reports 300 `sendLimit` credits.
 - Transactional relay: enabled.
 - Sender inventory: one active sender record.
-- Sending domains: zero registered domains returned by the API.
-- Account-policy eligibility: not confirmed; requires owner review.
-- Recipient-permission/policy review: pending.
+- Sending domains: zero registered domains returned; no domain was reported fully verified and authenticated.
+- Account eligibility: API access is confirmed, but provider eligibility requires manual review.
+- Policy review: pending owner review.
 
-Sender addresses, account email, organization identifiers and domain names are intentionally excluded from the retained artifact.
+An earlier snapshot at 01:06:59 UTC reported 294 credits; the later 01:36:22 UTC snapshot reported 300. This is consistent with a daily reset between checks, but the account API does not expose the reset time or timezone. Do not claim an exact reset hour. Sender addresses, account email, organization identifiers and domain names are intentionally excluded from retained evidence.
+
+## Quota reporting and send enforcement
+
+- `BrevoAccountService` reads `GET /v3/account` server-side. Successful snapshots are cached for 90 seconds to respect Brevo API rate limits; failed refreshes use a short stale-cache backoff.
+- The verified Free-plan allowance is 300 sends/day. The dashboard reads account-wide remaining credits and reports the daily cadence without inventing a reset time.
+- The durable send guard combines the latest provider credits with the locally reserved recipient count, bounded by the configured `BREVO_DAILY_SEND_LIMIT=300`. This avoids treating the provider's retry queue as extra guaranteed capacity.
+- If the provider quota snapshot is stale or unavailable, new submissions pause. If no credits remain, queued recipients are marked not sent without calling the provider.
+- Daily quota updates preserve existing reservations when a provider/configured cap changes.
+- Queue health is read from persisted Neon recipient attempts: processing, waiting, failed/not-sent over 30 days, and unknown outcomes requiring review.
 
 ## Release rules
 
-- The product's current provider path remains test-only and allowlist-restricted. The allowlist is empty and `BREVO_TEST_SENDS_ENABLED` remains unset/false.
-- There is no production-recipient send route. `BREVO_LIVE_SENDS_ENABLED` alone cannot activate one.
-- Live sending requires a paid always-on Render host, a reviewed provider account and use-case classification, a verified sender and authenticated sending domain, accepted O-006 through O-010 evidence, live webhook and unsubscribe verification, and a separate explicit owner enablement.
-- The default internal daily reservation ceiling is 100, below the currently documented Free plan's 300/day allowance. This is a conservative software-side cap, not evidence that the provider account is production-approved.
-- No sender, domain, DNS, plan, payment, or live webhook configuration was changed as part of this verification.
+- There is no recipient allowlist in the application. Recipients are user-supplied; no real recipient addresses are embedded as workflow defaults.
+- The GitHub Actions manual bulk-send helper reads dispatch inputs from the runner event file rather than step environment variables, so message and recipient values are not echoed into public workflow logs.
+- The application test-send route remains controlled by `BREVO_TEST_SENDS_ENABLED`; the separate `ProductionSendGate` must continue to enforce sender/domain readiness, provider policy review, O-006 through O-010 evidence, webhook/unsubscribe verification and explicit owner enablement.
+- A paid always-on host is not an MVP prerequisite. Do not create paid resources without owner approval.
+- The account report is read-only. No sender, domain, DNS, plan, payment or live webhook configuration was changed. No email was sent by CI or the assistant during this verification.
 
 ## Provider content classification
 
-Brevo distinguishes marketing from transactional messages by purpose and content, not merely by which API endpoint is used. Transactional email is informational and triggered by a recipient action; promotional content makes a message marketing. Brevo requires active, explicit, specific consent for marketing contacts and prohibits unsolicited or purchased lists. The client must confirm the intended message category and provide the corresponding recipient-permission basis before live sending is considered.
+Brevo distinguishes marketing from transactional messages by purpose and content, not merely by which API endpoint is used. Transactional email is informational and triggered by a recipient action; promotional content makes a message marketing. Brevo requires active, explicit, specific consent for marketing contacts and prohibits unsolicited or purchased lists. The owner must confirm the intended message category and recipient-permission basis before live sending is considered.
 
 ## References
 
