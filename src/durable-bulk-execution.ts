@@ -1,4 +1,4 @@
-import { BrevoSubmissionService, type ProviderSubmissionResult } from "./brevo-submission.js";
+import type { BrevoSubmissionService, ProviderSubmissionResult } from "./brevo-submission.js";
 import type { BrevoAccountService } from "./brevo-account.js";
 import { isValidRecipientEmail, normalizeRecipientAddress } from "./recipients.js";
 import type { UnsubscribeService } from "./unsubscribe-service.js";
@@ -24,7 +24,7 @@ export interface BulkExecutionResult {
  */
 export class DurableBulkExecutionService {
   constructor(
-    private readonly provider: BrevoSubmissionService,
+    private readonly provider: Pick<BrevoSubmissionService, "assertRecipientsAllowed" | "submit">,
     private readonly operations: PostgresSendOperationRepository,
     private readonly dailyLimit: number,
     private readonly unsubscribe: Pick<UnsubscribeService, "issueForAttempt">,
