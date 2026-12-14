@@ -1,9 +1,12 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { Pool } from "pg";
-import { BrevoSubmissionService } from "./brevo-submission.js";
-import { BrevoAccountService } from "./brevo-account.js";
+import { Pool, type PoolClient } from "pg";
+import { AccountContext, AccountScopedDatabase, assertRowLevelSecurityEnforced } from "./account-database.js";
+import { GmailCredentialCipher } from "./gmail-credential-crypto.js";
+import { GmailCredentialRepository } from "./gmail-credential-repository.js";
+import { GmailSmtpService } from "./gmail-smtp.js";
+import { GmailSubmissionService } from "./gmail-submission.js";
 import { isWorkerSendingEnabled } from "./worker-config.js";
 import { DurableBulkExecutionService } from "./durable-bulk-execution.js";
 import { PostgresSendOperationRepository } from "./send-operation-repository.js";
@@ -25,36 +28,40 @@ function delay(milliseconds: number): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const databaseUrl = process.env.DATABASE_URL;
-  const apiKey = process.env.BREVO_API_KEY?.trim();
+  const ownerDatabaseUrl = process.env.DATABASE_URL;
+  const appDatabaseUrl = process.env.DATABASE_APP_URL;
+  const encryptionKey = process.env.GMAIL_CREDENTIAL_ENCRYPTION_KEY;
   const publicAppUrl = process.env.APP_BASE_URL;
-  if (!databaseUrl) throw new Error("DATABASE_URL is required for the background worker.");
-  if (!apiKey) throw new Error("BREVO_API_KEY is required for the background worker.");
+  if (!ownerDatabaseUrl) throw new Error("DATABASE_URL is required for account discovery.");
+  if (!appDatabaseUrl) throw new Error("DATABASE_APP_URL is required for account-isolated worker queries.");
+  if (!encryptionKey) throw new Error("GMAIL_CREDENTIAL_ENCRYPTION_KEY is required for Gmail sending.");
   if (!publicAppUrl) throw new Error("APP_BASE_URL is required for secure unsubscribe links.");
 
   const pollIntervalMs = boundedInteger(process.env.BULK_WORKER_POLL_MS, 5000, 1000, 60000);
-  const batchLimit = boundedInteger(process.env.BULK_WORKER_BATCH_LIMIT, 100, 1, 500);
+  const batchLimit = boundedInteger(process.env.BULK_WORKER_BATCH_LIMIT, 50, 1, 50);
   const operationLimit = boundedInteger(process.env.BULK_WORKER_OPERATION_LIMIT, 10, 1, 100);
-  const dailyLimit = boundedInteger(process.env.BREVO_DAILY_SEND_LIMIT, 300, 1, 10000);
-  const testSendingEnabled = isWorkerSendingEnabled(process.env);
+  const dailyLimit = boundedInteger(process.env.GMAIL_DAILY_SEND_LIMIT, 500, 1, 10000);
+  const sendingEnabled = isWorkerSendingEnabled(process.env);
   const workerId = process.env.BULK_WORKER_ID?.trim() || randomUUID();
 
-  const pool = new Pool({ connectionString: databaseUrl, max: 5, ssl: { rejectUnauthorized: true } });
-  const sender = new SenderService(new PostgresSenderRepository(pool), apiKey);
-  const provider = new BrevoSubmissionService(sender, apiKey);
-  const operations = new PostgresSendOperationRepository(pool);
-  const unsubscribe = new UnsubscribeService(new PostgresUnsubscribeRepository(pool), publicAppUrl);
-  const providerQuota = new BrevoAccountService(apiKey);
-  const execution = new DurableBulkExecutionService(provider, operations, dailyLimit, unsubscribe, 120, providerQuota);
+  const ownerPool = new Pool({ connectionString: ownerDatabaseUrl, max: 2, ssl: { rejectUnauthorized: true } });
+  const appPool = new Pool({ connectionString: appDatabaseUrl, max: 5, ssl: { rejectUnauthorized: true } });
+  await assertRowLevelSecurityEnforced(appPool);
+
+  const accountContext = new AccountContext();
+  const accountDatabase = new AccountScopedDatabase(appPool, accountContext);
+  const scopedClient = accountDatabase as unknown as PoolClient;
+  const credentials = new GmailCredentialRepository(ownerPool, new GmailCredentialCipher(encryptionKey));
+  const smtp = new GmailSmtpService();
 
   let stopping = false;
   const stop = () => { stopping = true; };
   process.once("SIGTERM", stop);
   process.once("SIGINT", stop);
   console.info(JSON.stringify({
-    event: "bulk_worker_started",
+    event: "gmail_worker_started",
     workerId,
-    mode: testSendingEnabled ? "sending_enabled" : "idle_test_sending_disabled",
+    mode: sendingEnabled ? "sending_enabled" : "idle_sending_disabled",
     pollIntervalMs,
     batchLimit,
     operationLimit
@@ -62,25 +69,60 @@ async function main(): Promise<void> {
 
   try {
     while (!stopping) {
-      if (testSendingEnabled) {
+      if (sendingEnabled) {
         try {
-          const results = await execution.processRunnableOperations(workerId, operationLimit, batchLimit);
-          for (const item of results) {
-            if (item.status === "error") {
-              console.error(JSON.stringify({ event: "bulk_operation_worker_error", operationId: item.operationId }));
-            } else if (item.result) {
-              console.info(JSON.stringify({
-                event: "bulk_operation_batch_processed",
-                operationId: item.operationId,
-                progress: item.result.progress,
-                stopReason: item.result.stopReason,
-                status: item.result.operation.status
-              }));
-            }
+          const accounts = await ownerPool.query<{ id: string }>(
+            "SELECT id FROM app_account ORDER BY created_at, id"
+          );
+          for (const account of accounts.rows) {
+            if (stopping) break;
+            await accountContext.run(async () => {
+              accountContext.setAccountId(account.id);
+              const sender = new SenderService(new PostgresSenderRepository(scopedClient));
+              const provider = new GmailSubmissionService(
+                () => accountContext.current()?.accountId ?? null,
+                credentials,
+                sender,
+                smtp
+              );
+              const operations = new PostgresSendOperationRepository(scopedClient);
+              const unsubscribe = new UnsubscribeService(
+                new PostgresUnsubscribeRepository(scopedClient),
+                publicAppUrl
+              );
+              const execution = new DurableBulkExecutionService(
+                provider,
+                operations,
+                dailyLimit,
+                unsubscribe,
+                120,
+                undefined,
+                `gmail-${account.id}`
+              );
+              const results = await execution.processRunnableOperations(workerId, operationLimit, batchLimit);
+              for (const item of results) {
+                if (item.status === "error") {
+                  console.error(JSON.stringify({
+                    event: "gmail_operation_worker_error",
+                    accountId: account.id,
+                    operationId: item.operationId
+                  }));
+                } else if (item.result) {
+                  console.info(JSON.stringify({
+                    event: "gmail_operation_batch_processed",
+                    accountId: account.id,
+                    operationId: item.operationId,
+                    progress: item.result.progress,
+                    stopReason: item.result.stopReason,
+                    status: item.result.operation.status
+                  }));
+                }
+              }
+            });
           }
         } catch (error) {
           console.error(JSON.stringify({
-            event: "bulk_worker_poll_error",
+            event: "gmail_worker_poll_error",
             message: error instanceof Error ? error.message : "Unknown worker error."
           }));
         }
@@ -88,8 +130,8 @@ async function main(): Promise<void> {
       if (!stopping) await delay(pollIntervalMs);
     }
   } finally {
-    await pool.end();
-    console.info(JSON.stringify({ event: "bulk_worker_stopped", workerId }));
+    await Promise.all([ownerPool.end(), appPool.end()]);
+    console.info(JSON.stringify({ event: "gmail_worker_stopped", workerId }));
   }
 }
 
