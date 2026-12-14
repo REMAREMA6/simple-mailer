@@ -4,11 +4,12 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [developer/simple-mailer-workspace]
+    branches: [developer/simple-mailer-workspace, feature/gmail-smtp-provider]
     paths:
       - "src/**"
       - "public/compose.html"
       - "public/sender.html"
+      - "public/gmail.html"
       - "public/recipients.html"
       - "public/history.html"
       - "test/composition*.test.ts"
@@ -18,6 +19,7 @@ on:
       - "test/brevo-submission.test.ts"
       - "test/server.test.ts"
       - "scripts/ui-smoke.mjs"
+      - "scripts/gmail-onboarding-smoke.mjs"
       - "package.json"
       - "tsconfig.json"
       - ".github/workflows/o005-composition.yml"
