@@ -337,8 +337,8 @@ test("legacy invitation signup endpoint is closed in favor of email-code signup"
       password: "a-strong-test-password"
     }
   });
-  assert.equal(response.statusCode, 201);
-  assert.deepEqual(redeemed, ["a".repeat(43), "client@example.test", "a-strong-test-password"]);
+  assert.equal(response.statusCode, 410);
+  assert.deepEqual(redeemed, []);
   await app.close();
 });
 
