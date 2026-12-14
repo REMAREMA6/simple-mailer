@@ -41,7 +41,6 @@ jobs:
         env:
           BATCH_ID: ${{ inputs.batch_id }}
           BATCH_TOKEN: ${{ inputs.batch_token }}
-          SITE_URL: ${{ inputs.site_url }}
         run: node scripts/github-gmail-runner.mjs
       - name: Mark an interrupted batch as unknown
         if: always()
