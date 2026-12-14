@@ -543,7 +543,7 @@ try {
   await onboardingPage.locator("[data-sender-password]").nth(1).fill("second-mock-password");
   await onboardingPage.getByLabel("Reply-To email").fill("support@example.net");
   await onboardingPage.getByRole("button", { name: "Save settings" }).click();
-  await onboardingPage.getByText("2 Gmail sender account(s) connected and verified.").waitFor();
+  await onboardingPage.getByText("Gmail sender accounts saved and verified.").waitFor();
   await onboardingPage.getByText("2 Gmail sender accounts connected.").waitFor();
   await captureScreenshot(onboardingPage, "onboarding-desktop.png");
   await onboardingPage.setViewportSize({ width: 390, height: 844 });
@@ -557,7 +557,7 @@ try {
   await onboardingPage.locator("[data-sender-entry]").nth(2).locator("[data-sender-email]").fill("third@gmail.com");
   await onboardingPage.locator("[data-sender-entry]").nth(2).locator("[data-sender-password]").fill("third-mock-password");
   await onboardingPage.getByRole("button", { name: "Save settings" }).click();
-  await onboardingPage.getByText("3 Gmail sender account(s) connected and verified.").waitFor();
+  await onboardingPage.getByText("Gmail sender accounts saved and verified.").waitFor();
   await captureScreenshot(onboardingPage, "gmail-settings-desktop.png");
   await onboardingPage.close();
 
