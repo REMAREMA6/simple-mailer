@@ -1,0 +1,20 @@
+name: tmp fetch images
+on:
+  push:
+    branches: [tmp/fetch-images]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p public/img
+          curl -fsSL "https://images.unsplash.com/photo-1646768776128-c581bbe6ffdb?auto=format&fit=crop&w=900&q=72&fm=jpg" -o public/img/hero.jpg
+          curl -fsSL "https://images.unsplash.com/photo-1749747095401-b68d9f40bf49?auto=format&fit=crop&w=900&q=72&fm=jpg" -o public/img/signin.jpg
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/img
+          git commit -m "Add Unsplash images"
+          git push
