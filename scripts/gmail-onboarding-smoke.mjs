@@ -84,8 +84,9 @@ try {
       gmail = { connected: false, email: null, accounts: [] };
       return route.fulfill({ status: 204, body: "" });
     }
-    const email = route.request().postDataJSON().email;
-    gmail = { connected: true, email, accounts: [{ id: "credential-ui-1", email }] };
+    const { email } = route.request().postDataJSON();
+    const accounts = [...gmail.accounts.filter((account) => account.email !== email), { id: "credential-ui-" + (gmail.accounts.length + 1), email }];
+    gmail = { connected: true, email, accounts };
     return route.fulfill({ json: gmail });
   });
 
