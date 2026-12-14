@@ -197,8 +197,7 @@ try {
       return route.fulfill({ status: 204, body: "" });
     }
     if (url.pathname === "/admin/api/invitations" && method === "POST") {
-      assert.equal(request.headers()["authorization"], "Bearer test-admin-key-0123456789-abcdef-0123456789");
-      return route.fulfill({ status: 201, json: {
+      assert.equal(request.headers()["authorization"], "Bearer test-admin-key-0123456789-abcdef-0123456789");      return route.fulfill({ status: 201, json: {
         id: "invite-ui-1",
         email: body.email,
         expiresAt: new Date(Date.now() + 3600000).toISOString(),
@@ -397,8 +396,7 @@ try {
     if (url.pathname.startsWith("/api/drafts/") && method === "PATCH") {
       const id = url.pathname.split("/").at(-1);
       drafts = drafts.map((draft) => draft.id === id ? {
-        ...draft,
-        composition_mode: body.mode,
+        ...draft,        composition_mode: body.mode,
         subject: body.subject,
         body_text: body.bodyText,
         recipient_email: body.recipientEmail,
@@ -597,8 +595,7 @@ try {
   await senderPage.getByLabel("Sender display name").fill("Example Operations");
   await senderPage.getByLabel("Sender email").fill("updates@example.com");
   await senderPage.getByLabel("Sending domain").fill("example.com");
-  await senderPage.getByLabel("Default Reply-To email").fill("support@example.net");
-  const senderSaveResponse = senderPage.waitForResponse((response) =>
+  await senderPage.getByLabel("Default Reply-To email").fill("support@example.net");  const senderSaveResponse = senderPage.waitForResponse((response) =>
     response.url().endsWith("/api/sender") && response.request().method() === "PUT"
   );
   await senderPage.getByRole("button", { name: "Save sender settings" }).click();
@@ -625,6 +622,8 @@ try {
   composePage.on("dialog", (dialog) => dialog.accept());
   await composePage.goto(baseUrl + "/compose");
   await composePage.getByRole("heading", { name: "Compose a message" }).waitFor();
+  assert.equal(await composePage.getByRole("button", { name: "Review & send" }).isVisible(), true,
+    "Compose must show a visible Review & send action before opening final review.");
   // Keep the composition surface plain-text only: no attachment, rich-text or embedded editor controls.
   assert.equal(await composePage.locator('input[type="file"]').count(), 0, "Composition must not expose attachment controls.");
   assert.equal(await composePage.locator('[contenteditable="true"], iframe').count(), 0, "Composition must not expose HTML or rich-text editing controls.");
@@ -646,7 +645,7 @@ try {
   // Editing a recipient after preview must invalidate the snapshot. Sending
   // without previewing again must be impossible and must never reuse the old address.
   await composePage.getByLabel("Recipient emails").fill("second-customer@example.org");
-  assert.equal(await composePage.locator("#send-test-email").isEnabled(), false,
+  assert.equal(await composePage.locator("#send-emails").isEnabled(), false,
     "Changing a recipient must invalidate the previous preview.");
   await composePage.getByRole("button", { name: "Preview message" }).click();
   await composePage.getByRole("heading", { name: "Final review" }).waitFor();
@@ -689,9 +688,9 @@ try {
   await composePage.getByRole("heading", { name: "Sending stopped" }).waitFor();
   await composePage.getByText(/1 not sent/).waitFor();
   await captureScreenshot(composePage, "compose-progress-desktop.png");
-  assert.equal(await composePage.locator("#send-test-email").count(), 1, "Composer must expose the durable send action.");
-  assert.equal(await composePage.locator("#send-test-email").isDisabled(), true, "A completed operation must require a fresh preview before another send.");
-  assert.equal(await composePage.locator("#send-test-email").textContent(), "Preview again to send");
+  assert.equal(await composePage.locator("#send-emails").count(), 1, "Composer must expose the durable send action.");
+  assert.equal(await composePage.locator("#send-emails").isDisabled(), true, "A completed operation must require a fresh preview before another send.");
+  assert.equal(await composePage.locator("#send-emails").textContent(), "Preview again to send");
   await captureScreenshot(composePage, "compose-desktop.png");
   await composePage.setViewportSize({ width: 390, height: 844 });
   await captureScreenshot(composePage, "compose-mobile.png", false);
