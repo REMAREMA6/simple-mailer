@@ -59,10 +59,20 @@ jobs:
           import { readFileSync } from "node:fs";
           import pg from "pg";
           const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: true } });
+          const client = await pool.connect();
+          const lockKey = 19488321;
           try {
-            await pool.query(readFileSync("db/migrations/0011_optional_unsubscribe_preference.sql", "utf8"));
+            await client.query("SELECT pg_advisory_lock($1)", [lockKey]);
+            const result = await client.query("SELECT count(*)::int AS count FROM information_schema.columns WHERE table_schema = 'public' AND table_name IN ('drafts', 'send_operations') AND column_name = 'include_unsubscribe_link'");
+            if (result.rows[0].count < 2) {
+              await client.query(readFileSync("db/migrations/0011_optional_unsubscribe_preference.sql", "utf8"));
+            }
             console.log("Optional unsubscribe schema is present in the isolated CI database.");
-          } finally { await pool.end(); }
+          } finally {
+            await client.query("SELECT pg_advisory_unlock($1)", [lockKey]);
+            client.release();
+            await pool.end();
+          }
           NODE
       - name: Run application, unit and rollback-only Neon integration acceptance tests
         run: npm test
