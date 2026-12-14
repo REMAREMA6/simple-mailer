@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Pool, type PoolClient } from "pg";
+import { Pool } from "pg";
 import { GmailCredentialCipher } from "../src/gmail-credential-crypto.js";
 import { GmailCredentialRepository } from "../src/gmail-credential-repository.js";
 
