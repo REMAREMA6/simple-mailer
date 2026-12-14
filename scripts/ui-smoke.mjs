@@ -68,6 +68,7 @@ async function captureScreenshot(page, filename) {
   // Wait for initial CSS entrance transitions and fonts so evidence reflects
   // the stable rendered UI, not a transient low-opacity animation frame.
   await page.evaluate(async () => {
+    window.scrollTo(0, 0);
     await document.fonts.ready;
     for (const animation of document.getAnimations()) animation.finish();
   });
@@ -523,6 +524,7 @@ try {
   assert.equal(lastImport?.groupName, "Imported audience");
 
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('.tab[data-tab="contacts"]').click();
   await captureScreenshot(page, "recipients-mobile.png");
   const recipientOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(recipientOverflow, false, "Recipients page should not overflow horizontally on mobile.");
