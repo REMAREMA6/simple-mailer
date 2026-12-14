@@ -1,13 +1,16 @@
 import { isValidRecipientEmail, normalizeRecipientAddress } from "./recipients.js";
 import type { ProviderSubmissionResult, SubmissionRecipient } from "./submission-provider.js";
 import type { SenderService } from "./sender.js";
-import type { GmailCredentialRepository } from "./gmail-credential-repository.js";
+import type { GmailCredentialRepository, StoredGmailCredentials } from "./gmail-credential-repository.js";
 import { GmailSmtpError, type GmailSmtpService } from "./gmail-smtp.js";
 
 export class GmailSubmissionService {
+  private availableCredentials: StoredGmailCredentials[] = [];
+  private selectedCredentialId: string | null = null;
+
   constructor(
     private readonly accountId: () => string | null,
-    private readonly credentials: Pick<GmailCredentialRepository, "get">,
+    private readonly credentials: Pick<GmailCredentialRepository, "list">,
     private readonly sender: Pick<SenderService, "getConfig">,
     private readonly smtp: Pick<GmailSmtpService, "sendOne">
   ) {}
@@ -26,6 +29,26 @@ export class GmailSubmissionService {
     });
   }
 
+  async getQuotaScopes(): Promise<string[]> {
+    const accountId = this.accountId();
+    if (!accountId) throw new GmailSmtpError("Your account session has expired. Sign in again.");
+    this.availableCredentials = await this.credentials.list(accountId);
+    return this.availableCredentials.map((credential) => `gmail-${accountId}-${credential.id}`);
+  }
+
+  selectQuotaScope(scope: string): void {
+    const accountId = this.accountId();
+    const prefix = accountId ? `gmail-${accountId}-` : "";
+    if (!prefix || !scope.startsWith(prefix)) {
+      throw new GmailSmtpError("The selected Gmail sender is not available.");
+    }
+    const credentialId = scope.slice(prefix.length);
+    if (!this.availableCredentials.some((credential) => credential.id === credentialId)) {
+      throw new GmailSmtpError("The selected Gmail sender is not connected.");
+    }
+    this.selectedCredentialId = credentialId;
+  }
+
   async submit(input: {
     recipients: SubmissionRecipient[];
     subject: string;
@@ -36,14 +59,13 @@ export class GmailSubmissionService {
   }): Promise<ProviderSubmissionResult[]> {
     const accountId = this.accountId();
     if (!accountId) throw new GmailSmtpError("Your account session has expired. Sign in again.");
-    const [credentials, sender] = await Promise.all([
-      this.credentials.get(accountId),
-      this.sender.getConfig()
-    ]);
-    if (!credentials) throw new GmailSmtpError("Connect your Gmail account in Settings before sending.");
-    if (sender.sender_email.trim().toLowerCase() !== credentials.email) {
-      throw new GmailSmtpError("Your From email must match the Gmail account connected in Settings.");
+    if (!this.availableCredentials.length) {
+      this.availableCredentials = await this.credentials.list(accountId);
     }
+    const credentials = this.availableCredentials.find((item) => item.id === this.selectedCredentialId)
+      ?? this.availableCredentials[0];
+    if (!credentials) throw new GmailSmtpError("Connect at least one Gmail account in Settings before sending.");
+    const sender = await this.sender.getConfig();
     const replyToEmail = normalizeRecipientAddress(input.replyToEmail || sender.reply_to_email);
     if (!isValidRecipientEmail(replyToEmail)) throw new GmailSmtpError("Add a valid Reply-To email address in Settings.");
     if (!sender.display_name.trim()) throw new GmailSmtpError("Add your sender name in Settings before sending.");
@@ -54,7 +76,7 @@ export class GmailSubmissionService {
       try {
         const sent = await this.smtp.sendOne(credentials, {
           fromName: sender.display_name,
-          fromEmail: sender.sender_email,
+          fromEmail: credentials.email,
           replyToEmail,
           to: recipient.email,
           subject: input.subject,
