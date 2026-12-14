@@ -612,7 +612,7 @@ try {
 
   // Plain-text composition, draft restore, template isolation and bulk preview.
   // This smoke test exercises sending from a verified sender profile.
-  await context.request.post(baseUrl + "/api/sender/verification/refresh");
+  await page.evaluate(() => fetch("/api/sender/verification/refresh", { method: "POST" }));
   const composePage = await context.newPage();
   composePage.on("pageerror", (error) => pageErrors.push(error.message));
   composePage.on("dialog", (dialog) => dialog.accept());
