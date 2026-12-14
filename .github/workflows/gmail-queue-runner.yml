@@ -40,12 +40,12 @@ jobs:
         run: node scripts/github-gmail-runner.mjs
 
       - name: Mark an interrupted batch as unknown
-        if: always() && env.RUNNER_SESSION_TOKEN != ''
+        if: always()
         env:
           BATCH_ID: ${{ inputs.batch_id }}
-          RUNNER_SESSION_TOKEN: ${{ env.RUNNER_SESSION_TOKEN }}
+          RUNNER_AUTH_TOKEN: ${{ env.RUNNER_SESSION_TOKEN || inputs.batch_token }}
         run: |
           curl --silent --show-error --request POST \
             "https://simple-mailer-vercel.vercel.app/api/internal/github-runner/batches/$BATCH_ID/fail" \
-            --header "Authorization: Bearer $RUNNER_SESSION_TOKEN" \
+            --header "Authorization: Bearer $RUNNER_AUTH_TOKEN" \
             --output /dev/null
