@@ -69,6 +69,10 @@ export function buildServer(options: {
   const app = Fastify({ logger: false, trustProxy: false });
 
   app.register(cookie);
+  app.addHook("onRequest", (_request, _reply, done) => {
+    if (options.accountContext) options.accountContext.run(() => done());
+    else done();
+  });
   app.addHook("preHandler", async (request: FastifyRequest, reply: FastifyReply) => {
     const pathname = request.url.split("?")[0] ?? request.url;
 
@@ -109,6 +113,7 @@ export function buildServer(options: {
       return reply.code(401).send({ error: "Authentication required." });
     }
     request.authSession = session;
+    options.accountContext?.setAccountId(session.account_id);
   });
 
   app.register(fastifyStatic, {
