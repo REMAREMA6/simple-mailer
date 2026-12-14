@@ -19,7 +19,6 @@ import { PostgresSendOperationRepository } from "./send-operation-repository.js"
 type DurableRecipientInput = { email: string; name?: string; occurrenceKey?: string; contactId?: string };
 import { DurableBulkExecutionService } from "./durable-bulk-execution.js";
 import { PostgresUnsubscribeRepository } from "./unsubscribe-repository.js";
-import { startGmailWorker } from "./worker.js";
 import { UnsubscribeService } from "./unsubscribe-service.js";
 import { GmailConnectionService } from "./gmail-connection.js";
 import { GmailCredentialCipher } from "./gmail-credential-crypto.js";
@@ -1088,7 +1087,7 @@ function renderInputValue(html: string, id: string, value: string): string {
   });
 }
 
-async function main() {
+export async function createApplication() {
   const databaseUrl = process.env.DATABASE_URL;
   const pepper = process.env.RATE_LIMIT_PEPPER;
   if (!databaseUrl) throw new Error("DATABASE_URL is required.");
@@ -1143,21 +1142,21 @@ async function main() {
   const invitationAdminToken = process.env.INVITATION_ADMIN_TOKEN;
   const app = buildServer({ auth, sender, ...(gmailConnection ? { gmailConnection } : {}), ...(signup ? { signup } : {}), accountContext, accountDatabase, recipients, composition, operationalSummary: sendOperations, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}) });
 
+  return {
+    app,
+    close: async () => {
+      await app.close();
+      if (appPool !== pool) await appPool.end();
+      await pool.end();
+    }
+  };
+
+async function main() {
+  const instance = await createApplication();
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? "0.0.0.0";
-  await app.listen({ port, host });
-
-  if (process.env.GMAIL_SENDING_ENABLED === "true") {
-    void startGmailWorker().catch((error: unknown) => {
-      console.error("Background Gmail worker failed.", error instanceof Error ? error.message : "Unknown worker error.");
-    });
-  }
-
-  const shutdown = async () => {
-    await app.close();
-    if (appPool !== pool) await appPool.end();
-    await pool.end();
-  };
+  await instance.app.listen({ port, host });
+  const shutdown = () => instance.close();
   process.once("SIGTERM", shutdown);
   process.once("SIGINT", shutdown);
 }
