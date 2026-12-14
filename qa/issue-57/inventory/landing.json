@@ -1,0 +1,107 @@
+{
+  "url": "https://simple-mailer-3q2c.onrender.com/",
+  "title": "Simple Mailer",
+  "headings": [
+    "Home",
+    "Know what was sent, and what wasn’t."
+  ],
+  "links": [
+    {
+      "text": "Simple Mailer",
+      "href": "https://simple-mailer-3q2c.onrender.com/"
+    },
+    {
+      "text": "Home",
+      "href": "https://simple-mailer-3q2c.onrender.com/"
+    },
+    {
+      "text": "Compose",
+      "href": "https://simple-mailer-3q2c.onrender.com/compose"
+    },
+    {
+      "text": "Send history",
+      "href": "https://simple-mailer-3q2c.onrender.com/history"
+    },
+    {
+      "text": "Contacts",
+      "href": "https://simple-mailer-3q2c.onrender.com/settings/recipients"
+    },
+    {
+      "text": "Sender settings",
+      "href": "https://simple-mailer-3q2c.onrender.com/settings/sender"
+    },
+    {
+      "text": "Compose",
+      "href": "https://simple-mailer-3q2c.onrender.com/compose"
+    },
+    {
+      "text": "Send history",
+      "href": "https://simple-mailer-3q2c.onrender.com/history"
+    },
+    {
+      "text": "Contacts & groups",
+      "href": "https://simple-mailer-3q2c.onrender.com/settings/recipients"
+    },
+    {
+      "text": "Sender settings",
+      "href": "https://simple-mailer-3q2c.onrender.com/settings/sender"
+    },
+    {
+      "text": "New message",
+      "href": "https://simple-mailer-3q2c.onrender.com/compose"
+    },
+    {
+      "text": "Sender settings",
+      "href": "https://simple-mailer-3q2c.onrender.com/settings/sender"
+    },
+    {
+      "text": "Introduction and Opportunity to Connect 1 recipient · 28 min ago completed",
+      "href": "https://simple-mailer-3q2c.onrender.com/history"
+    },
+    {
+      "text": "Production delivery 3 recipients · 2 h ago completed",
+      "href": "https://simple-mailer-3q2c.onrender.com/history"
+    },
+    {
+      "text": "Simple Mailer compose test 3 1 recipient · 15 h ago completed",
+      "href": "https://simple-mailer-3q2c.onrender.com/history"
+    },
+    {
+      "text": "Simple Mailer compose test send-check-1797173335671 1 recipient · 16 h ago completed",
+      "href": "https://simple-mailer-3q2c.onrender.com/history"
+    },
+    {
+      "text": "Simple Mailer delivery test. 1 recipient · 16 h ago completed",
+      "href": "https://simple-mailer-3q2c.onrender.com/history"
+    },
+    {
+      "text": "Contacts & groups",
+      "href": "https://simple-mailer-3q2c.onrender.com/settings/recipients"
+    },
+    {
+      "text": "Send history",
+      "href": "https://simple-mailer-3q2c.onrender.com/history"
+    },
+    {
+      "text": "Drafts & templates",
+      "href": "https://simple-mailer-3q2c.onrender.com/compose"
+    }
+  ],
+  "buttons": [
+    {
+      "text": "Sign out",
+      "disabled": false,
+      "type": "button",
+      "aria": null
+    },
+    {
+      "text": "Sign out",
+      "disabled": false,
+      "type": "submit",
+      "aria": null
+    }
+  ],
+  "inputs": [],
+  "body": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nSimple Mailer\nHome\n\nSigned in as owner-sender@example.invalid\n\nComposeSend historyContacts & groupsSender settings\nSign out\n\nOVERVIEW\n\nKnow what was sent,\nand what wasn’t.\n\nEvery recipient gets a separate email and its own status.\n\nNew message\nPhoto: Ryan Ancill / Unsplash\n\nBREVO ALLOWANCE\n\nREMAINING TODAY\n296\nDAILY LIMIT\n300\nRESET\nDaily\n\nFree plan · checked 07:13 UTC · live provider check. Brevo resets the Free-plan allowance daily; the exact reset time zone is not exposed by its account API.\n\nRecipients in each of your last 6 sends, newest on the right.\n\nQUEUE STATUS\n\nPROCESSING\n0\nWAITING\n0\nFAILED · 30 DAYS\n0\nNOT SENT · 30 DAYS\n0\nNEEDS REVIEW\n0\n\nFailed and not-sent counts cover the last 30 days. Unknown outcomes need review before retry.\n\nSENDER\n\nRema\n\nowner-sender@example.invalid · verified\n\nSender settings\n\nSENT TODAY\n\n4\n\nall Brevo email sends today\n\nSEND OPERATIONS\n\n6\n\nlast one 28 min ago\n\nRECIPIENT GROUPS\n\n0\n\nready to select when composing\n\nRECENT SENDS\n\nIntroduction and Opportunity to Connect\n1 recipient · 28 min ago\ncompleted\nProduction delivery\n3 recipients · 2 h ago\ncompleted\nSimple Mailer compose test 3\n1 recipient · 15 h ago\ncompleted\nSimple Mailer compose test send-check-1797173335671\n1 recipient · 16 h ago\ncompleted\nSimple Mailer delivery test.\n1 recipient · 16 h ago\ncompleted\n\nSHORTCUTS\n\nContacts & groups\nSend history\nDrafts & templates\n\nHOW SENDING WORKS\n\nSet a sender\nVerify the address you send from.\nWrite and review\nPaste addresses or pick a group.\nSend and watch\nProgress, failures and reasons show as they happen.\nCheck history\nAccepted is not the same as delivered or replied.",
+  "consoleErrors": []
+}

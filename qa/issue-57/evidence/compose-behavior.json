@@ -1,0 +1,442 @@
+{
+  "validMulti": {
+    "mode": "individual",
+    "recipient": "owner-recipient-b@example.invalid, owner-recipient-a@example.invalid, owner-recipient-b@example.invalid",
+    "recipientVisible": true,
+    "subject": "QA 57 valid multi",
+    "body": "Valid multi body.",
+    "unsubscribe": false,
+    "groups": [
+      {
+        "id": "include-unsubscribe-link",
+        "value": "on",
+        "checked": false,
+        "label": "Include unsubscribe link"
+      }
+    ],
+    "dialogOpen": true,
+    "dialogText": "Review your email × Review the message below, then send one separate message to each eligible recipient. Ready to send No CC or BCC is used. Each recipient receives a separate message. The unsubscribe link appears only when selected. FROM Rema <owner-sender@example.invalid> REPLY-TO owner-sender@example.invalid ELIGIBLE RECIPIENTS 2 SEPARATE MESSAGE COUNT 2 RECIPIENTS owner-recipient-b@example.invalid owner-recipient-a@example.invalid No recipients excluded. Each recipient receives one separate message. No CC or BCC is used. No unsubscribe link will be included in this email. SUBJECT QA 57 valid multi MESSAGE Valid multi body. 2 separate message submission(s). Per-recipient sending limits are checked before any send operation. Brevo Free plan: 296 of 300 daily sends remain. ✉ Send Close this window to return to editing. Nothing is sent until you press Send.",
+    "dialogAnchors": [
+      {
+        "text": "Unsubscribe",
+        "href": "#unsubscribe-preview"
+      }
+    ],
+    "alerts": [
+      {
+        "text": "Saved on this device at 8:34:19 AM. Available after refresh.",
+        "id": "compose-autosave-status",
+        "cls": "muted",
+        "role": "status"
+      },
+      {
+        "text": "Ready to send",
+        "id": "preview-status",
+        "cls": "status",
+        "role": null
+      },
+      {
+        "text": "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.",
+        "id": "send-progress-summary",
+        "cls": "muted",
+        "role": "status"
+      }
+    ],
+    "sendButton": {
+      "text": "✉ Send",
+      "disabled": false
+    },
+    "bodyText": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nSaved on this device at 8:34:19 AM. Available after refresh.\n\nReview your email\n×\n\nReview the message below, then send one separate message to each eligible recipient.\n\nReady to send\n\nNo CC or BCC is used. Each recipient receives a separate message. The unsubscribe link appears only when selected.\n\nFROM\nRema <owner-sender@example.invalid>\nREPLY-TO\nowner-sender@example.invalid\nELIGIBLE RECIPIENTS\n2\nSEPARATE MESSAGE COUNT\n2\nRECIPIENTS\n\nowner-recipient-b@example.invalid\n\nowner-recipient-a@example.invalid\n\nNo recipients excluded.\n\nEach recipient receives one separate message. No CC or BCC is used. No unsubscribe link will be included in this email.\n\nSUBJECT\nQA 57 valid multi\nMESSAGE\nValid multi body.\n\n2 separate message submission(s). Per-recipient sending limits are checked before any send operation. Brevo Free plan: 296 of 300 daily sends remain.\n\n✉\nSend\n\nClose this window to return to editing. Nothing is sent until you press Send.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+  },
+  "bulk": {
+    "mode": "bulk",
+    "recipient": "owner-recipient-b@example.invalid, owner-recipient-a@example.invalid, owner-recipient-b@example.invalid",
+    "recipientVisible": false,
+    "subject": "QA 57 valid multi",
+    "body": "Valid multi body.",
+    "unsubscribe": false,
+    "groups": [
+      {
+        "id": "include-unsubscribe-link",
+        "value": "on",
+        "checked": false,
+        "label": "Include unsubscribe link"
+      }
+    ],
+    "dialogOpen": false,
+    "dialogText": "",
+    "dialogAnchors": [],
+    "alerts": [
+      {
+        "text": "Saved on this device at 8:34:22 AM. Available after refresh.",
+        "id": "compose-autosave-status",
+        "cls": "muted",
+        "role": "status"
+      },
+      {
+        "text": "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.",
+        "id": "send-progress-summary",
+        "cls": "muted",
+        "role": "status"
+      }
+    ],
+    "sendButton": null,
+    "bodyText": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient groups\n\nNo recipient groups are available yet.\n\nEach eligible group occurrence becomes a separate message. Duplicate occurrences are preserved.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nSaved on this device at 8:34:22 AM. Available after refresh.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+  },
+  "bulkReview": {
+    "mode": "bulk",
+    "recipient": "owner-recipient-b@example.invalid, owner-recipient-a@example.invalid, owner-recipient-b@example.invalid",
+    "recipientVisible": false,
+    "subject": "QA 57 valid multi",
+    "body": "Valid multi body.",
+    "unsubscribe": false,
+    "groups": [
+      {
+        "id": "include-unsubscribe-link",
+        "value": "on",
+        "checked": false,
+        "label": "Include unsubscribe link"
+      }
+    ],
+    "dialogOpen": false,
+    "dialogText": "",
+    "dialogAnchors": [],
+    "alerts": [
+      {
+        "text": "Select at least one valid recipient group.",
+        "id": "compose-message",
+        "cls": "notice",
+        "role": "alert"
+      },
+      {
+        "text": "Saved on this device at 8:34:22 AM. Available after refresh.",
+        "id": "compose-autosave-status",
+        "cls": "muted",
+        "role": "status"
+      },
+      {
+        "text": "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.",
+        "id": "send-progress-summary",
+        "cls": "muted",
+        "role": "status"
+      }
+    ],
+    "sendButton": null,
+    "bodyText": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient groups\n\nNo recipient groups are available yet.\n\nEach eligible group occurrence becomes a separate message. Duplicate occurrences are preserved.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nSelect at least one valid recipient group.\n\nSaved on this device at 8:34:22 AM. Available after refresh.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+  },
+  "individualAfterBulk": {
+    "mode": "individual",
+    "recipient": "owner-recipient-b@example.invalid, owner-recipient-a@example.invalid, owner-recipient-b@example.invalid",
+    "recipientVisible": true,
+    "subject": "QA 57 valid multi",
+    "body": "Valid multi body.",
+    "unsubscribe": false,
+    "groups": [
+      {
+        "id": "include-unsubscribe-link",
+        "value": "on",
+        "checked": false,
+        "label": "Include unsubscribe link"
+      }
+    ],
+    "dialogOpen": false,
+    "dialogText": "",
+    "dialogAnchors": [],
+    "alerts": [
+      {
+        "text": "Select at least one valid recipient group.",
+        "id": "compose-message",
+        "cls": "notice",
+        "role": "alert"
+      },
+      {
+        "text": "Saved on this device at 8:34:24 AM. Available after refresh.",
+        "id": "compose-autosave-status",
+        "cls": "muted",
+        "role": "status"
+      },
+      {
+        "text": "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.",
+        "id": "send-progress-summary",
+        "cls": "muted",
+        "role": "status"
+      }
+    ],
+    "sendButton": null,
+    "bodyText": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nSelect at least one valid recipient group.\n\nSaved on this device at 8:34:24 AM. Available after refresh.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+  },
+  "emptyBodyReview": {
+    "mode": "individual",
+    "recipient": "owner-recipient-b@example.invalid",
+    "recipientVisible": true,
+    "subject": "QA 57 sticky error",
+    "body": "",
+    "unsubscribe": false,
+    "groups": [
+      {
+        "id": "include-unsubscribe-link",
+        "value": "on",
+        "checked": false,
+        "label": "Include unsubscribe link"
+      }
+    ],
+    "dialogOpen": false,
+    "dialogText": "",
+    "dialogAnchors": [],
+    "alerts": [
+      {
+        "text": "Plain-text body is required before preview.",
+        "id": "compose-message",
+        "cls": "notice",
+        "role": "alert"
+      },
+      {
+        "text": "Saved on this device at 8:34:27 AM. Available after refresh.",
+        "id": "compose-autosave-status",
+        "cls": "muted",
+        "role": "status"
+      },
+      {
+        "text": "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.",
+        "id": "send-progress-summary",
+        "cls": "muted",
+        "role": "status"
+      }
+    ],
+    "sendButton": null,
+    "bodyText": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nPlain-text body is required before preview.\n\nSaved on this device at 8:34:27 AM. Available after refresh.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+  },
+  "afterFillingBodyBeforeRetry": {
+    "mode": "individual",
+    "recipient": "owner-recipient-b@example.invalid",
+    "recipientVisible": true,
+    "subject": "QA 57 sticky error",
+    "body": "Now the body is present.",
+    "unsubscribe": false,
+    "groups": [
+      {
+        "id": "include-unsubscribe-link",
+        "value": "on",
+        "checked": false,
+        "label": "Include unsubscribe link"
+      }
+    ],
+    "dialogOpen": false,
+    "dialogText": "",
+    "dialogAnchors": [],
+    "alerts": [
+      {
+        "text": "Plain-text body is required before preview.",
+        "id": "compose-message",
+        "cls": "notice",
+        "role": "alert"
+      },
+      {
+        "text": "Saved on this device at 8:34:28 AM. Available after refresh.",
+        "id": "compose-autosave-status",
+        "cls": "muted",
+        "role": "status"
+      },
+      {
+        "text": "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.",
+        "id": "send-progress-summary",
+        "cls": "muted",
+        "role": "status"
+      }
+    ],
+    "sendButton": null,
+    "bodyText": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nPlain-text body is required before preview.\n\nSaved on this device at 8:34:28 AM. Available after refresh.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+  },
+  "afterFillingBodyReview": {
+    "mode": "individual",
+    "recipient": "owner-recipient-b@example.invalid",
+    "recipientVisible": true,
+    "subject": "QA 57 sticky error",
+    "body": "Now the body is present.",
+    "unsubscribe": false,
+    "groups": [
+      {
+        "id": "include-unsubscribe-link",
+        "value": "on",
+        "checked": false,
+        "label": "Include unsubscribe link"
+      }
+    ],
+    "dialogOpen": true,
+    "dialogText": "Review your email × Review the message below, then send one separate message to each eligible recipient. Ready to send No CC or BCC is used. Each recipient receives a separate message. The unsubscribe link appears only when selected. FROM Rema <owner-sender@example.invalid> REPLY-TO owner-sender@example.invalid ELIGIBLE RECIPIENTS 1 SEPARATE MESSAGE COUNT 1 RECIPIENTS owner-recipient-b@example.invalid No recipients excluded. No unsubscribe link will be included in this email. SUBJECT QA 57 sticky error MESSAGE Now the body is present. 1 separate message submission(s). Per-recipient sending limits are checked before any send operation. Brevo Free plan: 296 of 300 daily sends remain. ✉ Send Close this window to return to editing. Nothing is sent until you press Send.",
+    "dialogAnchors": [
+      {
+        "text": "Unsubscribe",
+        "href": "#unsubscribe-preview"
+      }
+    ],
+    "alerts": [
+      {
+        "text": "Plain-text body is required before preview.",
+        "id": "compose-message",
+        "cls": "notice",
+        "role": "alert"
+      },
+      {
+        "text": "Saved on this device at 8:34:29 AM. Available after refresh.",
+        "id": "compose-autosave-status",
+        "cls": "muted",
+        "role": "status"
+      },
+      {
+        "text": "Ready to send",
+        "id": "preview-status",
+        "cls": "status",
+        "role": null
+      },
+      {
+        "text": "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.",
+        "id": "send-progress-summary",
+        "cls": "muted",
+        "role": "status"
+      }
+    ],
+    "sendButton": {
+      "text": "✉ Send",
+      "disabled": false
+    },
+    "bodyText": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nPlain-text body is required before preview.\n\nSaved on this device at 8:34:29 AM. Available after refresh.\n\nReview your email\n×\n\nReview the message below, then send one separate message to each eligible recipient.\n\nReady to send\n\nNo CC or BCC is used. Each recipient receives a separate message. The unsubscribe link appears only when selected.\n\nFROM\nRema <owner-sender@example.invalid>\nREPLY-TO\nowner-sender@example.invalid\nELIGIBLE RECIPIENTS\n1\nSEPARATE MESSAGE COUNT\n1\nRECIPIENTS\n\nowner-recipient-b@example.invalid\n\nNo recipients excluded.\n\nNo unsubscribe link will be included in this email.\n\nSUBJECT\nQA 57 sticky error\nMESSAGE\nNow the body is present.\n\n1 separate message submission(s). Per-recipient sending limits are checked before any send operation. Brevo Free plan: 296 of 300 daily sends remain.\n\n✉\nSend\n\nClose this window to return to editing. Nothing is sent until you press Send.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+  },
+  "afterClose": {
+    "mode": "individual",
+    "recipient": "owner-recipient-b@example.invalid",
+    "recipientVisible": true,
+    "subject": "QA 57 sticky error",
+    "body": "Now the body is present.",
+    "unsubscribe": false,
+    "groups": [
+      {
+        "id": "include-unsubscribe-link",
+        "value": "on",
+        "checked": false,
+        "label": "Include unsubscribe link"
+      }
+    ],
+    "dialogOpen": false,
+    "dialogText": "",
+    "dialogAnchors": [],
+    "alerts": [
+      {
+        "text": "Plain-text body is required before preview.",
+        "id": "compose-message",
+        "cls": "notice",
+        "role": "alert"
+      },
+      {
+        "text": "Saved on this device at 8:34:29 AM. Available after refresh.",
+        "id": "compose-autosave-status",
+        "cls": "muted",
+        "role": "status"
+      },
+      {
+        "text": "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.",
+        "id": "send-progress-summary",
+        "cls": "muted",
+        "role": "status"
+      }
+    ],
+    "sendButton": null,
+    "bodyText": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nPlain-text body is required before preview.\n\nSaved on this device at 8:34:29 AM. Available after refresh.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+  },
+  "unsubscribe": {
+    "mode": "individual",
+    "recipient": "owner-recipient-b@example.invalid",
+    "recipientVisible": true,
+    "subject": "QA 57 unsubscribe anchor",
+    "body": "Unsubscribe body.",
+    "unsubscribe": true,
+    "groups": [
+      {
+        "id": "include-unsubscribe-link",
+        "value": "on",
+        "checked": true,
+        "label": "Include unsubscribe link"
+      }
+    ],
+    "dialogOpen": true,
+    "dialogText": "Review your email × Review the message below, then send one separate message to each eligible recipient. Ready to send No CC or BCC is used. Each recipient receives a separate message. The unsubscribe link appears only when selected. FROM Rema <owner-sender@example.invalid> REPLY-TO owner-sender@example.invalid ELIGIBLE RECIPIENTS 1 SEPARATE MESSAGE COUNT 1 RECIPIENTS owner-recipient-b@example.invalid No recipients excluded. A clean unsubscribe link will be included in each recipient's message. SUBJECT QA 57 unsubscribe anchor MESSAGE Unsubscribe body. Unsubscribe 1 separate message submission(s). Per-recipient sending limits are checked before any send operation. Brevo Free plan: 296 of 300 daily sends remain. ✉ Send Close this window to return to editing. Nothing is sent until you press Send.",
+    "dialogAnchors": [
+      {
+        "text": "Unsubscribe",
+        "href": "#unsubscribe-preview"
+      }
+    ],
+    "alerts": [
+      {
+        "text": "Plain-text body is required before preview.",
+        "id": "compose-message",
+        "cls": "notice",
+        "role": "alert"
+      },
+      {
+        "text": "Saved on this device at 8:34:31 AM. Available after refresh.",
+        "id": "compose-autosave-status",
+        "cls": "muted",
+        "role": "status"
+      },
+      {
+        "text": "Ready to send",
+        "id": "preview-status",
+        "cls": "status",
+        "role": null
+      },
+      {
+        "text": "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.",
+        "id": "send-progress-summary",
+        "cls": "muted",
+        "role": "status"
+      }
+    ],
+    "sendButton": {
+      "text": "✉ Send",
+      "disabled": false
+    },
+    "bodyText": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nPlain-text body is required before preview.\n\nSaved on this device at 8:34:31 AM. Available after refresh.\n\nReview your email\n×\n\nReview the message below, then send one separate message to each eligible recipient.\n\nReady to send\n\nNo CC or BCC is used. Each recipient receives a separate message. The unsubscribe link appears only when selected.\n\nFROM\nRema <owner-sender@example.invalid>\nREPLY-TO\nowner-sender@example.invalid\nELIGIBLE RECIPIENTS\n1\nSEPARATE MESSAGE COUNT\n1\nRECIPIENTS\n\nowner-recipient-b@example.invalid\n\nNo recipients excluded.\n\nA clean unsubscribe link will be included in each recipient's message.\n\nSUBJECT\nQA 57 unsubscribe anchor\nMESSAGE\nUnsubscribe body.\n\nUnsubscribe\n\n1 separate message submission(s). Per-recipient sending limits are checked before any send operation. Brevo Free plan: 296 of 300 daily sends remain.\n\n✉\nSend\n\nClose this window to return to editing. Nothing is sent until you press Send.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+  },
+  "restored": {
+    "mode": "individual",
+    "recipient": "owner-recipient-b@example.invalid",
+    "recipientVisible": true,
+    "subject": "Introduction and Opportunity to Connect",
+    "body": "Hi,\n\nI hope you're doing well.\n\nI'm reaching out to introduce myself and open a line of communication. I'd be happy to connect and discuss any opportunities to work together.\n\nLooking forward to heari",
+    "unsubscribe": false,
+    "groups": [
+      {
+        "id": "include-unsubscribe-link",
+        "value": "on",
+        "checked": false,
+        "label": "Include unsubscribe link"
+      }
+    ],
+    "dialogOpen": false,
+    "dialogText": "",
+    "dialogAnchors": [],
+    "alerts": [
+      {
+        "text": "Plain-text body is required before preview.",
+        "id": "compose-message",
+        "cls": "notice",
+        "role": "alert"
+      },
+      {
+        "text": "Saved on this device at 8:34:34 AM. Available after refresh.",
+        "id": "compose-autosave-status",
+        "cls": "muted",
+        "role": "status"
+      },
+      {
+        "text": "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.",
+        "id": "send-progress-summary",
+        "cls": "muted",
+        "role": "status"
+      }
+    ],
+    "sendButton": null,
+    "bodyText": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nPlain-text body is required before preview.\n\nSaved on this device at 8:34:34 AM. Available after refresh.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+  }
+}

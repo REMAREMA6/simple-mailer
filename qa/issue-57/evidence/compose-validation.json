@@ -1,0 +1,594 @@
+{
+  "original": {
+    "recipient": "owner-recipient-b@example.invalid",
+    "replyTo": "owner-sender@example.invalid",
+    "subject": "Introduction and Opportunity to Connect",
+    "body": "Hi,\n\nI hope you're doing well.\n\nI'm reaching out to introduce myself and open a line of communication. I'd be happy to connect and discuss any opportunities to work together.\n\nLooking forward to hearing from you.\n\nBest regards",
+    "unsubscribe": false,
+    "mode": "individual"
+  },
+  "results": {
+    "emptyRecipients": {
+      "url": "https://simple-mailer-3q2c.onrender.com/compose",
+      "dialogOpen": false,
+      "dialogText": "",
+      "alerts": [
+        "Enter at least one recipient email address.",
+        "Saved on this device at 8:32:46 AM. Available after refresh.",
+        "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery."
+      ],
+      "headings": [
+        "Compose a message",
+        "Recovered composition",
+        "Sending complete"
+      ],
+      "recipient": "",
+      "replyTo": "owner-sender@example.invalid",
+      "subject": "QA 57 empty recipients",
+      "body": "Body",
+      "unsubscribe": false,
+      "mode": "individual",
+      "active": {
+        "tag": "button",
+        "id": "start-send-review",
+        "text": "Review & Send",
+        "aria": null,
+        "inDialog": false
+      },
+      "replyValidation": "",
+      "subjectValidation": "",
+      "bodyValidation": "",
+      "sendButton": null,
+      "bodyPreview": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nEnter at least one recipient email address.\n\nSaved on this device at 8:32:46 AM. Available after refresh.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+    },
+    "invalidRecipients": {
+      "url": "https://simple-mailer-3q2c.onrender.com/compose",
+      "dialogOpen": false,
+      "dialogText": "",
+      "alerts": [
+        "\"not-an-email\" is not a valid email address.",
+        "Saved on this device at 8:32:47 AM. Available after refresh.",
+        "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery."
+      ],
+      "headings": [
+        "Compose a message",
+        "Recovered composition",
+        "Sending complete"
+      ],
+      "recipient": "not-an-email, also-bad",
+      "replyTo": "owner-sender@example.invalid",
+      "subject": "QA 57 invalid recipients",
+      "body": "Body",
+      "unsubscribe": false,
+      "mode": "individual",
+      "active": {
+        "tag": "button",
+        "id": "start-send-review",
+        "text": "Review & Send",
+        "aria": null,
+        "inDialog": false
+      },
+      "replyValidation": "",
+      "subjectValidation": "",
+      "bodyValidation": "",
+      "sendButton": null,
+      "bodyPreview": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\n\"not-an-email\" is not a valid email address.\n\nSaved on this device at 8:32:47 AM. Available after refresh.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+    },
+    "multiRecipients": {
+      "state": {
+        "url": "https://simple-mailer-3q2c.onrender.com/compose",
+        "dialogOpen": false,
+        "dialogText": "",
+        "alerts": [
+          "\"bad@@example.com\" is not a valid email address.",
+          "Saved on this device at 8:32:52 AM. Available after refresh.",
+          "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery."
+        ],
+        "headings": [
+          "Compose a message",
+          "Recovered composition",
+          "Sending complete"
+        ],
+        "recipient": "owner-recipient-b@example.invalid\nowner-recipient-a@example.invalid, owner-recipient-b@example.invalid; bad@@example.com",
+        "replyTo": "owner-sender@example.invalid",
+        "subject": "QA 57 multi recipients",
+        "body": "Body for multi-recipient validation.",
+        "unsubscribe": false,
+        "mode": "individual",
+        "active": {
+          "tag": "button",
+          "id": "start-send-review",
+          "text": "Review & Send",
+          "aria": null,
+          "inDialog": false
+        },
+        "replyValidation": "",
+        "subjectValidation": "",
+        "bodyValidation": "",
+        "sendButton": null,
+        "bodyPreview": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\n\"bad@@example.com\" is not a valid email address.\n\nSaved on this device at 8:32:52 AM. Available after refresh.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+      },
+      "closed": {
+        "url": "https://simple-mailer-3q2c.onrender.com/compose",
+        "dialogOpen": false,
+        "dialogText": "",
+        "alerts": [
+          "\"bad@@example.com\" is not a valid email address.",
+          "Saved on this device at 8:32:52 AM. Available after refresh.",
+          "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery."
+        ],
+        "headings": [
+          "Compose a message",
+          "Recovered composition",
+          "Sending complete"
+        ],
+        "recipient": "owner-recipient-b@example.invalid\nowner-recipient-a@example.invalid, owner-recipient-b@example.invalid; bad@@example.com",
+        "replyTo": "owner-sender@example.invalid",
+        "subject": "QA 57 multi recipients",
+        "body": "Body for multi-recipient validation.",
+        "unsubscribe": false,
+        "mode": "individual",
+        "active": {
+          "tag": "button",
+          "id": "start-send-review",
+          "text": "Review & Send",
+          "aria": null,
+          "inDialog": false
+        },
+        "replyValidation": "",
+        "subjectValidation": "",
+        "bodyValidation": "",
+        "sendButton": null,
+        "bodyPreview": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\n\"bad@@example.com\" is not a valid email address.\n\nSaved on this device at 8:32:52 AM. Available after refresh.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+      }
+    },
+    "invalidReplyTo": {
+      "url": "https://simple-mailer-3q2c.onrender.com/compose",
+      "dialogOpen": false,
+      "dialogText": "",
+      "alerts": [
+        "A valid per-send Reply-To address is required.",
+        "Saved on this device at 8:32:54 AM. Available after refresh.",
+        "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery."
+      ],
+      "headings": [
+        "Compose a message",
+        "Recovered composition",
+        "Sending complete"
+      ],
+      "recipient": "owner-recipient-b@example.invalid",
+      "replyTo": "not-an-email",
+      "subject": "QA 57 invalid reply-to",
+      "body": "Body",
+      "unsubscribe": false,
+      "mode": "individual",
+      "active": {
+        "tag": "button",
+        "id": "start-send-review",
+        "text": "Review & Send",
+        "aria": null,
+        "inDialog": false
+      },
+      "replyValidation": "Please include an '@' in the email address. 'not-an-email' is missing an '@'.",
+      "subjectValidation": "",
+      "bodyValidation": "",
+      "sendButton": null,
+      "bodyPreview": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nA valid per-send Reply-To address is required.\n\nSaved on this device at 8:32:54 AM. Available after refresh.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+    },
+    "emptySubject": {
+      "url": "https://simple-mailer-3q2c.onrender.com/compose",
+      "dialogOpen": false,
+      "dialogText": "",
+      "alerts": [
+        "Subject is required before preview.",
+        "Saved on this device at 8:32:56 AM. Available after refresh.",
+        "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery."
+      ],
+      "headings": [
+        "Compose a message",
+        "Recovered composition",
+        "Sending complete"
+      ],
+      "recipient": "owner-recipient-b@example.invalid",
+      "replyTo": "owner-sender@example.invalid",
+      "subject": "",
+      "body": "Body",
+      "unsubscribe": false,
+      "mode": "individual",
+      "active": {
+        "tag": "button",
+        "id": "start-send-review",
+        "text": "Review & Send",
+        "aria": null,
+        "inDialog": false
+      },
+      "replyValidation": "",
+      "subjectValidation": "Please fill out this field.",
+      "bodyValidation": "",
+      "sendButton": null,
+      "bodyPreview": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nSubject is required before preview.\n\nSaved on this device at 8:32:56 AM. Available after refresh.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+    },
+    "emptyBody": {
+      "url": "https://simple-mailer-3q2c.onrender.com/compose",
+      "dialogOpen": false,
+      "dialogText": "",
+      "alerts": [
+        "Plain-text body is required before preview.",
+        "Saved on this device at 8:32:59 AM. Available after refresh.",
+        "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery."
+      ],
+      "headings": [
+        "Compose a message",
+        "Recovered composition",
+        "Sending complete"
+      ],
+      "recipient": "owner-recipient-b@example.invalid",
+      "replyTo": "owner-sender@example.invalid",
+      "subject": "QA 57 empty body",
+      "body": "",
+      "unsubscribe": false,
+      "mode": "individual",
+      "active": {
+        "tag": "button",
+        "id": "start-send-review",
+        "text": "Review & Send",
+        "aria": null,
+        "inDialog": false
+      },
+      "replyValidation": "",
+      "subjectValidation": "",
+      "bodyValidation": "Please fill out this field.",
+      "sendButton": null,
+      "bodyPreview": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nPlain-text body is required before preview.\n\nSaved on this device at 8:32:59 AM. Available after refresh.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+    },
+    "bulkMode": {
+      "url": "https://simple-mailer-3q2c.onrender.com/compose",
+      "dialogOpen": false,
+      "dialogText": "",
+      "alerts": [
+        "Plain-text body is required before preview.",
+        "Saved on this device at 8:32:59 AM. Available after refresh.",
+        "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery."
+      ],
+      "headings": [
+        "Compose a message",
+        "Recovered composition",
+        "Sending complete"
+      ],
+      "recipient": "owner-recipient-b@example.invalid",
+      "replyTo": "owner-sender@example.invalid",
+      "subject": "QA 57 empty body",
+      "body": "",
+      "unsubscribe": false,
+      "mode": "individual",
+      "active": {
+        "tag": "button",
+        "id": "start-send-review",
+        "text": "Review & Send",
+        "aria": null,
+        "inDialog": false
+      },
+      "replyValidation": "",
+      "subjectValidation": "",
+      "bodyValidation": "Please fill out this field.",
+      "sendButton": null,
+      "bodyPreview": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nPlain-text body is required before preview.\n\nSaved on this device at 8:32:59 AM. Available after refresh.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+    },
+    "individualAfterBulk": {
+      "url": "https://simple-mailer-3q2c.onrender.com/compose",
+      "dialogOpen": false,
+      "dialogText": "",
+      "alerts": [
+        "Plain-text body is required before preview.",
+        "Saved on this device at 8:32:59 AM. Available after refresh.",
+        "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery."
+      ],
+      "headings": [
+        "Compose a message",
+        "Recovered composition",
+        "Sending complete"
+      ],
+      "recipient": "owner-recipient-b@example.invalid",
+      "replyTo": "owner-sender@example.invalid",
+      "subject": "QA 57 empty body",
+      "body": "",
+      "unsubscribe": false,
+      "mode": "individual",
+      "active": {
+        "tag": "button",
+        "id": "start-send-review",
+        "text": "Review & Send",
+        "aria": null,
+        "inDialog": false
+      },
+      "replyValidation": "",
+      "subjectValidation": "",
+      "bodyValidation": "Please fill out this field.",
+      "sendButton": null,
+      "bodyPreview": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nPlain-text body is required before preview.\n\nSaved on this device at 8:32:59 AM. Available after refresh.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+    },
+    "unsubscribeReview": {
+      "state": {
+        "url": "https://simple-mailer-3q2c.onrender.com/compose",
+        "dialogOpen": true,
+        "dialogText": "Review your email × Review the message below, then send one separate message to each eligible recipient. Ready to send No CC or BCC is used. Each recipient receives a separate message. The unsubscribe link appears only when selected. FROM Rema <owner-sender@example.invalid> REPLY-TO owner-sender@example.invalid ELIGIBLE RECIPIENTS 1 SEPARATE MESSAGE COUNT 1 RECIPIENTS owner-recipient-b@example.invalid No recipients excluded. A clean unsubscribe link will be included in each recipient's message. SUBJECT QA 57 unsubscribe MESSAGE Body with unsubscribe. Unsubscribe 1 separate message submission(s). Per-recipient sending limits are checked before any send operation. Brevo Free plan: 296 of 300 daily sends remain. ✉ Send Close this window to return to editing. Nothing is sent until you press Send.",
+        "alerts": [
+          "Plain-text body is required before preview.",
+          "Saved on this device at 8:33:02 AM. Available after refresh.",
+          "Ready to send",
+          "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery."
+        ],
+        "headings": [
+          "Compose a message",
+          "Recovered composition",
+          "Review your email",
+          "RECIPIENTS",
+          "SUBJECT",
+          "MESSAGE",
+          "Sending complete"
+        ],
+        "recipient": "owner-recipient-b@example.invalid",
+        "replyTo": "owner-sender@example.invalid",
+        "subject": "QA 57 unsubscribe",
+        "body": "Body with unsubscribe.",
+        "unsubscribe": true,
+        "mode": "individual",
+        "active": {
+          "tag": "button",
+          "id": "close-review",
+          "text": "×",
+          "aria": "Close review",
+          "inDialog": true
+        },
+        "replyValidation": "",
+        "subjectValidation": "",
+        "bodyValidation": "",
+        "sendButton": {
+          "text": "✉ Send",
+          "disabled": false
+        },
+        "bodyPreview": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nPlain-text body is required before preview.\n\nSaved on this device at 8:33:02 AM. Available after refresh.\n\nReview your email\n×\n\nReview the message below, then send one separate message to each eligible recipient.\n\nReady to send\n\nNo CC or BCC is used. Each recipient receives a separate message. The unsubscribe link appears only when selected.\n\nFROM\nRema <owner-sender@example.invalid>\nREPLY-TO\nowner-sender@example.invalid\nELIGIBLE RECIPIENTS\n1\nSEPARATE MESSAGE COUNT\n1\nRECIPIENTS\n\nowner-recipient-b@example.invalid\n\nNo recipients excluded.\n\nA clean unsubscribe link will be included in each recipient's message.\n\nSUBJECT\nQA 57 unsubscribe\nMESSAGE\nBody with unsubscribe.\n\nUnsubscribe\n\n1 separate message submission(s). Per-recipient sending limits are checked before any send operation. Brevo Free plan: 296 of 300 daily sends remain.\n\n✉\nSend\n\nClose this window to return to editing. Nothing is sent until you press Send.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+      },
+      "closed": {
+        "url": "https://simple-mailer-3q2c.onrender.com/compose",
+        "dialogOpen": false,
+        "dialogText": "",
+        "alerts": [
+          "Plain-text body is required before preview.",
+          "Saved on this device at 8:33:02 AM. Available after refresh.",
+          "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery."
+        ],
+        "headings": [
+          "Compose a message",
+          "Recovered composition",
+          "Sending complete"
+        ],
+        "recipient": "owner-recipient-b@example.invalid",
+        "replyTo": "owner-sender@example.invalid",
+        "subject": "QA 57 unsubscribe",
+        "body": "Body with unsubscribe.",
+        "unsubscribe": true,
+        "mode": "individual",
+        "active": {
+          "tag": "button",
+          "id": "start-send-review",
+          "text": "Review & Send",
+          "aria": null,
+          "inDialog": false
+        },
+        "replyValidation": "",
+        "subjectValidation": "",
+        "bodyValidation": "",
+        "sendButton": null,
+        "bodyPreview": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nPlain-text body is required before preview.\n\nSaved on this device at 8:33:02 AM. Available after refresh.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+      }
+    },
+    "focus": {
+      "opened": {
+        "url": "https://simple-mailer-3q2c.onrender.com/compose",
+        "dialogOpen": true,
+        "dialogText": "Review your email × Review the message below, then send one separate message to each eligible recipient. Ready to send No CC or BCC is used. Each recipient receives a separate message. The unsubscribe link appears only when selected. FROM Rema <owner-sender@example.invalid> REPLY-TO owner-sender@example.invalid ELIGIBLE RECIPIENTS 1 SEPARATE MESSAGE COUNT 1 RECIPIENTS owner-recipient-b@example.invalid No recipients excluded. No unsubscribe link will be included in this email. SUBJECT QA 57 focus MESSAGE Body focus. 1 separate message submission(s). Per-recipient sending limits are checked before any send operation. Brevo Free plan: 296 of 300 daily sends remain. ✉ Send Close this window to return to editing. Nothing is sent until you press Send.",
+        "alerts": [
+          "Plain-text body is required before preview.",
+          "Saved on this device at 8:33:07 AM. Available after refresh.",
+          "Ready to send",
+          "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery."
+        ],
+        "headings": [
+          "Compose a message",
+          "Recovered composition",
+          "Review your email",
+          "RECIPIENTS",
+          "SUBJECT",
+          "MESSAGE",
+          "Sending complete"
+        ],
+        "recipient": "owner-recipient-b@example.invalid",
+        "replyTo": "owner-sender@example.invalid",
+        "subject": "QA 57 focus",
+        "body": "Body focus.",
+        "unsubscribe": false,
+        "mode": "individual",
+        "active": {
+          "tag": "button",
+          "id": "close-review",
+          "text": "×",
+          "aria": "Close review",
+          "inDialog": true
+        },
+        "replyValidation": "",
+        "subjectValidation": "",
+        "bodyValidation": "",
+        "sendButton": {
+          "text": "✉ Send",
+          "disabled": false
+        },
+        "bodyPreview": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nPlain-text body is required before preview.\n\nSaved on this device at 8:33:07 AM. Available after refresh.\n\nReview your email\n×\n\nReview the message below, then send one separate message to each eligible recipient.\n\nReady to send\n\nNo CC or BCC is used. Each recipient receives a separate message. The unsubscribe link appears only when selected.\n\nFROM\nRema <owner-sender@example.invalid>\nREPLY-TO\nowner-sender@example.invalid\nELIGIBLE RECIPIENTS\n1\nSEPARATE MESSAGE COUNT\n1\nRECIPIENTS\n\nowner-recipient-b@example.invalid\n\nNo recipients excluded.\n\nNo unsubscribe link will be included in this email.\n\nSUBJECT\nQA 57 focus\nMESSAGE\nBody focus.\n\n1 separate message submission(s). Per-recipient sending limits are checked before any send operation. Brevo Free plan: 296 of 300 daily sends remain.\n\n✉\nSend\n\nClose this window to return to editing. Nothing is sent until you press Send.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+      },
+      "trail": [
+        {
+          "tag": "button",
+          "id": "send-emails",
+          "text": "✉ Send",
+          "aria": null,
+          "inDialog": true
+        },
+        {
+          "tag": "body",
+          "id": "",
+          "text": "Simple Mailer Home Compose Send history Contacts Sender sett",
+          "aria": null,
+          "inDialog": false
+        },
+        {
+          "tag": "dialog",
+          "id": "review-modal",
+          "text": "Review your email × Review the message below, then send one ",
+          "aria": null,
+          "inDialog": true
+        },
+        {
+          "tag": "button",
+          "id": "close-review",
+          "text": "×",
+          "aria": "Close review",
+          "inDialog": true
+        },
+        {
+          "tag": "button",
+          "id": "send-emails",
+          "text": "✉ Send",
+          "aria": null,
+          "inDialog": true
+        },
+        {
+          "tag": "body",
+          "id": "",
+          "text": "Simple Mailer Home Compose Send history Contacts Sender sett",
+          "aria": null,
+          "inDialog": false
+        },
+        {
+          "tag": "dialog",
+          "id": "review-modal",
+          "text": "Review your email × Review the message below, then send one ",
+          "aria": null,
+          "inDialog": true
+        },
+        {
+          "tag": "button",
+          "id": "close-review",
+          "text": "×",
+          "aria": "Close review",
+          "inDialog": true
+        },
+        {
+          "tag": "button",
+          "id": "send-emails",
+          "text": "✉ Send",
+          "aria": null,
+          "inDialog": true
+        },
+        {
+          "tag": "body",
+          "id": "",
+          "text": "Simple Mailer Home Compose Send history Contacts Sender sett",
+          "aria": null,
+          "inDialog": false
+        },
+        {
+          "tag": "dialog",
+          "id": "review-modal",
+          "text": "Review your email × Review the message below, then send one ",
+          "aria": null,
+          "inDialog": true
+        },
+        {
+          "tag": "button",
+          "id": "close-review",
+          "text": "×",
+          "aria": "Close review",
+          "inDialog": true
+        }
+      ],
+      "afterEscape": {
+        "url": "https://simple-mailer-3q2c.onrender.com/compose",
+        "dialogOpen": false,
+        "dialogText": "",
+        "alerts": [
+          "Plain-text body is required before preview.",
+          "Saved on this device at 8:33:07 AM. Available after refresh.",
+          "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery."
+        ],
+        "headings": [
+          "Compose a message",
+          "Recovered composition",
+          "Sending complete"
+        ],
+        "recipient": "owner-recipient-b@example.invalid",
+        "replyTo": "owner-sender@example.invalid",
+        "subject": "QA 57 focus",
+        "body": "Body focus.",
+        "unsubscribe": false,
+        "mode": "individual",
+        "active": {
+          "tag": "button",
+          "id": "start-send-review",
+          "text": "Review & Send",
+          "aria": null,
+          "inDialog": false
+        },
+        "replyValidation": "",
+        "subjectValidation": "",
+        "bodyValidation": "",
+        "sendButton": null,
+        "bodyPreview": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nPlain-text body is required before preview.\n\nSaved on this device at 8:33:07 AM. Available after refresh.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+      }
+    }
+  },
+  "afterRestore": {
+    "url": "https://simple-mailer-3q2c.onrender.com/compose",
+    "dialogOpen": false,
+    "dialogText": "",
+    "alerts": [
+      "Plain-text body is required before preview.",
+      "Saved on this device at 8:33:12 AM. Available after refresh.",
+      "All recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery."
+    ],
+    "headings": [
+      "Compose a message",
+      "Recovered composition",
+      "Sending complete"
+    ],
+    "recipient": "owner-recipient-b@example.invalid",
+    "replyTo": "owner-sender@example.invalid",
+    "subject": "Introduction and Opportunity to Connect",
+    "body": "Hi,\n\nI hope you're doing well.\n\nI'm reaching out to introduce myself and open a line of communication. I'd be happy to connect and discuss any opportunities to work together.\n\nLooking forward to hearing from you.\n\nBest regards",
+    "unsubscribe": false,
+    "mode": "individual",
+    "active": {
+      "tag": "textarea",
+      "id": "body-text",
+      "text": "",
+      "aria": null,
+      "inDialog": false
+    },
+    "replyValidation": "",
+    "subjectValidation": "",
+    "bodyValidation": "",
+    "sendButton": null,
+    "bodyPreview": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nPlain-text body is required before preview.\n\nSaved on this device at 8:33:12 AM. Available after refresh.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history"
+  },
+  "originalStorage": {
+    "simple-mailer:compose:v1": "{\"version\":1,\"savedAt\":\"2026-12-14T07:33:12.445Z\",\"draftId\":null,\"mode\":\"individual\",\"recipientEmail\":\"owner-recipient-b@example.invalid\",\"recipientGroupIds\":[],\"replyToEmail\":\"owner-sender@example.invalid\",\"subject\":\"Introduction and Opportunity to Connect\",\"bodyText\":\"Hi,\\n\\nI hope you're doing well.\\n\\nI'm reaching out to introduce myself and open a line of communication. I'd be happy to connect and discuss any opportunities to work together.\\n\\nLooking forward to hearing from you.\\n\\nBest regards\",\"includeUnsubscribeLink\":false}",
+    "simple-mailer:compose-operation:v1": "8a05cce4-e5ee-4a6e-b856-6e612e7ef07b"
+  },
+  "consoleErrors": [
+    "CONSOLE: Failed to load resource: the server responded with a status of 400 ()",
+    "CONSOLE: Failed to load resource: the server responded with a status of 400 ()",
+    "CONSOLE: Failed to load resource: the server responded with a status of 400 ()",
+    "CONSOLE: Failed to load resource: the server responded with a status of 400 ()",
+    "CONSOLE: Failed to load resource: the server responded with a status of 400 ()",
+    "CONSOLE: Failed to load resource: the server responded with a status of 400 ()"
+  ]
+}
