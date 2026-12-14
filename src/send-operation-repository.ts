@@ -92,6 +92,9 @@ export class PostgresSendOperationRepository {
   constructor(private readonly database: Pool | PoolClient | AccountScopedDatabase) {}
 
   private async withClient<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
+    if (this.database instanceof AccountScopedDatabase) {
+      return work(this.database as unknown as PoolClient);
+    }
     if (!(this.database instanceof Pool)) return work(this.database);
     const client = await this.database.connect();
     try {
