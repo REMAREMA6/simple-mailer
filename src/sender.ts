@@ -207,6 +207,7 @@ export function buildBrevoTransactionalPayload(input: {
   recipients: BrevoRecipient[];
   subject: string;
   textContent: string;
+  htmlContent?: string;
   replyToEmail?: string;
   correlationId?: string;
 }) {
@@ -229,6 +230,7 @@ export function buildBrevoTransactionalPayload(input: {
     })),
     subject: input.subject,
     textContent: input.textContent,
+    ...(input.htmlContent ? { htmlContent: input.htmlContent } : {}),
     replyTo: { email: replyToEmail },
     ...(input.correlationId ? { headers: { "X-Mailin-custom": `simple-mailer-attempt:${input.correlationId}` } } : {})
   };
