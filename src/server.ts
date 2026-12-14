@@ -25,6 +25,10 @@ import { UnsubscribeService } from "./unsubscribe-service.js";
 import { PostgresBrevoWebhookRepository } from "./brevo-webhook-repository.js";
 import { BrevoWebhookPayloadError, BrevoWebhookService } from "./brevo-webhook-service.js";
 import { evaluateProductionSendGate } from "./production-send-gate.js";
+import { GmailConnectionService } from "./gmail-connection.js";
+import { GmailCredentialCipher } from "./gmail-credential-crypto.js";
+import { GmailCredentialRepository } from "./gmail-credential-repository.js";
+import { GmailSmtpError, GmailSmtpService } from "./gmail-smtp.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -37,6 +41,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 export function buildServer(options: {
   auth: Pick<AuthService, "login" | "authenticate" | "logout">;
   sender?: Pick<SenderService, "getConfig" | "updateConfig" | "refreshVerification">;
+  gmailConnection?: Pick<GmailConnectionService, "getStatus" | "connect" | "disconnect">;
   recipients?: Pick<RecipientService,
     "listContacts" | "getContact" | "createContact" | "updateContact" | "deleteContact"
     | "listGroups" | "getGroup" | "previewImport" | "importCsv" | "createGroup" | "createDerivedGroup"
@@ -273,6 +278,20 @@ export function buildServer(options: {
     return reply.type("text/html; charset=utf-8").header("Cache-Control", "private, no-store").header("Vary", "Cookie").send(html);
   });
 
+  app.get("/settings/gmail", async (_request, reply) => {
+    const page = await readFile(
+      path.join(options.publicDir ?? path.resolve(process.cwd(), "public"), "gmail.html"),
+      "utf8"
+    );
+    return reply.type("text/html; charset=utf-8")
+      .header("Cache-Control", "private, no-store")
+      .header("Vary", "Cookie")
+      .header("Referrer-Policy", "no-referrer")
+      .header("X-Content-Type-Options", "nosniff")
+      .header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+      .send(page);
+  });
+
   app.get("/settings/recipients", async (_request, reply) => {
     const publicDir = options.publicDir ?? path.resolve(process.cwd(), "public");
     let html = await readFile(path.join(publicDir, "recipients.html"), "utf8");
@@ -434,6 +453,36 @@ export function buildServer(options: {
       request.log.error({ err: error }, "Sender verification refresh failed.");
       return reply.code(500).send({ error: "Unable to refresh sender verification." });
     }
+  });
+
+  app.get("/api/gmail/connection", async (request, reply) => {
+    if (!options.gmailConnection) return reply.code(503).send({ error: "Gmail connection is not configured on this service yet." });
+    const accountId = request.authSession?.account_id;
+    if (!accountId) return reply.code(401).send({ error: "Authentication required." });
+    return options.gmailConnection.getStatus(accountId);
+  });
+
+  app.put<{ Body: { email?: string; appPassword?: string } }>("/api/gmail/connection", async (request, reply) => {
+    if (!options.gmailConnection) return reply.code(503).send({ error: "Gmail connection is not configured on this service yet." });
+    const accountId = request.authSession?.account_id;
+    if (!accountId) return reply.code(401).send({ error: "Authentication required." });
+    const email = typeof request.body?.email === "string" ? request.body.email : "";
+    const appPassword = typeof request.body?.appPassword === "string" ? request.body.appPassword : "";
+    if (!email.trim() || !appPassword.trim()) return reply.code(400).send({ error: "Enter the Gmail sender address and its App Password." });
+    try {
+      return await options.gmailConnection.connect(accountId, email, appPassword);
+    } catch (error) {
+      if (error instanceof GmailSmtpError) return reply.code(400).send({ error: error.message });
+      return reply.code(400).send({ error: "Gmail connection could not be verified. Check the sender address and App Password." });
+    }
+  });
+
+  app.delete("/api/gmail/connection", async (request, reply) => {
+    if (!options.gmailConnection) return reply.code(503).send({ error: "Gmail connection is not configured on this service yet." });
+    const accountId = request.authSession?.account_id;
+    if (!accountId) return reply.code(401).send({ error: "Authentication required." });
+    await options.gmailConnection.disconnect(accountId);
+    return reply.code(204).send();
   });
 
   app.post<{
@@ -1030,7 +1079,7 @@ export function buildServer(options: {
     request.authSession = session;
     reply.type("text/html; charset=utf-8");
     reply.header("Cache-Control", "private, no-store").header("Vary", "Cookie");
-    return reply.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><meta name="color-scheme" content="light"><link rel="icon" type="image/svg+xml" href="/static/favicon.svg"><link rel="stylesheet" href="/static/theme.css"><body><main><div class="brand">Simple Mailer</div><h1>Home</h1><p>Signed in as ${escapeHtml(request.authSession.email)}</p><nav><a href="/compose">Compose</a><a href="/history">Send history</a><a href="/settings/recipients">Contacts & groups</a><a href="/settings/sender">Sender settings</a></nav><button id="logout" class="secondary">Sign out</button></main><script src="/static/shell.js" defer></script><script src="/static/queue-runner.js" defer></script><script>document.getElementById("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.href="/login";});</script></body></html>`);
+    return reply.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><meta name="color-scheme" content="light"><link rel="icon" type="image/svg+xml" href="/static/favicon.svg"><link rel="stylesheet" href="/static/theme.css"><body><main><div class="brand">Simple Mailer</div><h1>Home</h1><p>Signed in as ${escapeHtml(request.authSession.email)}</p><nav><a href="/compose">Compose</a><a href="/history">Send history</a><a href="/settings/recipients">Contacts & groups</a><a href="/settings/sender">Sender settings</a><a href="/settings/gmail">Gmail connection</a></nav><button id="logout" class="secondary">Sign out</button></main><script src="/static/shell.js" defer></script><script src="/static/queue-runner.js" defer></script><script>document.getElementById("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.href="/login";});</script></body></html>`);
   });
 
   return app;
@@ -1064,6 +1113,13 @@ async function main() {
   if (!pepper || pepper.length < 32) throw new Error("RATE_LIMIT_PEPPER must contain at least 32 characters.");
 
   const pool = new Pool({ connectionString: databaseUrl, max: 10, ssl: { rejectUnauthorized: true } });
+  const gmailEncryptionKey = process.env.GMAIL_CREDENTIAL_ENCRYPTION_KEY;
+  const gmailConnection = gmailEncryptionKey
+    ? new GmailConnectionService(
+        new GmailCredentialRepository(pool, new GmailCredentialCipher(gmailEncryptionKey)),
+        new GmailSmtpService()
+      )
+    : undefined;
   const auth = new AuthService(new PostgresAuthRepository(pool), pepper);
   const sender = new SenderService(new PostgresSenderRepository(pool), process.env.BREVO_API_KEY);
   const providerQuota = new BrevoAccountService(process.env.BREVO_API_KEY);
@@ -1088,7 +1144,7 @@ async function main() {
   const invitations = new InvitationService(pool);
   const webhookToken = process.env.BREVO_WEBHOOK_BEARER_TOKEN;
   const invitationAdminToken = process.env.INVITATION_ADMIN_TOKEN;
-  const app = buildServer({ auth, sender, recipients, composition, providerQuota, operationalSummary: sendOperations, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), webhook, invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
+  const app = buildServer({ auth, sender, ...(gmailConnection ? { gmailConnection } : {}), recipients, composition, providerQuota, operationalSummary: sendOperations, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), webhook, invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
 
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? "0.0.0.0";
