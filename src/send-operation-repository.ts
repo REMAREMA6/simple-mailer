@@ -52,6 +52,14 @@ export interface ProviderEventRecord {
   recipient_attempt_id: string;
 }
 
+export interface OperationalSummary {
+  processing: number;
+  waiting: number;
+  failedLast30Days: number;
+  notSentLast30Days: number;
+  unknownNeedsReview: number;
+}
+
 export interface SendOperationRecord {
   id: string;
   status: string;
@@ -354,6 +362,20 @@ export class PostgresSendOperationRepository {
     });
   }
 
+  async getOperationalSummary(): Promise<OperationalSummary> {
+    return this.withClient(async (client) => {
+      const result = await client.query<OperationalSummary>(
+        `SELECT
+           count(*) FILTER (WHERE status = 'submitting')::int AS processing,
+           count(*) FILTER (WHERE status = 'queued')::int AS waiting,
+           count(*) FILTER (WHERE status = 'failed' AND updated_at >= now() - interval '30 days')::int AS "failedLast30Days",
+           count(*) FILTER (WHERE status = 'not_attempted' AND updated_at >= now() - interval '30 days')::int AS "notSentLast30Days",
+           count(*) FILTER (WHERE status = 'unknown')::int AS "unknownNeedsReview"
+         FROM recipient_attempts`
+      );
+      return result.rows[0] ?? { processing: 0, waiting: 0, failedLast30Days: 0, notSentLast30Days: 0, unknownNeedsReview: 0 };
+    });
+  }
   async getProgress(operationId: string): Promise<Record<string, number>> {
     return this.withClient(async (client) => {
       const result = await client.query<{ status: string; count: string }>("SELECT status, count(*)::text AS count FROM recipient_attempts WHERE operation_id = $1 GROUP BY status", [operationId]);
