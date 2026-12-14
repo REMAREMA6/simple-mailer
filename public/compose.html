@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
   <title>Compose · Simple Mailer</title>
   <link rel="stylesheet" href="/static/theme.css">
 </head>
@@ -166,7 +166,7 @@
 
     function setMessage(id, message, success = false) {
       $(id).textContent = message;
-      $(id).style.color = success ? "#1f6843" : "#9a302b";
+      $(id).style.color = success ? "#126b34" : "#b42318";
     }
 
     function node(tag, text, className) {
@@ -431,7 +431,7 @@
           $("send-emails").disabled = true;
           $("send-emails").innerHTML = '<span aria-hidden="true">✉</span> Send';
           $("send-result").textContent = progress.processed + " of " + progress.total + " recipient attempts processed. Review the progress panel or Send history for details.";
-          $("send-result").style.color = progress.status === "completed" ? "#1f6843" : progress.status === "cancelled" ? "#607287" : "#9a302b";
+          $("send-result").style.color = progress.status === "completed" ? "#126b34" : progress.status === "cancelled" ? "#5d606a" : "#b42318";
           $("preview-status").textContent = progress.status === "completed" ? "Operation complete — preview again before another send" : progress.status === "cancelled" ? "Operation stopped — preview again before another send" : progress.status === "failed" ? "Operation failed — preview again before another send" : "Operation finished with issues — preview again before another send";
           $("preview-status").classList.toggle("blocked", progress.status === "partial" || progress.status === "failed");
           state.preview = null;
@@ -491,7 +491,7 @@
         button.disabled = false;
         button.innerHTML = '<span aria-hidden="true">✉</span> Send';
         $("send-result").textContent = error.message;
-        $("send-result").style.color = "#9a302b";
+        $("send-result").style.color = "#b42318";
       }
     });
 

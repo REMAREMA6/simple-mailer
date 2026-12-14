@@ -12,6 +12,17 @@ mkdirSync(artifactsDir, { recursive: true });
 
 const server = createServer(async (request, response) => {
   const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
+  if (/^\/static\/(fonts|img)\/[a-z0-9-]+\.(woff2|jpg)$/.test(pathname)) {
+    try {
+      const asset = await readFile(path.join(publicDir, pathname.slice("/static/".length)));
+      response.writeHead(200, { "content-type": pathname.endsWith(".jpg") ? "image/jpeg" : "font/woff2" });
+      response.end(asset);
+    } catch {
+      response.writeHead(404);
+      response.end("Not found");
+    }
+    return;
+  }
   if (pathname === "/static/queue-runner.js" || pathname === "/static/theme.css" || pathname === "/static/shell.js") {
     try {
       const asset = pathname.endsWith(".css") ? "theme.css" : pathname.endsWith("/shell.js") ? "shell.js" : "queue-runner.js";
@@ -136,7 +147,7 @@ try {
   const loginPage = await context.newPage();
   loginPage.on("pageerror", (error) => pageErrors.push(error.message));
   await loginPage.goto(baseUrl + "/login");
-  await loginPage.getByRole("heading", { name: "Welcome back" }).waitFor();
+  await loginPage.getByRole("heading", { name: /Welcome\s+back/ }).waitFor();
   await captureScreenshot(loginPage, "login-desktop.png");
   await loginPage.setViewportSize({ width: 390, height: 844 });
   await captureScreenshot(loginPage, "login-mobile.png", false);
@@ -480,7 +491,7 @@ try {
 
   // Live dashboard allowance and persisted queue status (mocked provider snapshot; no send action).
   await page.goto(baseUrl + "/");
-  await page.getByRole("heading", { name: "Overview" }).waitFor();
+  await page.getByRole("heading", { name: /Know what was sent/ }).waitFor();
   await page.locator('[data-id="sent"] .v').filter({ hasText: "0" }).waitFor();
   await page.locator('[data-metric="remaining"] .q-value').filter({ hasText: "300" }).waitFor();
   await page.locator('[data-metric="processing"] .q-value').filter({ hasText: "2" }).waitFor();
@@ -644,6 +655,7 @@ try {
   assert.equal(await composePage.locator("#send-emails").evaluate((button) => button.closest("dialog")?.id === "review-modal"), true, "The final Send action must be inside the review modal.");
   assert.equal(await composePage.getByLabel("Include unsubscribe link").isChecked(), false);
   assert.equal(lastCompositionPreview?.includeUnsubscribeLink, false);
+  await captureScreenshot(composePage, "compose-review-desktop.png", false);
   await composePage.getByRole("button", { name: "Close review" }).click();
   assert.equal(await composePage.locator("#review-modal").evaluate((dialog) => dialog.open), false, "Closing review must return to Compose.");
   assert.equal(await composePage.locator("#body-text").inputValue(), "First line\\nSecond line", "Closing review must preserve the composition.");

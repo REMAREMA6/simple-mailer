@@ -113,39 +113,41 @@
   if (path !== "/") return;
   for (const child of main.children) child.classList.add("legacy");
 
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  const wrap = el("div");
-  const head = el("header", "dash-head");
-  head.append(text("p", "eyebrow", greeting), text("h1", "", "Overview"), text("p", "", "Your sending, at a glance."));
-
-  const bento = el("div", "bento");
-  const cta = el("section", "card cta");
-  const ctaCopy = el("div");
-  ctaCopy.append(text("h2", "", "Write once. Reach everyone."), text("p", "", "Paste a list of addresses, preview the message, and every person gets their own separate email."));
-  const ctaBtn = el("a", "btn", "");
+  const wrap = el("div", "dash");
+  const hero = el("section", "hero");
+  const heroCopy = el("div", "hero-copy");
+  heroCopy.append(text("p", "eyebrow", "Overview"), el("h1", "", "Know what was sent, <strong>and what wasn’t.</strong>"), text("p", "", "Every recipient gets a separate email and its own status."));
+  const ctaBtn = el("a", "btn", "<span>New message</span>" + svg("arrow"));
   ctaBtn.href = "/compose";
-  ctaBtn.append(text("span", "", "New message"), el("span", "", svg("arrow")));
-  ctaCopy.append(ctaBtn);
-  cta.append(ctaCopy);
-  cta.insertAdjacentHTML("beforeend", svg("send", "ghost-icon"));
+  heroCopy.append(ctaBtn);
+  const art = el("figure", "hero-art");
+  const image = el("img");
+  image.alt = "";
+  image.addEventListener("error", () => art.remove());
+  image.src = "/static/img/hero.jpg";
+  art.append(image, text("figcaption", "", "Photo: Ryan Ancill / Unsplash"));
+  hero.append(heroCopy, art);
 
-  const senderCard = el("section", "card sender");
+  const card = (cls, key) => {
+    const node = el("section", "card " + cls);
+    node.append(text("p", "k", key));
+    return node;
+  };
+
+  const senderCard = card("sender", "Sender");
   const senderDot = el("span", "dot");
-  const senderKey = el("p", "k");
-  senderKey.append(senderDot, text("span", "", "Sender"));
   const senderName = text("p", "v sm skeleton", "Loading name");
   const senderMail = text("p", "s", "");
-  const senderLink = el("a", "btn ghost", "");
+  const senderLink = el("a", "btn ghost", "<span>Sender settings</span>");
   senderLink.href = "/settings/sender";
-  senderLink.append(text("span", "", "Sender settings"));
-  senderCard.append(senderKey, senderName, senderMail, senderLink);
+  senderCard.querySelector(".k").prepend(senderDot);
+  senderCard.append(senderName, senderMail, senderLink);
 
   const stat = (key, id) => {
-    const card = el("section", "card stat");
-    card.append(text("p", "k", key), text("p", "v skeleton", "000"), text("p", "s", ""));
-    card.dataset.id = id;
-    return card;
+    const node = card("stat", key);
+    node.append(text("p", "v skeleton", "000"), text("p", "s", ""));
+    node.dataset.id = id;
+    return node;
   };
   const sentCard = stat("Sent today", "sent");
   const opsCard = stat("Send operations", "ops");
@@ -162,18 +164,18 @@
     metric.valueNode.textContent = value;
     metric.valueNode.classList.remove("skeleton");
   };
-  const allowanceCard = el("section", "card allowance");
-  allowanceCard.append(text("p", "k", "Brevo allowance"));
+  const allowanceCard = card("allowance", "Brevo allowance");
   const quotaGrid = el("div", "quota-grid");
-  const quotaLimit = quotaMetric("Daily limit", "daily-limit");
   const quotaRemaining = quotaMetric("Remaining today", "remaining");
+  const quotaLimit = quotaMetric("Daily limit", "daily-limit");
   const quotaReset = quotaMetric("Reset", "reset");
-  quotaGrid.append(quotaLimit.metric, quotaRemaining.metric, quotaReset.metric);
+  quotaGrid.append(quotaRemaining.metric, quotaLimit.metric, quotaReset.metric);
   const allowanceNote = text("p", "s", "Checking the Brevo account allowance…");
-  allowanceCard.append(quotaGrid, allowanceNote);
+  const chart = el("div", "bars");
+  const chartNote = text("p", "s", "");
+  allowanceCard.append(quotaGrid, allowanceNote, chart, chartNote);
 
-  const queueCard = el("section", "card queue");
-  queueCard.append(text("p", "k", "Queue status"));
+  const queueCard = card("dark queue", "Queue status");
   const queueGrid = el("div", "queue-grid");
   const queueProcessing = quotaMetric("Processing", "processing");
   const queueWaiting = quotaMetric("Waiting", "waiting");
@@ -183,21 +185,19 @@
   queueGrid.append(queueProcessing.metric, queueWaiting.metric, queueFailed.metric, queueNotSent.metric, queueUnknown.metric);
   const queueNote = text("p", "s", "Loading persisted queue status…");
   queueCard.append(queueGrid, queueNote);
-  const setStat = (card, value, sub) => {
-    const v = card.querySelector(".v");
+  const setStat = (node, value, sub) => {
+    const v = node.querySelector(".v");
     v.textContent = value;
     v.classList.remove("skeleton");
-    card.querySelector(".s").textContent = sub;
+    node.querySelector(".s").textContent = sub;
   };
 
-  const activity = el("section", "card activity");
-  activity.append(text("p", "k", "Recent sends"));
+  const activity = card("activity half", "Recent sends");
   const actList = el("div");
   actList.append(text("p", "s", "Loading…"));
   activity.append(actList);
 
-  const links = el("section", "card links");
-  links.append(text("p", "k", "Shortcuts"));
+  const links = card("links half", "Shortcuts");
   for (const [href, label, icon] of [["/settings/recipients", "Contacts & groups", "users"], ["/history", "Send history", "clock"], ["/compose", "Drafts & templates", "file"]]) {
     const row = el("a", "shortcut", "");
     row.href = href;
@@ -207,8 +207,18 @@
     links.append(row);
   }
 
-  bento.append(cta, senderCard, sentCard, opsCard, groupsCard, allowanceCard, queueCard, activity, links);
-  wrap.append(head, bento);
+  const guide = card("guide", "How sending works");
+  const steps = el("ol", "steps");
+  for (const [title, body] of [["Set a sender", "Verify the address you send from."], ["Write and review", "Paste addresses or pick a group."], ["Send and watch", "Progress, failures and reasons show as they happen."], ["Check history", "Accepted is not the same as delivered or replied."]]) {
+    const item = el("li");
+    item.append(text("strong", "", title), text("span", "", body));
+    steps.append(item);
+  }
+  guide.append(steps);
+
+  const bento = el("div", "bento");
+  bento.append(allowanceCard, queueCard, senderCard, sentCard, opsCard, groupsCard, activity, links, guide);
+  wrap.append(hero, bento);
   main.append(wrap);
 
   const ago = (iso) => {
@@ -271,6 +281,16 @@
   fetch("/api/send-operations?limit=100").then((r) => (r.ok ? r.json() : Promise.reject())).then((result) => {
     const operations = result.operations || [];
     setStat(opsCard, String(operations.length), operations.length ? "last one " + ago(operations[0].createdAt) : "no recent operations");
+    // One bar per recent send, oldest on the left, scaled by how many recipients it had.
+    const recent = operations.length > 1 ? operations.slice(0, 24).reverse() : [];
+    const max = Math.max(1, ...recent.map((op) => Number(op.recipientTotal) || 0));
+    chart.replaceChildren(...recent.map((op, index) => {
+      const bar = el("i", index === recent.length - 1 ? "on" : "");
+      bar.style.height = (8 + 92 * (Number(op.recipientTotal) || 0) / max) + "%";
+      bar.title = (op.subject || "Untitled") + ": " + op.recipientTotal;
+      return bar;
+    }));
+    chartNote.textContent = recent.length ? "Recipients in each of your last " + recent.length + " sends, newest on the right." : "";
     actList.replaceChildren();
     if (!operations.length) {
       actList.append(text("p", "s", "No sends yet. Your first message will show up here."));
