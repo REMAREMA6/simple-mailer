@@ -1,0 +1,35 @@
+{
+  "checkedAt": "2026-12-14T09:01:51Z",
+  "environment": "https://simple-mailer-3q2c.onrender.com",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "method": "Attached to the visible Chrome session over CDP, set the viewport to 390x844, loaded each page, measured the .table-wrap scroll container before and after setting scrollLeft to scrollWidth.",
+  "document": {
+    "innerWidth": 390,
+    "clientWidth": 375,
+    "scrollWidth": 375
+  },
+  "history": {
+    "wrap": {
+      "clientWidth": 301,
+      "scrollWidth": 640,
+      "overflowX": "auto",
+      "afterScrollLeft": 339,
+      "tableRightAfterScroll": 338,
+      "wrapRightAfterScroll": 338
+    }
+  },
+  "contacts": {
+    "wrap": {
+      "clientWidth": 301,
+      "scrollWidth": 640,
+      "overflowX": "auto",
+      "afterScrollLeft": 339,
+      "tableRightAfterScroll": 338,
+      "wrapRightAfterScroll": 338
+    }
+  },
+  "conclusion": "Both tables are wider than the 390 px viewport but are contained by a working horizontal scroll container. The page itself does not overflow, and scrolling the container brings the table's right edge inside the container. This is not a clipping or reachability defect."
+}

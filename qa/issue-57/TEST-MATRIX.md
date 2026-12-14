@@ -77,7 +77,7 @@ session, unless stated otherwise.
 | E4 | Refresh | Fresh data without reload errors | Refresh re-fetches the list | Pass | `evidence/history.json` |
 | E5 | Processing updates without refresh | Live progress while running | Not yet exercised with a running operation | Not tested | — |
 | E6 | Completed operation does not restart | No new send or resume on view | Viewing history triggers `resume-pending`; with no pending work it returns no work | Partial | `evidence/history.json` (`network`) |
-| E7 | Mobile table readability | All columns reachable | Table extends past viewport; container scroll behaviour to confirm | Partial | `evidence/history.json` (`mobile.overflow`) |
+| E7 | Mobile table readability | All columns reachable | Table is wider than the viewport but scrolls inside `.table-wrap`; right edge reachable | Pass | `evidence/responsive-tables.json` |
 | E8 | Stale operation state | Final status matches attempts and events | Operation status is not recomputed after later webhook events (code review) | Not tested | code review |
 
 ## F. Contacts and groups
@@ -144,11 +144,11 @@ session, unless stated otherwise.
 | ID | Scenario | Expected | Actual | Status | Evidence |
 |---|---|---|---|---|---|
 | J1 | Sender at 390 px | No clipping/overflow | No overflow measured | Pass | `evidence/sender.json` (`mobile`) |
-| J2 | Contacts at 390 px | Forms and lists usable | Form usable; table container behaviour to confirm | Partial | `evidence/contacts.json` (`mobile`) |
-| J3 | History at 390 px | All columns/actions reachable | Table wider than viewport | Partial | `evidence/history.json` (`mobile`) |
+| J2 | Contacts at 390 px | Forms and lists usable | Form usable; table scrolls inside `.table-wrap` and remains reachable | Pass | `evidence/contacts.json` (`mobile`), `evidence/responsive-tables.json` |
+| J3 | History at 390 px | All columns/actions reachable | Table scrolls inside `.table-wrap`; all columns reachable | Pass | `evidence/responsive-tables.json` |
 | J4 | Compose at 390/768/1024/1440 | No clipping; controls reachable | Not yet exercised | Not tested | — |
 | J5 | Labels and names | Every control labelled | Labels present on tested forms | Pass | inventories |
-| J6 | Focus visibility and modal trap | Visible focus; trapped dialog | Trap fails (D3) | **Fail** | `evidence/compose-validation.json` |
+| J6 | Focus visibility and modal trap | Visible focus; trapped dialog | Trap fails (F5 / #68) | **Fail** | `evidence/compose-validation.json` |
 | J7 | Contrast/typography | Meets WCAG AA | Not yet measured | Not tested | — |
 | J8 | Broken assets | No 401/404 assets | Favicon 401 suspected on public login | Not tested | code review |
 | J9 | Page/API performance | Measured, no unsupported claims | Not yet measured | Not tested | — |

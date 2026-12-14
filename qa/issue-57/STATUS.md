@@ -18,7 +18,7 @@ production application was exercised through the owner's signed-in visible Chrom
 | History | List, detail panel, recipient outcome, provider-event section, refresh | `evidence/history.json` |
 | Contacts | Add, duplicate rejection, search, no-results state, edit, delete, confirmation, tabs | `evidence/contacts.json` |
 | Sender settings | Load, native validation, verification refresh, readiness panel, provider verification panel | `evidence/sender.json` |
-| Responsive | Sender at 390 px; history and contacts at 390 px; initial desktop widths | `evidence/sender.json`, `evidence/history.json`, `evidence/contacts.json` |
+| Responsive | Sender at 390 px; history and contacts at 390 px, including scroll-container reachability; initial desktop widths | `evidence/sender.json`, `evidence/history.json`, `evidence/contacts.json`, `evidence/responsive-tables.json` |
 | Security — access and headers | Unauthenticated page/API checks; admin page public but admin APIs key-gated; header checks on public and authenticated pages; public static assets | `evidence/live-api-snapshot.json`, `evidence/unauthenticated.json`, `inventory/pages.json` |
 
 ## Confirmed findings
@@ -36,7 +36,7 @@ the live deployment, not a local or mocked environment.
 | F6 — contacts no-results state is wrong | Medium | #69 |
 | F7 — main pages lack baseline security headers | Medium | #70 |
 | F8 — contacts duplicate error is sticky | Low | #71 |
-| F9 — history table overflows at 390 px | Low | Not filed; container behaviour to confirm |
+| F9 — history/contacts table overflow at 390 px | — | Not a defect; tables scroll inside `.table-wrap` |
 | F10 — public favicon returns 401 | Low | #72 |
 
 ### F1 — Critical: the live state contradicts the production-sending gate
@@ -139,15 +139,15 @@ successful action. Same class of defect as F4; group with it if the same fix is 
 Evidence: `evidence/contacts.json` (`afterDuplicate`, `searchEmail`, `searchEmpty`,
 `searchCleared`, `editOpened`).
 
-### F9 — Low: history table overflows at 390 px
+### F9 — Not a defect: history and contacts tables scroll at 390 px
 
-**Production-verified layout measurement; container behaviour to confirm.** At a 390 px viewport
-the history table's right edge is at 677 px while the document client width is 375 px. The document
-itself does not horizontally scroll, so the overflow is either a deliberate scroll container or
-clipped content. Confirm whether every column remains reachable; if not, this is an accessibility
-defect.
+**Production-verified and closed as not a defect.** At a 390 px viewport both tables are wider
+than the viewport, but each is inside a `.table-wrap` with `overflow-x: auto`. The container's
+`scrollWidth` is 640 px against a 301 px client width; setting `scrollLeft` to the end reaches 339
+px and brings the table's right edge inside the container. The page itself does not overflow
+horizontally. Every column is reachable by scrolling.
 
-Evidence: `evidence/history.json` (`mobile.overflow`).
+Evidence: `evidence/responsive-tables.json`, `evidence/history.json` (`mobile.overflow`).
 
 ### F10 — Low: the public favicon is blocked
 
@@ -210,8 +210,8 @@ defects:
 ## Next actions
 
 1. Defect issues are filed: #66 (F1), #67 (F4), #68 (F5), #69 (F6), #70 (F7), #71 (F8), and
-   #72 (F10). F2 is linked to existing #20; F3 is linked to existing #52. F9 stays unfiled until
-   the history scroll container is checked.
+   #72 (F10). F2 is linked to existing #20; F3 is linked to existing #52. F9 was checked and
+   closed as not a defect: both tables scroll inside `.table-wrap` at 390 px.
 2. Fix the small UI/accessibility defects through branches and PRs; deploy and re-verify on
    production.
 3. Ask the owner for a decision on F1 and F2/F3: whether to make real-recipient sending explicit,
