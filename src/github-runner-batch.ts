@@ -140,6 +140,37 @@ export class GithubRunnerBatchService {
     return result.rows[0]?.account_id ?? null;
   }
 
+  async fail(batchId: string, sessionToken: string): Promise<{ operationId: string; accountId: string }> {
+    const batchResult = await this.db.query<{ operation_id: string; account_id: string; attempt_ids: string[] }>(
+      `SELECT operation_id, account_id, attempt_ids
+       FROM github_runner_batches
+       WHERE id = $1 AND session_token_hash = $2
+         AND status = 'claimed' AND session_token_expires_at > now()
+       LIMIT 1`,
+      [batchId, tokenHash(sessionToken)]
+    );
+    const batch = batchResult.rows[0];
+    if (!batch) throw new Error("Invalid or expired runner session.");
+    for (const attemptId of batch.attempt_ids) {
+      const recorded = await this.operations.recordOutcome({
+        operationId: batch.operation_id,
+        attemptId,
+        state: "unknown",
+        reason: "GitHub Actions stopped before reporting the final SMTP outcome. Check the sender's Sent folder before retrying."
+      });
+      if (!recorded) throw new Error("An interrupted recipient outcome could not be saved.");
+    }
+    await this.operations.finalizeOperation(batch.operation_id);
+    const updated = await this.db.query(
+      `UPDATE github_runner_batches
+       SET status = 'failed', completed_at = now(), session_token_hash = NULL
+       WHERE id = $1 AND status = 'claimed'`,
+      [batchId]
+    );
+    if ((updated.rowCount ?? 0) !== 1) throw new Error("The batch was already finalized.");
+    return { operationId: batch.operation_id, accountId: batch.account_id };
+  }
+
   async report(batchId: string, sessionToken: string, outcomes: Array<{
     attemptId: string; state: "accepted" | "failed" | "unknown"; providerMessageId?: string | null; reason?: string | null;
   }>): Promise<{ operationId: string; accountId: string }> {
