@@ -40,6 +40,8 @@ export async function startGmailWorker(): Promise<void> {
   const operationLimit = boundedInteger(process.env.BULK_WORKER_OPERATION_LIMIT, 10, 1, 100);
   const dailyLimit = boundedInteger(process.env.GMAIL_DAILY_SEND_LIMIT, 480, 1, 10000);
   const sendingEnabled = isWorkerSendingEnabled(process.env);
+  const runOnce = process.env.BULK_WORKER_ONCE === "true";
+  if (runOnce && !sendingEnabled) throw new Error("GMAIL_SENDING_ENABLED=true is required for a one-shot GitHub Actions worker.");
   const workerId = process.env.BULK_WORKER_ID?.trim() || randomUUID();
 
   const ownerPool = new Pool({ connectionString: ownerDatabaseUrl, max: 2, ssl: { rejectUnauthorized: true } });
@@ -59,7 +61,7 @@ export async function startGmailWorker(): Promise<void> {
   console.info(JSON.stringify({
     event: "gmail_worker_started",
     workerId,
-    mode: sendingEnabled ? "sending_enabled" : "idle_sending_disabled",
+    mode: runOnce ? "one_shot" : sendingEnabled ? "sending_enabled" : "idle_sending_disabled",
     pollIntervalMs,
     batchLimit,
     operationLimit
@@ -124,6 +126,7 @@ export async function startGmailWorker(): Promise<void> {
           }));
         }
       }
+      if (runOnce) break;
       if (!stopping) await delay(pollIntervalMs);
     }
   } finally {
