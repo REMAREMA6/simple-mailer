@@ -10,6 +10,17 @@ const publicDir = path.join(root, "public");
 const artifactsDir = path.join(root, "artifacts");
 mkdirSync(artifactsDir, { recursive: true });
 
+// The active pages must not ship the former standalone navigation/header markup.
+for (const file of ["compose.html", "history.html", "recipients.html", "sender.html"]) {
+  const html = await readFile(path.join(publicDir, file), "utf8");
+  assert.doesNotMatch(html, /<a href="\\/">← Simple Mailer<\\/a>|<nav aria-label="Main navigation">|<div class="top">/,
+    `${file} must not include the legacy page navigation or header.`);
+}
+const shellSource = await readFile(path.join(publicDir, "shell.js"), "utf8");
+const themeSource = await readFile(path.join(publicDir, "theme.css"), "utf8");
+assert.doesNotMatch(shellSource, /classList\\.add\\(["']legacy["']\\)/, "The shell must not hide legacy page children.");
+assert.doesNotMatch(themeSource, /\\.legacy|body:not\\(\\.has-shell\\).*visibility:\\s*hidden/, "The theme must not conceal legacy markup.");
+
 const server = createServer(async (request, response) => {
   const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
   if (/^\/static\/(fonts|img)\/[a-z0-9-]+\.(woff2|jpg)$/.test(pathname)) {
@@ -508,6 +519,8 @@ try {
   // Live dashboard allowance and persisted queue status (mocked provider snapshot; no send action).
   await page.goto(baseUrl + "/");
   await page.getByRole("heading", { name: /Know what was sent/ }).waitFor();
+  assert.equal(await page.locator("main > .brand, main > h1").count(), 0,
+    "Home response must not include the former placeholder content beneath the shell.");
   await page.locator('[data-id="sent"] .v').filter({ hasText: "0" }).waitFor();
   await page.locator('[data-metric="remaining"] .q-value').filter({ hasText: "300" }).waitFor();
   await page.locator('[data-metric="processing"] .q-value').filter({ hasText: "2" }).waitFor();
@@ -572,6 +585,8 @@ try {
   // Contacts, derived groups and CSV preview/finalization.
   await page.goto(baseUrl + "/settings/recipients");
   await page.getByRole("heading", { name: "Contacts & groups" }).waitFor();
+  assert.equal(await page.locator('main > a[href="/"], main > nav[aria-label="Main navigation"]').count(), 0,
+    "Contacts must use shell navigation only.");
   await page.getByText("first@example.com").waitFor();
   await captureScreenshot(page, "recipients-desktop.png");
 
@@ -623,6 +638,8 @@ try {
   senderPage.on("pageerror", (error) => pageErrors.push(error.message));
   await senderPage.goto(baseUrl + "/settings/sender");
   await senderPage.getByRole("heading", { name: "Sender identity" }).waitFor();
+  assert.equal(await senderPage.locator('main > .top, main > p:has(> a[href^="/"])').count(), 0,
+    "Sender settings must use shell navigation only.");
   await senderPage.getByLabel("Sender display name").fill("Example Operations");
   await senderPage.getByLabel("Sender email").fill("updates@example.com");
   await senderPage.getByLabel("Sending domain").fill("example.com");
@@ -654,6 +671,8 @@ try {
   composePage.on("dialog", (dialog) => dialog.accept());
   await composePage.goto(baseUrl + "/compose");
   await composePage.getByRole("heading", { name: "Compose a message" }).waitFor();
+  assert.equal(await composePage.locator('main > a[href="/"], main > p:has(> a[href^="/"])').count(), 0,
+    "Compose must use shell navigation only.");
   assert.deepEqual(await composePage.locator("#save-draft").evaluate((button) => Array.from(button.parentElement.querySelectorAll("button"), (item) => item.textContent.trim())), ["Draft", "Template", "Review & Send"], "Compose must expose exactly Draft, Template and Review & Send.");
   // Keep the composition surface plain-text only: no attachment, rich-text or embedded editor controls.
   assert.equal(await composePage.locator('input[type="file"]').count(), 0, "Composition must not expose attachment controls.");
@@ -794,6 +813,8 @@ try {
   historyPage.on("pageerror", (error) => pageErrors.push(error.message));
   await historyPage.goto(baseUrl + "/history");
   await historyPage.getByRole("heading", { name: "Send history" }).waitFor();
+  assert.equal(await historyPage.locator('main > a[href="/"], main > nav[aria-label="Main navigation"]').count(), 0,
+    "History must use shell navigation only.");
   await historyPage.getByText("Demo campaign").waitFor();
   const latestHistoryRow = historyPage.locator("#operations tbody tr").first();
   await latestHistoryRow.getByText("Bulk subject").waitFor();
