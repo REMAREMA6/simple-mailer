@@ -268,6 +268,7 @@ test("blank default Reply-To stays blank instead of inheriting the From address"
 test("Brevo payload requires an explicit per-send Reply-To when no default exists", () => {
   const sender: SenderConfig = {
     id: 1,
+    company_name: "Example Company",
     display_name: "Example Team",
     sender_email: "mailer@example.com",
     reply_to_email: "",
