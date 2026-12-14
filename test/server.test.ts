@@ -311,7 +311,8 @@ test("public signup page is available with no-store and no-referrer headers", as
   assert.match(String(response.headers["cache-control"]), /no-store/i);
   assert.equal(response.headers["referrer-policy"], "no-referrer");
   assert.match(response.body, /Create your account/);
-  assert.match(response.body, /<form id="signup-form">/);\n  assert.match(response.body, /Send verification code/);
+  assert.match(response.body, /<form id="signup-form">/);
+  assert.match(response.body, /Send verification code/);
   await app.close();
 });
 
