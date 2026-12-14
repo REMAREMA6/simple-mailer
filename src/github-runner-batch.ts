@@ -127,6 +127,18 @@ export class GithubRunnerBatchService {
     };
   }
 
+  async getBatchAccountId(batchId: string, sessionToken: string): Promise<string | null> {
+    if (!/^[0-9a-f-]{36}$/i.test(batchId) || sessionToken.length < 32 || sessionToken.length > 256) return null;
+    const result = await this.db.query<{ account_id: string }>(
+      `SELECT account_id FROM github_runner_batches
+       WHERE id = $1 AND session_token_hash = $2
+         AND status = 'claimed' AND session_token_expires_at > now()
+       LIMIT 1`,
+      [batchId, tokenHash(sessionToken)]
+    );
+    return result.rows[0]?.account_id ?? null;
+  }
+
   async report(batchId: string, sessionToken: string, outcomes: Array<{
     attemptId: string; state: "accepted" | "failed" | "unknown"; providerMessageId?: string | null; reason?: string | null;
   }>): Promise<{ operationId: string; accountId: string }> {
