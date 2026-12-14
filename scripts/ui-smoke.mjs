@@ -529,8 +529,8 @@ try {
 
   // Authenticated home navigation.
   await page.goto(baseUrl + "/");
-  await page.getByRole("heading", { name: "Home" }).waitFor();
-  await page.getByText("Signed in as owner@example.test").waitFor();
+  await page.locator(".hero h1").waitFor();
+  await page.getByText("Gmail connection", { exact: true }).waitFor();
   await captureScreenshot(page, "home-desktop.png");
   await page.setViewportSize({ width: 390, height: 844 });
   await captureScreenshot(page, "home-mobile.png", false);
