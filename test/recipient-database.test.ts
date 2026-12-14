@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { PostgresRecipientRepository } from "../src/recipient-repository.js";
 
-const databaseUrl = process.env.DATABASE_URL;
+const databaseUrl = process.env.DATABASE_TEST_URL;
 
 test("Neon preserves contact records, duplicate group occurrences, derived groups and suppression history", {
   skip: !databaseUrl
