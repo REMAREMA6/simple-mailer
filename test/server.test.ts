@@ -91,6 +91,29 @@ test("foreground queue endpoint resumes bounded durable work for an authenticate
   await app.close();
 });
 
+test("authenticated dashboard endpoints expose provider quota and persisted queue counts", async () => {
+  const app = buildServer({
+    auth: { login: async () => { throw new Error("Not used."); }, authenticate: async () => ({ id: "session", account_id: "account", email: "owner@example.invalid" }), logout: async () => {} },
+    providerQuota: {
+      async getQuota() {
+        return { planType: "free", planLabel: "Free", dailyLimit: 300, usedToday: 6, remainingCredits: 294, resetDescription: "Daily reset", periodEndsAt: null, checkedAt: "2026-12-14T01:00:00.000Z", cached: false, stale: false };
+      }
+    },
+    bulkExecution: {
+      async getOperationalSummary() {
+        return { processing: 2, waiting: 5, failedLast30Days: 1, notSentLast30Days: 3, unknownNeedsReview: 1 };
+      }
+    } as never
+  });
+  const quota = await app.inject({ method: "GET", url: "/api/provider/quota" });
+  assert.equal(quota.statusCode, 200);
+  assert.equal(quota.json().dailyLimit, 300);
+  assert.equal(quota.json().remainingCredits, 294);
+  const summary = await app.inject({ method: "GET", url: "/api/operational-summary" });
+  assert.equal(summary.statusCode, 200);
+  assert.deepEqual(summary.json(), { processing: 2, waiting: 5, failedLast30Days: 1, notSentLast30Days: 3, unknownNeedsReview: 1 });
+  await app.close();
+});
 test("signed-out visitors are sent to sign-in and the misleading public demo is disabled", async () => {
   const app = buildServer({ auth: fakeAuth() });
   const root = await app.inject({ method: "GET", url: "/" });
