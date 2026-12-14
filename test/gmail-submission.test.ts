@@ -73,3 +73,37 @@ test("Gmail submission records ambiguous SMTP errors as unknown rather than retr
   assert.equal(results[0]?.state, "unknown");
   assert.match(results[0]?.reason ?? "", /Sent folder/);
 });
+
+
+test("Gmail submission selects the sender chosen by its quota scope", async () => {
+  const sent: Array<{ fromEmail: string; appPassword: string }> = [];
+  const service = new GmailSubmissionService(
+    () => "123e4567-e89b-12d3-a456-426614174000",
+    {
+      async list() {
+        return [
+          { id: "credential-1", email: "first@example.test", appPassword: "first-secret" },
+          { id: "credential-2", email: "second@example.test", appPassword: "second-secret" }
+        ];
+      }
+    },
+    { async getConfig() { return sender as never; } },
+    {
+      async sendOne(credentials, message) {
+        sent.push({ fromEmail: message.fromEmail, appPassword: credentials.appPassword });
+        return { accepted: true, messageId: "rotated-message" };
+      }
+    }
+  );
+  const scopes = await service.getQuotaScopes();
+  assert.equal(scopes.length, 2);
+  service.selectQuotaScope(scopes[1]!);
+  const results = await service.submit({
+    recipients: [{ email: "recipient@example.test" }],
+    subject: "Rotation",
+    textContent: "Selected sender",
+    replyToEmail: sender.reply_to_email
+  });
+  assert.equal(results[0]?.state, "accepted");
+  assert.deepEqual(sent, [{ fromEmail: "second@example.test", appPassword: "second-secret" }]);
+});
