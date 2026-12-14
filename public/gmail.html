@@ -21,8 +21,13 @@
         <input id="companyName" maxlength="100" autocomplete="organization" required>
         <label for="displayName">Sender display name</label>
         <input id="displayName" maxlength="70" autocomplete="name" required>
-        <label for="senderEmail">From email (Gmail account)</label>
-        <input id="senderEmail" type="email" maxlength="320" autocomplete="email" required>
+        <div class="actions" style="align-items:center;justify-content:space-between"><h2>Gmail sender accounts</h2><button id="add-sender" class="secondary" type="button">＋ Add sender</button></div>
+        <p class="muted">Each sender is a Gmail address paired with the Google App Password for that exact account.</p>
+        <div id="sender-forms"><div class="sender-entry panel" data-sender-entry>
+          <div class="actions"><strong data-sender-title>Sender 1</strong><button class="secondary" type="button" data-remove-sender hidden>Remove</button></div>
+          <label>From email address (Gmail)</label><input type="email" data-sender-email maxlength="320" autocomplete="email" placeholder="name@gmail.com" required>
+          <label>Google App Password for this Gmail address</label><input type="password" data-sender-password maxlength="256" autocomplete="new-password" placeholder="Paste this account's 16-character App Password" required>
+        </div></div>
         <label for="replyToEmail">Reply-To email</label>
         <input id="replyToEmail" type="email" maxlength="320" autocomplete="email" required>
         <label for="appPassword">Gmail App Password</label>
@@ -49,9 +54,9 @@
     if (location.pathname === "/settings/gmail") {
       document.title = "Gmail sending settings · Simple Mailer";
       $("page-heading").textContent = "Gmail sending settings";
-      $("page-intro").textContent = "Connect one Gmail address and its App Password at a time. You can add multiple sender accounts; Simple Mailer rotates between them automatically. Replies go to your Reply-To address, which does not need an App Password.";
+      $("page-intro").textContent = "Add each sender as a pair: its From Gmail address and the Google App Password for that same account. Tap “Add sender” to create another pair. Simple Mailer rotates between connected senders.";
     }
-    let connection = { connected: false, email: null, accounts: [] };
+    let connection = { connected: false, email: null, accounts: [] };\n    const senderForms = $("sender-forms");\n    function refreshRows(){const rows=[...senderForms.querySelectorAll("[data-sender-entry]")];rows.forEach((r,i)=>{r.querySelector("[data-sender-title]").textContent="Sender "+(i+1);r.querySelector("[data-remove-sender]").hidden=rows.length===1;});}\n    function addRow(email=""){const r=senderForms.querySelector("[data-sender-entry]").cloneNode(true);r.querySelector("[data-sender-email]").value=email;r.querySelector("[data-sender-password]").value="";r.querySelector("[data-remove-sender]").addEventListener("click",()=>{r.remove();refreshRows();});senderForms.append(r);refreshRows();}\n    senderForms.querySelector("[data-remove-sender]").addEventListener("click",e=>{e.currentTarget.closest("[data-sender-entry]").remove();refreshRows();});\n    $("add-sender").addEventListener("click",()=>addRow());
 
     async function api(url, method = "GET", body) {
       const response = await fetch(url, {
@@ -120,7 +125,7 @@
         ]);
         $("companyName").value = sender.company_name || "";
         $("displayName").value = sender.display_name || "";
-        $("senderEmail").value = sender.sender_email || "";
+        const first=senderForms.querySelector("[data-sender-entry]"); first.querySelector("[data-sender-email]").value=(gmail.accounts||[])[0]?.email||sender.sender_email||""; for(const account of (gmail.accounts||[]).slice(1)) addRow(account.email);
         $("replyToEmail").value = sender.reply_to_email || "";
         connection = gmail;
         renderConnection();
@@ -129,38 +134,22 @@
       }
     }
 
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      $("save").disabled = true;
-      $("message").textContent = "";
-      try {
-        const senderEmail = $("senderEmail").value.trim().toLowerCase();
-        const domain = senderEmail.split("@")[1] || "";
-        await api("/api/sender", "PUT", {
-          companyName: $("companyName").value,
-          displayName: $("displayName").value,
-          senderEmail,
-          replyToEmail: $("replyToEmail").value,
-          sendingDomain: domain
-        });
-        const appPassword = $("appPassword").value;
-        if (appPassword.trim()) {
-          connection = await api("/api/gmail/connection", "PUT", { email: senderEmail, appPassword });
-          $("appPassword").value = "";
-          $("message").textContent = "Settings saved and Gmail connection verified.";
-        } else {
-          $("message").textContent = "Sender and Reply-To settings saved. Gmail connection was not changed.";
-        }
-        $("message").style.color = "#126b34";
-        renderConnection();
-      } catch (error) {
-        $("message").textContent = error instanceof Error ? error.message : "Unable to save settings.";
-        $("message").style.color = "#b42318";
-      } finally {
-        $("save").disabled = false;
-      }
+    form.addEventListener("submit", async event => {
+      event.preventDefault(); $("save").disabled=true; $("message").textContent="";
+      const rows=[...senderForms.querySelectorAll("[data-sender-entry]")];
+      const senders=rows.map(r=>({email:r.querySelector("[data-sender-email]").value.trim().toLowerCase(),appPassword:r.querySelector("[data-sender-password]").value.replace(/\\s+/g,"")}));
+      const seen=new Set();
+      for(const x of senders){if(!/^[^\\s@]+@gmail\\.com$/i.test(x.email)||!x.appPassword){$("message").textContent="Enter a valid Gmail address and its App Password in every sender card.";$("message").style.color="#b42318";$("save").disabled=false;return;}if(seen.has(x.email)){$("message").textContent="Duplicate Gmail address: "+x.email;$("save").disabled=false;return;}seen.add(x.email);}
+      try{
+        await api("/api/sender","PUT",{companyName:$("companyName").value,displayName:$("displayName").value,senderEmail:senders[0].email,replyToEmail:$("replyToEmail").value,sendingDomain:"gmail.com"});
+        const failed=[];
+        for(let i=0;i<senders.length;i++){try{await api("/api/gmail/connection","PUT",senders[i]);rows[i].querySelector("[data-sender-password]").value="";}catch(err){failed.push(senders[i].email+": "+(err instanceof Error?err.message:"Connection failed"));}}
+        connection=await api("/api/gmail/connection");renderConnection();
+        $("message").textContent=failed.length?"Some accounts failed: "+failed.join(" · "):senders.length+" Gmail sender account(s) connected and verified.";
+        $("message").style.color=failed.length?"#b42318":"#126b34";
+      }catch(err){$("message").textContent=err instanceof Error?err.message:"Unable to save settings.";$("message").style.color="#b42318";}
+      finally{$("save").disabled=false;}
     });
-
     $("disconnect").addEventListener("click", async () => {
       $("disconnect").disabled = true;
       try {
