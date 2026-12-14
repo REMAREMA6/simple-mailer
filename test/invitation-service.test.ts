@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { Pool, PoolClient } from "pg";
 import { InvitationError, InvitationService } from "../src/invitation-service.js";
+import { BrevoCredentialCipher } from "../src/brevo-credential-crypto.js";
 
 type InvitationRow = {
   id: string;
@@ -15,6 +16,7 @@ type InvitationRow = {
 function fakePool() {
   const invitations: InvitationRow[] = [];
   const accounts: Array<{ id: string; email: string; passwordHash: string; displayName: string }> = [];
+  const credentials: Array<{ accountId: string; encryptedApiKey: string; iv: string; authTag: string; keyVersion: number }> = [];
   let nextId = 1;
 
   const query = async (sql: string, params: unknown[] = []) => {
@@ -54,6 +56,10 @@ function fakePool() {
       accounts.push(account);
       return { rows: [{ id: account.id }], rowCount: 1 };
     }
+    if (sql.includes("INSERT INTO account_brevo_credentials")) {
+      credentials.push({ accountId: String(params[0]), encryptedApiKey: String(params[1]), iv: String(params[2]), authTag: String(params[3]), keyVersion: Number(params[4]) });
+      return { rows: [], rowCount: 1 };
+    }
     if (sql.includes("UPDATE account_signup_invitations SET consumed_at = now()")) {
       const row = invitations.find((item) => item.id === params[0]);
       if (row) row.consumed_at = new Date();
@@ -74,6 +80,7 @@ function fakePool() {
   return {
     pool,
     invitations,
+    credentials,
     get accounts() { return accounts; }
   };
 }
@@ -138,4 +145,26 @@ test("multiple invited clients can create separate Simple Mailer accounts", asyn
   await service.redeem(second.token, "another@example.test", "a-strong-test-password", "Another Client");
   assert.equal(db.accounts.length, 2);
   assert.deepEqual(db.accounts.map((account) => account.email), ["client@example.test", "another@example.test"]);
+});
+
+
+test("signup stores each user's Brevo key as ciphertext, never as plaintext", async () => {
+  const db = fakePool();
+  const cipher = new BrevoCredentialCipher("signup-test-encryption-key-that-is-long-enough-for-aes");
+  const service = new InvitationService(db.pool, cipher);
+  const created = await service.create("client@example.test", "REMAREMA");
+  const apiKey = "mock-client-brevo-api-key-not-real";
+  await service.redeem(created.token, "client@example.test", "a-strong-test-password", "Client Name", apiKey);
+
+  assert.equal(db.credentials.length, 1);
+  const stored = db.credentials[0]!;
+  assert.equal(stored.accountId, db.accounts[0]?.id);
+  assert.notEqual(stored.encryptedApiKey, apiKey);
+  assert.equal(cipher.decrypt({
+    encryptedApiKey: stored.encryptedApiKey,
+    iv: stored.iv,
+    authTag: stored.authTag,
+    keyVersion: stored.keyVersion as 1
+  }), apiKey);
+  assert.equal(JSON.stringify(stored).includes(apiKey), false);
 });
