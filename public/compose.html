@@ -294,7 +294,7 @@
         catch (error) { state.providerQuota = null; quotaError = error; }
         const quotaReady = Boolean(state.providerQuota && !state.providerQuota.stale && state.providerQuota.remainingCredits > 0);
         const senderReady = Boolean(preview.sender.ready);
-        const canSend = state.sendEnabled && senderReady && preview.recipientCount > 0 && quotaReady && !(preview.sendBlockedReasons || []).length;
+        const canSend = !state.activeOperationId && state.sendEnabled && senderReady && preview.recipientCount > 0 && quotaReady && !(preview.sendBlockedReasons || []).length;
         $("send-test-email").disabled = !canSend;
         $("send-test-email").textContent = "Send emails";
         $("send-result").textContent = "";
