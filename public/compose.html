@@ -280,7 +280,7 @@
       for (const input of document.querySelectorAll(".compose-group")) input.checked = false;
       $("reply-to").value = state.sender?.reply_to_email || "";
       closeReview();
-      $("save-draft").textContent = "Save draft";
+      $("save-draft").textContent = "Draft";
       setMode("individual");
       setMessage("compose-message", "");
     }
