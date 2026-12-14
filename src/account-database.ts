@@ -25,7 +25,7 @@ export class AccountContext {
 }
 
 const TENANT_TABLES = [
-  "account_gmail_credentials", "sender_config", "contacts", "recipient_groups", "group_members",
+  "app_account", "account_gmail_credentials", "sender_config", "contacts", "recipient_groups", "group_members",
   "email_templates", "drafts", "send_operations", "recipient_attempts", "send_quota_usage",
   "suppression_entries", "unsubscribe_tokens", "unsubscribe_events", "provider_webhook_events"
 ];
