@@ -146,7 +146,7 @@ export class DurableBulkExecutionService {
       } catch {
         // Errors thrown before a provider response are recorded as failed only
         // when the provider adapter guarantees no request was accepted. Network
-        // ambiguity is normalized to 'unknown' by BrevoSubmissionService.
+        // ambiguity is normalized to 'unknown' by the active SMTP submission adapter.
         result = {
           recipient: claim.attempt.recipient_email,
           state: "failed",
