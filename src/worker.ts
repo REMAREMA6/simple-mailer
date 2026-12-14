@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Pool } from "pg";
 import { BrevoSubmissionService } from "./brevo-submission.js";
+import { BrevoAccountService } from "./brevo-account.js";
 import { isWorkerSendingEnabled } from "./worker-config.js";
 import { DurableBulkExecutionService } from "./durable-bulk-execution.js";
 import { PostgresSendOperationRepository } from "./send-operation-repository.js";
@@ -43,7 +44,8 @@ async function main(): Promise<void> {
   const provider = new BrevoSubmissionService(sender, apiKey);
   const operations = new PostgresSendOperationRepository(pool);
   const unsubscribe = new UnsubscribeService(new PostgresUnsubscribeRepository(pool), publicAppUrl);
-  const execution = new DurableBulkExecutionService(provider, operations, dailyLimit, unsubscribe);
+  const providerQuota = new BrevoAccountService(apiKey);
+  const execution = new DurableBulkExecutionService(provider, operations, dailyLimit, unsubscribe, 120, providerQuota);
 
   let stopping = false;
   const stop = () => { stopping = true; };
