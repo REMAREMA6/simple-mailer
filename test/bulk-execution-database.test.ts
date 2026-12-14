@@ -55,19 +55,18 @@ test("bulk execution claims are quota-limited, cancellable, recover conservative
     assert.equal(await repository.recordOutcome({
       operationId: operation.id, attemptId: second.attempt.id, state: "failed", reason: "mock provider rejection"
     }), true);
-    assert.equal(await repository.finalizeOperation(operation.id), "partial");
+    assert.equal(await repository.finalizeOperation(operation.id), "running", "quota-blocked recipients stay queued for a later rolling window");
     const progress = await repository.getProgress(operation.id);
     assert.deepEqual(progress, {
-      queued: 0, submitting: 0, accepted: 1, delivered: 0, failed: 1,
-      not_attempted: 1, unknown: 0, bounced: 0
+      queued: 1, submitting: 0, accepted: 1, delivered: 0, failed: 1,
+      not_attempted: 0, unknown: 0, bounced: 0
     });
 
     const operational = await repository.getOperationalSummary();
     assert.ok(operational.failedLast30Days >= 1, "recent provider rejections should be visible in the operational summary");
-    assert.ok(operational.notSentLast30Days >= 1, "quota-blocked recipients should be visible as not sent");
     assert.ok(Number.isInteger(operational.processing) && Number.isInteger(operational.waiting));
 
-    await client.query("DELETE FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope = $1", [quotaScope]);
+
 
     const raisedScope = `raised_${suffix}`;
     const raisedOperation = await repository.createOperation({
@@ -76,8 +75,8 @@ test("bulk execution claims are quota-limited, cancellable, recover conservative
     });
     assert.equal((await repository.claimNextAttempt(raisedOperation.id, "worker-raise-a", 1, 120, raisedScope)).kind, "claimed");
     assert.equal((await repository.claimNextAttempt(raisedOperation.id, "worker-raise-b", 3, 120, raisedScope)).kind, "claimed");
-    const raisedQuota = await client.query<{ daily_limit: number; reserved_count: number }>("SELECT daily_limit, reserved_count FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope = $1", [raisedScope]);
-    assert.deepEqual(raisedQuota.rows[0], { daily_limit: 3, reserved_count: 2 });
+    const raisedQuota = await repository.getDailyQuotaUsage(raisedScope);
+    assert.equal(raisedQuota.reservedCount, 2);
     const loweredScope = `lowered_${suffix}`;
     const loweredOperation = await repository.createOperation({
       subject: `O-007 quota lower ${suffix}`, bodyText: "Quota limit cannot invalidate existing reservations.", replyToEmail: "reply@example.invalid",
@@ -86,9 +85,9 @@ test("bulk execution claims are quota-limited, cancellable, recover conservative
     assert.equal((await repository.claimNextAttempt(loweredOperation.id, "worker-lower-a", 3, 120, loweredScope)).kind, "claimed");
     assert.equal((await repository.claimNextAttempt(loweredOperation.id, "worker-lower-b", 3, 120, loweredScope)).kind, "claimed");
     assert.equal((await repository.claimNextAttempt(loweredOperation.id, "worker-lower-c", 1, 120, loweredScope)).kind, "quota_exhausted");
-    const loweredQuota = await client.query<{ daily_limit: number; reserved_count: number }>("SELECT daily_limit, reserved_count FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope = $1", [loweredScope]);
-    assert.deepEqual(loweredQuota.rows[0], { daily_limit: 2, reserved_count: 2 });
-    await client.query("DELETE FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope IN ($1, $2)", [raisedScope, loweredScope]);
+    const loweredQuota = await repository.getDailyQuotaUsage(loweredScope);
+    assert.equal(loweredQuota.reservedCount, 2);
+    await client.query("DELETE FROM send_quota_reservations WHERE quota_scope IN ($1, $2)", [raisedScope, loweredScope]);
 
     const cancelledOperation = await repository.createOperation({
       subject: `O-007 cancellation ${suffix}`,
@@ -177,7 +176,8 @@ test("the account daily send limit caps submissions and blocks later queue items
     assert.equal(submitted, 2);
     assert.equal(limited.stopReason, "quota_exhausted");
     assert.equal(limited.progress.accepted, 2);
-    assert.equal(limited.progress.not_attempted, 1);
+    assert.equal(limited.progress.queued, 1, "the remaining recipient must stay queued");
+    assert.equal(limited.progress.not_attempted, 0);
 
     const second = await repository.createOperation({
       subject: `Gmail daily limit second queue ${suffix}`,
@@ -191,7 +191,13 @@ test("the account daily send limit caps submissions and blocks later queue items
     const blocked = await execution.execute(second.id, "gmail-daily-worker", 2);
     assert.equal(submitted, 2, "a later operation must not exceed the account's daily allowance");
     assert.equal(blocked.stopReason, "quota_exhausted");
-    assert.equal(blocked.progress.not_attempted, 2);
+    assert.equal(blocked.progress.queued, 2, "a later operation must remain queued while the sender is at quota");
+    assert.equal(blocked.progress.not_attempted, 0);
+
+    await client.query("UPDATE send_quota_reservations SET reserved_at = now() - interval '24 hours 1 second' WHERE quota_scope = $1", [quotaScope]);
+    const resumed = await execution.execute(second.id, "gmail-daily-worker", 2);
+    assert.equal(submitted, 4, "queued recipients resume after their sender's rolling 24-hour window expires");
+    assert.equal(resumed.progress.accepted, 2);
   } finally {
     await client.query("ROLLBACK");
     client.release();
@@ -258,7 +264,7 @@ test("concurrent workers cannot claim the same queued recipient occurrence", {
         await setTestAccount(cleanup);
         await cleanup.query("DELETE FROM recipient_attempts WHERE operation_id = $1", [operationId]);
         await cleanup.query("DELETE FROM send_operations WHERE id = $1", [operationId]);
-        await cleanup.query("DELETE FROM send_quota_usage WHERE quota_day = (now() AT TIME ZONE 'UTC')::date AND quota_scope = $1 AND reserved_count = 2", [quotaScope]);
+        await cleanup.query("DELETE FROM send_quota_reservations WHERE quota_scope = $1", [quotaScope]);
         await cleanup.query("COMMIT");
       } catch (error) {
         await cleanup.query("ROLLBACK");
