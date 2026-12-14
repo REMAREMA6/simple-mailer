@@ -70,6 +70,7 @@ try {
     const input = route.request().postDataJSON();
     sender = {
       company_name: input.companyName,
+      company_name: input.companyName,
       display_name: input.displayName,
       sender_email: input.senderEmail,
       reply_to_email: input.replyToEmail,
