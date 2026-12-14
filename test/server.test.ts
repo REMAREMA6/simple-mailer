@@ -69,26 +69,25 @@ test("unauthenticated requests are rejected by default across app, data, send an
   await app.close();
 });
 
-test("foreground queue endpoint resumes bounded durable work for an authenticated browser", async () => {
-  let processed = 0;
-  let batchArguments: unknown[] = [];
+test("foreground queue endpoint dispatches one site-prepared batch for an authenticated browser", async () => {
+  const dispatched: string[] = [];
   const app = buildServer({
     auth: { login: async () => { throw new Error("Not used."); }, authenticate: async () => ({ id: "session", account_id: "account", email: "owner@example.invalid" }), logout: async () => {} },
     bulkExecution: {
-      async processRunnableOperations(...args: unknown[]) {
-        processed += 1;
-        batchArguments = args;
-        return [{ operationId: "operation-1", status: "processed", result: { operation: { status: "running" }, progress: { queued: 1 }, stopReason: "batch_limit" } }];
-      },
-      async list() { return [{ status: "running" }]; }
+      async list() { return [{ id: "operation-1", status: "running" }]; }
+    } as never,
+    runnerBatches: {
+      async createAndDispatch(accountId: string, operationId: string) {
+        assert.equal(accountId, "account");
+        dispatched.push(operationId);
+        return { batchId: "batch-1", recipientCount: 10 };
+      }
     } as never
   });
   const response = await app.inject({ method: "POST", url: "/api/send-operations/resume-pending" });
   assert.equal(response.statusCode, 200);
-  assert.equal(processed, 1);
-  assert.equal(batchArguments[1], 1);
-  assert.equal(batchArguments[2], 10);
-  assert.deepEqual(response.json(), { processedOperations: 1, hasPending: true, shouldContinue: true, blocked: false });
+  assert.deepEqual(dispatched, ["operation-1"]);
+  assert.deepEqual(response.json(), { dispatched: true, runner: "github-actions", batchRecipientCount: 10 });
   await app.close();
 });
 

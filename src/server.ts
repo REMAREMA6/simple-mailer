@@ -27,6 +27,7 @@ import { GmailSmtpError, GmailSmtpService } from "./gmail-smtp.js";
 import { GmailSubmissionService } from "./gmail-submission.js";
 import { AccountContext, AccountScopedDatabase } from "./account-database.js";
 import { SignupVerificationError, SignupVerificationService } from "./signup-verification.js";
+import { GithubRunnerBatchService } from "./github-runner-batch.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -36,7 +37,7 @@ declare module "fastify" {
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-async function dispatchGitHubEmailWorkflow(): Promise<void> {
+async function dispatchGitHubEmailWorkflow(batchId: string, batchToken: string): Promise<void> {
   const token = process.env.GITHUB_ACTIONS_TOKEN;
   if (!token) throw new Error("GitHub Actions dispatch is not configured.");
   const response = await fetch("https://api.github.com/repos/REMAREMA6/simple-mailer/actions/workflows/gmail-queue-runner.yml/dispatches", {
@@ -47,7 +48,7 @@ async function dispatchGitHubEmailWorkflow(): Promise<void> {
       "X-GitHub-Api-Version": "2022-11-28",
       "Content-Type": "application/json"
     },
-    body: JSON.stringify({ ref: "vercel" })
+    body: JSON.stringify({ ref: "main", inputs: { batch_id: batchId, batch_token: batchToken } })
   });
   if (response.status !== 204) {
     throw new Error(`GitHub Actions dispatch failed (HTTP ${response.status}).`);
@@ -76,7 +77,8 @@ export function buildServer(options: {
   unsubscribe?: Pick<UnsubscribeService, "getConfirmation" | "confirm">;
   invitations?: Pick<InvitationService, "create" | "redeem" | "revoke">;
   invitationAdminToken?: string;
-  dispatchEmailWorkflow?: () => Promise<void>;
+  dispatchEmailWorkflow?: (batchId: string, batchToken: string) => Promise<void>;
+  runnerBatches?: Pick<GithubRunnerBatchService, "createAndDispatch" | "claim" | "report" | "fail" | "getBatchAccountId">;
   publicAppUrl?: string;
   healthCheck?: () => Promise<unknown>;
   production?: boolean;
@@ -110,7 +112,8 @@ export function buildServer(options: {
       || (pathname === "/auth/login" && request.method === "POST")
       || (pathname === "/auth/signup" && request.method === "POST")
       || (pathname === "/auth/signup/request-code" && request.method === "POST")
-      || (pathname === "/auth/signup/verify" && request.method === "POST")) return;
+      || (pathname === "/auth/signup/verify" && request.method === "POST")
+      || (request.method === "POST" && /^\/api\/internal\/github-runner\/batches\/[0-9a-f-]+\/(claim|report|fail)$/.test(pathname))) return;
 
     if ((request.method === "GET" && /^\/unsubscribe\/[^/]+$/.test(pathname))
       || (request.method === "POST" && /^\/unsubscribe\/[^/]+\/confirm$/.test(pathname))) return;
@@ -516,6 +519,55 @@ export function buildServer(options: {
     return reply.code(204).send();
   });
 
+  app.post<{ Params: { id: string } }>("/api/internal/github-runner/batches/:id/claim", async (request, reply) => {
+    if (!options.runnerBatches) return reply.code(503).send({ error: "GitHub sender hand-off is unavailable." });
+    const authorization = request.headers.authorization ?? "";
+    const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    try {
+      const payload = await options.runnerBatches.claim(request.params.id, token);
+      return reply.header("Cache-Control", "no-store").send(payload);
+    } catch {
+      return reply.code(401).send({ error: "Invalid or expired batch hand-off." });
+    }
+  });
+
+  app.post<{ Params: { id: string } }>("/api/internal/github-runner/batches/:id/fail", async (request, reply) => {
+    if (!options.runnerBatches || !options.accountContext) return reply.code(503).send({ error: "GitHub sender failure reporting is unavailable." });
+    const authorization = request.headers.authorization ?? "";
+    const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    try {
+      const accountId = await options.runnerBatches.getBatchAccountId(request.params.id, token);
+      if (!accountId) return reply.code(409).send({ error: "The runner batch is already finalized or its session expired." });
+      return await options.accountContext.run(async () => {
+        options.accountContext!.setAccountId(accountId);
+        const result = await options.runnerBatches!.fail(request.params.id, token);
+        await options.runnerBatches!.createAndDispatch(result.accountId, result.operationId);
+        return reply.header("Cache-Control", "no-store").send({ recorded: true, operationId: result.operationId });
+      });
+    } catch {
+      return reply.code(409).send({ error: "The batch could not be marked as interrupted." });
+    }
+  });
+
+  app.post<{ Params: { id: string }; Body: { outcomes?: Array<{ attemptId: string; state: "accepted" | "failed" | "unknown"; providerMessageId?: string | null; reason?: string | null }> } }>("/api/internal/github-runner/batches/:id/report", async (request, reply) => {
+    if (!options.runnerBatches || !options.accountContext) return reply.code(503).send({ error: "GitHub sender reporting is unavailable." });
+    const authorization = request.headers.authorization ?? "";
+    const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    try {
+      const accountId = await options.runnerBatches.getBatchAccountId(request.params.id, token);
+      if (!accountId) return reply.code(401).send({ error: "Invalid or expired runner session." });
+      return await options.accountContext.run(async () => {
+        options.accountContext!.setAccountId(accountId);
+        const result = await options.runnerBatches!.report(request.params.id, token, Array.isArray(request.body?.outcomes) ? request.body.outcomes : []);
+        await options.runnerBatches!.createAndDispatch(result.accountId, result.operationId);
+        return reply.header("Cache-Control", "no-store").send({ reported: true, operationId: result.operationId });
+      });
+    } catch (error) {
+      request.log.error({ err: error }, "GitHub sender batch report failed.");
+      return reply.code(400).send({ error: "The batch outcome could not be recorded." });
+    }
+  });
+
   app.post<{
     Body: {
       recipients?: DurableRecipientInput[];
@@ -529,6 +581,8 @@ export function buildServer(options: {
       return reply.code(503).send({ error: "Test sending is unavailable." });
     }
     try {
+      const accountId = request.authSession?.account_id;
+      if (!accountId || !options.runnerBatches) return reply.code(503).send({ error: "GitHub sender is not configured." });
       const operation = await options.bulkExecution.create({
         recipients: Array.isArray(request.body?.recipients) ? request.body.recipients : [],
         subject: typeof request.body?.subject === "string" ? request.body.subject : "",
@@ -536,8 +590,9 @@ export function buildServer(options: {
         replyToEmail: typeof request.body?.replyToEmail === "string" ? request.body.replyToEmail : "",
         includeUnsubscribeLink: request.body?.includeUnsubscribeLink === true
       });
-      await (options.dispatchEmailWorkflow ?? dispatchGitHubEmailWorkflow)();
-      return reply.code(202).send({ operationId: operation.id, status: operation.status, recipientTotal: operation.recipient_total, dispatch: "queued" });
+      const batch = await options.runnerBatches.createAndDispatch(accountId, operation.id);
+      if (!batch) return reply.code(409).send({ error: "No Gmail sender currently has available daily quota." });
+      return reply.code(202).send({ operationId: operation.id, status: operation.status, recipientTotal: operation.recipient_total, dispatch: "queued", batchRecipientCount: batch.recipientCount });
     } catch (error) {
       if (error instanceof GmailSmtpError) return reply.code(400).send({ error: error.message });
       request.log.error({ err: error }, "Test send submission or GitHub dispatch failed.");
@@ -570,8 +625,10 @@ export function buildServer(options: {
           replyToEmail: senderConfig.reply_to_email,
           includeUnsubscribeLink: request.body?.includeUnsubscribeLink === true
         });
-        await (options.dispatchEmailWorkflow ?? dispatchGitHubEmailWorkflow)();
-        return reply.code(202).send({ operationId: operation.id, status: operation.status, recipientTotal: operation.recipient_total, dispatch: "queued" });
+        if (!options.runnerBatches) return reply.code(503).send({ error: "GitHub sender is not configured." });
+        const batch = await options.runnerBatches.createAndDispatch(accountId, operation.id);
+        if (!batch) return reply.code(409).send({ error: "No Gmail sender currently has available daily quota." });
+        return reply.code(202).send({ operationId: operation.id, status: operation.status, recipientTotal: operation.recipient_total, dispatch: "queued", batchRecipientCount: batch.recipientCount });
       } catch (error) {
         if (error instanceof GmailSmtpError) return reply.code(400).send({ error: error.message });
         request.log.error({ err: error }, "Bulk operation creation or GitHub dispatch failed.");
@@ -583,8 +640,12 @@ export function buildServer(options: {
   app.post("/api/send-operations/resume-pending", async (request, reply) => {
     if (!options.bulkExecution) return reply.code(503).send({ error: "Email queue is unavailable." });
     try {
-      await (options.dispatchEmailWorkflow ?? dispatchGitHubEmailWorkflow)();
-      return { dispatched: true, runner: "github-actions" };
+      const accountId = request.authSession?.account_id;
+      if (!accountId || !options.runnerBatches || !options.bulkExecution) return reply.code(503).send({ error: "GitHub sender is not configured." });
+      const pending = (await options.bulkExecution.list(100)).find((item) => item.status === "queued" || item.status === "running");
+      if (!pending) return { dispatched: false, reason: "queue_empty" };
+      const batch = await options.runnerBatches.createAndDispatch(accountId, pending.id);
+      return { dispatched: Boolean(batch), runner: "github-actions", ...(batch ? { batchRecipientCount: batch.recipientCount } : {}) };
     } catch (error) {
       request.log.error({ err: error }, "GitHub Actions email dispatch failed.");
       return reply.code(503).send({ error: "GitHub Actions could not be started. The email remains safely queued." });
@@ -664,8 +725,10 @@ export function buildServer(options: {
   app.post<{ Params: { id: string } }>("/api/send-operations/:id/resume", async (request, reply) => {
     if (!options.bulkExecution) return reply.code(503).send({ error: "Bulk execution is unavailable." });
     try {
-      await (options.dispatchEmailWorkflow ?? dispatchGitHubEmailWorkflow)();
-      return { operationId: request.params.id, dispatched: true, runner: "github-actions" };
+      const accountId = request.authSession?.account_id;
+      if (!accountId || !options.runnerBatches) return reply.code(503).send({ error: "GitHub sender is not configured." });
+      const batch = await options.runnerBatches.createAndDispatch(accountId, request.params.id);
+      return { operationId: request.params.id, dispatched: Boolean(batch), runner: "github-actions", ...(batch ? { batchRecipientCount: batch.recipientCount } : {}) };
     } catch (error) {
       request.log.error({ err: error }, "Bulk operation execution failed.");
       return reply.code(500).send({ error: "Unable to resume the bulk operation safely." });
@@ -1155,11 +1218,23 @@ export async function createApplication() {
         120
       )
     : undefined;
+  const runnerBatches = process.env.GMAIL_SENDING_ENABLED === "true" && unsubscribe && gmailCredentials
+    ? new GithubRunnerBatchService(
+        pool,
+        scopedPoolClient,
+        gmailCredentials,
+        sendOperations,
+        sender,
+        unsubscribe,
+        gmailDailyLimit,
+        dispatchGitHubEmailWorkflow
+      )
+    : undefined;
   const recipients = new RecipientService(new PostgresRecipientRepository(scopedPoolClient));
   const composition = new CompositionService(new PostgresCompositionRepository(scopedPoolClient));
   const invitations = new InvitationService(pool);
   const invitationAdminToken = process.env.INVITATION_ADMIN_TOKEN;
-  const app = buildServer({ auth, sender, ...(gmailConnection ? { gmailConnection } : {}), ...(gmailSubmission ? { gmailSubmission, gmailDailyLimit } : {}), ...(signup ? { signup } : {}), accountContext, accountDatabase, recipients, composition, operationalSummary: sendOperations, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}) });
+  const app = buildServer({ auth, sender, ...(gmailConnection ? { gmailConnection } : {}), ...(gmailSubmission ? { gmailSubmission, gmailDailyLimit } : {}), ...(signup ? { signup } : {}), accountContext, accountDatabase, recipients, composition, operationalSummary: sendOperations, ...(bulkExecution ? { bulkExecution } : {}), ...(runnerBatches ? { runnerBatches } : {}), ...(unsubscribe ? { unsubscribe } : {}), invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}) });
 
   return {
     app,

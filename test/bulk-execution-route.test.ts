@@ -65,8 +65,17 @@ test("bulk operation routes expose queued creation, progress, bounded resume and
     },
     async list() { return []; }
   } as unknown as Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get" | "list">;
+  const runnerBatches = {
+    async createAndDispatch(accountId: string, operationId: string) {
+      calls.push("dispatch");
+      assert.equal(accountId, "account");
+      assert.equal(operationId, id);
+      return { batchId: randomUUID(), recipientCount: 2 };
+    }
+  };
   const app = buildServer({
     auth,
+    runnerBatches: runnerBatches as never,
     bulkExecution: bulk,
     sender: { async getConfig() {
       return {
@@ -90,8 +99,9 @@ test("bulk operation routes expose queued creation, progress, bounded resume and
       url: "/api/send-operations",
       payload: { recipients: [{ email: "owner@example.invalid" }, { email: "owner@example.invalid" }], subject: "Demo", textContent: "Demo body", replyToEmail: "reply@example.invalid" }
     });
-    assert.equal(created.statusCode, 201);
+    assert.equal(created.statusCode, 202);
     assert.equal(JSON.parse(created.body).operationId, id);
+    assert.equal(JSON.parse(created.body).batchRecipientCount, 2);
 
     const progress = await app.inject({ method: "GET", url: `/api/send-operations/${id}` });
     assert.equal(progress.statusCode, 200);
@@ -99,11 +109,11 @@ test("bulk operation routes expose queued creation, progress, bounded resume and
 
     const resumed = await app.inject({ method: "POST", url: `/api/send-operations/${id}/resume` });
     assert.equal(resumed.statusCode, 200);
-    assert.equal(JSON.parse(resumed.body).stopReason, "batch_limit");
+    assert.equal(JSON.parse(resumed.body).dispatched, true);
 
     const cancelled = await app.inject({ method: "POST", url: `/api/send-operations/${id}/cancel` });
     assert.equal(cancelled.statusCode, 202);
-    assert.deepEqual(calls, ["create", "get", "execute", "cancel"]);
+    assert.deepEqual(calls, ["create", "dispatch", "get", "dispatch", "cancel"]);
   } finally {
     await app.close();
   }

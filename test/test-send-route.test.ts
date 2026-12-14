@@ -47,89 +47,55 @@ test("test-send API requires an authenticated application session", async () => 
   }
 });
 
-test("test-send API delegates to quota-aware execution and returns persisted outcomes only", async () => {
+test("test-send API creates a queued operation and dispatches one site-prepared batch", async () => {
   let received: unknown;
   const operationId = randomUUID();
-  const attemptId = randomUUID();
-  const now = new Date();
-  const operation = {
-    id: operationId,
-    status: "queued",
-    subject_snapshot: "Owner test",
-    body_snapshot: "Plain text",
-    reply_to_email_snapshot: "reply@example.invalid",
-    recipient_total: 1,
-    created_at: now,
-    started_at: null,
-    completed_at: null,
-    attempts: [{
-      id: attemptId,
-      operation_id: operationId,
-      occurrence_key: randomUUID(),
-      contact_id: null,
-      recipient_email: "owner@example.invalid",
-      status: "accepted",
-      provider_message_id: "gmail-reference-1",
-      failure_reason: null
-    }]
-  };
+  const operation = { id: operationId, status: "queued", recipient_total: 1 };
   const bulkExecution = {
-    async create(input: unknown) {
-      received = input;
-      return operation;
-    },
-    async execute(id: string, workerId: string, batchLimit: number) {
-      assert.equal(id, operationId);
-      assert.ok(workerId.length > 10);
-      assert.equal(batchLimit, 50);
-      return {
-        operation: { ...operation, status: "completed" },
-        progress: { queued: 0, submitting: 0, accepted: 1, delivered: 0, failed: 0, not_attempted: 0, unknown: 0, bounced: 0 },
-        providerEvents: [],
-        stopReason: "idle"
-      };
-    },
+    async create(input: unknown) { received = input; return operation; },
+    async execute() { throw new Error("The Vercel route must not send email."); },
     async cancel() { return true; },
-    async get() { return { operation, progress: {}, providerEvents: [] }; },
+    async get() { return { operation, progress: { queued: 1 }, providerEvents: [] }; },
     async list() { return []; }
   } as unknown as Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get" | "list">;
-  const app = buildServer({ auth: authSession(), bulkExecution, publicDir: path.resolve(process.cwd(), "public") });
+  const runnerBatches = {
+    async createAndDispatch(accountId: string, id: string) {
+      assert.equal(accountId, "account-id");
+      assert.equal(id, operationId);
+      return { batchId: randomUUID(), recipientCount: 1 };
+    }
+  };
+  const app = buildServer({ auth: authSession(), bulkExecution, runnerBatches: runnerBatches as never, publicDir: path.resolve(process.cwd(), "public") });
 
   try {
     await app.ready();
+    const occurrenceKey = randomUUID();
     const response = await app.inject({
       method: "POST",
       url: "/api/test-sends",
       payload: {
-        recipients: [{ email: "OWNER@example.invalid", occurrenceKey: randomUUID() }],
+        recipients: [{ email: "OWNER@example.invalid", occurrenceKey }],
         subject: "Owner test",
         textContent: "Plain text",
         replyToEmail: "reply@example.invalid"
       }
     });
-    assert.equal(response.statusCode, 201);
+    assert.equal(response.statusCode, 202);
     assert.deepEqual(received, {
-      recipients: [{ email: "OWNER@example.invalid", occurrenceKey: (received as { recipients: Array<{ occurrenceKey: string }> }).recipients[0]!.occurrenceKey }],
+      recipients: [{ email: "OWNER@example.invalid", occurrenceKey }],
       subject: "Owner test",
       textContent: "Plain text",
       replyToEmail: "reply@example.invalid",
       includeUnsubscribeLink: false
     });
     const body = JSON.parse(response.body) as {
-      operationId: string;
-      status: string;
-      recipientTotal: number;
-      attempts: Array<{ status: string; providerMessageId: string | null }>;
-      progress: { delivered: number };
+      operationId: string; status: string; recipientTotal: number; dispatch: string; batchRecipientCount: number;
     };
     assert.equal(body.operationId, operationId);
-    assert.equal(body.status, "completed");
+    assert.equal(body.status, "queued");
     assert.equal(body.recipientTotal, 1);
-    assert.equal(body.attempts[0]?.status, "accepted");
-    assert.equal(body.attempts[0]?.providerMessageId, "gmail-reference-1");
-    assert.notEqual(body.attempts[0]?.status, "delivered");
-    assert.equal(body.progress.delivered, 0);
-    assert.equal(JSON.stringify(body).includes("body_snapshot"), false);
+    assert.equal(body.dispatch, "queued");
+    assert.equal(body.batchRecipientCount, 1);
   } finally {
     await app.close();
   }
