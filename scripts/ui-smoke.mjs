@@ -69,15 +69,15 @@ const address = server.address();
 if (!address || typeof address === "string") throw new Error("UI test server did not bind.");
 const baseUrl = `http://127.0.0.1:${address.port}`;
 
-async function captureScreenshot(page, filename) {
+async function captureScreenshot(page, filename, fullPage = true, resetScroll = true) {
   // Wait for initial CSS entrance transitions and fonts so evidence reflects
   // the stable rendered UI, not a transient low-opacity animation frame.
-  await page.evaluate(async () => {
-    window.scrollTo(0, 0);
+  await page.evaluate(async (shouldResetScroll) => {
+    if (shouldResetScroll) window.scrollTo(0, 0);
     await document.fonts.ready;
     for (const animation of document.getAnimations()) animation.finish();
-  });
-  await page.screenshot({ path: path.join(artifactsDir, filename), fullPage: true });
+  }, resetScroll);
+  await page.screenshot({ path: path.join(artifactsDir, filename), fullPage });
 }
 
 let contacts = [
@@ -138,7 +138,7 @@ try {
   await loginPage.getByRole("heading", { name: "Welcome back" }).waitFor();
   await captureScreenshot(loginPage, "login-desktop.png");
   await loginPage.setViewportSize({ width: 390, height: 844 });
-  await captureScreenshot(loginPage, "login-mobile.png");
+  await captureScreenshot(loginPage, "login-mobile.png", false);
   await loginPage.close();
 
   const page = await context.newPage();
@@ -466,7 +466,13 @@ try {
   await page.locator('[data-metric="processing"] .q-value').filter({ hasText: "2" }).waitFor();
   await captureScreenshot(page, "home-desktop.png");
   await page.setViewportSize({ width: 390, height: 844 });
-  await captureScreenshot(page, "home-mobile.png");
+  await captureScreenshot(page, "home-mobile.png", false);
+  await page.locator(".card.allowance").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(150);
+  await captureScreenshot(page, "home-mobile-allowance.png", false, false);
+  await page.locator(".card.queue").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(150);
+  await captureScreenshot(page, "home-mobile-queue.png", false, false);
   const homeMobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(homeMobileOverflow, false, "Home dashboard should not overflow horizontally on mobile.");
   await page.setViewportSize({ width: 1024, height: 768 });
@@ -556,7 +562,7 @@ try {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('.tab[data-tab="contacts"]').click();
-  await captureScreenshot(page, "recipients-mobile.png");
+  await captureScreenshot(page, "recipients-mobile.png", false);
   const recipientOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(recipientOverflow, false, "Recipients page should not overflow horizontally on mobile.");
 
@@ -590,7 +596,7 @@ try {
   await captureScreenshot(senderPage, "sender-desktop.png");
 
   await senderPage.setViewportSize({ width: 390, height: 844 });
-  await captureScreenshot(senderPage, "sender-mobile.png");
+  await captureScreenshot(senderPage, "sender-mobile.png", false);
   const senderOverflow = await senderPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(senderOverflow, false, "Sender page should not overflow horizontally on mobile.");
 
@@ -661,7 +667,7 @@ try {
   assert.equal(await composePage.getByRole("button", { name: "Send test email" }).count(), 1, "Composer must expose the restricted Brevo test-send action.");
   await captureScreenshot(composePage, "compose-desktop.png");
   await composePage.setViewportSize({ width: 390, height: 844 });
-  await captureScreenshot(composePage, "compose-mobile.png");
+  await captureScreenshot(composePage, "compose-mobile.png", false);
   const composeOverflow = await composePage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(composeOverflow, false, "Composer page should not overflow horizontally on mobile.");
 
@@ -682,7 +688,7 @@ try {
   await historyPage.getByText("Provider event provenance").waitFor();
   await captureScreenshot(historyPage, "history-desktop.png");
   await historyPage.setViewportSize({ width: 390, height: 844 });
-  await captureScreenshot(historyPage, "history-mobile.png");
+  await captureScreenshot(historyPage, "history-mobile.png", false);
   const historyOverflow = await historyPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(historyOverflow, false, "History page should not overflow horizontally on mobile.");
 
