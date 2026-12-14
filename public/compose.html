@@ -46,7 +46,7 @@
 
         <div class="grid">
           <div><label for="reply-to">Reply-To for this send</label><input id="reply-to" type="email" maxlength="254" required placeholder="reply@example.com"></div>
-          <div><label for="subject">Subject</label><input id="subject" maxlength="255" required></div>
+          <div><label for="subject">Subject</label><input id="subject" maxlength="255" placeholder="e.g. December product update" required></div>
         </div>
         <label for="body-text">Plain-text message</label>
         <textarea id="body-text" required placeholder="Write your message here."></textarea>
@@ -63,7 +63,7 @@
 
       <div id="template-editor" class="panel hidden">
         <h2 id="template-editor-title">Save template</h2>
-        <label for="template-name">Template name</label><input id="template-name" maxlength="100">
+        <label for="template-name">Template name</label><input id="template-name" maxlength="100" placeholder="e.g. Welcome email">
         <div class="actions">
           <button id="template-save" type="button">Save template</button>
           <button id="template-cancel" class="secondary" type="button">Cancel</button>

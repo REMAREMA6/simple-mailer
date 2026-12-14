@@ -14,11 +14,11 @@
     <p>Only the administrator should use this page. Each link is tied to one email address, expires, and can create an account once.</p>
     <form id="invite-form">
       <label for="admin-token">Administrator key</label>
-      <input id="admin-token" type="password" autocomplete="off" required minlength="32">
+      <input id="admin-token" type="password" autocomplete="off" placeholder="Paste the admin access token" required minlength="32">
       <label for="email">Person's email address</label>
-      <input id="email" type="email" autocomplete="email" maxlength="320" required>
+      <input id="email" type="email" autocomplete="email" placeholder="invitee@example.com" maxlength="320" required>
       <label for="ttl">Link validity (hours)</label>
-      <input id="ttl" type="number" min="1" max="168" value="72" required>
+      <input id="ttl" type="number" min="1" max="168" value="72" placeholder="72" required>
       <button class="primary" id="create" type="submit">Create one-time link</button>
     </form>
     <section class="result" id="result" hidden>

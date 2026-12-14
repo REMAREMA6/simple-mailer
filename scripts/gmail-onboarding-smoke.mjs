@@ -84,8 +84,9 @@ try {
       gmail = { connected: false, email: null, accounts: [] };
       return route.fulfill({ status: 204, body: "" });
     }
-    const email = route.request().postDataJSON().email;
-    gmail = { connected: true, email, accounts: [{ id: "credential-ui-1", email }] };
+    const { email } = route.request().postDataJSON();
+    const accounts = [...gmail.accounts.filter((account) => account.email !== email), { id: "credential-ui-" + (gmail.accounts.length + 1), email }];
+    gmail = { connected: true, email, accounts };
     return route.fulfill({ json: gmail });
   });
 
@@ -93,11 +94,15 @@ try {
   await page.getByRole("heading", { name: "Set up your sending profile" }).waitFor();
   await page.getByLabel("Company name").fill("New Client Company");
   await page.getByLabel("Sender display name").fill("New Client");
-  await page.getByLabel("From email (Gmail account)").fill("mailer@gmail.com");
+  await page.locator("[data-sender-email]").first().fill("mailer@gmail.com");
+  await page.locator("[data-sender-password]").first().fill("mock-app-password");
+  await page.getByRole("button", { name: /Add sender/ }).click();
+  await page.locator("[data-sender-email]").nth(1).fill("second@gmail.com");
+  await page.locator("[data-sender-password]").nth(1).fill("second-mock-password");
   await page.getByLabel("Reply-To email").fill("support@example.net");
   await page.getByRole("button", { name: "Save settings" }).click();
-  await page.getByText("Sender and Reply-To settings saved. Gmail connection was not changed.").waitFor();
-  await page.getByText("No Gmail accounts are connected.").waitFor();
+  await page.getByText("Gmail sender accounts saved and verified.").waitFor();
+  await page.getByText("2 Gmail sender accounts connected.").waitFor();
   await page.screenshot({ path: path.join(artifactsDir, "gmail-onboarding-desktop.png"), fullPage: true });
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -106,15 +111,11 @@ try {
 
   await page.goto(baseUrl + "/settings/gmail");
   await page.getByRole("heading", { name: "Gmail sending settings" }).waitFor();
-  await page.getByLabel("Gmail App Password").fill("mock-app-password");
-  await page.getByRole("button", { name: "Save settings" }).click();
-  await page.getByText("Settings saved and Gmail connection verified.").waitFor();
-  await page.getByText("1 Gmail sender account connected.").waitFor();
-  await page.getByText("mailer@gmail.com").waitFor();
-  assert.equal(await page.getByLabel("Gmail App Password").inputValue(), "");
+  await page.getByRole("button", { name: /Add sender/ }).click();
+  assert.equal(await page.locator("[data-sender-entry]").count(), 3);
   await page.screenshot({ path: path.join(artifactsDir, "gmail-settings-mobile.png"), fullPage: true });
   assert.deepEqual(errors, []);
-  console.log("Single-owner onboarding, Gmail connection, sender list, settings and mobile layout checks passed.");
+  console.log("Repeatable Gmail sender cards, paired credentials, connection list and mobile layout checks passed.");
 } finally {
   await browser.close();
   await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));

@@ -327,7 +327,7 @@ try {
       } });
     }
     if (url.pathname === "/api/composition/context" && method === "GET") {
-      return route.fulfill({ json: { sendEnabled: true, sender: senderConfig, groups } });
+      return route.fulfill({ json: { sendEnabled: true, sender: { ...senderConfig, domain_verified: true, sender_verified: true, verification_status: "verified" }, groups } });
     }
     if (url.pathname === "/api/send-operations" && method === "POST") {
       sendOperationSequence += 1;
@@ -478,7 +478,9 @@ try {
       return route.fulfill({ json: gmailConnection });
     }
     if (url.pathname === "/api/gmail/connection" && method === "PUT") {
-      gmailConnection = { connected: true, email: body.email, accounts: [{ id: "credential-ui-1", email: body.email }] };
+      const accounts = [...(gmailConnection.accounts || []).filter((account) => account.email !== body.email), { id: "credential-ui-" + (gmailConnection.accounts.length + 1), email: body.email }];
+      const primarySenderEmail = gmailConnection.email ? gmailConnection.email : body.email;
+      gmailConnection = { connected: true, email: primarySenderEmail, accounts };
       return route.fulfill({ json: gmailConnection });
     }
     if (url.pathname === "/api/gmail/connection" && method === "DELETE") {
@@ -528,32 +530,35 @@ try {
   const homeMobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(homeMobileOverflow, false, "Home page should not overflow horizontally on mobile.");
 
-  // Public email-code signup and optional Gmail onboarding.
+  // Public email-code signup and paired, repeatable Gmail sender onboarding.
   const onboardingPage = await context.newPage();
   onboardingPage.on("pageerror", (error) => pageErrors.push(error.message));
   await onboardingPage.goto(baseUrl + "/onboarding");
   await onboardingPage.getByRole("heading", { name: "Set up your sending profile" }).waitFor();
   await onboardingPage.getByLabel("Company name").fill("New Client Company");
-  await onboardingPage.getByLabel("Company name").fill("New Client Company");
   await onboardingPage.getByLabel("Sender display name").fill("New Client");
-  await onboardingPage.getByLabel("From email (Gmail account)").fill("mailer@gmail.com");
+  await onboardingPage.locator("[data-sender-email]").first().fill("mailer@gmail.com");
+  await onboardingPage.locator("[data-sender-password]").first().fill("mock-app-password");
+  await onboardingPage.getByRole("button", { name: /Add sender/ }).click();
+  await onboardingPage.locator("[data-sender-email]").nth(1).fill("second@gmail.com");
+  await onboardingPage.locator("[data-sender-password]").nth(1).fill("second-mock-password");
   await onboardingPage.getByLabel("Reply-To email").fill("support@example.net");
   await onboardingPage.getByRole("button", { name: "Save settings" }).click();
-  await onboardingPage.getByText("Sender and Reply-To settings saved. Gmail connection was not changed.").waitFor();
-  await onboardingPage.getByText("No Gmail accounts are connected.").waitFor();
+  await onboardingPage.getByText("Gmail sender accounts saved and verified.").waitFor();
+  await onboardingPage.getByText("2 Gmail sender accounts connected.").waitFor();
   await captureScreenshot(onboardingPage, "onboarding-desktop.png");
   await onboardingPage.setViewportSize({ width: 390, height: 844 });
   await captureScreenshot(onboardingPage, "onboarding-mobile.png", false);
   const onboardingOverflow = await onboardingPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(onboardingOverflow, false, "Onboarding should not overflow horizontally on mobile.");
-
   await onboardingPage.goto(baseUrl + "/settings/gmail");
   await onboardingPage.getByRole("heading", { name: "Gmail sending settings" }).waitFor();
-  await onboardingPage.getByLabel("Gmail App Password").fill("mock-app-password");
+  await onboardingPage.getByText("2 Gmail sender accounts connected.").waitFor();
+  await onboardingPage.getByRole("button", { name: /Add sender/ }).click();
+  await onboardingPage.locator("[data-sender-entry]").nth(2).locator("[data-sender-email]").fill("third@gmail.com");
+  await onboardingPage.locator("[data-sender-entry]").nth(2).locator("[data-sender-password]").fill("third-mock-password");
   await onboardingPage.getByRole("button", { name: "Save settings" }).click();
-  await onboardingPage.getByText("Settings saved and Gmail connection verified.").waitFor();
-  await onboardingPage.getByText("1 Gmail sender account connected.").waitFor();
-  await onboardingPage.getByText("mailer@gmail.com").waitFor();
+  await onboardingPage.getByText("Gmail sender accounts saved and verified.").waitFor();
   await captureScreenshot(onboardingPage, "gmail-settings-desktop.png");
   await onboardingPage.close();
 
@@ -607,6 +612,8 @@ try {
   assert.equal(recipientCompactOverflow, false, "Recipients page should not overflow at compact desktop width.");
 
   // Plain-text composition, draft restore, template isolation and bulk preview.
+  // This smoke test exercises sending from a verified sender profile.
+  await page.evaluate(() => fetch("/api/sender/verification/refresh", { method: "POST" }));
   const composePage = await context.newPage();
   composePage.on("pageerror", (error) => pageErrors.push(error.message));
   composePage.on("dialog", (dialog) => dialog.accept());

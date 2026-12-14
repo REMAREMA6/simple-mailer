@@ -16,16 +16,16 @@
     <form id="signup-form">
       <section id="details">
         <label for="name">Your name</label>
-        <input id="name" name="name" type="text" autocomplete="name" required maxlength="70">
+        <input id="name" name="name" type="text" autocomplete="name" placeholder="Your full name" required maxlength="70">
         <label for="email">Email address</label>
-        <input id="email" name="email" type="email" autocomplete="email" required maxlength="320">
+        <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required maxlength="320">
         <label for="password">Create a password</label>
-        <input id="password" name="password" type="password" autocomplete="new-password" minlength="14" maxlength="1024" required>
+        <input id="password" name="password" type="password" autocomplete="new-password" placeholder="At least 14 characters" minlength="14" maxlength="1024" required>
         <button id="request-code" type="submit">Send verification code</button>
       </section>
       <section id="verification" hidden>
         <label for="code">Verification code</label>
-        <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required disabled>
+        <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit email code" pattern="[0-9]{6}" maxlength="6" required disabled>
         <button id="verify" type="button">Verify email and create account</button>
         <button id="back" class="secondary" type="button">Back</button>
       </section>

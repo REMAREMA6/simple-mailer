@@ -25,11 +25,11 @@
         <h2 id="contact-form-title">Add a contact</h2>
         <form id="contact-form">
           <div class="grid">
-            <div><label for="contact-email">Email address</label><input id="contact-email" type="email" required maxlength="254"></div>
-            <div><label for="contact-name">Name (optional)</label><input id="contact-name" maxlength="120"></div>
+            <div><label for="contact-email">Email address</label><input id="contact-email" type="email" required maxlength="254" placeholder="person@example.com"></div>
+            <div><label for="contact-name">Name (optional)</label><input id="contact-name" maxlength="120" placeholder="e.g. Ada Okafor"></div>
           </div>
           <label for="contact-notes">Notes (optional)</label>
-          <textarea id="contact-notes" maxlength="2000"></textarea>
+          <textarea id="contact-notes" maxlength="2000" placeholder="Optional notes about this contact"></textarea>
           <div class="actions">
             <button id="contact-submit" type="submit">Add contact</button>
             <button id="contact-cancel" class="secondary hidden" type="button">Cancel edit</button>
@@ -57,7 +57,7 @@
       <div class="panel">
         <h2>Create a reusable group</h2>
         <label for="group-name">Group name</label><input id="group-name" maxlength="100" placeholder="e.g. Customers — December">
-        <label for="group-description">Description (optional)</label><input id="group-description" maxlength="500">
+        <label for="group-description">Description (optional)</label><input id="group-description" maxlength="500" placeholder="What this group is for (optional)">
         <p class="muted">Select contacts in the Contacts tab and/or existing groups below. Source groups are never changed.</p>
         <div id="source-groups" class="check-list"></div>
         <div class="actions">
@@ -86,7 +86,7 @@
         <label for="csv-file">CSV file</label><input id="csv-file" type="file" accept=".csv,text/csv">
         <div class="grid">
           <div><label for="import-group-name">New group name</label><input id="import-group-name" maxlength="100" placeholder="e.g. Event attendees"></div>
-          <div><label for="import-description">Description (optional)</label><input id="import-description" maxlength="500"></div>
+          <div><label for="import-description">Description (optional)</label><input id="import-description" maxlength="500" placeholder="Optional description of this imported group"></div>
         </div>
         <div class="actions"><button id="preview-import" type="button">Preview CSV</button></div>
         <p id="import-message" class="notice" role="alert" aria-live="polite"></p>
