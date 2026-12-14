@@ -539,11 +539,9 @@ export function buildServer(options: {
       await (options.dispatchEmailWorkflow ?? dispatchGitHubEmailWorkflow)();
       return reply.code(202).send({ operationId: operation.id, status: operation.status, recipientTotal: operation.recipient_total, dispatch: "queued" });
     } catch (error) {
-      if (error instanceof GmailSmtpError) {
-        return reply.code(400).send({ error: error.message });
-      }
-      request.log.error({ err: error }, "Test send submission failed.");
-      return reply.code(500).send({ error: "Unable to complete the test send operation." });
+      if (error instanceof GmailSmtpError) return reply.code(400).send({ error: error.message });
+      request.log.error({ err: error }, "Test send submission or GitHub dispatch failed.");
+      return reply.code(503).send({ error: "The email is queued, but GitHub Actions could not be started. Check the GitHub connection." });
     }
   });
 
@@ -576,13 +574,13 @@ export function buildServer(options: {
         return reply.code(202).send({ operationId: operation.id, status: operation.status, recipientTotal: operation.recipient_total, dispatch: "queued" });
       } catch (error) {
         if (error instanceof GmailSmtpError) return reply.code(400).send({ error: error.message });
-        request.log.error({ err: error }, "Bulk operation creation failed.");
-        return reply.code(400).send({ error: "Unable to create the bulk operation." });
+        request.log.error({ err: error }, "Bulk operation creation or GitHub dispatch failed.");
+        return reply.code(503).send({ error: "The email is queued, but GitHub Actions could not be started. Check the GitHub connection." });
       }
     }
   );
 
-  app.post("/api/send-operations/resume-pending", async (_request, reply) => {
+  app.post("/api/send-operations/resume-pending", async (request, reply) => {
     if (!options.bulkExecution) return reply.code(503).send({ error: "Email queue is unavailable." });
     try {
       await (options.dispatchEmailWorkflow ?? dispatchGitHubEmailWorkflow)();
