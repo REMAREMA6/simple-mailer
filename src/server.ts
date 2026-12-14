@@ -1133,7 +1133,7 @@ async function main() {
     ? new DurableBulkExecutionService(
         gmailSubmission,
         sendOperations,
-        Number(process.env.GMAIL_DAILY_SEND_LIMIT ?? 500),
+        Number(process.env.GMAIL_DAILY_SEND_LIMIT ?? 480),
         unsubscribe,
         120
       )
