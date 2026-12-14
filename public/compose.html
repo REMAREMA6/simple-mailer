@@ -372,18 +372,23 @@
       let operationId = null;
       try {
         operationId = localStorage.getItem(OPERATION_STORAGE_KEY);
-        if (!operationId) {
+      } catch (error) {
+        setAutosaveStatus("This browser cannot store the send recovery pointer: " + (error?.message || "storage unavailable") + ". Checking the server for recent operations instead.", true);
+      }
+      if (!operationId) {
+        try {
           const history = await api("/api/send-operations?limit=20");
-          const dismissedId = localStorage.getItem(DISMISSED_OPERATION_STORAGE_KEY);
+          let dismissedId = null;
+          try { dismissedId = localStorage.getItem(DISMISSED_OPERATION_STORAGE_KEY); } catch {}
           const recent = (history.operations || []).find((item) =>
             item.operationId !== dismissedId && item.createdAt &&
             Date.now() - new Date(item.createdAt).getTime() <= 24 * 60 * 60 * 1000
           );
           if (recent) operationId = recent.operationId;
+        } catch (error) {
+          setMessage("compose-message", "Could not look up the saved send operation: " + error.message);
+          return;
         }
-      } catch (error) {
-        setMessage("compose-message", "Could not look up the saved send operation: " + error.message);
-        return;
       }
       if (!operationId) return;
       try {
@@ -438,6 +443,7 @@
           ? await api("/api/drafts/" + state.draftId, "PATCH", currentDraftInput())
           : await api("/api/drafts", "POST", currentDraftInput());
         state.draftId = saved.id;
+        persistLocalComposition();
         $("compose-title").textContent = "Editing draft";
         $("save-draft").textContent = "Draft";
         setMessage("compose-message", "Draft saved.", true);
@@ -702,6 +708,7 @@
         $("subject").value = draft.subject;
         $("body-text").value = draft.body_text;
         $("include-unsubscribe-link").checked = draft.include_unsubscribe_link === true;
+        persistLocalComposition();
         closeReview();
         setMessage("compose-message", "Draft restored. Nothing has been sent.", true);
         tab("compose");
