@@ -83,7 +83,7 @@ class FakeCompositionRepository implements CompositionRepository {
       recipient_email: input.recipientEmail,
       recipient_group_ids: input.recipientGroupIds,
       reply_to_email: input.replyToEmail,
-      include_unsubscribe_link: input.includeUnsubscribeLink,
+      include_unsubscribe_link: input.includeUnsubscribeLink ?? false,
       created_at: new Date(),
       updated_at: new Date()
     };
@@ -101,7 +101,7 @@ class FakeCompositionRepository implements CompositionRepository {
       recipient_email: input.recipientEmail,
       recipient_group_ids: input.recipientGroupIds,
       reply_to_email: input.replyToEmail,
-      include_unsubscribe_link: input.includeUnsubscribeLink,
+      include_unsubscribe_link: input.includeUnsubscribeLink ?? false,
       updated_at: new Date()
     };
     return this.drafts[index]!;
