@@ -173,7 +173,6 @@ body.center #message { min-height: 0; margin: 14px 0 0; }
 
 /* ---------- App shell ---------- */
 /* Keep legacy page markup out of the first paint while the shared shell initializes. */
-body:not(.has-shell) > main { visibility: hidden; }
 body.has-shell { padding: 0; }
 .shell { display: grid; grid-template-columns: 264px minmax(0, 1fr); min-height: 100vh; }
 .sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 26px 16px 20px; background: rgba(244,244,245,.9); border-right: 1px solid var(--line); backdrop-filter: blur(14px); }
