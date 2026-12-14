@@ -210,7 +210,7 @@ export class PostgresCompositionRepository implements CompositionRepository {
          WHERE id = $1
          RETURNING id, composition_mode, subject, body_text, recipient_email,
                    recipient_group_ids, reply_to_email, include_unsubscribe_link, created_at, updated_at`,
-        [id, input.mode, input.subject, input.bodyText, input.recipientEmail, input.recipientGroupIds, input.replyToEmail, input.includeUnsubscribeLink]
+        [id, input.mode, input.subject, input.bodyText, input.recipientEmail, input.recipientGroupIds, input.replyToEmail, input.includeUnsubscribeLink ?? false]
       );
       return result.rows[0] ?? null;
     });
