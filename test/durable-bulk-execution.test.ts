@@ -6,10 +6,10 @@ import { DurableBulkExecutionService } from "../src/durable-bulk-execution.js";
 import type { PostgresSendOperationRepository, SendOperationRecord, SendAttemptRecord } from "../src/send-operation-repository.js";
 import type { SenderConfig } from "../src/sender.js";
 
-function fixture() {
+function fixture(recipientCount = 2) {
   const now = new Date();
   const operationId = randomUUID();
-  const attempts: SendAttemptRecord[] = ["owner@example.invalid", "owner@example.invalid"].map((email) => ({
+  const attempts: SendAttemptRecord[] = Array.from({ length: recipientCount }, () => "owner@example.invalid").map((email) => ({
     id: randomUUID(), operation_id: operationId, occurrence_key: randomUUID(), contact_id: null,
     recipient_email: email, status: "queued", provider_message_id: null, failure_reason: null
   }));
@@ -112,4 +112,20 @@ test("background worker polls queued operations and processes them through the d
   assert.equal(results[0]?.status, "processed");
   assert.equal(results[0]?.result?.operation.status, "completed");
   assert.equal(f.calls.length, 2);
+});
+
+test("Gmail queue processing stops after each 50-recipient internal batch", async () => {
+  const f = fixture(51);
+  const service = new DurableBulkExecutionService(
+    f.provider,
+    f.repository,
+    500,
+    { async issueForAttempt() { return "https://demo.example.invalid/unsubscribe/mock-token"; } }
+  );
+  const result = await service.execute(f.operation.id, "worker-fifty-batch-test", 50);
+  assert.equal(f.calls.length, 50);
+  assert.equal(f.attempts.filter((attempt) => attempt.status === "accepted").length, 50);
+  assert.equal(f.attempts.filter((attempt) => attempt.status === "queued").length, 1);
+  assert.equal(result.stopReason, "batch_limit");
+  assert.equal(result.progress.queued, 1);
 });
