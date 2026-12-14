@@ -13,8 +13,6 @@ test("Gmail credentials are verified before they are saved", async () => {
     async getStatus() { return { connected: stored, email: stored ? "sender@example.com" : null, accounts: stored ? [{ id: "credential-1", email: "sender@example.com" }] : [] }; },
     async delete() { stored = false; },
     async get() { return null; },
-    async list() { return []; },
-    async getById() { return null; },
     async list() { return stored ? [{ id: "credential-1", email: "sender@example.com", appPassword: "secret" }] : []; },
     async getById() { return null; }
   }, {
@@ -36,7 +34,9 @@ test("Gmail credentials are not saved when SMTP authentication fails", async () 
     async save() { saved = true; },
     async getStatus() { return { connected: false, email: null, accounts: [] }; },
     async delete() {},
-    async get() { return null; }
+    async get() { return null; },
+    async list() { return []; },
+    async getById() { return null; }
   }, {
     async verifyConnection() { throw new Error("Gmail authentication failed"); }
   });
