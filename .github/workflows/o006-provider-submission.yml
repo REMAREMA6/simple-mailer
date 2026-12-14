@@ -1,4 +1,4 @@
-name: O-006 provider submission contract
+name: Gmail SMTP and Neon persistence acceptance
 
 on:
   push:
@@ -51,7 +51,6 @@ jobs:
     timeout-minutes: 20
     env:
       DATABASE_URL: ${{ secrets.INVITATION_TEST_DATABASE_URL }}
-      BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -63,50 +62,6 @@ jobs:
         run: npm run typecheck
       - name: Production build
         run: npm run build
-      - name: Verify Brevo API key is configured without exposing it
-        shell: bash
-        run: |
-          if [ -z "$BREVO_API_KEY" ]; then
-            echo "::error::BREVO_API_KEY is missing or empty in GitHub Actions secrets."
-            exit 1
-          fi
-          echo "BREVO_API_KEY is configured. Its value was not printed."
-      - name: Verify Brevo API authentication, account plan and sender readiness (read-only)
-        shell: bash
-        run: |
-          mkdir -p artifacts
-          node --input-type=module <<'NODE'
-          import { writeFileSync } from "node:fs";
-          const headers = { accept: "application/json", "api-key": process.env.BREVO_API_KEY?.trim() };
-          const [accountResponse, sendersResponse, domainsResponse] = await Promise.all([
-            fetch("https://api.brevo.com/v3/account", { headers }),
-            fetch("https://api.brevo.com/v3/senders", { headers }),
-            fetch("https://api.brevo.com/v3/senders/domains", { headers })
-          ]);
-          console.log(`Brevo read-only account request returned HTTP ${accountResponse.status}.`);
-          console.log(`Brevo read-only sender-list request returned HTTP ${sendersResponse.status}.`);
-          console.log(`Brevo read-only domain-list request returned HTTP ${domainsResponse.status}.`);
-          if (!accountResponse.ok || !sendersResponse.ok || !domainsResponse.ok) process.exit(1);
-          const [account, sendersBody, domainsBody] = await Promise.all([accountResponse.json(), sendersResponse.json(), domainsResponse.json()]);
-          const senders = Array.isArray(sendersBody.senders) ? sendersBody.senders : [];
-          const domains = Array.isArray(domainsBody.domains) ? domainsBody.domains : [];
-          const report = {
-            checkedAt: new Date().toISOString(),
-            apiAuthentication: "verified",
-            accountPlan: (Array.isArray(account.plan) ? account.plan : []).map((item) => ({ type: item.type ?? null, creditsType: item.creditsType ?? null, credits: item.credits ?? null })),
-            planVerticals: (Array.isArray(account.planVerticals) ? account.planVerticals : []).map((item) => ({ category: item.planCategory ?? null, planType: item.planType ?? null, name: item.name ?? null, status: item.status ?? null, credits: item.credits ?? null })),
-            transactionalRelayEnabled: account.relay?.enabled === true,
-            senderInventory: { total: senders.length, active: senders.filter((item) => item.active === true).length },
-            senderDomainInventory: { total: domains.length, fullyVerifiedAndAuthenticated: domains.filter((item) => item.verified === true && item.authenticated === true).length },
-            accountEligibility: "API accessible; provider eligibility requires manual review",
-            policyReview: "pending-owner-review",
-            policyReferences: ["https://help.brevo.com/hc/en-us/articles/209405205-What-is-the-anti-spam-policy-of-Brevo", "https://help.brevo.com/hc/en-us/articles/360021196220-What-are-the-differences-between-marketing-transactional-and-automation-emails", "https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan", "https://developers.brevo.com/docs/api-limits"]
-          };
-          writeFileSync("artifacts/brevo-account-verification.json", JSON.stringify(report, null, 2));
-          console.log(`Brevo plan entries: ${report.accountPlan.length}; transactional relay enabled: ${report.transactionalRelayEnabled}; sender records: ${senders.length}; active senders: ${report.senderInventory.active}; sender domains: ${domains.length}; authenticated domains: ${report.senderDomainInventory.fullyVerifiedAndAuthenticated}.`);
-          console.log("Account names, email addresses, organization IDs, sender addresses, domain names and API credentials were not printed or retained.");
-          console.log("A successful API response is not treated as provider-policy approval or sender verification.");
-          NODE
       - name: Require isolated Neon test database
         shell: bash
         run: |
@@ -114,6 +69,37 @@ jobs:
             echo "::error::INVITATION_TEST_DATABASE_URL must be configured with the isolated Neon test branch connection string."
             exit 1
           fi
+      - name: Apply account, Gmail credential and signup migrations to the isolated CI database
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          import pg from "pg";
+          const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: true } });
+          const migrations = [
+            "0012_account_gmail_credentials.sql",
+            "0013_account_tenancy_rls.sql",
+            "0014_app_account_rls.sql",
+            "0015_public_email_code_signup.sql",
+            "0016_private_auth_tables_rls.sql",
+            "0017_app_account_owner_only.sql",
+            "0018_signup_ip_rate_limit_index.sql"
+          ];
+          try {
+            for (const filename of migrations) {
+              const version = filename.replace(/\.sql$/, "").replace(/^\d+_/, "");
+              const recorded = await pool.query(
+                "SELECT 1 FROM schema_migrations WHERE version = $1",
+                [filename.slice(0, 4) + "_" + version]
+              );
+              if (recorded.rowCount === 1) continue;
+              const sql = readFileSync(new URL(`../../db/migrations/${filename}`, import.meta.url), "utf8");
+              await pool.query(sql);
+              console.log(`Applied ${filename} to the isolated CI database.`);
+            }
+          } finally {
+            await pool.end();
+          }
+          NODE
       - name: Verify scoped daily quota migration
         run: |
           node --input-type=module <<'NODE'
@@ -140,13 +126,5 @@ jobs:
             console.log("Optional unsubscribe schema migration 0011 is present.");
           } finally { await pool.end(); }
           NODE
-      - name: Run mocked Brevo safety and rollback-only Neon submission persistence tests
-        run: node --import tsx --test test/brevo-submission.test.ts test/send-operation-database.test.ts test/test-send-route.test.ts test/durable-brevo-submission-database.test.ts test/bulk-execution-database.test.ts test/bulk-execution-route.test.ts test/durable-bulk-execution.test.ts test/worker-database.test.ts test/worker-config.test.ts
-      - name: Retain sanitized Brevo account verification record
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: brevo-account-verification
-          path: artifacts/brevo-account-verification.json
-          if-no-files-found: ignore
-          retention-days: 90
+      - name: Run Gmail SMTP and rollback-only Neon persistence tests
+        run: node --import tsx --test test/gmail-smtp.test.ts test/gmail-submission.test.ts test/gmail-connection.test.ts test/gmail-settings-route.test.ts test/signup-routes.test.ts test/signup-verification.test.ts test/send-operation-database.test.ts test/test-send-route.test.ts test/bulk-execution-database.test.ts test/bulk-execution-route.test.ts test/durable-bulk-execution.test.ts test/worker-database.test.ts test/worker-config.test.ts
