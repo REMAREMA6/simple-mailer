@@ -35,6 +35,7 @@ on:
       - "test/bulk-execution-route.test.ts"
       - "test/gmail-submission.test.ts"
       - "test/gmail-connection.test.ts"
+      - "test/gmail-credential-database.test.ts"
       - "test/gmail-settings-route.test.ts"
       - "test/sender-database.test.ts"
       - "test/sender.test.ts"
@@ -164,4 +165,4 @@ jobs:
           } finally { await pool.end(); }
           NODE
       - name: Run Gmail SMTP and rollback-only Neon persistence tests
-        run: node --import tsx --test test/gmail-smtp.test.ts test/gmail-submission.test.ts test/gmail-connection.test.ts test/gmail-settings-route.test.ts test/signup-routes.test.ts test/signup-verification.test.ts test/send-operation-database.test.ts test/test-send-route.test.ts test/bulk-execution-database.test.ts test/bulk-execution-route.test.ts test/durable-bulk-execution.test.ts test/worker-database.test.ts test/worker-config.test.ts test/sender-database.test.ts
+        run: node --import tsx --test test/gmail-smtp.test.ts test/gmail-submission.test.ts test/gmail-connection.test.ts test/gmail-credential-database.test.ts test/gmail-settings-route.test.ts test/signup-routes.test.ts test/signup-verification.test.ts test/send-operation-database.test.ts test/test-send-route.test.ts test/bulk-execution-database.test.ts test/bulk-execution-route.test.ts test/durable-bulk-execution.test.ts test/worker-database.test.ts test/worker-config.test.ts test/sender-database.test.ts
