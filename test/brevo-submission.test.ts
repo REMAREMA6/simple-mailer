@@ -64,7 +64,8 @@ test("bulk submission sends one recipient per provider request with configured F
       { email: "ALLOWED@example.invalid", name: "First" },
       { email: "second@example.invalid", name: "Second" }
     ],
-    replyToEmail: "custom-reply@example.invalid"
+    replyToEmail: "custom-reply@example.invalid",
+    htmlContent: '<p>A plain-text test message.</p><p><a href="https://example.invalid/unsubscribe/token">Unsubscribe</a></p>'
   });
 
   assert.equal(results.length, 2);
@@ -79,6 +80,7 @@ test("bulk submission sends one recipient per provider request with configured F
       to: Array<{ email: string }>;
       replyTo: { email: string };
       textContent: string;
+      htmlContent?: string;
       cc?: unknown;
       bcc?: unknown;
     };
@@ -86,6 +88,7 @@ test("bulk submission sends one recipient per provider request with configured F
     assert.equal(payload.to.length, 1);
     assert.equal(payload.replyTo.email, "custom-reply@example.invalid");
     assert.equal(payload.textContent, "A plain-text test message.");
+    assert.ok(payload.htmlContent?.includes('<a href="https://example.invalid/unsubscribe/token">Unsubscribe</a>'));
     assert.equal(payload.cc, undefined);
     assert.equal(payload.bcc, undefined);
   }

@@ -19,6 +19,7 @@ export interface DraftRecord {
   recipient_email: string | null;
   recipient_group_ids: string[];
   reply_to_email: string;
+  include_unsubscribe_link?: boolean;
   created_at: Date;
   updated_at: Date;
 }
@@ -56,6 +57,7 @@ export interface DraftInput {
   recipientEmail: string | null;
   recipientGroupIds: string[];
   replyToEmail: string;
+  includeUnsubscribeLink?: boolean;
 }
 
 export interface TemplateInput {
@@ -165,7 +167,7 @@ export class PostgresCompositionRepository implements CompositionRepository {
     return this.withClient(async (client) => {
       const result = await client.query<DraftRecord>(
         `SELECT id, composition_mode, subject, body_text, recipient_email,
-                recipient_group_ids, reply_to_email, created_at, updated_at
+                recipient_group_ids, reply_to_email, include_unsubscribe_link, created_at, updated_at
          FROM drafts ORDER BY updated_at DESC LIMIT 200`
       );
       return result.rows;
@@ -176,7 +178,7 @@ export class PostgresCompositionRepository implements CompositionRepository {
     return this.withClient(async (client) => {
       const result = await client.query<DraftRecord>(
         `SELECT id, composition_mode, subject, body_text, recipient_email,
-                recipient_group_ids, reply_to_email, created_at, updated_at
+                recipient_group_ids, reply_to_email, include_unsubscribe_link, created_at, updated_at
          FROM drafts WHERE id = $1`,
         [id]
       );
@@ -187,11 +189,11 @@ export class PostgresCompositionRepository implements CompositionRepository {
   async createDraft(input: DraftInput): Promise<DraftRecord> {
     return this.withClient(async (client) => {
       const result = await client.query<DraftRecord>(
-        `INSERT INTO drafts(composition_mode, subject, body_text, recipient_email, recipient_group_ids, reply_to_email)
-         VALUES ($1, $2, $3, $4, $5::uuid[], $6)
+        `INSERT INTO drafts(composition_mode, subject, body_text, recipient_email, recipient_group_ids, reply_to_email, include_unsubscribe_link)
+         VALUES ($1, $2, $3, $4, $5::uuid[], $6, $7)
          RETURNING id, composition_mode, subject, body_text, recipient_email,
-                   recipient_group_ids, reply_to_email, created_at, updated_at`,
-        [input.mode, input.subject, input.bodyText, input.recipientEmail, input.recipientGroupIds, input.replyToEmail]
+                   recipient_group_ids, reply_to_email, include_unsubscribe_link, created_at, updated_at`,
+        [input.mode, input.subject, input.bodyText, input.recipientEmail, input.recipientGroupIds, input.replyToEmail, input.includeUnsubscribeLink ?? false]
       );
       const row = result.rows[0];
       if (!row) throw new Error("Draft could not be saved.");
@@ -204,11 +206,11 @@ export class PostgresCompositionRepository implements CompositionRepository {
       const result = await client.query<DraftRecord>(
         `UPDATE drafts
          SET composition_mode = $2, subject = $3, body_text = $4, recipient_email = $5,
-             recipient_group_ids = $6::uuid[], reply_to_email = $7, updated_at = now()
+             recipient_group_ids = $6::uuid[], reply_to_email = $7, include_unsubscribe_link = $8, updated_at = now()
          WHERE id = $1
          RETURNING id, composition_mode, subject, body_text, recipient_email,
-                   recipient_group_ids, reply_to_email, created_at, updated_at`,
-        [id, input.mode, input.subject, input.bodyText, input.recipientEmail, input.recipientGroupIds, input.replyToEmail]
+                   recipient_group_ids, reply_to_email, include_unsubscribe_link, created_at, updated_at`,
+        [id, input.mode, input.subject, input.bodyText, input.recipientEmail, input.recipientGroupIds, input.replyToEmail, input.includeUnsubscribeLink ?? false]
       );
       return result.rows[0] ?? null;
     });

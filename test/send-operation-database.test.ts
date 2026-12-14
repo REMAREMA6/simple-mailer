@@ -24,6 +24,7 @@ test("Neon records each recipient occurrence and distinguishes accepted, failed 
     const operation = await repository.createOperation({
       subject: `O-006 test operation ${suffix}`,
       bodyText: "Disposable plain-text acceptance content.",
+      includeUnsubscribeLink: false,
       recipients: [
         { email: duplicateEmail, occurrenceKey: randomUUID() },
         { email: duplicateEmail, occurrenceKey: randomUUID() },
@@ -33,6 +34,7 @@ test("Neon records each recipient occurrence and distinguishes accepted, failed 
 
     assert.equal(operation.status, "queued");
     assert.equal(operation.recipient_total, 3);
+    assert.equal(operation.include_unsubscribe_link, false, "The immutable operation snapshot must preserve the sender's opt-out.");
     assert.equal(operation.attempts.length, 3);
     assert.notEqual(operation.attempts[0]?.occurrence_key, operation.attempts[1]?.occurrence_key);
     assert.equal(operation.attempts[0]?.recipient_email, operation.attempts[1]?.recipient_email);

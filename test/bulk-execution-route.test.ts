@@ -46,6 +46,7 @@ test("bulk operation routes expose queued creation, progress, bounded resume and
     async create(input: unknown) {
       calls.push("create");
       assert.equal((input as { subject: string }).subject, "Demo");
+      assert.equal((input as { includeUnsubscribeLink?: boolean }).includeUnsubscribeLink, false, "New send operations default to no unsubscribe link.");
       return { id, status: "queued", recipient_total: 2 };
     },
     async execute(operationId: string, workerId: string, batchLimit: number) {

@@ -50,7 +50,7 @@ export class DurableBulkExecutionService {
     this.providerDailyLimitSnapshot = { checkedAt: quota.checkedAt, dailyLimit };
     return dailyLimit;
   }
-  async create(input: { recipients: Array<{ email: string; name?: string; occurrenceKey?: string; contactId?: string | null }>; subject: string; textContent: string; replyToEmail: string }): Promise<SendOperationRecord> {
+  async create(input: { recipients: Array<{ email: string; name?: string; occurrenceKey?: string; contactId?: string | null }>; subject: string; textContent: string; replyToEmail: string; includeUnsubscribeLink?: boolean }): Promise<SendOperationRecord> {
     const recipients = this.provider.assertRecipientsAllowed(input.recipients);
     const suppressed = await this.operations.findSuppressedRecipients(recipients.map((recipient) => recipient.email));
     if (suppressed.length) throw new Error("The operation contains one or more suppressed recipients.");
@@ -60,6 +60,7 @@ export class DurableBulkExecutionService {
       subject: input.subject,
       bodyText: input.textContent,
       replyToEmail,
+      includeUnsubscribeLink: input.includeUnsubscribeLink === true,
       recipients: recipients.map((recipient, index) => ({
         email: recipient.email,
         ...(input.recipients[index]?.occurrenceKey ? { occurrenceKey: input.recipients[index]!.occurrenceKey } : {}),
@@ -132,11 +133,20 @@ export class DurableBulkExecutionService {
           processed += 1;
           continue;
         }
-        const unsubscribeUrl = await this.unsubscribe.issueForAttempt(claim.attempt.id, claim.attempt.recipient_email);
+        const unsubscribeUrl = operation.include_unsubscribe_link !== false
+          ? await this.unsubscribe.issueForAttempt(claim.attempt.id, claim.attempt.recipient_email)
+          : null;
+        const escapedBody = operation.body_snapshot.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\"/g, "&quot;").replace(/'/g, "&#39;");
+        const escapedUnsubscribeUrl = unsubscribeUrl?.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+        const htmlContent = escapedBody.replace(/\r?\n/g, "<br>") + (escapedUnsubscribeUrl
+          ? `<p style="margin-top:24px;font-size:12px;color:#666"><a href="${escapedUnsubscribeUrl}" style="color:#555;text-decoration:underline">Unsubscribe</a></p>`
+          : "");
+        const textContent = operation.body_snapshot + (unsubscribeUrl ? `\n\nUnsubscribe: ${unsubscribeUrl}` : "");
         const results = await this.provider.submit({
           recipients: [{ email: claim.attempt.recipient_email }],
           subject: operation.subject_snapshot,
-          textContent: `${operation.body_snapshot}\n\nTo unsubscribe from future emails, visit: ${unsubscribeUrl}`,
+          textContent,
+          htmlContent,
           replyToEmail: operation.reply_to_email_snapshot ?? "",
           correlationId: claim.attempt.id
         });

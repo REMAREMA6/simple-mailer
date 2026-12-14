@@ -368,7 +368,8 @@ try {
         subject: body.subject,
         bodyText: body.bodyText,
         sendBlockedReasons: [],
-        unsubscribeNote: "A unique unsubscribe link will be added to each recipient's separate message before sending.",
+        includeUnsubscribeLink: body.includeUnsubscribeLink === true,
+         unsubscribeNote: body.includeUnsubscribeLink === true ? "A clean unsubscribe link will be included." : "No unsubscribe link will be included.",
         sendingLimitNote: (bulk ? 2 : 1) + " separate message submission(s)."
       } });
     }
@@ -384,6 +385,7 @@ try {
         recipient_email: body.recipientEmail,
         recipient_group_ids: body.recipientGroupIds,
         reply_to_email: body.replyToEmail,
+        include_unsubscribe_link: body.includeUnsubscribeLink === true,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
       };
@@ -625,8 +627,7 @@ try {
   composePage.on("dialog", (dialog) => dialog.accept());
   await composePage.goto(baseUrl + "/compose");
   await composePage.getByRole("heading", { name: "Compose a message" }).waitFor();
-  assert.equal(await composePage.getByRole("button", { name: "Review & send" }).isVisible(), true,
-    "Compose must show a visible Review & send action before opening final review.");
+  assert.deepEqual(await composePage.locator("#save-draft").evaluate((button) => Array.from(button.parentElement.querySelectorAll("button"), (item) => item.textContent.trim())), ["Draft", "Template", "Review & Send"], "Compose must expose exactly Draft, Template and Review & Send.");
   // Keep the composition surface plain-text only: no attachment, rich-text or embedded editor controls.
   assert.equal(await composePage.locator('input[type="file"]').count(), 0, "Composition must not expose attachment controls.");
   assert.equal(await composePage.locator('[contenteditable="true"], iframe').count(), 0, "Composition must not expose HTML or rich-text editing controls.");
@@ -634,39 +635,53 @@ try {
   await composePage.getByLabel("Reply-To for this send").fill("support@example.net");
   await composePage.getByLabel("Subject").fill("A clear subject");
   await composePage.getByLabel("Plain-text message").fill("First line\\nSecond line");
-  await composePage.getByRole("button", { name: "Preview message" }).click();
-  await composePage.getByRole("heading", { name: "Final review" }).waitFor();
+  await composePage.getByRole("button", { name: "Review & Send", exact: true }).click();
+  await composePage.getByRole("heading", { name: "Review your email" }).waitFor();
   assert.equal(await composePage.locator("#preview-subject").textContent(), "A clear subject");
   assert.equal(await composePage.locator("#preview-body").textContent(), "First line\\nSecond line");
   assert.equal(await composePage.locator("#preview-message-count").textContent(), "1");
+  assert.equal(await composePage.locator("#review-modal").evaluate((dialog) => dialog.open), true, "Review & Send must open a modal.");
+  assert.equal(await composePage.locator("#send-emails").evaluate((button) => button.closest("dialog")?.id === "review-modal"), true, "The final Send action must be inside the review modal.");
+  assert.equal(await composePage.getByLabel("Include unsubscribe link").isChecked(), false);
+  assert.equal(lastCompositionPreview?.includeUnsubscribeLink, false);
+  await composePage.getByRole("button", { name: "Close review" }).click();
+  assert.equal(await composePage.locator("#review-modal").evaluate((dialog) => dialog.open), false, "Closing review must return to Compose.");
+  assert.equal(await composePage.locator("#body-text").inputValue(), "First line\\nSecond line", "Closing review must preserve the composition.");
+  await composePage.getByRole("button", { name: "Review & Send", exact: true }).click();
+  await composePage.getByRole("heading", { name: "Review your email" }).waitFor();
   assert.equal(lastCompositionPreview?.replyToEmail, "support@example.net");
-  assert.equal(await composePage.getByRole("button", { name: "Send emails" }).isEnabled(), true);
-  await composePage.getByRole("button", { name: "Send emails" }).click();
+  assert.equal(await composePage.getByRole("button", { name: "Send", exact: true }).isEnabled(), true);
+  await composePage.getByRole("button", { name: "Send", exact: true }).click();
   await composePage.getByRole("heading", { name: "Sending complete" }).waitFor();
-  await composePage.getByText(/1 of 1 recipient attempts processed/).waitFor();
+  await composePage.getByText("1 / 1 processed", { exact: true }).waitFor();
 
   // Editing a recipient after preview must invalidate the snapshot. Sending
   // without previewing again must be impossible and must never reuse the old address.
   await composePage.getByLabel("Recipient emails").fill("second-customer@example.org");
+  await composePage.getByLabel("Include unsubscribe link").check();
   assert.equal(await composePage.locator("#send-emails").isEnabled(), false,
     "Changing a recipient must invalidate the previous preview.");
-  await composePage.getByRole("button", { name: "Preview message" }).click();
-  await composePage.getByRole("heading", { name: "Final review" }).waitFor();
+  await composePage.getByRole("button", { name: "Review & Send", exact: true }).click();
+  await composePage.getByRole("heading", { name: "Review your email" }).waitFor();
   assert.equal(await composePage.locator("#preview-recipients").textContent(), "second-customer@example.org");
-  await composePage.getByRole("button", { name: "Send emails" }).click();
+  assert.equal(await composePage.locator("#preview-unsubscribe").isVisible(), true);
+  assert.equal(lastCompositionPreview?.includeUnsubscribeLink, true);
+  await composePage.getByRole("button", { name: "Send", exact: true }).click();
   await composePage.getByRole("heading", { name: "Sending complete" }).waitFor();
+  assert.equal(lastSendOperation?.body?.includeUnsubscribeLink, true, "The send operation must persist the selected unsubscribe option.");
   assert.equal(lastSendOperation?.body?.recipients?.[0]?.email, "second-customer@example.org",
     "The second send must use the newly previewed recipient, not the previous recipient.");
 
-  await composePage.getByRole("button", { name: "Save draft" }).click();
+  await composePage.getByRole("button", { name: "Draft", exact: true }).click();
   await composePage.getByText("Draft saved.").waitFor();
   await composePage.getByRole("button", { name: "Drafts", exact: true }).click();
   await composePage.locator("#draft-list strong").filter({ hasText: "A clear subject" }).waitFor();
   await composePage.getByRole("button", { name: "Open" }).click();
   await composePage.getByText("Draft restored. Nothing has been sent.").waitFor();
+  assert.equal(await composePage.getByLabel("Include unsubscribe link").isChecked(), true, "Draft restore must preserve the unsubscribe preference.");
   assert.equal(await composePage.locator("#body-text").inputValue(), "First line\\nSecond line");
 
-  await composePage.getByRole("button", { name: "Save as template" }).click();
+  await composePage.getByRole("button", { name: "Template", exact: true }).click();
   await composePage.locator("#template-name").fill("Welcome template");
   await composePage.getByRole("button", { name: "Save template" }).click();
   await composePage.getByText("Template saved.").waitFor();
@@ -681,11 +696,11 @@ try {
   await composePage.locator("#reply-to").fill("support@example.net");
   await composePage.locator("#subject").fill("Bulk subject");
   await composePage.locator("#body-text").fill("Same text for each recipient");
-  await composePage.getByRole("button", { name: "Preview message" }).click();
-  await composePage.getByRole("heading", { name: "Final review" }).waitFor();
+  await composePage.getByRole("button", { name: "Review & Send", exact: true }).click();
+  await composePage.getByRole("heading", { name: "Review your email" }).waitFor();
   assert.equal(await composePage.locator("#preview-count").textContent(), "2");
   assert.equal(await composePage.locator("#preview-message-count").textContent(), "2");
-  await composePage.getByRole("button", { name: "Send emails" }).click();
+  await composePage.getByRole("button", { name: "Send", exact: true }).click();
   await composePage.getByRole("heading", { name: "Sending in progress" }).waitFor();
   await composePage.getByRole("button", { name: "Stop remaining sends" }).click();
   await composePage.getByRole("heading", { name: "Sending stopped" }).waitFor();
@@ -693,7 +708,7 @@ try {
   await captureScreenshot(composePage, "compose-progress-desktop.png");
   assert.equal(await composePage.locator("#send-emails").count(), 1, "Composer must expose the durable send action.");
   assert.equal(await composePage.locator("#send-emails").isDisabled(), true, "A completed operation must require a fresh preview before another send.");
-  assert.equal(await composePage.locator("#send-emails").textContent(), "Preview again to send");
+  assert.equal(await composePage.locator("#send-emails").textContent(), "✉ Send");
   await captureScreenshot(composePage, "compose-desktop.png");
   await composePage.setViewportSize({ width: 390, height: 844 });
   await captureScreenshot(composePage, "compose-mobile.png", false);

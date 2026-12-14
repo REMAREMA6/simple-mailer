@@ -83,6 +83,7 @@ class FakeCompositionRepository implements CompositionRepository {
       recipient_email: input.recipientEmail,
       recipient_group_ids: input.recipientGroupIds,
       reply_to_email: input.replyToEmail,
+      include_unsubscribe_link: input.includeUnsubscribeLink ?? false,
       created_at: new Date(),
       updated_at: new Date()
     };
@@ -100,6 +101,7 @@ class FakeCompositionRepository implements CompositionRepository {
       recipient_email: input.recipientEmail,
       recipient_group_ids: input.recipientGroupIds,
       reply_to_email: input.replyToEmail,
+      include_unsubscribe_link: input.includeUnsubscribeLink ?? false,
       updated_at: new Date()
     };
     return this.drafts[index]!;
@@ -174,7 +176,8 @@ test("individual preview accepts multiple pasted addresses, removes duplicates a
     recipientEmail: "one@example.com, SECOND@example.org\nsecond@example.org,blocked@example.com",
     replyToEmail: "reply@example.net",
     subject: "Subject",
-    bodyText: "Body"
+    bodyText: "Body",
+    includeUnsubscribeLink: true
   });
   assert.deepEqual(
     preview.recipients.map((recipient) => recipient.email),
@@ -185,6 +188,18 @@ test("individual preview accepts multiple pasted addresses, removes duplicates a
   assert.equal(preview.separateMessages, true);
   assert.equal(preview.excludedRecipients[0]?.email, "blocked@example.com");
   assert.equal(preview.excludedRecipients[0]?.reason, "Suppressed: unsubscribe");
+});
+
+
+test("unsubscribe is optional in preview and remains off unless selected", async () => {
+  const service = new CompositionService(new FakeCompositionRepository());
+  const base = { mode: "individual" as const, recipientEmail: "one@example.com", replyToEmail: "reply@example.net", subject: "Subject", bodyText: "Body" };
+  const ordinary = await service.preview(base);
+  assert.equal(ordinary.includeUnsubscribeLink, false);
+  assert.match(ordinary.unsubscribeNote, /No unsubscribe link/);
+  const optedIn = await service.preview({ ...base, includeUnsubscribeLink: true });
+  assert.equal(optedIn.includeUnsubscribeLink, true);
+  assert.match(optedIn.unsubscribeNote, /clean unsubscribe link/);
 });
 
 test("individual preview rejects an invalid address in a pasted list", async () => {
@@ -211,8 +226,10 @@ test("individual drafts store and restore multiple pasted addresses", async () =
     recipientEmail: "one@example.com\nTWO@example.org",
     replyToEmail: "",
     subject: "",
-    bodyText: ""
+    bodyText: "",
+    includeUnsubscribeLink: true
   });
+  assert.equal(draft.include_unsubscribe_link, true);
   assert.equal(draft.recipient_email, "one@example.com\ntwo@example.org");
   assert.equal((await service.getDraft(draft.id)).recipient_email, "one@example.com\ntwo@example.org");
   await service.updateDraft(draft.id, {
@@ -270,7 +287,8 @@ test("bulk preview preserves duplicate occurrences, excludes suppressed recipien
     recipientGroupIds: [GROUP_A],
     replyToEmail: "reply@example.net",
     subject: "Group subject",
-    bodyText: "Same body for everyone"
+    bodyText: "Same body for everyone",
+    includeUnsubscribeLink: true
   });
   assert.equal(preview.recipients.length, 2);
   assert.equal(preview.recipients[0]?.email, "one@example.com");
@@ -280,7 +298,7 @@ test("bulk preview preserves duplicate occurrences, excludes suppressed recipien
   assert.equal(preview.excludedRecipients[0]?.reason, "Suppressed: unsubscribe");
   assert.equal(preview.messageCount, 2);
   assert.equal(preview.separateMessages, true);
-  assert.match(preview.unsubscribeNote, /unique unsubscribe link/);
+  assert.match(preview.unsubscribeNote, /clean unsubscribe link/);
   assert.match(preview.sendingLimitNote, /2 separate message/);
 });
 

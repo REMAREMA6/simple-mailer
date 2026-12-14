@@ -321,6 +321,7 @@ export function buildServer(options: {
       subject?: string;
       textContent?: string;
       replyToEmail?: string;
+      includeUnsubscribeLink?: boolean;
     };
   }>("/api/test-sends", async (request, reply) => {
     if (!options.bulkExecution) {
@@ -331,7 +332,8 @@ export function buildServer(options: {
         recipients: Array.isArray(request.body?.recipients) ? request.body.recipients : [],
         subject: typeof request.body?.subject === "string" ? request.body.subject : "",
         textContent: typeof request.body?.textContent === "string" ? request.body.textContent : "",
-        replyToEmail: typeof request.body?.replyToEmail === "string" ? request.body.replyToEmail : ""
+        replyToEmail: typeof request.body?.replyToEmail === "string" ? request.body.replyToEmail : "",
+        includeUnsubscribeLink: request.body?.includeUnsubscribeLink === true
       });
       const result = await options.bulkExecution.execute(operation.id, randomUUID(), 500);
       return reply.code(201).send({
@@ -357,7 +359,7 @@ export function buildServer(options: {
     }
   });
 
-  app.post<{ Body: { recipients?: DurableTestRecipient[]; subject?: string; textContent?: string; replyToEmail?: string } }>(
+  app.post<{ Body: { recipients?: DurableTestRecipient[]; subject?: string; textContent?: string; replyToEmail?: string; includeUnsubscribeLink?: boolean } }>(
     "/api/send-operations", async (request, reply) => {
       if (!options.bulkExecution) return reply.code(503).send({ error: "Bulk execution is unavailable." });
       try {
@@ -365,7 +367,8 @@ export function buildServer(options: {
           recipients: Array.isArray(request.body?.recipients) ? request.body.recipients : [],
           subject: typeof request.body?.subject === "string" ? request.body.subject : "",
           textContent: typeof request.body?.textContent === "string" ? request.body.textContent : "",
-          replyToEmail: typeof request.body?.replyToEmail === "string" ? request.body.replyToEmail : ""
+          replyToEmail: typeof request.body?.replyToEmail === "string" ? request.body.replyToEmail : "",
+          includeUnsubscribeLink: request.body?.includeUnsubscribeLink === true
         });
         return reply.code(201).send({ operationId: operation.id, status: operation.status, recipientTotal: operation.recipient_total });
       } catch (error) {
@@ -667,6 +670,7 @@ export function buildServer(options: {
     replyToEmail?: string;
     subject?: string;
     bodyText?: string;
+    includeUnsubscribeLink?: boolean;
   } }>("/api/composition/preview", async (request, reply) => {
     if (!options.composition) return reply.code(503).send({ error: "Composition is unavailable." });
     try {
@@ -676,7 +680,8 @@ export function buildServer(options: {
         recipientGroupIds: request.body?.recipientGroupIds ?? [],
         replyToEmail: request.body?.replyToEmail ?? "",
         subject: request.body?.subject ?? "",
-        bodyText: request.body?.bodyText ?? ""
+        bodyText: request.body?.bodyText ?? "",
+        includeUnsubscribeLink: request.body?.includeUnsubscribeLink === true
       });
     } catch (error) {
       if (error instanceof CompositionError) return reply.code(error.statusCode).send({ error: error.message });
@@ -708,7 +713,7 @@ export function buildServer(options: {
 
   app.post<{ Body: {
     mode?: "individual" | "bulk"; subject?: string; bodyText?: string;
-    recipientEmail?: string | null; recipientGroupIds?: string[]; replyToEmail?: string;
+    recipientEmail?: string | null; recipientGroupIds?: string[]; replyToEmail?: string; includeUnsubscribeLink?: boolean;
   } }>("/api/drafts", async (request, reply) => {
     if (!options.composition) return reply.code(503).send({ error: "Drafts are unavailable." });
     try {
@@ -718,7 +723,8 @@ export function buildServer(options: {
         bodyText: request.body?.bodyText ?? "",
         recipientEmail: request.body?.recipientEmail ?? null,
         recipientGroupIds: request.body?.recipientGroupIds ?? [],
-        replyToEmail: request.body?.replyToEmail ?? ""
+        replyToEmail: request.body?.replyToEmail ?? "",
+        includeUnsubscribeLink: request.body?.includeUnsubscribeLink === true
       });
       return reply.code(201).send(draft);
     } catch (error) {
@@ -730,7 +736,7 @@ export function buildServer(options: {
 
   app.patch<{ Params: { id: string }; Body: {
     mode?: "individual" | "bulk"; subject?: string; bodyText?: string;
-    recipientEmail?: string | null; recipientGroupIds?: string[]; replyToEmail?: string;
+    recipientEmail?: string | null; recipientGroupIds?: string[]; replyToEmail?: string; includeUnsubscribeLink?: boolean;
   } }>("/api/drafts/:id", async (request, reply) => {
     if (!options.composition) return reply.code(503).send({ error: "Drafts are unavailable." });
     try {
@@ -740,7 +746,8 @@ export function buildServer(options: {
         bodyText: request.body?.bodyText ?? "",
         recipientEmail: request.body?.recipientEmail ?? null,
         recipientGroupIds: request.body?.recipientGroupIds ?? [],
-        replyToEmail: request.body?.replyToEmail ?? ""
+        replyToEmail: request.body?.replyToEmail ?? "",
+        includeUnsubscribeLink: request.body?.includeUnsubscribeLink === true
       });
     } catch (error) {
       if (error instanceof CompositionError) return reply.code(error.statusCode).send({ error: error.message });

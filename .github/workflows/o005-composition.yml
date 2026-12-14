@@ -53,6 +53,20 @@ jobs:
             echo "::error::INVITATION_TEST_DATABASE_URL must be configured with the isolated Neon test branch connection string."
             exit 1
           fi
+      - name: Verify optional unsubscribe schema in isolated CI database
+        run: |
+          node --input-type=module <<'NODE'
+          import pg from "pg";
+          const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: true } });
+          try {
+            const columns = await pool.query("SELECT count(*)::int AS count FROM information_schema.columns WHERE table_schema = 'public' AND table_name IN ('drafts', 'send_operations') AND column_name = 'include_unsubscribe_link'");
+            const migration = await pool.query("SELECT 1 FROM schema_migrations WHERE version = '0011_optional_unsubscribe_preference'");
+            if (columns.rows[0].count !== 2 || migration.rowCount !== 1) {
+              throw new Error("Optional unsubscribe migration 0011 is missing from the isolated CI database.");
+            }
+            console.log("Optional unsubscribe schema migration 0011 is present.");
+          } finally { await pool.end(); }
+          NODE
       - name: Run application, unit and rollback-only Neon integration acceptance tests
         run: npm test
       - name: Install Chromium

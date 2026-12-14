@@ -13,6 +13,7 @@ export interface SendOperationInput {
   subject: string;
   bodyText: string;
   replyToEmail?: string;
+  includeUnsubscribeLink?: boolean;
   recipients: SendOperationRecipientInput[];
 }
 
@@ -71,6 +72,7 @@ export interface SendOperationRecord {
   completed_at: Date | null;
   cancelled_at?: Date | null;
   reply_to_email_snapshot?: string;
+  include_unsubscribe_link?: boolean;
   attempts: SendAttemptRecord[];
 }
 
@@ -144,11 +146,11 @@ export class PostgresSendOperationRepository {
 
     return this.withTransaction(async (client) => {
       const operationResult = await client.query<Omit<SendOperationRecord, "attempts">>(
-        `INSERT INTO send_operations(status, subject_snapshot, body_snapshot, reply_to_email_snapshot, recipient_total)
-         VALUES ('queued', $1, $2, $3, $4)
-         RETURNING id, status, subject_snapshot, body_snapshot, recipient_total,
+        `INSERT INTO send_operations(status, subject_snapshot, body_snapshot, reply_to_email_snapshot, include_unsubscribe_link, recipient_total)
+         VALUES ('queued', $1, $2, $3, $4, $5)
+         RETURNING id, status, subject_snapshot, body_snapshot, reply_to_email_snapshot, include_unsubscribe_link, recipient_total,
                    created_at, started_at, completed_at`,
-        [input.subject, input.bodyText, input.replyToEmail ?? "", recipients.length]
+        [input.subject, input.bodyText, input.replyToEmail ?? "", input.includeUnsubscribeLink === true, recipients.length]
       );
       const operation = operationResult.rows[0];
       if (!operation) throw new SendOperationRepositoryError("The send operation could not be created.");
@@ -453,7 +455,7 @@ export class PostgresSendOperationRepository {
     return this.withClient(async (client) => {
       const operation = await client.query<Omit<SendOperationRecord, "attempts">>(
         `SELECT id, status, subject_snapshot, body_snapshot, recipient_total,
-                created_at, started_at, completed_at, cancelled_at, reply_to_email_snapshot
+                created_at, started_at, completed_at, cancelled_at, reply_to_email_snapshot, include_unsubscribe_link
          FROM send_operations WHERE id = $1`,
         [operationId]
       );
