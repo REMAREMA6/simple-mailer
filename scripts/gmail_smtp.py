@@ -3,10 +3,31 @@
 import json
 import smtplib
 import ssl
+import socket
 import sys
 from email.message import EmailMessage
 from email.utils import formataddr
 from email.utils import make_msgid
+
+
+class IPv4SMTP(smtplib.SMTP):
+    """Prefer IPv4 explicitly; some hosted runtimes have unusable IPv6 egress."""
+    def _get_socket(self, host, port, timeout):
+        last_error = None
+        for family, socktype, proto, _canonname, address in socket.getaddrinfo(
+            host, port, socket.AF_INET, socket.SOCK_STREAM
+        ):
+            connection = socket.socket(family, socktype, proto)
+            connection.settimeout(timeout)
+            try:
+                connection.connect(address)
+                return connection
+            except OSError as exc:
+                last_error = exc
+                connection.close()
+        if last_error:
+            raise last_error
+        raise OSError("No IPv4 address was available for Gmail SMTP.")
 
 
 def main():
@@ -16,7 +37,7 @@ def main():
     if not email or not password:
         raise ValueError("Gmail sender credentials are required.")
 
-    with smtplib.SMTP("smtp.gmail.com", 587, timeout=15) as server:
+    with IPv4SMTP("smtp.gmail.com", 587, timeout=15) as server:
         server.ehlo()
         server.starttls(context=ssl.create_default_context())
         server.ehlo()
