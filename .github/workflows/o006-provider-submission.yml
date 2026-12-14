@@ -92,6 +92,12 @@ jobs:
             "0018_signup_ip_rate_limit_index.sql"
           ];
           try {
+            await pool.query(
+              `INSERT INTO app_account(email, password_hash, password_changed_at)
+               SELECT 'gmail-ci-owner@example.invalid', 'test-only-unusable-password-hash', now()
+               WHERE NOT EXISTS (SELECT 1 FROM app_account)
+               ON CONFLICT DO NOTHING`
+            );
             for (const filename of migrations) {
               const version = filename.replace(/\.sql$/, "").replace(/^\d+_/, "");
               const recorded = await pool.query(
