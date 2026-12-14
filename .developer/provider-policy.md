@@ -2,7 +2,7 @@
 
 ## Latest read-only account verification
 
-Latest verification: [O-006 workflow run 49192248184](https://github.com/REMAREMA6/simple-mailer/actions/runs/49190833608), checked at **2026-12-14 01:31:47 UTC**. Sanitized evidence: [artifact 16708841174](https://github.com/REMAREMA6/simple-mailer/actions/runs/49190833608/artifacts/16707344090).
+Latest verification: [O-006 workflow run 49192779448](https://github.com/REMAREMA6/simple-mailer/actions/runs/49190833608), checked at **2026-12-14 01:36:22 UTC**. Sanitized evidence: [artifact 16708613328](https://github.com/REMAREMA6/simple-mailer/actions/runs/49190833608/artifacts/16707344090).
 
 - API authentication: successful.
 - Account plan: **Free**; the account API reports 300 `sendLimit` credits.
@@ -12,7 +12,7 @@ Latest verification: [O-006 workflow run 49192248184](https://github.com/REMAREM
 - Account eligibility: API access is confirmed, but provider eligibility requires manual review.
 - Policy review: pending owner review.
 
-An earlier snapshot at 01:06:59 UTC reported 294 credits; the later 01:31:47 UTC snapshot reported 300. This is consistent with a daily reset between checks, but the account API does not expose the reset time or timezone. Do not claim an exact reset hour. Sender addresses, account email, organization identifiers and domain names are intentionally excluded from retained evidence.
+An earlier snapshot at 01:06:59 UTC reported 294 credits; the later 01:36:22 UTC snapshot reported 300. This is consistent with a daily reset between checks, but the account API does not expose the reset time or timezone. Do not claim an exact reset hour. Sender addresses, account email, organization identifiers and domain names are intentionally excluded from retained evidence.
 
 ## Quota reporting and send enforcement
 
