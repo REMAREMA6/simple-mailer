@@ -327,7 +327,7 @@ try {
       } });
     }
     if (url.pathname === "/api/composition/context" && method === "GET") {
-      return route.fulfill({ json: { sendEnabled: true, sender: senderConfig, groups } });
+      return route.fulfill({ json: { sendEnabled: true, sender: { ...senderConfig, domain_verified: true, sender_verified: true, verification_status: "verified" }, groups } });
     }
     if (url.pathname === "/api/send-operations" && method === "POST") {
       sendOperationSequence += 1;
