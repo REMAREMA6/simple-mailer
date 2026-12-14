@@ -44,6 +44,7 @@ export function buildServer(options: {
   sender?: Pick<SenderService, "getConfig" | "updateConfig" | "refreshVerification">;
   gmailConnection?: Pick<GmailConnectionService, "getStatus" | "connect" | "disconnect">;
   accountContext?: Pick<AccountContext, "run" | "setAccountId">;
+  accountDatabase?: Pick<AccountScopedDatabase, "cleanup">;
   recipients?: Pick<RecipientService,
     "listContacts" | "getContact" | "createContact" | "updateContact" | "deleteContact"
     | "listGroups" | "getGroup" | "previewImport" | "importCsv" | "createGroup" | "createDerivedGroup"
@@ -69,6 +70,9 @@ export function buildServer(options: {
   const app = Fastify({ logger: false, trustProxy: false });
 
   app.register(cookie);
+  app.addHook("onResponse", async () => {
+    await options.accountDatabase?.cleanup();
+  });
   app.addHook("onRequest", (_request, _reply, done) => {
     if (options.accountContext) options.accountContext.run(() => done());
     else done();
@@ -1158,7 +1162,7 @@ async function main() {
   const invitations = new InvitationService(pool);
   const webhookToken = process.env.BREVO_WEBHOOK_BEARER_TOKEN;
   const invitationAdminToken = process.env.INVITATION_ADMIN_TOKEN;
-  const app = buildServer({ auth, sender, ...(gmailConnection ? { gmailConnection } : {}), accountContext, recipients, composition, providerQuota, operationalSummary: sendOperations, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), webhook, invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
+  const app = buildServer({ auth, sender, ...(gmailConnection ? { gmailConnection } : {}), accountContext, accountDatabase, recipients, composition, providerQuota, operationalSummary: sendOperations, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), webhook, invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
 
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? "0.0.0.0";
@@ -1166,7 +1170,7 @@ async function main() {
 
   const shutdown = async () => {
     await app.close();
-    await pool.end();
+    await Promise.all([pool.end(), appPool.end()]);
     process.exit(0);
   };
   process.once("SIGTERM", shutdown);
