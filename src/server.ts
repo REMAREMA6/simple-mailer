@@ -1200,11 +1200,23 @@ export async function createApplication() {
         120
       )
     : undefined;
+  const runnerBatches = process.env.GMAIL_SENDING_ENABLED === "true" && unsubscribe && gmailCredentials
+    ? new GithubRunnerBatchService(
+        pool,
+        scopedPoolClient,
+        gmailCredentials,
+        sendOperations,
+        sender,
+        unsubscribe,
+        gmailDailyLimit,
+        dispatchGitHubEmailWorkflow
+      )
+    : undefined;
   const recipients = new RecipientService(new PostgresRecipientRepository(scopedPoolClient));
   const composition = new CompositionService(new PostgresCompositionRepository(scopedPoolClient));
   const invitations = new InvitationService(pool);
   const invitationAdminToken = process.env.INVITATION_ADMIN_TOKEN;
-  const app = buildServer({ auth, sender, ...(gmailConnection ? { gmailConnection } : {}), ...(gmailSubmission ? { gmailSubmission, gmailDailyLimit } : {}), ...(signup ? { signup } : {}), accountContext, accountDatabase, recipients, composition, operationalSummary: sendOperations, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}) });
+  const app = buildServer({ auth, sender, ...(gmailConnection ? { gmailConnection } : {}), ...(gmailSubmission ? { gmailSubmission, gmailDailyLimit } : {}), ...(signup ? { signup } : {}), accountContext, accountDatabase, recipients, composition, operationalSummary: sendOperations, ...(bulkExecution ? { bulkExecution } : {}), ...(runnerBatches ? { runnerBatches } : {}), ...(unsubscribe ? { unsubscribe } : {}), invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}) });
 
   return {
     app,
