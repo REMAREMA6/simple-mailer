@@ -156,7 +156,7 @@ try {
       return route.fulfill({ json: {
         planType: "free", planLabel: "Free", dailyLimit: 300, usedToday: 0, remainingCredits: 300,
         resetDescription: "Brevo resets the Free-plan allowance daily; exact reset time zone is not exposed.",
-        periodEndsAt: null, checkedAt: "2026-12-14T01:18:55.153Z", cached: false, stale: false
+        periodEndsAt: null, checkedAt: "2026-12-14T01:31:47.120Z", cached: false, stale: false
       } });
     }
     if (url.pathname === "/api/operational-summary" && method === "GET") {
