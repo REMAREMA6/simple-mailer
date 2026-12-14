@@ -15,7 +15,7 @@
     <p><a href="/compose">Compose</a> · <a href="/history">Send history</a> · <a href="/settings/recipients">Contacts</a></p>
     <section class="panel">
       <h1 id="page-heading">Set up your sending profile</h1>
-      <p id="page-intro">Add your name, the Gmail address you will send from, and the address that should receive replies. Connecting Gmail is optional now; you can add its App Password later in Settings. The Reply-To address never needs an App Password.</p>
+      <p id="page-intro">Add your sender display name, the Gmail address and App Password for the account you want to connect, and the address that should receive replies. Repeat this to connect additional Gmail senders. The Reply-To address never needs an App Password.</p>
       <form id="settings-form">
         <label for="displayName">Your name</label>
         <input id="displayName" maxlength="70" autocomplete="name" required>
@@ -25,7 +25,7 @@
         <input id="replyToEmail" type="email" maxlength="320" autocomplete="email" required>
         <label for="appPassword">Gmail App Password</label>
         <input id="appPassword" type="password" maxlength="256" autocomplete="new-password" placeholder="Enter your Google App Password">
-        <p class="muted">Only enter the App Password for the From Gmail address above. It is encrypted before storage and is never sent back to this page. Leave it blank to keep your existing connection.</p>
+        <p class="muted">Enter the App Password for the Gmail address above. Repeat with another address to add another sender. Passwords are encrypted before storage and are never sent back to this page. Leave it blank to keep the existing connection.</p>
         <div class="actions">
           <button id="save" type="submit">Save settings</button>
           <button id="disconnect" class="secondary" type="button">Disconnect all Gmail accounts</button>
@@ -47,7 +47,7 @@
     if (location.pathname === "/settings/gmail") {
       document.title = "Gmail sending settings · Simple Mailer";
       $("page-heading").textContent = "Gmail sending settings";
-      $("page-intro").textContent = "The From address must be the Gmail account whose App Password you connect below. Replies go to your Reply-To address in your normal mailbox. The Reply-To address does not need an App Password.";
+      $("page-intro").textContent = "Connect one Gmail address and its App Password at a time. You can add multiple sender accounts; Simple Mailer rotates between them automatically. Replies go to your Reply-To address, which does not need an App Password.";
     }
     let connection = { connected: false, email: null, accounts: [] };
 
