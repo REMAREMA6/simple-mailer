@@ -1,7 +1,7 @@
 import { appendFileSync } from "node:fs";
 import nodemailer from "nodemailer";
 
-const baseUrl = "https://simple-mailer-vercel.vercel.app";
+const baseUrl = "https://simple-mailer-vercel-git-vercel-rema6rema6.vercel.app";
 const batchId = process.env.BATCH_ID ?? "";
 const batchToken = process.env.BATCH_TOKEN ?? "";
 if (!/^[0-9a-f-]{36}$/i.test(batchId) || batchToken.length < 32) {

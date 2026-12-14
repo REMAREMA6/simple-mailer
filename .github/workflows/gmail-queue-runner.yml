@@ -46,6 +46,6 @@ jobs:
           RUNNER_AUTH_TOKEN: ${{ env.RUNNER_SESSION_TOKEN || inputs.batch_token }}
         run: |
           curl --silent --show-error --request POST \
-            "https://simple-mailer-vercel.vercel.app/api/internal/github-runner/batches/$BATCH_ID/fail" \
+            "https://simple-mailer-vercel-git-vercel-rema6rema6.vercel.app/api/internal/github-runner/batches/$BATCH_ID/fail" \
             --header "Authorization: Bearer $RUNNER_AUTH_TOKEN" \
             --output /dev/null

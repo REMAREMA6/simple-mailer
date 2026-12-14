@@ -36,6 +36,7 @@ jobs:
         with:
           node-version: "22.19.0"
       - run: npm install --include=dev --no-audit --no-fund
+      - run: node --check scripts/github-gmail-runner.mjs
       - run: npm run typecheck
       - run: npm run build
       - run: npm test
