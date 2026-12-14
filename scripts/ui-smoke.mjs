@@ -529,6 +529,11 @@ try {
   const recipientOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(recipientOverflow, false, "Recipients page should not overflow horizontally on mobile.");
 
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await captureScreenshot(page, "recipients-compact-desktop.png");
+  const recipientCompactOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  assert.equal(recipientCompactOverflow, false, "Recipients page should not overflow at compact desktop width.");
+
   // Sender configuration and provider-verification status.
   const senderPage = await context.newPage();
   senderPage.on("pageerror", (error) => pageErrors.push(error.message));
@@ -628,6 +633,11 @@ try {
   await captureScreenshot(composePage, "compose-mobile.png");
   const composeOverflow = await composePage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(composeOverflow, false, "Composer page should not overflow horizontally on mobile.");
+
+  await composePage.setViewportSize({ width: 1024, height: 768 });
+  await captureScreenshot(composePage, "compose-compact-desktop.png");
+  const composeCompactOverflow = await composePage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  assert.equal(composeCompactOverflow, false, "Composer page should not overflow at compact desktop width.");
 
   // Persisted operational history and provider event provenance.
   const historyPage = await context.newPage();
