@@ -74,7 +74,7 @@ export function buildServer(options: {
   });
   app.addHook("preHandler", async (request: FastifyRequest, reply: FastifyReply) => {
     const pathname = request.url.split("?")[0] ?? request.url;
-    if (pathname === "/signup" || pathname.startsWith("/auth/signup") || pathname === "/admin/invitations" || pathname.startsWith("/admin/api/invitations")) {
+    if (pathname === "/signup" || pathname === "/static/signup.html" || pathname.startsWith("/auth/signup") || pathname === "/admin/invitations" || pathname === "/static/admin-invitations.html" || pathname.startsWith("/admin/api/invitations")) {
       return reply.code(404).send({ error: "This application is configured for its existing owner account only." });
     }
 
