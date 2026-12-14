@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { PostgresSendOperationRepository } from "../src/send-operation-repository.js";
 
-const databaseUrl = process.env.DATABASE_URL;
+const databaseUrl = process.env.DATABASE_TEST_URL;
 
 test("background worker discovers only persisted operations with queued recipient occurrences", {
   skip: !databaseUrl
