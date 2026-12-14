@@ -29,7 +29,6 @@ function delay(milliseconds: number): Promise<void> {
 
 export async function startGmailWorker(): Promise<void> {
   const ownerDatabaseUrl = process.env.DATABASE_URL;
-  const appDatabaseUrl = process.env.DATABASE_APP_URL?.trim();
   const encryptionKey = process.env.GMAIL_CREDENTIAL_ENCRYPTION_KEY;
   const publicAppUrl = process.env.APP_BASE_URL;
   if (!ownerDatabaseUrl) throw new Error("DATABASE_URL is required for account discovery.");
@@ -44,9 +43,8 @@ export async function startGmailWorker(): Promise<void> {
   const workerId = process.env.BULK_WORKER_ID?.trim() || randomUUID();
 
   const ownerPool = new Pool({ connectionString: ownerDatabaseUrl, max: 2, ssl: { rejectUnauthorized: true } });
-  // The single-owner setup can reuse DATABASE_URL; a separately scoped role is optional.
-  const appPool = new Pool({ connectionString: appDatabaseUrl || ownerDatabaseUrl, max: 5, ssl: { rejectUnauthorized: true } });
-  if (appDatabaseUrl && appDatabaseUrl !== ownerDatabaseUrl) await assertRowLevelSecurityEnforced(appPool);
+  // The owner web service and its queue worker share the same database connection.
+  const appPool = ownerPool;
 
   const accountContext = new AccountContext();
   const accountDatabase = new AccountScopedDatabase(appPool, accountContext);
@@ -129,7 +127,8 @@ export async function startGmailWorker(): Promise<void> {
       if (!stopping) await delay(pollIntervalMs);
     }
   } finally {
-    await Promise.all([ownerPool.end(), appPool.end()]);
+    if (appPool !== ownerPool) await appPool.end();
+    await ownerPool.end();
     console.info(JSON.stringify({ event: "gmail_worker_stopped", workerId }));
   }
 }
