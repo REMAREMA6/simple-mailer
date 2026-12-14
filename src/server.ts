@@ -48,7 +48,7 @@ async function dispatchGitHubEmailWorkflow(batchId: string, batchToken: string):
       "X-GitHub-Api-Version": "2022-11-28",
       "Content-Type": "application/json"
     },
-    body: JSON.stringify({ ref: "main", inputs: { batch_id: batchId, batch_token: batchToken, site_url: `https://${process.env.VERCEL_URL || process.env.APP_BASE_URL?.replace(/^https?:\\/\\//, "")}` } })
+    body: JSON.stringify({ ref: "main", inputs: { batch_id: batchId, batch_token: batchToken, site_url: process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : process.env.APP_BASE_URL } })
   });
   if (response.status !== 204) {
     throw new Error(`GitHub Actions dispatch failed (HTTP ${response.status}).`);
