@@ -3,14 +3,14 @@ import type { Pool, PoolClient, QueryConfig, QueryResult, QueryResultRow } from 
 
 export interface AccountRequestContext {
   accountId: string | null;
-  client?: PoolClient;
+  client: PoolClient | undefined;
 }
 
 export class AccountContext {
   private readonly storage = new AsyncLocalStorage<AccountRequestContext>();
 
   run<T>(callback: () => T): T {
-    return this.storage.run({ accountId: null }, callback);
+    return this.storage.run({ accountId: null, client: undefined }, callback);
   }
 
   current(): AccountRequestContext | undefined {
