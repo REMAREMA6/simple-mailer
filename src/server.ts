@@ -60,7 +60,7 @@ export function buildServer(options: {
   publicDir?: string;
   accountContext?: AccountContext;
   accountDatabase?: AccountScopedDatabase;
-  brevoAccount?: Pick<BrevoAccountService, "getAccount">;
+  brevoAccount?: Pick<BrevoAccountService, "getAccount" | "verifyApiKey">;
 }) {
   const isProduction = options.production ?? process.env.NODE_ENV === "production";
   const app = Fastify({ logger: false, trustProxy: false });
