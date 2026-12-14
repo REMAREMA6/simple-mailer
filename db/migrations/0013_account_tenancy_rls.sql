@@ -1,5 +1,5 @@
--- 0013: convert the single-account MVP to isolated per-account application data.
--- Existing rows are assigned to the existing owner account; no customer data is discarded.
+-- 0013: attach application data to the existing owner account.
+-- This product has one owner; account_id is an internal ownership key, not a multi-user feature.
 BEGIN;
 
 DO $$
@@ -12,8 +12,6 @@ BEGIN
     RAISE EXCEPTION 'Cannot migrate tenant data before an owner account exists.';
   END IF;
 
-  ALTER TABLE app_account DROP CONSTRAINT IF EXISTS app_account_singleton;
-  ALTER TABLE app_account DROP CONSTRAINT IF EXISTS app_account_singleton_key_check;
   ALTER TABLE app_account ADD COLUMN IF NOT EXISTS display_name text NOT NULL DEFAULT '';
 
   FOREACH table_name IN ARRAY ARRAY[
@@ -92,25 +90,7 @@ ALTER TABLE unsubscribe_events
   ADD CONSTRAINT unsubscribe_events_account_token_fkey
   FOREIGN KEY (account_id, token_id) REFERENCES unsubscribe_tokens(account_id, id) ON DELETE RESTRICT;
 
--- RLS is the hard boundary for every tenant-owned table, including Gmail secrets.
-DO $$
-DECLARE
-  table_name text;
-BEGIN
-  FOREACH table_name IN ARRAY ARRAY[
-    'account_gmail_credentials','sender_config','contacts','recipient_groups','group_members',
-    'email_templates','drafts','send_operations','recipient_attempts','send_quota_usage',
-    'suppression_entries','unsubscribe_tokens','unsubscribe_events','provider_webhook_events'
-  ] LOOP
-    EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', table_name);
-    EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', table_name);
-    EXECUTE format('DROP POLICY IF EXISTS %I ON %I', table_name || '_account_isolation', table_name);
-    EXECUTE format(
-      'CREATE POLICY %I ON %I USING (account_id = nullif(current_setting(''app.account_id'', true), '''')::uuid) WITH CHECK (account_id = nullif(current_setting(''app.account_id'', true), '''')::uuid)',
-      table_name || '_account_isolation', table_name
-    );
-  END LOOP;
-END $$;
+-- No RLS or tenant-isolation policy is installed for this single-owner deployment.
 
 INSERT INTO schema_migrations(version)
 VALUES ('0013_account_tenancy_rls')
