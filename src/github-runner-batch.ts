@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import type { PoolClient } from "pg";
+import type { Pool, PoolClient } from "pg";
 import type { GmailCredentialRepository } from "./gmail-credential-repository.js";
 import type { PostgresSendOperationRepository } from "./send-operation-repository.js";
 import type { SenderService } from "./sender.js";
@@ -29,6 +29,7 @@ function quotaScope(accountId: string, email: string): string {
 
 export class GithubRunnerBatchService {
   constructor(
+    private readonly lookupDb: Pick<Pool, "query">,
     private readonly db: Pick<PoolClient, "query">,
     private readonly credentials: Pick<GmailCredentialRepository, "list" | "getById">,
     private readonly operations: Pick<PostgresSendOperationRepository,
