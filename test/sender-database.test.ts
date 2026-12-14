@@ -18,6 +18,10 @@ test("Neon sender configuration and provider verification state persist inside a
 
   try {
     await client.query("BEGIN");
+    const account = await client.query<{ id: string }>("SELECT id FROM app_account ORDER BY created_at, id LIMIT 1");
+    const accountId = account.rows[0]?.id;
+    if (!accountId) throw new Error("The isolated Neon test database needs an existing owner account.");
+    await client.query("SELECT set_config('app.account_id', $1, true)", [accountId]);
     const saved = await repository.updateConfig({
       companyName: "O-003 test company",
       displayName: "O-003 test sender",
