@@ -97,7 +97,7 @@ export class PostgresCompositionRepository implements CompositionRepository {
 
   async getSenderSnapshot(): Promise<SenderSnapshot> {
     return this.withClient(async (client) => {
-      await client.query("INSERT INTO sender_config DEFAULT VALUES ON CONFLICT (id) DO NOTHING");
+      await client.query("INSERT INTO sender_config DEFAULT VALUES ON CONFLICT (account_id, id) DO NOTHING");
       const result = await client.query<SenderSnapshot>(
         `SELECT display_name, sender_email, reply_to_email, domain_verified, sender_verified,
                 verification_status
