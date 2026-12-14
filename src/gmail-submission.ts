@@ -1,3 +1,4 @@
+// Sender selection is scoped to each durable execution so concurrent sends cannot share mutable sender state.
 import { createHash } from "node:crypto";
 import { isValidRecipientEmail, normalizeRecipientAddress } from "./recipients.js";
 import type { ProviderSubmissionResult, SubmissionRecipient } from "./submission-provider.js";
