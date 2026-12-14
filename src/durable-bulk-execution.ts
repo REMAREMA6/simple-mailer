@@ -114,7 +114,7 @@ export class DurableBulkExecutionService {
         const results = await this.provider.submit({
           recipients: [{ email: claim.attempt.recipient_email }],
           subject: operation.subject_snapshot,
-          textContent: `${operation.body_snapshot}\\n\\nTo unsubscribe from future emails, visit: ${unsubscribeUrl}`,
+          textContent: `${operation.body_snapshot}\n\nTo unsubscribe from future emails, visit: ${unsubscribeUrl}`,
           replyToEmail: operation.reply_to_email_snapshot ?? "",
           correlationId: claim.attempt.id
         });
