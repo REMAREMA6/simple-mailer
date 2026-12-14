@@ -301,7 +301,7 @@ test("each successful login rotates the opaque session token", async () => {
   await app.close();
 });
 
-test("invitation signup page is public but protected by no-store and no-referrer headers", async () => {
+test("public signup page is available with no-store and no-referrer headers", async () => {
   const app = buildServer({
     auth: fakeAuth(),
     invitations: { async redeem() {}, async create() { return { id: "invite-1", email: "client@example.test", token: "a".repeat(43), expiresAt: new Date(Date.now() + 3600000) }; }, async revoke() { return true; } }
@@ -311,11 +311,11 @@ test("invitation signup page is public but protected by no-store and no-referrer
   assert.match(String(response.headers["cache-control"]), /no-store/i);
   assert.equal(response.headers["referrer-policy"], "no-referrer");
   assert.match(response.body, /Create your account/);
-  assert.match(response.body, /<form id="signup" hidden>/);
+  assert.match(response.body, /<form id="signup-form">/);\n  assert.match(response.body, /Send verification code/);
   await app.close();
 });
 
-test("invitation signup endpoint redeems a link without requiring a prior session", async () => {
+test("legacy invitation signup endpoint is closed in favor of email-code signup", async () => {
   const redeemed: string[] = [];
   const app = buildServer({
     auth: fakeAuth(),
