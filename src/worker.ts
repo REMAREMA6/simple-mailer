@@ -28,10 +28,12 @@ function delay(milliseconds: number): Promise<void> {
 
 async function main(): Promise<void> {
   const databaseUrl = process.env.DATABASE_URL;
+  const appDatabaseUrl = process.env.DATABASE_APP_URL;
   const legacyApiKey = process.env.BREVO_API_KEY?.trim();
   const encryptionKey = process.env.BREVO_CREDENTIAL_ENCRYPTION_KEY;
   const publicAppUrl = process.env.APP_BASE_URL;
   if (!databaseUrl) throw new Error("DATABASE_URL is required for the background worker.");
+  if (!appDatabaseUrl) throw new Error("DATABASE_APP_URL is required for account-scoped worker queries.");
   if (!encryptionKey) throw new Error("BREVO_CREDENTIAL_ENCRYPTION_KEY is required for the background worker.");
   if (!publicAppUrl) throw new Error("APP_BASE_URL is required for secure unsubscribe links.");
 
@@ -44,8 +46,9 @@ async function main(): Promise<void> {
   const workerId = process.env.BULK_WORKER_ID?.trim() || randomUUID();
 
   const pool = new Pool({ connectionString: databaseUrl, max: 5, ssl: { rejectUnauthorized: true } });
+  const appPool = new Pool({ connectionString: appDatabaseUrl, max: 5, ssl: { rejectUnauthorized: true } });
   const accountContext = new AccountContext();
-  const scopedDatabase = new AccountScopedDatabase(pool, accountContext) as unknown as PoolClient;
+  const scopedDatabase = new AccountScopedDatabase(appPool, accountContext) as unknown as PoolClient;
   const credentialCipher = new BrevoCredentialCipher(encryptionKey);
   const credentials = new BrevoCredentialRepository(pool, credentialCipher, accountContext);
   await credentials.bootstrapLegacyCredential(legacyApiKey);
@@ -103,7 +106,7 @@ async function main(): Promise<void> {
       if (!stopping) await delay(pollIntervalMs);
     }
   } finally {
-    await pool.end();
+    await Promise.all([pool.end(), appPool.end()]);
     console.info(JSON.stringify({ event: "bulk_worker_stopped", workerId }));
   }
 }
