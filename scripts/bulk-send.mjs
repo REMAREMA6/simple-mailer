@@ -1,8 +1,13 @@
 // Bulk send through Brevo from GitHub Actions. One separate message per recipient (no CC/BCC).
-// Inputs come from environment variables so nothing is interpolated into a shell.
-import { appendFileSync } from "node:fs";
+// Recipients and message are read from the event file, not step env vars:
+// GitHub prints step env vars in the run log, and this repository is public.
+import { appendFileSync, readFileSync } from "node:fs";
 
-const env = process.env;
+const event = process.env.GITHUB_EVENT_PATH ? JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8")) : {};
+const env = { ...process.env };
+for (const key of ["recipients", "subject", "message", "sender_email", "sender_name", "reply_to"]) {
+  if (event.inputs?.[key] !== undefined) env[key.toUpperCase()] = String(event.inputs[key]);
+}
 const apiKey = env.BREVO_API_KEY?.trim();
 const dryRun = env.DRY_RUN === "true";
 const subject = (env.SUBJECT ?? "").trim();
@@ -24,7 +29,7 @@ const recipients = [];
 for (const raw of (env.RECIPIENTS ?? "").split(/[\s,;]+/)) {
   const email = raw.trim().toLowerCase();
   if (!email) continue;
-  if (!EMAIL.test(email)) { invalid.push(email); continue; }
+  if (!EMAIL.test(email)) { invalid.push("skipped"); continue; }
   if (seen.has(email)) continue;
   seen.add(email);
   recipients.push(email);

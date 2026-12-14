@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
   <title>Send history · Simple Mailer</title>
   <link rel="stylesheet" href="/static/theme.css">
 </head>
@@ -29,6 +29,7 @@
     <section id="detail" class="panel" hidden>
       <div class="toolbar">
         <h2>Operation details</h2>
+        <button id="stop" class="danger" type="button" hidden>Stop sending</button>
         <button id="close-detail" class="secondary" type="button">Close details</button>
       </div>
       <div id="summary" class="details-grid"></div>
@@ -38,6 +39,7 @@
       <div id="events" class="table-wrap"></div>
     </section>
   </main>
+  <script src="/static/ui.js"></script>
   <script>
     const $ = (id) => document.getElementById(id);
     async function api(url) {
@@ -58,10 +60,7 @@
       const parsed = new Date(value);
       return Number.isNaN(parsed.getTime()) ? "—" : parsed.toLocaleString();
     }
-    function status(value) {
-      const label = value === "accepted" ? "Accepted by provider" : value;
-      return el("span", label, "status " + value);
-    }
+    const status = (value) => SM.badge(value);
     function renderTable(headers, rows) {
       const table = el("table");
       const thead = el("thead");
@@ -108,7 +107,7 @@
         $("detail").hidden = false;
         $("summary").replaceChildren();
         for (const [label, value] of [
-          ["Status", data.status], ["Recipients", data.recipientTotal],
+          ["Status", SM.label(data.status)], ["Recipients", data.recipientTotal],
           ["Created", date(data.createdAt)], ["Started", date(data.startedAt)],
           ["Completed", date(data.completedAt)], ["Cancelled", date(data.cancelledAt)]
         ]) {
@@ -116,18 +115,26 @@
           metric.append(el("strong", label), el("span", value));
           $("summary").append(metric);
         }
+        $("stop").hidden = !["queued", "running"].includes(data.status);
+        $("stop").onclick = async () => {
+          if (!confirm("Stop sending? Messages already sent cannot be recalled.")) return;
+          const response = await fetch("/api/send-operations/" + encodeURIComponent(id) + "/cancel", { method: "POST" }).catch(() => null);
+          if (!response || !response.ok) { $("message").textContent = "Could not stop the send. Refresh and check its status."; return; }
+          await loadOperations();
+          await loadDetails(id);
+        };
         const recipientRows = data.recipients.map((recipient) => {
           const row = el("tr");
           row.append(el("td", recipient.email));
           const stateCell = el("td"); stateCell.append(status(recipient.status)); row.append(stateCell);
           row.append(el("td", recipient.providerMessageId || "—"),
-            el("td", recipient.failureReason || "—"),
+            el("td", SM.explain(recipient.status, recipient.failureReason)),
             el("td", date(recipient.createdAt)),
             el("td", date(recipient.updatedAt)),
             el("td", date(recipient.providerEventAt)));
           return row;
         });
-        $("recipients").replaceChildren(renderTable(["Recipient", "Outcome", "Provider reference", "Reason", "Attempt created", "Last updated", "Provider event"], recipientRows));
+        $("recipients").replaceChildren(renderTable(["Recipient", "Outcome", "Provider reference", "What happened and what to do", "Attempt created", "Last updated", "Provider event"], recipientRows));
         const eventRows = data.providerEvents.map((event) => {
           const row = el("tr");
           row.append(el("td", event.eventType), el("td", event.email),

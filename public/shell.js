@@ -109,120 +109,150 @@
     if (icon) tab.insertAdjacentHTML("afterbegin", svg(icon));
   }
 
+  // ---- Alerts on every page ----
+  const get = (url) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject()));
+  const usageRequest = get("/api/usage");
+  usageRequest.then((usage) => {
+    const alerts = [];
+    if (!usage.sendingEnabled) alerts.push(["bad", "Sending is switched off on this server. Nothing will be sent."]);
+    else if (usage.level === "reached") alerts.push(["bad", "You have used all of today's sends. More open at " + new Date(usage.resetsAt).toLocaleString() + "."]);
+    else if (usage.level === "near") alerts.push(["warn", "Close to today's limit: " + usage.remainingToday + " send(s) left."]);
+    if (usage.unknown) alerts.push(["warn", usage.unknown + " email(s) have an unknown result. Check send history before sending them again."]);
+    for (const [kind, message] of alerts.reverse()) {
+      const note = text("div", "alert " + kind, message);
+      note.setAttribute("role", "status");
+      main.prepend(note);
+    }
+  }).catch(() => {});
+
   // ---- Home dashboard ----
   if (path !== "/") return;
-  for (const child of main.children) child.classList.add("legacy");
+  for (const child of main.children) if (!child.classList.contains("alert")) child.classList.add("legacy");
 
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  const wrap = el("div");
-  const head = el("header", "dash-head");
-  head.append(text("p", "eyebrow", greeting), text("h1", "", "Overview"), text("p", "", "Your sending, at a glance."));
+  const wrap = el("div", "dash");
+  const hero = el("section", "hero");
+  const heroCopy = el("div", "hero-copy");
+  heroCopy.append(text("p", "eyebrow", "Overview"), el("h1", "", "Know what was sent, <strong>and what wasn’t.</strong>"), text("p", "", "Every recipient gets a separate email and its own status."));
+  const cta = el("a", "btn", "<span>New message</span>" + svg("arrow"));
+  cta.href = "/compose";
+  heroCopy.append(cta);
+  const art = el("figure", "hero-art");
+  const image = el("img");
+  image.src = "https://images.unsplash.com/photo-1646768776128-c581bbe6ffdb?auto=format&fit=crop&w=700&q=70";
+  image.alt = "";
+  image.addEventListener("error", () => art.remove());
+  art.append(image, text("figcaption", "", "Photo: Ryan Ancill / Unsplash"));
+  hero.append(heroCopy, art);
+
+  const card = (cls, key) => {
+    const node = el("section", "card " + cls);
+    node.append(text("p", "k", key));
+    return node;
+  };
+  const allowance = card("allowance-card", "Remaining today");
+  const bigValue = text("p", "big", "—");
+  const bigNote = text("p", "s", "Loading today's usage…");
+  const tiles = el("div", "tiles");
+  const chart = el("div", "bars");
+  allowance.append(bigValue, bigNote, tiles, chart, text("p", "s", "Accepted or delivered per day, last 30 days (UTC)."));
+
+  const gauge = card("dark gauge-card", "Delivery confirmed");
+  const gaugeValue = text("p", "big", "—");
+  const gaugeArc = el("div", "gauge", '<svg viewBox="0 0 120 66" aria-hidden="true"><path class="track" d="M10 60a50 50 0 0 1 100 0"/><path class="fill" style="display:none" pathLength="100" stroke-dasharray="0 100" d="M10 60a50 50 0 0 1 100 0"/></svg>');
+  const gaugeNote = text("p", "s", "");
+  gauge.append(gaugeValue, gaugeArc, gaugeNote);
+
+  const senderCard = card("sender-card", "Sender");
+  const senderName = text("p", "v", "Loading…");
+  const senderMail = text("p", "s", "");
+  const senderLink = el("a", "btn ghost", "<span>Sender settings</span>");
+  senderLink.href = "/settings/sender";
+  senderCard.append(senderName, senderMail, senderLink);
+
+  const listCard = (cls, title) => {
+    const node = card(cls, title);
+    const list = el("div");
+    list.append(text("p", "s", "Loading…"));
+    node.append(list);
+    return [node, list];
+  };
+  const [okCard, okList] = listCard("half", "Recent successful sends");
+  const [badCard, badList] = listCard("half", "Failed and blocked");
+
+  const guide = card("full", "How sending works");
+  const steps = el("ol", "steps");
+  for (const [title, body] of [["Set a sender", "Verify the address you send from."], ["Write and preview", "Paste addresses or pick a group."], ["Send and watch", "Progress, failures and reasons show as they happen."], ["Check history", "Accepted is not the same as delivered or replied."]]) {
+    const item = el("li");
+    item.append(text("strong", "", title), text("span", "", body));
+    steps.append(item);
+  }
+  guide.append(steps);
 
   const bento = el("div", "bento");
-  const cta = el("section", "card cta");
-  const ctaCopy = el("div");
-  ctaCopy.append(text("h2", "", "Write once. Reach everyone."), text("p", "", "Paste a list of addresses, preview the message, and every person gets their own separate email."));
-  const ctaBtn = el("a", "btn", "");
-  ctaBtn.href = "/compose";
-  ctaBtn.append(text("span", "", "New message"), el("span", "", svg("arrow")));
-  ctaCopy.append(ctaBtn);
-  cta.append(ctaCopy);
-  cta.insertAdjacentHTML("beforeend", svg("send", "ghost-icon"));
-
-  const senderCard = el("section", "card sender");
-  const senderDot = el("span", "dot");
-  const senderKey = el("p", "k");
-  senderKey.append(senderDot, text("span", "", "Sender"));
-  const senderName = text("p", "v sm skeleton", "Loading name");
-  const senderMail = text("p", "s", "");
-  const senderLink = el("a", "btn ghost", "");
-  senderLink.href = "/settings/sender";
-  senderLink.append(text("span", "", "Sender settings"));
-  senderCard.append(senderKey, senderName, senderMail, senderLink);
-
-  const stat = (key, id) => {
-    const card = el("section", "card stat");
-    card.append(text("p", "k", key), text("p", "v skeleton", "000"), text("p", "s", ""));
-    card.dataset.id = id;
-    return card;
-  };
-  const sentCard = stat("Messages sent", "sent");
-  const opsCard = stat("Send operations", "ops");
-  const groupsCard = stat("Recipient groups", "groups");
-  const setStat = (card, value, sub) => {
-    const v = card.querySelector(".v");
-    v.textContent = value;
-    v.classList.remove("skeleton");
-    card.querySelector(".s").textContent = sub;
-  };
-
-  const activity = el("section", "card activity");
-  activity.append(text("p", "k", "Recent sends"));
-  const actList = el("div");
-  actList.append(text("p", "s", "Loading…"));
-  activity.append(actList);
-
-  const links = el("section", "card links");
-  links.append(text("p", "k", "Shortcuts"));
-  for (const [href, label, icon] of [["/settings/recipients", "Contacts & groups", "users"], ["/history", "Send history", "clock"], ["/compose", "Drafts & templates", "file"]]) {
-    const row = el("a", "shortcut", "");
-    row.href = href;
-    row.append(el("span", "", svg(icon) + "<span></span>"));
-    row.querySelector("span span").textContent = label;
-    row.insertAdjacentHTML("beforeend", svg("arrow"));
-    links.append(row);
-  }
-
-  bento.append(cta, senderCard, sentCard, opsCard, groupsCard, activity, links);
-  wrap.append(head, bento);
+  bento.append(allowance, gauge, senderCard, okCard, badCard, guide);
+  wrap.append(hero, bento);
   main.append(wrap);
 
-  const ago = (iso) => {
-    const seconds = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-    if (!Number.isFinite(seconds)) return "";
-    if (seconds < 60) return "just now";
-    if (seconds < 3600) return Math.floor(seconds / 60) + " min ago";
-    if (seconds < 86400) return Math.floor(seconds / 3600) + " h ago";
-    return Math.floor(seconds / 86400) + " d ago";
-  };
-
-  fetch("/api/composition/context").then((r) => (r.ok ? r.json() : Promise.reject())).then((context) => {
-    const sender = context.sender || {};
-    const configured = Boolean(sender.display_name && sender.sender_email);
-    senderName.textContent = configured ? sender.display_name : "Not set up yet";
-    senderName.classList.remove("skeleton");
-    senderMail.textContent = configured ? sender.sender_email + (sender.sender_verified ? " · verified" : " · awaiting verification") : "Add a sender to start sending.";
-    senderDot.classList.add(configured && sender.sender_verified ? "ok" : "bad");
-    setStat(groupsCard, String((context.groups || []).length), "ready to select when composing");
-  }).catch(() => {
-    senderName.textContent = "Unavailable";
-    senderName.classList.remove("skeleton");
-    setStat(groupsCard, "—", "could not load");
-  });
-
-  fetch("/api/send-operations?limit=100").then((r) => (r.ok ? r.json() : Promise.reject())).then((result) => {
-    const operations = result.operations || [];
-    const counted = operations.filter((op) => ["accepted", "completed", "partial"].includes(op.status));
-    const total = counted.reduce((sum, op) => sum + (Number(op.recipientTotal) || 0), 0);
-    setStat(sentCard, String(total), "accepted by the email provider");
-    setStat(opsCard, String(operations.length), operations.length ? "last one " + ago(operations[0].createdAt) : "nothing sent yet");
-    actList.replaceChildren();
-    if (!operations.length) {
-      actList.append(text("p", "s", "No sends yet. Your first message will show up here."));
-      return;
-    }
-    for (const op of operations.slice(0, 5)) {
+  const fill = (list, rows, empty) => {
+    list.replaceChildren();
+    if (!rows.length) return list.append(text("p", "s", empty));
+    for (const item of rows) {
       const row = el("a", "act-row");
       row.href = "/history";
       const info = el("div");
-      info.append(text("strong", "", op.subject || "Untitled"), text("small", "", op.recipientTotal + " recipient" + (op.recipientTotal === 1 ? "" : "s") + " · " + ago(op.createdAt)));
-      row.append(info, text("span", "status " + String(op.status || "").toLowerCase(), op.status || "unknown"));
-      actList.append(row);
+      info.append(text("strong", "", item.email), text("small", "", item.status === "accepted" || item.status === "delivered" ? new Date(item.at).toLocaleString() : window.SM.explain(item.status, item.reason)));
+      row.append(info, window.SM.badge(item.status));
+      list.append(row);
     }
-  }).catch(() => {
-    setStat(sentCard, "—", "history unavailable");
-    setStat(opsCard, "—", "history unavailable");
-    actList.replaceChildren(text("p", "s", "Send history is not available right now."));
+  };
+
+  const ui = new Promise((resolve) => {
+    if (window.SM) return resolve();
+    const script = el("script");
+    script.src = "/static/ui.js";
+    script.onload = resolve;
+    document.head.append(script);
   });
+
+  Promise.all([usageRequest, ui]).then(([usage]) => {
+    bigValue.textContent = usage.remainingToday;
+    bigNote.textContent = "of " + usage.dailyLimit + " daily sends. Resets " + new Date(usage.resetsAt).toLocaleString() + "."
+      + (usage.provider.available ? " Brevo reports " + usage.provider.remaining + " credits left." : " Brevo's own allowance could not be read.");
+    for (const [label, value] of [["Sent today", usage.sentToday], ["Processing", usage.processing], ["Waiting", usage.waiting], ["Failed", usage.failedToday], ["Blocked", usage.blockedToday], ["Single / bulk", usage.individualToday + " / " + usage.bulkToday]]) {
+      const tile = el("div");
+      tile.append(text("strong", "", String(value)), text("span", "", label));
+      tiles.append(tile);
+    }
+    const byDay = new Map(usage.daily.map((item) => [item.day, item.recipients]));
+    const max = Math.max(1, ...byDay.values());
+    for (let back = 29; back >= 0; back -= 1) {
+      const day = new Date(Date.now() - back * 86400000).toISOString().slice(0, 10);
+      const count = byDay.get(day) || 0;
+      const bar = el("i", count ? "on" : "");
+      bar.style.height = (count ? 12 + 88 * count / max : 6) + "%";
+      bar.title = day + ": " + count;
+      chart.append(bar);
+    }
+    const delivered = usage.totals.delivered || 0;
+    const handed = delivered + (usage.totals.accepted || 0) + (usage.totals.bounced || 0);
+    const percent = handed ? Math.round(100 * delivered / handed) : 0;
+    gaugeValue.textContent = handed ? percent + "%" : "—";
+    const fillArc = gaugeArc.querySelector(".fill");
+    fillArc.style.display = percent ? "" : "none";
+    fillArc.setAttribute("stroke-dasharray", percent + " 100");
+    gaugeNote.textContent = handed ? delivered + " of " + handed + " handed to the provider are confirmed delivered." : "Nothing sent yet. Delivery reports appear here.";
+    fill(okList, usage.recentAccepted, "No successful sends yet.");
+    fill(badList, usage.recentFailures, "Nothing has failed or been blocked.");
+  }).catch(() => {
+    bigNote.textContent = "Today's usage could not be loaded. Refresh to try again.";
+    fill(okList, [], "Unavailable right now.");
+    fill(badList, [], "Unavailable right now.");
+  });
+
+  get("/api/composition/context").then((context) => {
+    const sender = context.sender || {};
+    const configured = Boolean(sender.display_name && sender.sender_email);
+    senderName.textContent = configured ? sender.display_name : "Not set up yet";
+    senderMail.textContent = configured ? sender.sender_email + (sender.sender_verified ? " · verified" : " · awaiting verification. Sending is blocked until then.") : "Add a sender to start sending.";
+  }).catch(() => { senderName.textContent = "Unavailable"; });
 })();

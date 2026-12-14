@@ -12,16 +12,16 @@ mkdirSync(artifactsDir, { recursive: true });
 
 const server = createServer(async (request, response) => {
   const pathname = new URL(request.url ?? "/", "http://127.0.0.1").pathname;
-  if (pathname === "/static/queue-runner.js" || pathname === "/static/theme.css") {
-    try {
-      const asset = pathname.endsWith(".css") ? "theme.css" : "queue-runner.js";
-      const script = await readFile(path.join(publicDir, asset));
-      response.writeHead(200, { "content-type": asset.endsWith(".css") ? "text/css; charset=utf-8" : "application/javascript; charset=utf-8" });
-      response.end(script);
-    } catch {
-      response.writeHead(404);
-      response.end("Not found");
+  if (pathname.startsWith("/static/")) {
+    const asset = pathname.slice("/static/".length);
+    if (/^(queue-runner\.js|shell\.js|ui\.js|theme\.css|fonts\/manrope\.woff2)$/.test(asset)) {
+      const type = asset.endsWith(".css") ? "text/css; charset=utf-8" : asset.endsWith(".woff2") ? "font/woff2" : "application/javascript; charset=utf-8";
+      response.writeHead(200, { "content-type": type });
+      response.end(await readFile(path.join(publicDir, asset)));
+      return;
     }
+    response.writeHead(404);
+    response.end("Not found");
     return;
   }
   if (pathname === "/demo") {
@@ -136,6 +136,22 @@ try {
 
     if (url.pathname === "/api/send-operations/resume-pending" && method === "POST") {
       return route.fulfill({ json: { processedOperations: 0, hasPending: false, shouldContinue: false, blocked: false } });
+    }
+    if (url.pathname === "/api/usage" && method === "GET") {
+      return route.fulfill({ json: {
+        sendingEnabled: true, dailyLimit: 100, sentToday: 2, remainingToday: 98, resetsAt: new Date(Date.now() + 3600000).toISOString(),
+        level: "ok", unknown: 0, provider: { available: false }, totals: {}, daily: [], recentAccepted: [], recentFailures: []
+      } });
+    }
+    if (url.pathname === "/api/send-operations" && method === "POST") {
+      lastTestSend = body;
+      return route.fulfill({ status: 201, json: { operationId: "test-operation-1", status: "queued", recipientTotal: body.recipients.length } });
+    }
+    if (url.pathname === "/api/send-operations/test-operation-1/resume" && method === "POST") {
+      return route.fulfill({ json: { status: "completed", progress: { accepted: lastTestSend.recipients.length }, stopReason: "idle" } });
+    }
+    if (url.pathname === "/api/send-operations/test-operation-1" && method === "GET") {
+      return route.fulfill({ json: { recipients: [] } });
     }
     if (url.pathname === "/api/send-operations" && method === "GET") {
       return route.fulfill({ json: { operations: [{
@@ -566,9 +582,10 @@ try {
   assert.equal(await composePage.locator("#preview-body").textContent(), "First line\\nSecond line");
   assert.equal(await composePage.locator("#preview-message-count").textContent(), "1");
   assert.equal(lastCompositionPreview?.replyToEmail, "support@example.net");
-  assert.equal(await composePage.getByRole("button", { name: "Send test email" }).isEnabled(), true);
-  await composePage.getByRole("button", { name: "Send test email" }).click();
-  await composePage.getByText(/Brevo accepted 1 of 1 test message/).waitFor();
+  assert.equal(await composePage.getByRole("button", { name: "Send now" }).isEnabled(), true);
+  await composePage.getByRole("button", { name: "Send now" }).click();
+  await composePage.getByText("Operation complete: all accepted").waitFor();
+  await composePage.locator("#send-test-email:enabled").waitFor();
 
   // Editing a recipient after preview must invalidate the snapshot. Sending
   // without previewing again must be impossible and must never reuse the old address.
@@ -578,8 +595,9 @@ try {
   await composePage.getByRole("button", { name: "Preview message" }).click();
   await composePage.getByRole("heading", { name: "Final review" }).waitFor();
   assert.equal(await composePage.locator("#preview-recipients").textContent(), "second-customer@example.org");
-  await composePage.getByRole("button", { name: "Send test email" }).click();
-  await composePage.getByText(/Brevo accepted 1 of 1 test message/).waitFor();
+  await composePage.getByRole("button", { name: "Send now" }).click();
+  await composePage.getByText("Operation complete: all accepted").waitFor();
+  await composePage.locator("#send-test-email:enabled").waitFor();
   assert.equal(lastTestSend?.recipients?.[0]?.email, "second-customer@example.org",
     "The second send must use the newly previewed recipient, not the previous recipient.");
 
@@ -610,7 +628,7 @@ try {
   await composePage.getByRole("heading", { name: "Final review" }).waitFor();
   assert.equal(await composePage.locator("#preview-count").textContent(), "2");
   assert.equal(await composePage.locator("#preview-message-count").textContent(), "2");
-  assert.equal(await composePage.getByRole("button", { name: "Send test email" }).count(), 1, "Composer must expose the restricted Brevo test-send action.");
+  assert.equal(await composePage.getByRole("button", { name: "Send now" }).count(), 1, "Composer must expose the send action.");
   await composePage.screenshot({ path: path.join(artifactsDir, "compose-desktop.png"), fullPage: true });
   await composePage.setViewportSize({ width: 390, height: 844 });
   await composePage.screenshot({ path: path.join(artifactsDir, "compose-mobile.png"), fullPage: true });

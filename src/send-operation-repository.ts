@@ -399,6 +399,25 @@ export class PostgresSendOperationRepository {
     });
   }
 
+  /** An identical operation created moments ago usually means a retry after a lost response. */
+  async findRecentDuplicate(subject: string, bodyText: string, emails: string[], minutes = 5): Promise<string | null> {
+    const wanted = emails.map((email) => email.trim().toLowerCase()).sort().join("\n");
+    return this.withClient(async (client) => {
+      const result = await client.query<{ id: string }>(
+        `SELECT o.id FROM send_operations o
+         WHERE o.subject_snapshot = $1 AND o.body_snapshot = $2
+           AND o.created_at >= now() - make_interval(mins => $3)
+           AND (SELECT string_agg(lower(a.recipient_email), E'\\n' ORDER BY lower(a.recipient_email) COLLATE "C")
+                FROM recipient_attempts a WHERE a.operation_id = o.id) = $4
+           AND EXISTS (SELECT 1 FROM recipient_attempts a WHERE a.operation_id = o.id
+                       AND a.status IN ('queued', 'submitting', 'accepted', 'delivered', 'unknown'))
+         ORDER BY o.created_at DESC LIMIT 1`,
+        [subject, bodyText, minutes, wanted]
+      );
+      return result.rows[0]?.id ?? null;
+    });
+  }
+
   async getOperationEvents(attemptIds: string[]): Promise<ProviderEventRecord[]> {
     if (!attemptIds.length) return [];
     return this.withClient(async (client) => {

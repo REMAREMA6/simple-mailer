@@ -1,4 +1,4 @@
-import { BrevoSubmissionService, type ProviderSubmissionResult } from "./brevo-submission.js";
+import { BrevoSubmissionError, BrevoSubmissionService, type ProviderSubmissionResult } from "./brevo-submission.js";
 import { isValidRecipientEmail, normalizeRecipientAddress } from "./recipients.js";
 import type { UnsubscribeService } from "./unsubscribe-service.js";
 import {
@@ -36,9 +36,9 @@ export class DurableBulkExecutionService {
   async create(input: { recipients: Array<{ email: string; name?: string; occurrenceKey?: string; contactId?: string | null }>; subject: string; textContent: string; replyToEmail: string }): Promise<SendOperationRecord> {
     const recipients = this.provider.assertRecipientsAllowed(input.recipients);
     const suppressed = await this.operations.findSuppressedRecipients(recipients.map((recipient) => recipient.email));
-    if (suppressed.length) throw new Error("The operation contains one or more suppressed recipients.");
+    if (suppressed.length) throw new BrevoSubmissionError(409, `Nothing was sent. These are suppressed recipients (unsubscribed or bounced earlier): ${suppressed.join(", ")}. Remove them and try again.`);
     const replyToEmail = normalizeRecipientAddress(input.replyToEmail);
-    if (!isValidRecipientEmail(replyToEmail)) throw new Error("A valid Reply-To address is required.");
+    if (!isValidRecipientEmail(replyToEmail)) throw new BrevoSubmissionError(400, "Nothing was sent. Enter a valid Reply-To address.");
     return this.operations.createOperation({
       subject: input.subject,
       bodyText: input.textContent,
@@ -49,6 +49,10 @@ export class DurableBulkExecutionService {
         ...(input.recipients[index]?.contactId ? { contactId: input.recipients[index]!.contactId } : {})
       }))
     });
+  }
+
+  async findRecentDuplicate(input: { recipients: Array<{ email: string }>; subject: string; textContent: string }): Promise<string | null> {
+    return this.operations.findRecentDuplicate(input.subject, input.textContent, input.recipients.map((item) => item.email));
   }
 
   async processRunnableOperations(
@@ -114,7 +118,7 @@ export class DurableBulkExecutionService {
         const results = await this.provider.submit({
           recipients: [{ email: claim.attempt.recipient_email }],
           subject: operation.subject_snapshot,
-          textContent: `${operation.body_snapshot}\\n\\nTo unsubscribe from future emails, visit: ${unsubscribeUrl}`,
+          textContent: `${operation.body_snapshot}\n\nTo unsubscribe from future emails, visit: ${unsubscribeUrl}`,
           replyToEmail: operation.reply_to_email_snapshot ?? "",
           correlationId: claim.attempt.id
         });

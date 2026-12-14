@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
   <title>Compose · Simple Mailer</title>
   <link rel="stylesheet" href="/static/theme.css">
 </head>
@@ -27,6 +27,7 @@
           <button id="new-composition" class="secondary" type="button">New composition</button>
         </div>
         <div id="sender-context" class="muted">Loading sender settings…</div>
+        <p id="allowance" class="allowance">Checking today's allowance…</p>
 
         <div class="mode" role="group" aria-label="Composition mode">
           <label><input type="radio" name="mode" value="individual" checked> Paste emails</label>
@@ -69,13 +70,29 @@
         <p id="template-message" class="notice" role="alert" aria-live="polite"></p>
       </div>
 
+      <div id="progress-panel" class="panel dark hidden" aria-live="polite">
+        <h2 id="progress-title">Sending started</h2>
+        <progress id="progress-bar" max="1" value="0"></progress>
+        <p id="progress-count"></p>
+        <div class="summary">
+          <div><span>Successful</span><strong id="progress-ok">0</strong></div>
+          <div><span>Failed</span><strong id="progress-failed">0</strong></div>
+          <div><span>Blocked</span><strong id="progress-blocked">0</strong></div>
+          <div><span>Unknown</span><strong id="progress-unknown">0</strong></div>
+          <div><span>Waiting</span><strong id="progress-waiting">0</strong></div>
+        </div>
+        <p id="progress-note" class="muted"></p>
+        <div id="progress-problems"></div>
+        <div class="actions"><button id="cancel-send" class="secondary hidden" type="button">Stop sending</button><a class="btn ghost" href="/history">Open send history</a></div>
+      </div>
+
       <div id="preview-panel" class="panel hidden">
         <h2>Final review</h2>
         <p class="muted">Review the message below, then send one separate message to each eligible recipient.</p>
         <div id="preview-status" class="status blocked">Sending blocked</div>
         <div id="preview-blocked" class="notice"></div>
         <div class="actions">
-          <button id="send-test-email" type="button" title="Send one separate message to each recipient" disabled>Send test email</button>
+          <button id="send-test-email" type="button" title="Send one separate message to each recipient" disabled>Send now</button>
           <span id="send-result" class="muted" role="status" aria-live="polite"></span>
         </div>
         <p class="muted">No CC or BCC is used. Each recipient receives a separate plain-text message.</p>
@@ -111,6 +128,7 @@
     </section>
   </main>
 
+  <script src="/static/ui.js"></script>
   <script>
     const state = {
       mode: "individual",
@@ -138,7 +156,7 @@
 
     function setMessage(id, message, success = false) {
       $(id).textContent = message;
-      $(id).style.color = success ? "#1f6843" : "#9a302b";
+      $(id).style.color = success ? "#126b34" : "#b42318";
     }
 
     function node(tag, text, className) {
@@ -297,40 +315,143 @@
     }
     $("preview-composition").addEventListener("click", previewComposition);
 
-    $("send-test-email").addEventListener("click", async () => {
+    const sending = { operationId: null, active: false };
+
+    async function request(url, body) {
+      let response;
+      try {
+        response = await fetch(url, { method: "POST", headers: body ? { "content-type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+      } catch {
+        throw Object.assign(new Error("network"), { unconfirmed: true });
+      }
+      if (response.status === 401) { location.assign("/login"); throw new Error("Please sign in again."); }
+      const result = await response.json().catch(() => null);
+      if (!result) throw Object.assign(new Error("unreadable"), { unconfirmed: true });
+      if (!response.ok) throw Object.assign(new Error(result.error || "The request was refused."), { code: result.code, status: response.status });
+      return result;
+    }
+
+    function showProgress(total, progress) {
+      const done = (name) => progress[name] || 0;
+      const succeeded = done("accepted") + done("delivered");
+      const failed = done("failed") + done("bounced");
+      const blocked = done("not_attempted");
+      const unknown = done("unknown");
+      const processed = succeeded + failed + blocked + unknown;
+      $("progress-bar").max = total;
+      $("progress-bar").value = processed;
+      $("progress-count").textContent = "Processed " + processed + " of " + total;
+      $("progress-ok").textContent = succeeded;
+      $("progress-failed").textContent = failed;
+      $("progress-blocked").textContent = blocked;
+      $("progress-unknown").textContent = unknown;
+      $("progress-waiting").textContent = Math.max(0, total - processed);
+      return { succeeded, failed, blocked, unknown, pending: total - processed };
+    }
+
+    async function showProblems(operationId) {
+      const data = await api("/api/send-operations/" + encodeURIComponent(operationId));
+      const list = $("progress-problems");
+      list.replaceChildren();
+      for (const item of data.recipients.filter((r) => ["failed", "bounced", "not_attempted", "unknown"].includes(r.status))) {
+        const row = node("div", undefined, "item");
+        const info = node("div");
+        info.append(node("strong", item.email), node("small", SM.explain(item.status, item.failureReason)));
+        row.append(info, SM.badge(item.status));
+        list.append(row);
+      }
+    }
+
+    async function runOperation(operationId, total) {
+      let idle = 0;
+      while (true) {
+        const step = await request("/api/send-operations/" + encodeURIComponent(operationId) + "/resume?batch=5");
+        const counts = showProgress(total, step.progress || {});
+        if (counts.pending <= 0 || step.status === "cancelled") return counts;
+        if (step.stopReason === "idle") {
+          if (++idle > 20) return counts;
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+        }
+      }
+    }
+
+    async function send(confirmDuplicate) {
       const preview = state.preview;
-      if (!preview || !preview.sender.ready || preview.recipientCount === 0) return;
+      if (sending.active || !preview || !preview.sender.ready || preview.recipientCount === 0) return;
       const recipients = preview.recipients.map((recipient) => ({
         email: recipient.email,
         ...(recipient.name ? { name: recipient.name } : {}),
         ...(recipient.occurrenceKey ? { occurrenceKey: recipient.occurrenceKey } : {})
       }));
-      if (!confirm("Send " + recipients.length + " message(s) through Brevo? Each recipient receives a separate message.")) return;
+      const total = recipients.length;
+      const remaining = state.usage?.remainingToday;
+      let question = (total >= 20 ? "Large batch. " : "") + "Send to " + total + " recipient" + (total === 1 ? "" : "s") + "? Each gets a separate email.";
+      if (remaining !== undefined && total > remaining) question += " Only " + remaining + " send(s) are left today, so " + (total - remaining) + " will be blocked and not sent.";
+      if (!confirmDuplicate && !confirm(question)) return;
+
+      sending.active = true;
       const button = $("send-test-email");
       button.disabled = true;
-      button.textContent = "Sending…";
-      $("send-result").textContent = "Submitting through Brevo. Please keep this page open.";
+      $("send-result").textContent = "";
       try {
-        const result = await api("/api/test-sends", "POST", {
-          recipients,
-          subject: preview.subject,
-          textContent: preview.bodyText,
-          replyToEmail: preview.replyToEmail
+        const created = await request("/api/send-operations", {
+          recipients, subject: preview.subject, textContent: preview.bodyText,
+          replyToEmail: preview.replyToEmail, ...(confirmDuplicate ? { confirmDuplicate: true } : {})
         });
-        const attempts = result.attempts || [];
-        const accepted = attempts.filter((attempt) => attempt.status === "accepted").length;
-        const failed = attempts.filter((attempt) => attempt.status === "failed").length;
-        const unknown = attempts.filter((attempt) => attempt.status === "unknown").length;
-        $("send-result").textContent = "Brevo accepted " + accepted + " of " + recipients.length + " test message(s). Failed: " + failed + "; unknown: " + unknown + ". Operation: " + result.operationId;
-        $("send-result").style.color = accepted ? "#1f6843" : "#9a302b";
+        sending.operationId = created.operationId;
+        $("progress-panel").classList.remove("hidden");
+        $("progress-title").textContent = "Sending started: " + total + " recipient" + (total === 1 ? "" : "s");
+        $("progress-note").textContent = "Keep this page open. If you close it, unsent messages wait and continue when you come back.";
+        $("progress-problems").replaceChildren();
+        $("cancel-send").classList.remove("hidden");
+        showProgress(total, {});
+        $("progress-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+        const counts = await runOperation(created.operationId, total);
+        $("progress-title").textContent = counts.pending > 0 ? "Still processing elsewhere"
+          : counts.succeeded === total ? "Operation complete: all accepted"
+          : counts.succeeded ? "Operation complete: some emails failed" : "Operation complete: nothing was accepted";
+        $("progress-note").textContent = "Accepted means the provider took the email. Delivery is confirmed later in send history.";
+        await showProblems(created.operationId);
       } catch (error) {
-        $("send-result").textContent = error.message;
-        $("send-result").style.color = "#9a302b";
+        if (error.code === "duplicate") {
+          sending.active = false;
+          button.disabled = false;
+          if (confirm(error.message + " Send it again anyway?")) return send(true);
+          return;
+        }
+        $("send-result").textContent = error.unconfirmed
+          ? "We could not confirm the result. Some emails may already have gone. Check send history before retrying."
+          : error.message;
+        $("send-result").style.color = "#b42318";
       } finally {
+        sending.active = false;
+        $("cancel-send").classList.add("hidden");
         button.disabled = false;
-        button.textContent = "Send test email";
+        loadUsage();
+      }
+    }
+    $("send-test-email").addEventListener("click", () => send(false));
+    $("cancel-send").addEventListener("click", async () => {
+      if (!sending.operationId || !confirm("Stop sending? Messages already sent cannot be recalled.")) return;
+      try {
+        await request("/api/send-operations/" + encodeURIComponent(sending.operationId) + "/cancel");
+      } catch (error) {
+        $("send-result").textContent = "Could not stop the send. Check send history.";
       }
     });
+
+    async function loadUsage() {
+      try {
+        state.usage = await api("/api/usage");
+        const usage = state.usage;
+        $("allowance").textContent = !usage.sendingEnabled
+          ? "Sending is switched off on this server."
+          : usage.remainingToday + " of " + usage.dailyLimit + " sends left today. Resets " + new Date(usage.resetsAt).toLocaleString() + ".";
+      } catch {
+        $("allowance").textContent = "Today's allowance could not be loaded.";
+      }
+    }
+    loadUsage();
 
     async function loadDrafts() {
       state.drafts = await api("/api/drafts");

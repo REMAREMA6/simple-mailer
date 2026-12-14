@@ -24,6 +24,7 @@ import { UnsubscribeService } from "./unsubscribe-service.js";
 import { PostgresBrevoWebhookRepository } from "./brevo-webhook-repository.js";
 import { BrevoWebhookPayloadError, BrevoWebhookService } from "./brevo-webhook-service.js";
 import { evaluateProductionSendGate } from "./production-send-gate.js";
+import { PostgresUsageRepository, buildUsageReport, createProviderAllowanceReader } from "./send-usage.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -44,7 +45,8 @@ export function buildServer(options: {
     "getContext" | "preview" | "listDrafts" | "getDraft" | "createDraft" | "updateDraft" | "deleteDraft"
     | "listTemplates" | "getTemplate" | "createTemplate" | "updateTemplate" | "deleteTemplate"
   >;
-  bulkExecution?: Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get" | "list"> & Partial<Pick<DurableBulkExecutionService, "processRunnableOperations">>;
+  bulkExecution?: Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get" | "list"> & Partial<Pick<DurableBulkExecutionService, "processRunnableOperations" | "findRecentDuplicate">>;
+  usage?: () => Promise<ReturnType<typeof buildUsageReport>>;
   unsubscribe?: Pick<UnsubscribeService, "getConfirmation" | "confirm">;
   webhookToken?: string;
   webhook?: Pick<BrevoWebhookService, "handle">;
@@ -64,7 +66,7 @@ export function buildServer(options: {
 
     if ((pathname === "/health" && request.method === "GET")
       || (pathname === "/" && request.method === "GET")
-      || (pathname === "/static/theme.css" && request.method === "GET")
+      || (request.method === "GET" && (pathname === "/static/theme.css" || /^\/static\/fonts\/[a-z0-9-]+\.woff2$/.test(pathname)))
       || (pathname === "/login" && request.method === "GET")
       || (pathname === "/signup" && request.method === "GET")
       || (pathname === "/admin/invitations" && request.method === "GET")
@@ -350,25 +352,46 @@ export function buildServer(options: {
         return reply.code(error.statusCode).send({ error: error.message });
       }
       request.log.error({ err: error }, "Test send submission failed.");
-      return reply.code(500).send({ error: "Unable to complete the test send operation." });
+      return reply.code(500).send({ error: "We could not confirm the result. Check send history before retrying." });
     }
   });
 
-  app.post<{ Body: { recipients?: DurableTestRecipient[]; subject?: string; textContent?: string; replyToEmail?: string } }>(
+  app.get("/api/usage", async (request, reply) => {
+    if (!options.usage) return reply.code(503).send({ error: "Usage figures are unavailable right now. Sending history is unaffected." });
+    try {
+      return await options.usage();
+    } catch (error) {
+      request.log.error({ err: error }, "Usage lookup failed.");
+      return reply.code(500).send({ error: "Could not load today's usage. Refresh to try again." });
+    }
+  });
+
+  app.post<{ Body: { recipients?: DurableTestRecipient[]; subject?: string; textContent?: string; replyToEmail?: string; confirmDuplicate?: boolean } }>(
     "/api/send-operations", async (request, reply) => {
-      if (!options.bulkExecution) return reply.code(503).send({ error: "Bulk execution is unavailable." });
+      if (!options.bulkExecution) return reply.code(503).send({ error: "Nothing was sent. Sending is switched off on this server." });
       try {
-        const operation = await options.bulkExecution.create({
+        const input = {
           recipients: Array.isArray(request.body?.recipients) ? request.body.recipients : [],
           subject: typeof request.body?.subject === "string" ? request.body.subject : "",
           textContent: typeof request.body?.textContent === "string" ? request.body.textContent : "",
           replyToEmail: typeof request.body?.replyToEmail === "string" ? request.body.replyToEmail : ""
-        });
+        };
+        if (!input.subject.trim() || !input.textContent.trim()) {
+          return reply.code(400).send({ error: "Nothing was sent. Complete the subject and message first." });
+        }
+        if (request.body?.confirmDuplicate !== true && options.bulkExecution.findRecentDuplicate
+          && input.recipients.every((item) => typeof item?.email === "string")) {
+          const existing = await options.bulkExecution.findRecentDuplicate(input);
+          if (existing) {
+            return reply.code(409).send({ code: "duplicate", operationId: existing, error: "This exact message was already queued for these recipients in the last 5 minutes. Nothing new was sent." });
+          }
+        }
+        const operation = await options.bulkExecution.create(input);
         return reply.code(201).send({ operationId: operation.id, status: operation.status, recipientTotal: operation.recipient_total });
       } catch (error) {
         if (error instanceof BrevoSubmissionError) return reply.code(error.statusCode).send({ error: error.message });
         request.log.error({ err: error }, "Bulk operation creation failed.");
-        return reply.code(400).send({ error: "Unable to create the bulk operation." });
+        return reply.code(400).send({ error: "Nothing was sent. The message could not be queued. Check the recipients, subject and message, then try again." });
       }
     }
   );
@@ -446,14 +469,16 @@ export function buildServer(options: {
     };
   });
 
-  app.post<{ Params: { id: string } }>("/api/send-operations/:id/resume", async (request, reply) => {
+  app.post<{ Params: { id: string }; Querystring: { batch?: string } }>("/api/send-operations/:id/resume", async (request, reply) => {
     if (!options.bulkExecution) return reply.code(503).send({ error: "Bulk execution is unavailable." });
     try {
-      const result = await options.bulkExecution.execute(request.params.id, randomUUID(), 50);
+      const batch = Number(request.query.batch ?? 50);
+      if (!Number.isSafeInteger(batch) || batch < 1 || batch > 50) return reply.code(400).send({ error: "Batch size must be between 1 and 50." });
+      const result = await options.bulkExecution.execute(request.params.id, randomUUID(), batch);
       return { operationId: result.operation.id, status: result.operation.status, progress: result.progress, stopReason: result.stopReason };
     } catch (error) {
       request.log.error({ err: error }, "Bulk operation execution failed.");
-      return reply.code(500).send({ error: "Unable to resume the bulk operation safely." });
+      return reply.code(500).send({ error: "Sending paused. Some emails may already have gone. Check send history before sending again." });
     }
   });
 
@@ -877,7 +902,7 @@ export function buildServer(options: {
     }
     request.authSession = session;
     reply.type("text/html; charset=utf-8");
-    return reply.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><meta name="color-scheme" content="dark"><link rel="stylesheet" href="/static/theme.css"><body><main><div class="brand">Simple Mailer</div><h1>Home</h1><p>Signed in as ${escapeHtml(request.authSession.email)}</p><nav><a href="/compose">Compose</a><a href="/history">Send history</a><a href="/settings/recipients">Contacts & groups</a><a href="/settings/sender">Sender settings</a></nav><button id="logout" class="secondary">Sign out</button></main><script src="/static/queue-runner.js" defer></script><script>document.getElementById("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.href="/login";});</script></body></html>`);
+    return reply.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><meta name="color-scheme" content="light"><link rel="stylesheet" href="/static/theme.css"><body><main><div class="brand">Simple Mailer</div><h1>Home</h1><p>Signed in as ${escapeHtml(request.authSession.email)}</p><nav><a href="/compose">Compose</a><a href="/history">Send history</a><a href="/settings/recipients">Contacts & groups</a><a href="/settings/sender">Sender settings</a></nav><button id="logout" class="secondary">Sign out</button></main><script src="/static/queue-runner.js" defer></script><script>document.getElementById("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.href="/login";});</script></body></html>`);
   });
 
   return app;
@@ -912,11 +937,19 @@ async function main() {
     : undefined;
   const recipients = new RecipientService(new PostgresRecipientRepository(pool));
   const composition = new CompositionService(new PostgresCompositionRepository(pool));
+  const usageRepository = new PostgresUsageRepository(pool);
+  const providerAllowance = createProviderAllowanceReader(process.env.BREVO_API_KEY);
+  const usage = async () => buildUsageReport(
+    await usageRepository.snapshot(),
+    Number(process.env.BREVO_DAILY_SEND_LIMIT ?? 100),
+    await providerAllowance(),
+    Boolean(bulkExecution)
+  );
   const webhook = new BrevoWebhookService(new PostgresBrevoWebhookRepository(pool));
   const invitations = new InvitationService(pool);
   const webhookToken = process.env.BREVO_WEBHOOK_BEARER_TOKEN;
   const invitationAdminToken = process.env.INVITATION_ADMIN_TOKEN;
-  const app = buildServer({ auth, sender, recipients, composition, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), webhook, invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
+  const app = buildServer({ usage, auth, sender, recipients, composition, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), webhook, invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
 
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? "0.0.0.0";

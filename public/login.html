@@ -3,14 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
   <title>Sign in · Simple Mailer</title>
   <link rel="stylesheet" href="/static/theme.css">
 </head>
-<body class="center">
+<body class="center signin">
   <main>
+    <div class="signin-form">
     <div class="brand">Simple Mailer</div>
-    <h1>Welcome back</h1>
+    <h1>Welcome <strong>back</strong></h1>
     <p>Sign in to manage your contacts and email operations.</p>
     <form id="login-form">
       <label for="email">Email address</label>
@@ -20,6 +21,8 @@
       <button id="submit" type="submit">Sign in</button>
       <p id="message" role="alert" aria-live="polite"></p>
     </form>
+    </div>
+    <div class="signin-art"><p>One person, one email, one honest status.<small>Photo: Europeana / Unsplash</small></p></div>
   </main>
   <script>
     const form = document.getElementById("login-form");
