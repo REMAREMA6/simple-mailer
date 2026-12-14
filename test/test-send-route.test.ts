@@ -69,7 +69,7 @@ test("test-send API delegates to quota-aware execution and returns persisted out
       contact_id: null,
       recipient_email: "owner@example.invalid",
       status: "accepted",
-      provider_message_id: "brevo-reference-1",
+      provider_message_id: "gmail-reference-1",
       failure_reason: null
     }]
   };
@@ -81,7 +81,7 @@ test("test-send API delegates to quota-aware execution and returns persisted out
     async execute(id: string, workerId: string, batchLimit: number) {
       assert.equal(id, operationId);
       assert.ok(workerId.length > 10);
-      assert.equal(batchLimit, 500);
+      assert.equal(batchLimit, 50);
       return {
         operation: { ...operation, status: "completed" },
         progress: { queued: 0, submitting: 0, accepted: 1, delivered: 0, failed: 0, not_attempted: 0, unknown: 0, bounced: 0 },
