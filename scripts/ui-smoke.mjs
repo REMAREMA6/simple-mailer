@@ -635,7 +635,7 @@ try {
   await composePage.getByLabel("Reply-To for this send").fill("support@example.net");
   await composePage.getByLabel("Subject").fill("A clear subject");
   await composePage.getByLabel("Plain-text message").fill("First line\\nSecond line");
-  await composePage.getByRole("button", { name: "Review & Send" }).click();
+  await composePage.getByRole("button", { name: "Review & Send", exact: true }).click();
   await composePage.getByRole("heading", { name: "Review your email" }).waitFor();
   assert.equal(await composePage.locator("#preview-subject").textContent(), "A clear subject");
   assert.equal(await composePage.locator("#preview-body").textContent(), "First line\\nSecond line");
@@ -647,7 +647,7 @@ try {
   await composePage.getByRole("button", { name: "Close review" }).click();
   assert.equal(await composePage.locator("#review-modal").evaluate((dialog) => dialog.open), false, "Closing review must return to Compose.");
   assert.equal(await composePage.locator("#body-text").inputValue(), "First line\\nSecond line", "Closing review must preserve the composition.");
-  await composePage.getByRole("button", { name: "Review & Send" }).click();
+  await composePage.getByRole("button", { name: "Review & Send", exact: true }).click();
   await composePage.getByRole("heading", { name: "Review your email" }).waitFor();
   assert.equal(lastCompositionPreview?.replyToEmail, "support@example.net");
   assert.equal(await composePage.getByRole("button", { name: "Send", exact: true }).isEnabled(), true);
@@ -661,7 +661,7 @@ try {
   await composePage.getByLabel("Include unsubscribe link").check();
   assert.equal(await composePage.locator("#send-emails").isEnabled(), false,
     "Changing a recipient must invalidate the previous preview.");
-  await composePage.getByRole("button", { name: "Review & Send" }).click();
+  await composePage.getByRole("button", { name: "Review & Send", exact: true }).click();
   await composePage.getByRole("heading", { name: "Review your email" }).waitFor();
   assert.equal(await composePage.locator("#preview-recipients").textContent(), "second-customer@example.org");
   assert.equal(await composePage.locator("#preview-unsubscribe").isVisible(), true);
@@ -672,7 +672,7 @@ try {
   assert.equal(lastSendOperation?.body?.recipients?.[0]?.email, "second-customer@example.org",
     "The second send must use the newly previewed recipient, not the previous recipient.");
 
-  await composePage.getByRole("button", { name: "Draft" }).click();
+  await composePage.getByRole("button", { name: "Draft", exact: true }).click();
   await composePage.getByText("Draft saved.").waitFor();
   await composePage.getByRole("button", { name: "Drafts", exact: true }).click();
   await composePage.locator("#draft-list strong").filter({ hasText: "A clear subject" }).waitFor();
@@ -681,7 +681,7 @@ try {
   assert.equal(await composePage.getByLabel("Include unsubscribe link").isChecked(), true, "Draft restore must preserve the unsubscribe preference.");
   assert.equal(await composePage.locator("#body-text").inputValue(), "First line\\nSecond line");
 
-  await composePage.getByRole("button", { name: "Template" }).click();
+  await composePage.getByRole("button", { name: "Template", exact: true }).click();
   await composePage.locator("#template-name").fill("Welcome template");
   await composePage.getByRole("button", { name: "Save template" }).click();
   await composePage.getByText("Template saved.").waitFor();
@@ -696,7 +696,7 @@ try {
   await composePage.locator("#reply-to").fill("support@example.net");
   await composePage.locator("#subject").fill("Bulk subject");
   await composePage.locator("#body-text").fill("Same text for each recipient");
-  await composePage.getByRole("button", { name: "Review & Send" }).click();
+  await composePage.getByRole("button", { name: "Review & Send", exact: true }).click();
   await composePage.getByRole("heading", { name: "Review your email" }).waitFor();
   assert.equal(await composePage.locator("#preview-count").textContent(), "2");
   assert.equal(await composePage.locator("#preview-message-count").textContent(), "2");
