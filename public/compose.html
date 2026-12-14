@@ -298,6 +298,7 @@
         $("send-test-email").disabled = !canSend;
         $("send-test-email").textContent = "Send emails";
         $("send-result").textContent = "";
+        $("send-result").style.color = "";
         $("preview-panel").classList.remove("hidden");
         $("preview-status").textContent = canSend ? "Ready to start a saved send operation" : !state.sendEnabled ? "Sending disabled in this environment" : quotaError || !quotaReady ? "Sending paused — provider allowance unavailable" : "Sending blocked";
         $("preview-status").classList.toggle("blocked", !canSend);
@@ -445,6 +446,7 @@
       button.disabled = true;
       button.textContent = "Starting…";
       $("send-result").textContent = "Creating a saved send operation…";
+      $("send-result").style.color = "";
       try {
         const result = await api("/api/send-operations", "POST", {
           recipients,
