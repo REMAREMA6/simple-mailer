@@ -67,7 +67,7 @@ export function buildServer(options: {
 
     if ((pathname === "/health" && request.method === "GET")
       || (pathname === "/" && request.method === "GET")
-      || (pathname === "/static/theme.css" && request.method === "GET")
+      || (request.method === "GET" && (pathname === "/static/theme.css" || /^\/static\/(fonts\/[a-z0-9-]+\.woff2|img\/[a-z0-9-]+\.jpg)$/.test(pathname)))
       || (pathname === "/login" && request.method === "GET")
       || (pathname === "/signup" && request.method === "GET")
       || (pathname === "/admin/invitations" && request.method === "GET")
@@ -908,7 +908,7 @@ export function buildServer(options: {
     }
     request.authSession = session;
     reply.type("text/html; charset=utf-8");
-    return reply.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><meta name="color-scheme" content="dark"><link rel="stylesheet" href="/static/theme.css"><body><main><div class="brand">Simple Mailer</div><h1>Home</h1><p>Signed in as ${escapeHtml(request.authSession.email)}</p><nav><a href="/compose">Compose</a><a href="/history">Send history</a><a href="/settings/recipients">Contacts & groups</a><a href="/settings/sender">Sender settings</a></nav><button id="logout" class="secondary">Sign out</button></main><script src="/static/queue-runner.js" defer></script><script>document.getElementById("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.href="/login";});</script></body></html>`);
+    return reply.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><meta name="color-scheme" content="light"><link rel="stylesheet" href="/static/theme.css"><body><main><div class="brand">Simple Mailer</div><h1>Home</h1><p>Signed in as ${escapeHtml(request.authSession.email)}</p><nav><a href="/compose">Compose</a><a href="/history">Send history</a><a href="/settings/recipients">Contacts & groups</a><a href="/settings/sender">Sender settings</a></nav><button id="logout" class="secondary">Sign out</button></main><script src="/static/queue-runner.js" defer></script><script>document.getElementById("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.href="/login";});</script></body></html>`);
   });
 
   return app;

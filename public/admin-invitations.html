@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Simple Mailer — Admin invitations</title>
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
   <link rel="stylesheet" href="/static/theme.css">
 </head>
 <body class="center">
@@ -62,7 +62,7 @@
         document.getElementById("expiry").textContent = "Expires: " + new Date(data.expiresAt).toLocaleString();
         document.getElementById("invite-id").textContent = "Invitation reference: " + data.id;
         result.hidden = false;
-        status.style.color = "#067647";
+        status.style.color = "#126b34";
         status.textContent = "Invitation created. Copy the link and send it only to the intended person.";
       } catch (error) {
         status.style.color = "#b42318";
@@ -85,7 +85,7 @@
         if (!response.ok) throw new Error(data.error || "Unable to revoke invitation.");
         currentInvitationId = "";
         result.hidden = true;
-        status.style.color = "#067647";
+        status.style.color = "#126b34";
         status.textContent = "Invitation revoked. Its signup link can no longer be used.";
       } catch (error) {
         status.style.color = "#b42318";
@@ -99,10 +99,10 @@
       field.select();
       try {
         await navigator.clipboard.writeText(field.value);
-        status.style.color = "#067647";
+        status.style.color = "#126b34";
         status.textContent = "Signup link copied.";
       } catch {
-        status.style.color = "#b54708";
+        status.style.color = "#855800";
         status.textContent = "Select the link and copy it manually.";
       }
     });

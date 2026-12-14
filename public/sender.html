@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
   <title>Sender settings · Simple Mailer</title>
   <link rel="stylesheet" href="/static/theme.css">
 </head>
@@ -148,10 +148,10 @@
         });
         render(config);
         message.textContent = "Sender settings saved. Refresh Brevo verification before sending.";
-        message.style.color = "#1f6843";
+        message.style.color = "#126b34";
       } catch (error) {
         message.textContent = error instanceof Error ? error.message : "Unable to save sender settings.";
-        message.style.color = "#9a302b";
+        message.style.color = "#b42318";
       } finally {
         saveButton.disabled = false;
       }
@@ -163,10 +163,10 @@
       try {
         render(await request("/api/sender/verification/refresh", "POST"));
         message.textContent = "Brevo verification status refreshed.";
-        message.style.color = "#1f6843";
+        message.style.color = "#126b34";
       } catch (error) {
         message.textContent = error instanceof Error ? error.message : "Unable to refresh verification.";
-        message.style.color = "#9a302b";
+        message.style.color = "#b42318";
       } finally {
         refreshButton.disabled = false;
       }
