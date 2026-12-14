@@ -25,7 +25,7 @@
       </section>
       <section id="verification" hidden>
         <label for="code">Verification code</label>
-        <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+        <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required disabled>
         <button id="verify" type="button">Verify email and create account</button>
         <button id="back" class="secondary" type="button">Back</button>
       </section>
@@ -63,6 +63,7 @@
         pendingEmail = $("email").value.trim();
         $("details").hidden = true;
         $("verification").hidden = false;
+        $("code").disabled = false;
         $("heading").textContent = "Check your email";
         $("intro").textContent = "Enter the six-digit code we sent to " + pendingEmail + ".";
         status.textContent = "Verification code sent. It expires in 10 minutes.";
@@ -94,6 +95,7 @@
 
     $("back").addEventListener("click", () => {
       $("verification").hidden = true;
+      $("code").disabled = true;
       $("details").hidden = false;
       $("heading").textContent = "Create your account";
       $("intro").textContent = "Sign up with your name, email and password. We'll email you a verification code.";
