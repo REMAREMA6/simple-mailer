@@ -176,7 +176,8 @@ test("individual preview accepts multiple pasted addresses, removes duplicates a
     recipientEmail: "one@example.com, SECOND@example.org\nsecond@example.org,blocked@example.com",
     replyToEmail: "reply@example.net",
     subject: "Subject",
-    bodyText: "Body"
+    bodyText: "Body",
+    includeUnsubscribeLink: true
   });
   assert.deepEqual(
     preview.recipients.map((recipient) => recipient.email),
@@ -296,7 +297,7 @@ test("bulk preview preserves duplicate occurrences, excludes suppressed recipien
   assert.equal(preview.excludedRecipients[0]?.reason, "Suppressed: unsubscribe");
   assert.equal(preview.messageCount, 2);
   assert.equal(preview.separateMessages, true);
-  assert.match(preview.unsubscribeNote, /unique unsubscribe link/);
+  assert.match(preview.unsubscribeNote, /clean unsubscribe link/);
   assert.match(preview.sendingLimitNote, /2 separate message/);
 });
 
