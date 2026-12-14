@@ -734,7 +734,7 @@ export function buildServer(options: {
 
   app.patch<{ Params: { id: string }; Body: {
     mode?: "individual" | "bulk"; subject?: string; bodyText?: string;
-    recipientEmail?: string | null; recipientGroupIds?: string[]; replyToEmail?: string;
+    recipientEmail?: string | null; recipientGroupIds?: string[]; replyToEmail?: string; includeUnsubscribeLink?: boolean;
   } }>("/api/drafts/:id", async (request, reply) => {
     if (!options.composition) return reply.code(503).send({ error: "Drafts are unavailable." });
     try {
