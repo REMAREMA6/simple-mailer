@@ -16,11 +16,11 @@ function fakePool() {
   return { pool, calls, get releases() { return releases; } };
 }
 
-test("tenant queries set a transaction-local account id and release the client", async () => {
+test("owner queries set a transaction-local account id and release the client", async () => {
   const fake = fakePool();
   const context = new AccountContext();
   const database = new AccountScopedDatabase(fake.pool as never, context);
-  await assert.rejects(() => database.query("SELECT 1"), /authenticated account context/);
+  await assert.rejects(() => database.query("SELECT 1"), /existing owner account context/);
 
   await context.run(async () => {
     context.setAccountId("account-one");
@@ -37,7 +37,7 @@ test("tenant queries set a transaction-local account id and release the client",
   assert.equal(fake.releases, 1);
 });
 
-test("tenant transactions retain one connection until commit", async () => {
+test("owner transactions retain one connection until commit", async () => {
   const fake = fakePool();
   const context = new AccountContext();
   const database = new AccountScopedDatabase(fake.pool as never, context);
