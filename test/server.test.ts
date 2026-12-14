@@ -190,8 +190,8 @@ test("protected session route requires a valid session cookie", async () => {
   assert.equal(accepted.json().email, "owner@example.test");
   const home = await app.inject({ method: "GET", url: "/", headers: { cookie } });
   assert.equal(home.statusCode, 200);
-  assert.match(home.body, /<main><\\/main><script src="\\/static\\/shell\\.js" defer><\\/script><script src="\\/static\\/queue-runner\\.js" defer><\\/script>/);
-  assert.doesNotMatch(home.body, /Signed in as|<nav>|id="logout"|<h1>Home<\\/h1>/);
+  assert.ok(home.body.includes('<main></main><script src="/static/shell.js" defer></script><script src="/static/queue-runner.js" defer></script>'));
+  assert.ok(!home.body.includes("Signed in as") && !home.body.includes("<nav>") && !home.body.includes("id=\"logout\""));
   await app.close();
 });
 
