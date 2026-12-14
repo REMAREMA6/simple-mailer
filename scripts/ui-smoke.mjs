@@ -197,7 +197,8 @@ try {
       return route.fulfill({ status: 204, body: "" });
     }
     if (url.pathname === "/admin/api/invitations" && method === "POST") {
-      assert.equal(request.headers()["authorization"], "Bearer test-admin-key-0123456789-abcdef-0123456789");      return route.fulfill({ status: 201, json: {
+      assert.equal(request.headers()["authorization"], "Bearer test-admin-key-0123456789-abcdef-0123456789");
+      return route.fulfill({ status: 201, json: {
         id: "invite-ui-1",
         email: body.email,
         expiresAt: new Date(Date.now() + 3600000).toISOString(),
@@ -396,7 +397,8 @@ try {
     if (url.pathname.startsWith("/api/drafts/") && method === "PATCH") {
       const id = url.pathname.split("/").at(-1);
       drafts = drafts.map((draft) => draft.id === id ? {
-        ...draft,        composition_mode: body.mode,
+        ...draft,
+        composition_mode: body.mode,
         subject: body.subject,
         body_text: body.bodyText,
         recipient_email: body.recipientEmail,
@@ -595,7 +597,8 @@ try {
   await senderPage.getByLabel("Sender display name").fill("Example Operations");
   await senderPage.getByLabel("Sender email").fill("updates@example.com");
   await senderPage.getByLabel("Sending domain").fill("example.com");
-  await senderPage.getByLabel("Default Reply-To email").fill("support@example.net");  const senderSaveResponse = senderPage.waitForResponse((response) =>
+  await senderPage.getByLabel("Default Reply-To email").fill("support@example.net");
+  const senderSaveResponse = senderPage.waitForResponse((response) =>
     response.url().endsWith("/api/sender") && response.request().method() === "PUT"
   );
   await senderPage.getByRole("button", { name: "Save sender settings" }).click();
