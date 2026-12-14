@@ -75,7 +75,7 @@
         <div id="preview-status" class="status blocked">Sending blocked</div>
         <div id="preview-blocked" class="notice"></div>
         <div class="actions">
-          <button id="send-test-email" type="button" title="Send one separate message to each recipient" disabled>Send test email</button>
+          <button id="send-test-email" type="button" title="Send one separate message to each recipient" disabled>Send emails</button>
           <span id="send-result" class="muted" role="status" aria-live="polite"></span>
         </div>
         <p class="muted">No CC or BCC is used. Each recipient receives a separate plain-text message.</p>
@@ -92,6 +92,25 @@
         <h3>Subject</h3><pre id="preview-subject"></pre>
         <h3>Plain-text body</h3><pre id="preview-body"></pre>
         <p id="preview-limit-note" class="muted"></p>
+      </div>
+
+      <div id="send-progress-panel" class="panel send-progress hidden" aria-live="polite">
+        <div class="progress-header">
+          <div>
+            <h2 id="send-progress-title">Sending progress</h2>
+            <p id="send-progress-summary" class="muted">The saved operation will appear here.</p>
+          </div>
+          <strong id="send-progress-count">0 / 0</strong>
+        </div>
+        <div class="progress-track" role="progressbar" aria-label="Recipient processing progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="send-progress-bar" class="progress-fill"></div>
+        </div>
+        <p id="send-progress-stats" class="progress-stats"></p>
+        <div id="send-progress-issues" class="progress-issues"></div>
+        <div class="actions">
+          <button id="send-cancel" class="danger" type="button">Stop remaining sends</button>
+          <a href="/history">Open send history</a>
+        </div>
       </div>
     </section>
 
