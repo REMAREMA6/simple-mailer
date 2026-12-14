@@ -78,7 +78,7 @@ export function buildServer(options: {
   invitations?: Pick<InvitationService, "create" | "redeem" | "revoke">;
   invitationAdminToken?: string;
   dispatchEmailWorkflow?: (batchId: string, batchToken: string) => Promise<void>;
-  runnerBatches?: Pick<GithubRunnerBatchService, "createAndDispatch" | "claim" | "report" | "getBatchAccountId">;
+  runnerBatches?: Pick<GithubRunnerBatchService, "createAndDispatch" | "claim" | "report" | "fail" | "getBatchAccountId">;
   publicAppUrl?: string;
   healthCheck?: () => Promise<unknown>;
   production?: boolean;
@@ -113,7 +113,7 @@ export function buildServer(options: {
       || (pathname === "/auth/signup" && request.method === "POST")
       || (pathname === "/auth/signup/request-code" && request.method === "POST")
       || (pathname === "/auth/signup/verify" && request.method === "POST")
-      || (request.method === "POST" && /^\/api\/internal\/github-runner\/batches\/[0-9a-f-]+\/(claim|report)$/.test(pathname))) return;
+      || (request.method === "POST" && /^\/api\/internal\/github-runner\/batches\/[0-9a-f-]+\/(claim|report|fail)$/.test(pathname))) return;
 
     if ((request.method === "GET" && /^\/unsubscribe\/[^/]+$/.test(pathname))
       || (request.method === "POST" && /^\/unsubscribe\/[^/]+\/confirm$/.test(pathname))) return;
@@ -528,6 +528,24 @@ export function buildServer(options: {
       return reply.header("Cache-Control", "no-store").send(payload);
     } catch {
       return reply.code(401).send({ error: "Invalid or expired batch hand-off." });
+    }
+  });
+
+  app.post<{ Params: { id: string } }>("/api/internal/github-runner/batches/:id/fail", async (request, reply) => {
+    if (!options.runnerBatches || !options.accountContext) return reply.code(503).send({ error: "GitHub sender failure reporting is unavailable." });
+    const authorization = request.headers.authorization ?? "";
+    const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    try {
+      const accountId = await options.runnerBatches.getBatchAccountId(request.params.id, token);
+      if (!accountId) return reply.code(409).send({ error: "The runner batch is already finalized or its session expired." });
+      return await options.accountContext.run(async () => {
+        options.accountContext!.setAccountId(accountId);
+        const result = await options.runnerBatches!.fail(request.params.id, token);
+        await options.runnerBatches!.createAndDispatch(result.accountId, result.operationId);
+        return reply.header("Cache-Control", "no-store").send({ recorded: true, operationId: result.operationId });
+      });
+    } catch {
+      return reply.code(409).send({ error: "The batch could not be marked as interrupted." });
     }
   });
 
