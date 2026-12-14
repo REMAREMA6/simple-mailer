@@ -403,6 +403,45 @@ test("administrator invitation page is non-cacheable and does not expose the adm
 
 
 
+test("CSV import preview accepts the documented 2 MB CSV range", async () => {
+  let receivedBytes = 0;
+  const app = buildServer({
+    auth: {
+      login: async () => { throw new Error("Not used."); },
+      authenticate: async () => ({ id: "session", account_id: "account", email: "owner@example.invalid" }),
+      logout: async () => {}
+    },
+    recipients: {
+      async previewImport(csvText: string) {
+        receivedBytes = Buffer.byteLength(csvText, "utf8");
+        return {
+          totalRows: 1,
+          validCount: 1,
+          duplicateCount: 0,
+          invalidCount: 0,
+          eligibleIfAllowed: 1,
+          eligibleIfRejected: 1,
+          rows: []
+        };
+      }
+    } as never
+  });
+  const csvText = "Email,Name\n"
+    + Array.from({ length: 40_000 }, (_, index) => `user${index}@example.com,Person ${index}`).join("\n")
+    + "\n";
+  const bytes = Buffer.byteLength(csvText, "utf8");
+  assert.ok(bytes > 1024 * 1024, "test CSV must exceed Fastify's 1 MiB default");
+  assert.ok(bytes < 2 * 1024 * 1024, "test CSV must stay inside the documented 2 MB limit");
+  const response = await app.inject({
+    method: "POST",
+    url: "/api/groups/import/preview",
+    payload: { csvText }
+  });
+  assert.equal(response.statusCode, 200);
+  assert.equal(receivedBytes, bytes, "the route must pass the full CSV to the parser");
+  await app.close();
+});
+
 test("administrator invitation API fails closed when the admin key is missing or too short", async () => {
   let createCalls = 0;
   const invitations = {

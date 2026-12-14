@@ -33,6 +33,7 @@ declare module "fastify" {
 }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+const CSV_ROUTE_BODY_LIMIT = 4 * 1024 * 1024;
 
 export function buildServer(options: {
   auth: Pick<AuthService, "login" | "authenticate" | "logout">;
@@ -704,19 +705,24 @@ export function buildServer(options: {
     }
   });
 
-  app.post<{ Body: { csvText?: string } }>("/api/groups/import/preview", async (request, reply) => {
-    if (!options.recipients) return reply.code(503).send({ error: "Recipient import is unavailable." });
-    try {
-      return options.recipients.previewImport(request.body?.csvText ?? "");
-    } catch (error) {
-      if (error instanceof RecipientError) return reply.code(error.statusCode).send({ error: error.message });
-      request.log.error({ err: error }, "CSV preview failed.");
-      return reply.code(500).send({ error: "Unable to preview recipient CSV." });
+  app.post<{ Body: { csvText?: string } }>(
+    "/api/groups/import/preview",
+    { bodyLimit: CSV_ROUTE_BODY_LIMIT },
+    async (request, reply) => {
+      if (!options.recipients) return reply.code(503).send({ error: "Recipient import is unavailable." });
+      try {
+        return options.recipients.previewImport(request.body?.csvText ?? "");
+      } catch (error) {
+        if (error instanceof RecipientError) return reply.code(error.statusCode).send({ error: error.message });
+        request.log.error({ err: error }, "CSV preview failed.");
+        return reply.code(500).send({ error: "Unable to preview recipient CSV." });
+      }
     }
-  });
+  );
 
   app.post<{ Body: { groupName?: string; description?: string | null; csvText?: string; duplicatePolicy?: "allow" | "reject" } }>(
     "/api/groups/import",
+    { bodyLimit: CSV_ROUTE_BODY_LIMIT },
     async (request, reply) => {
       if (!options.recipients) return reply.code(503).send({ error: "Recipient import is unavailable." });
       try {
