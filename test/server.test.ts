@@ -324,44 +324,24 @@ test("administrator invitation page is disabled", async () => {
   await app.close();
 });
 
-test("administrator invitation API fails closed when the admin key is missing or too short", async () => {
+test("administrator invitation API remains disabled regardless of admin key", async () => {
   let createCalls = 0;
-  const invitations = {
-    async redeem() {},
-    async create() {
-      createCalls += 1;
-      return { id: "invite-1", email: "client@example.test", token: "a".repeat(43), expiresAt: new Date(Date.now() + 3600000) };
-    },
-    async revoke() { return true; }
-  };
-
-  const missingKeyApp = buildServer({
+  const app = buildServer({
     auth: fakeAuth(),
+    invitationAdminToken: "k".repeat(64),
     publicAppUrl: "https://simple-mailer.example.test",
-    invitations
+    invitations: {
+      async redeem() {},
+      async create() { createCalls += 1; throw new Error("Must not be called."); },
+      async revoke() { throw new Error("Must not be called."); }
+    }
   });
-  const missingKey = await missingKeyApp.inject({
-    method: "POST",
-    url: "/admin/api/invitations",
+  const response = await app.inject({
+    method: "POST", url: "/admin/api/invitations",
     headers: { authorization: "Bearer " + "k".repeat(64) },
     payload: { email: "client@example.test", ttlHours: 72 }
   });
-  assert.equal(missingKey.statusCode, 503);
-  await missingKeyApp.close();
-
-  const shortKeyApp = buildServer({
-    auth: fakeAuth(),
-    invitationAdminToken: "too-short",
-    publicAppUrl: "https://simple-mailer.example.test",
-    invitations
-  });
-  const shortKey = await shortKeyApp.inject({
-    method: "POST",
-    url: "/admin/api/invitations",
-    headers: { authorization: "Bearer too-short" },
-    payload: { email: "client@example.test", ttlHours: 72 }
-  });
-  assert.equal(shortKey.statusCode, 503);
+  assert.equal(response.statusCode, 404);
   assert.equal(createCalls, 0);
-  await shortKeyApp.close();
+  await app.close();
 });
