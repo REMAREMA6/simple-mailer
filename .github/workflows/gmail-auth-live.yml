@@ -8,6 +8,10 @@ on:
       - "test/gmail-smtp-live.test.ts"
       - ".github/workflows/gmail-auth-live.yml"
   workflow_dispatch:
+  push:
+    branches: [vercel]
+    paths:
+      - "test/gmail-smtp-live.test.ts"
 
 permissions:
   contents: read
