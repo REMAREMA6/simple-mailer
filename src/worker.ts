@@ -39,7 +39,7 @@ async function main(): Promise<void> {
   const pollIntervalMs = boundedInteger(process.env.BULK_WORKER_POLL_MS, 5000, 1000, 60000);
   const batchLimit = boundedInteger(process.env.BULK_WORKER_BATCH_LIMIT, 50, 1, 50);
   const operationLimit = boundedInteger(process.env.BULK_WORKER_OPERATION_LIMIT, 10, 1, 100);
-  const dailyLimit = boundedInteger(process.env.GMAIL_DAILY_SEND_LIMIT, 500, 1, 10000);
+  const dailyLimit = boundedInteger(process.env.GMAIL_DAILY_SEND_LIMIT, 480, 1, 10000);
   const sendingEnabled = isWorkerSendingEnabled(process.env);
   const workerId = process.env.BULK_WORKER_ID?.trim() || randomUUID();
 
