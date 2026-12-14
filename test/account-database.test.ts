@@ -7,7 +7,7 @@ function fakePool() {
   let releases = 0;
   const client = {
     async query(sql: string, values?: unknown[]) {
-      calls.push({ sql: typeof sql === "string" ? sql : JSON.stringify(sql), values });
+      calls.push({ sql: typeof sql === "string" ? sql : JSON.stringify(sql), ...(values ? { values } : {}) });
       return { rows: [], rowCount: 0, command: "SELECT", oid: 0, fields: [] };
     },
     release() { releases += 1; }
