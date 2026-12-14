@@ -287,7 +287,8 @@ test("bulk preview preserves duplicate occurrences, excludes suppressed recipien
     recipientGroupIds: [GROUP_A],
     replyToEmail: "reply@example.net",
     subject: "Group subject",
-    bodyText: "Same body for everyone"
+    bodyText: "Same body for everyone",
+    includeUnsubscribeLink: true
   });
   assert.equal(preview.recipients.length, 2);
   assert.equal(preview.recipients[0]?.email, "one@example.com");
