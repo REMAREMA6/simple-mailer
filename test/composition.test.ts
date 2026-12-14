@@ -83,6 +83,7 @@ class FakeCompositionRepository implements CompositionRepository {
       recipient_email: input.recipientEmail,
       recipient_group_ids: input.recipientGroupIds,
       reply_to_email: input.replyToEmail,
+      include_unsubscribe_link: input.includeUnsubscribeLink,
       created_at: new Date(),
       updated_at: new Date()
     };
@@ -100,6 +101,7 @@ class FakeCompositionRepository implements CompositionRepository {
       recipient_email: input.recipientEmail,
       recipient_group_ids: input.recipientGroupIds,
       reply_to_email: input.replyToEmail,
+      include_unsubscribe_link: input.includeUnsubscribeLink,
       updated_at: new Date()
     };
     return this.drafts[index]!;
@@ -187,6 +189,18 @@ test("individual preview accepts multiple pasted addresses, removes duplicates a
   assert.equal(preview.excludedRecipients[0]?.reason, "Suppressed: unsubscribe");
 });
 
+
+test("unsubscribe is optional in preview and remains off unless selected", async () => {
+  const service = new CompositionService(new FakeCompositionRepository());
+  const base = { mode: "individual" as const, recipientEmail: "one@example.com", replyToEmail: "reply@example.net", subject: "Subject", bodyText: "Body" };
+  const ordinary = await service.preview(base);
+  assert.equal(ordinary.includeUnsubscribeLink, false);
+  assert.match(ordinary.unsubscribeNote, /No unsubscribe link/);
+  const optedIn = await service.preview({ ...base, includeUnsubscribeLink: true });
+  assert.equal(optedIn.includeUnsubscribeLink, true);
+  assert.match(optedIn.unsubscribeNote, /clean unsubscribe link/);
+});
+
 test("individual preview rejects an invalid address in a pasted list", async () => {
   const service = new CompositionService(new FakeCompositionRepository());
   await assert.rejects(
@@ -211,8 +225,10 @@ test("individual drafts store and restore multiple pasted addresses", async () =
     recipientEmail: "one@example.com\nTWO@example.org",
     replyToEmail: "",
     subject: "",
-    bodyText: ""
+    bodyText: "",
+    includeUnsubscribeLink: true
   });
+  assert.equal(draft.include_unsubscribe_link, true);
   assert.equal(draft.recipient_email, "one@example.com\ntwo@example.org");
   assert.equal((await service.getDraft(draft.id)).recipient_email, "one@example.com\ntwo@example.org");
   await service.updateDraft(draft.id, {
