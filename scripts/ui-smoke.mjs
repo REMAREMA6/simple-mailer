@@ -627,7 +627,7 @@ try {
   composePage.on("dialog", (dialog) => dialog.accept());
   await composePage.goto(baseUrl + "/compose");
   await composePage.getByRole("heading", { name: "Compose a message" }).waitFor();
-  assert.deepEqual(await composePage.locator(".actions").first().locator("button").allTextContents(), ["Draft", "Template", "Review & Send"], "Compose must expose exactly Draft, Template and Review & Send.");
+  assert.deepEqual(await composePage.locator("#compose-panel .actions").first().locator("button").allTextContents(), ["Draft", "Template", "Review & Send"], "Compose must expose exactly Draft, Template and Review & Send.");
   // Keep the composition surface plain-text only: no attachment, rich-text or embedded editor controls.
   assert.equal(await composePage.locator('input[type="file"]').count(), 0, "Composition must not expose attachment controls.");
   assert.equal(await composePage.locator('[contenteditable="true"], iframe').count(), 0, "Composition must not expose HTML or rich-text editing controls.");
