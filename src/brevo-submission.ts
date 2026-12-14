@@ -51,13 +51,17 @@ export function parseTestRecipientAllowlist(value?: string): ReadonlySet<string>
 export class BrevoSubmissionService {
   constructor(
     private readonly sender: SenderReadiness,
-    private readonly apiKey: string | undefined,
+    private readonly apiKey: string | (() => Promise<string | undefined>) | undefined,
     private readonly allowedRecipients: ReadonlySet<string>,
     private readonly fetcher: FetchLike = fetch
   ) {}
 
+  private async resolveApiKey(): Promise<string | undefined> {
+    return typeof this.apiKey === "function" ? this.apiKey() : this.apiKey;
+  }
+
   /** Preflight a complete queued batch before it is durably accepted. */
-  assertRecipientsAllowed(recipients: BrevoRecipient[]): BrevoRecipient[] {
+  async assertRecipientsAllowed(recipients: BrevoRecipient[]): Promise<BrevoRecipient[]> {
     if (!Array.isArray(recipients) || recipients.length === 0 || recipients.length > 5000) {
       throw new BrevoSubmissionError(400, "Between 1 and 5000 recipients are required.");
     }
@@ -71,7 +75,7 @@ export class BrevoSubmissionService {
     if (normalized.some((recipient) => !this.allowedRecipients.has(recipient.email))) {
       throw new BrevoSubmissionError(403, "The operation contains a recipient outside the configured test allowlist.");
     }
-    if (!this.apiKey?.trim()) throw new BrevoSubmissionError(503, "Brevo sending is unavailable because the API key is not configured.");
+    if (!(await this.resolveApiKey())?.trim()) throw new BrevoSubmissionError(503, "Brevo sending is unavailable because this account has no Brevo API key configured.");
     return normalized;
   }
 
@@ -111,8 +115,9 @@ export class BrevoSubmissionService {
     if (blocked.length) {
       throw new BrevoSubmissionError(403, "The operation contains a recipient outside the configured test allowlist.");
     }
-    if (!this.apiKey?.trim()) {
-      throw new BrevoSubmissionError(503, "Brevo sending is unavailable because the API key is not configured.");
+    const apiKey = await this.resolveApiKey();
+    if (!apiKey?.trim()) {
+      throw new BrevoSubmissionError(503, "Brevo sending is unavailable because this account has no Brevo API key configured.");
     }
 
     let senderConfig: SenderConfig;
@@ -154,7 +159,7 @@ export class BrevoSubmissionService {
           headers: {
             accept: "application/json",
             "content-type": "application/json",
-            "api-key": this.apiKey.trim()
+            "api-key": apiKey.trim()
           },
           body: JSON.stringify(payload)
         });
