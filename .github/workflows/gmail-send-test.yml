@@ -1,0 +1,53 @@
+name: Gmail SMTP delivery test
+
+on:
+  push:
+    branches:
+      - test/gmail-smtp-delivery
+    paths:
+      - .github/workflows/gmail-send-test.yml
+
+jobs:
+  send-test-email:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Send test email through Gmail SMTP
+        env:
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: |
+          python - <<'PY'
+          import os
+          import smtplib
+          from email.message import EmailMessage
+
+          sender = "rema6rema6rema6@gmail.com"
+          recipient = "victormakuo2002@gmail.com"
+          password = os.environ.get("GMAIL_APP_PASSWORD", "")
+
+          if not password:
+              raise SystemExit("GMAIL_APP_PASSWORD secret is missing or unavailable to this workflow.")
+
+          message = EmailMessage()
+          message["From"] = sender
+          message["To"] = recipient
+          message["Subject"] = "Simple Mailer Gmail SMTP test"
+          message.set_content(
+              "This is a test email sent by the Simple Mailer GitHub Actions experiment "
+              "using Gmail SMTP authentication."
+          )
+
+          try:
+              with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
+                  server.ehlo()
+                  server.starttls()
+                  server.ehlo()
+                  server.login(sender, password.replace(" ", ""))
+                  refused = server.send_message(message)
+                  if refused:
+                      raise RuntimeError(f"Recipient refused: {refused}")
+              print(f"SMTP accepted the test email for delivery to {recipient}.")
+          except Exception as exc:
+              print(f"Email send failed: {type(exc).__name__}: {exc}")
+              raise
+          PY
