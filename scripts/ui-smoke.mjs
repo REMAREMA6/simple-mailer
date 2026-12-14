@@ -548,48 +548,40 @@ try {
   await captureScreenshot(page, "home-compact-desktop.png");
   const homeCompactOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(homeCompactOverflow, false, "Home dashboard should not overflow at compact desktop width.");
-  // Private signup and administrator invitation screens.
-  await page.goto(baseUrl + "/signup");
-  await page.locator("#signup").waitFor({ state: "hidden" });
-  await page.getByText("This signup link is missing or invalid.").waitFor();
-  await page.goto("about:blank");
-  await page.goto(baseUrl + "/signup#token=" + "a".repeat(43));
-  await page.waitForTimeout(100);
-  const signupState = await page.evaluate(() => ({
-    href: location.href,
-    hash: location.hash,
-    formHidden: document.querySelector("#signup")?.hidden,
-    status: document.querySelector("#status")?.textContent
-  }));
-  assert.equal(signupState.formHidden, false, "Valid signup token was not accepted by the page: " + JSON.stringify(signupState));
-  assert.equal(new URL(page.url()).hash, "", "Signup token must be removed from the visible browser URL.");
+  // Public email-code signup and optional Gmail onboarding.
+  const signupPage = await context.newPage();
+  signupPage.on("pageerror", (error) => pageErrors.push(error.message));
+  await signupPage.goto(baseUrl + "/signup");
+  await signupPage.getByRole("heading", { name: "Create your account" }).waitFor();
+  await signupPage.getByLabel("Your name").fill("New Client");
+  await signupPage.getByLabel("Email address").fill("new-client@example.test");
+  await signupPage.getByLabel("Create a password").fill("a-strong-test-password");
+  await signupPage.getByRole("button", { name: "Send verification code" }).click();
+  await signupPage.getByRole("heading", { name: "Check your email" }).waitFor();
+  await signupPage.getByLabel("Verification code").fill("123456");
+  await signupPage.getByRole("button", { name: "Verify email and create account" }).click();
+  await signupPage.waitForURL("**/onboarding");
+  await signupPage.getByRole("heading", { name: "Set up your sending profile" }).waitFor();
+  await signupPage.getByLabel("Your name").fill("New Client");
+  await signupPage.getByLabel("From email (Gmail account)").fill("mailer@gmail.com");
+  await signupPage.getByLabel("Reply-To email").fill("support@example.net");
+  await signupPage.getByRole("button", { name: "Save settings" }).click();
+  await signupPage.getByText("Sender and Reply-To settings saved. Gmail connection was not changed.").waitFor();
+  await signupPage.getByText("Gmail is not connected.").waitFor();
+  await captureScreenshot(signupPage, "onboarding-desktop.png");
+  await signupPage.setViewportSize({ width: 390, height: 844 });
+  await captureScreenshot(signupPage, "onboarding-mobile.png", false);
+  const onboardingOverflow = await signupPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  assert.equal(onboardingOverflow, false, "Onboarding should not overflow horizontally on mobile.");
 
-  const adminPage = await context.newPage();
-  adminPage.on("pageerror", (error) => pageErrors.push(error.message));
-  await adminPage.goto(baseUrl + "/admin/invitations");
-  await adminPage.getByRole("heading", { name: "Create a client signup link" }).waitFor();
-  await adminPage.getByLabel("Administrator key").fill("test-admin-key-0123456789-abcdef-0123456789");
-  await adminPage.getByLabel("Person's email address").fill("client@example.test");
-  await adminPage.getByRole("button", { name: "Create one-time link" }).click();
-  await adminPage.waitForFunction(() => {
-    const createButton = document.querySelector("#create");
-    const status = document.querySelector("#status");
-    return createButton && !createButton.disabled && status && status.textContent !== "Creating invitation…";
-  });
-  assert.equal(
-    await adminPage.locator("#result").isHidden(),
-    false,
-    "Invitation creation failed: " + await adminPage.locator("#status").textContent() + "; browser errors: " + pageErrors.join(" | ")
-  );
-  assert.match(await adminPage.locator("#signup-link").inputValue(), /#token=/);
-  assert.equal(new URL(adminPage.url()).pathname, "/admin/invitations");
-  await captureScreenshot(adminPage, "admin-invitations-desktop.png");
-  await adminPage.getByRole("button", { name: "Revoke this link" }).click();
-  await adminPage.getByText("Invitation revoked. Its signup link can no longer be used.").waitFor();
-  await adminPage.setViewportSize({ width: 390, height: 844 });
-  const adminOverflow = await adminPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-  assert.equal(adminOverflow, false, "Admin invitation page should not overflow horizontally on mobile.");
-  await adminPage.close();
+  await signupPage.goto(baseUrl + "/settings/gmail");
+  await signupPage.getByRole("heading", { name: "Gmail sending settings" }).waitFor();
+  await signupPage.getByLabel("Gmail App Password").fill("mock-app-password");
+  await signupPage.getByRole("button", { name: "Save settings" }).click();
+  await signupPage.getByText("Settings saved and Gmail connection verified.").waitFor();
+  await signupPage.getByText("Connected: mailer@gmail.com").waitFor();
+  await captureScreenshot(signupPage, "gmail-settings-desktop.png");
+  await signupPage.close();
 
   // Contacts, derived groups and CSV preview/finalization.
   await page.goto(baseUrl + "/settings/recipients");
