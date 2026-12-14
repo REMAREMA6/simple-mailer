@@ -119,6 +119,25 @@ test("provider rejection is failed while server errors and network failures are 
   assert.equal(networkCalls, 1);
 });
 
+test("provider rejection reasons distinguish credentials, credits, sender, recipient, rate limits and outages", async () => {
+  const cases = [
+    { status: 401, message: "Invalid API key", state: "failed", phrase: "API key" },
+    { status: 402, message: "Insufficient credits", state: "failed", phrase: "send credits" },
+    { status: 400, message: "Sender domain is not authenticated", state: "failed", phrase: "authenticate the sending domain" },
+    { status: 400, message: "Invalid recipient secret@example.invalid", state: "failed", phrase: "recipient address" },
+    { status: 429, message: "Too many requests", state: "unknown", phrase: "rate limit" },
+    { status: 503, message: "Temporary service outage", state: "unknown", phrase: "temporary server response" }
+  ] as const;
+  for (const scenario of cases) {
+    const service = makeService(async () => new Response(JSON.stringify({ message: scenario.message }), {
+      status: scenario.status, headers: { "content-type": "application/json" }
+    }));
+    const [result] = await service.submit(baseInput);
+    assert.equal(result?.state, scenario.state, `HTTP ${scenario.status} should map to ${scenario.state}.`);
+    assert.ok(result?.reason?.includes(scenario.phrase), `HTTP ${scenario.status} should provide an actionable explanation.`);
+    assert.equal(result?.reason?.includes("secret@example.invalid"), false, "Provider error bodies must not echo recipient addresses.");
+  }
+});
 test("missing API key and unverified sender both fail before provider access", async () => {
   let calls = 0;
   const fetcher = async () => {
