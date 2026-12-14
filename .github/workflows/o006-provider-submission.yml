@@ -58,7 +58,7 @@ permissions:
 
 concurrency:
   group: o006-provider-submission-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   acceptance:
