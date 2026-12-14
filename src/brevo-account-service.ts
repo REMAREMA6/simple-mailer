@@ -17,7 +17,7 @@ export class BrevoAccountService {
 
   async verifyApiKey(apiKeyInput: string): Promise<{ connected: boolean; account?: BrevoAccountSummary; error?: string }> {
     const apiKey = apiKeyInput.trim();
-    if (!apiKey || apiKey.length > 4096 || /[\\r\\n\\u0000]/.test(apiKey)) {
+    if (!apiKey || apiKey.length > 4096 || /[\r\n\u0000]/.test(apiKey)) {
       return { connected: false, error: "Enter a valid Brevo API key." };
     }
 
