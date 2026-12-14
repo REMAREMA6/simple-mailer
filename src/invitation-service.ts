@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { Pool } from "pg";
 import { hashPassword, normalizeEmail } from "./auth.js";
+import type { BrevoCredentialCipher } from "./brevo-credential-crypto.js";
 
 export class InvitationError extends Error {
   constructor(public readonly code: "invalid" | "expired" | "used" | "email_mismatch" | "account_exists") {
@@ -25,7 +26,7 @@ function validEmail(email: string): boolean {
 }
 
 export class InvitationService {
-  constructor(private readonly pool: Pool) {}
+  constructor(private readonly pool: Pool, private readonly credentialCipher?: BrevoCredentialCipher) {}
 
   async create(emailInput: string, createdBy: string, ttlHours = 72): Promise<CreatedInvitation> {
     const email = normalizeEmail(emailInput);
@@ -41,8 +42,8 @@ export class InvitationService {
     try {
       await client.query("BEGIN");
       await client.query("SELECT pg_advisory_xact_lock(81024002)");
-      const accounts = await client.query("SELECT count(*)::int AS count FROM app_account");
-      if ((accounts.rows[0]?.count ?? 0) > 0) throw new InvitationError("account_exists");
+      const existing = await client.query("SELECT id FROM app_account WHERE email_normalized = $1 LIMIT 1", [email]);
+      if (existing.rows[0]) throw new InvitationError("account_exists");
 
       // A newly issued link supersedes any older unused link for this email.
       await client.query(
@@ -101,13 +102,24 @@ export class InvitationService {
     }
   }
 
-  async redeem(token: string, emailInput: string, password: string): Promise<void> {
+  async redeem(token: string, emailInput: string, password: string, displayNameInput = "", brevoApiKeyInput = ""): Promise<void> {
     if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new InvitationError("invalid");
     const email = normalizeEmail(emailInput);
     if (!validEmail(email)) throw new Error("A valid account email address is required.");
     if (password.length < 14 || password.length > 1024) {
       throw new Error("The password must contain at least 14 characters.");
     }
+    const displayName = displayNameInput.trim();
+    if (!displayName || displayName.length > 100 || /[\\r\\n\\u0000-\\u001f]/.test(displayName)) {
+      throw new Error("Enter a name between 1 and 100 characters.");
+    }
+    const brevoApiKey = brevoApiKeyInput.trim();
+    if (this.credentialCipher && (!brevoApiKey || brevoApiKey.length > 4096 || /[\\r\\n\\u0000]/.test(brevoApiKey))) {
+      throw new Error("A valid Brevo API key is required for this account.");
+    }
+    const encryptedCredential = brevoApiKey && this.credentialCipher
+      ? this.credentialCipher.encrypt(brevoApiKey)
+      : undefined;
 
     const client = await this.pool.connect();
     try {
@@ -129,16 +141,23 @@ export class InvitationService {
       if (row.expires_at.getTime() <= Date.now()) throw new InvitationError("expired");
       if (row.email_normalized !== email) throw new InvitationError("email_mismatch");
 
-      const existing = await client.query("SELECT count(*)::int AS count FROM app_account");
-      if ((existing.rows[0]?.count ?? 0) > 0) throw new InvitationError("account_exists");
+      const existing = await client.query("SELECT id FROM app_account WHERE email_normalized = $1 LIMIT 1 FOR UPDATE", [email]);
+      if (existing.rows[0]) throw new InvitationError("account_exists");
 
       const passwordHash = await hashPassword(password);
       const account = await client.query<{ id: string }>(
-        "INSERT INTO app_account(email, password_hash, password_changed_at) VALUES ($1, $2, now()) RETURNING id",
-        [email, passwordHash]
+        "INSERT INTO app_account(email, password_hash, password_changed_at, display_name) VALUES ($1, $2, now(), $3) RETURNING id",
+        [email, passwordHash, displayName]
       );
       const accountId = account.rows[0]?.id;
       if (!accountId) throw new Error("Client account was not created.");
+      if (encryptedCredential) {
+        await client.query(
+          `INSERT INTO account_brevo_credentials(account_id, encrypted_api_key, iv, auth_tag, key_version)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [accountId, encryptedCredential.encryptedApiKey, encryptedCredential.iv, encryptedCredential.authTag, encryptedCredential.keyVersion]
+        );
+      }
       await client.query(
         "UPDATE account_signup_invitations SET consumed_at = now() WHERE id = $1 AND consumed_at IS NULL AND revoked_at IS NULL",
         [row.id]
