@@ -2,20 +2,26 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { GmailConnectionService } from "../src/gmail-connection.js";
 
-test("Gmail credentials are verified before they are saved", async () => {
-  const calls: string[] = [];
-  let stored = false;
-  const service = new GmailConnectionService({
-    async save(accountId, email, appPassword) {
+function repository(calls: string[], state: { saved: boolean }) {
+  return {
+    async save(accountId: string, email: string, appPassword: string) {
       calls.push(`save:${accountId}:${email}:${appPassword}`);
-      stored = true;
+      state.saved = true;
     },
-    async getStatus() { return { connected: stored, email: stored ? "sender@example.com" : null, accounts: stored ? [{ id: "credential-1", email: "sender@example.com" }] : [] }; },
-    async delete() { stored = false; },
+    async getStatus() {
+      return { connected: state.saved, email: state.saved ? "sender@example.com" : null, accounts: state.saved ? [{ id: "credential-1", email: "sender@example.com" }] : [] };
+    },
+    async delete() { state.saved = false; },
     async get() { return null; },
-    async list() { return stored ? [{ id: "credential-1", email: "sender@example.com", appPassword: "secret" }] : []; },
+    async list() { return []; },
     async getById() { return null; }
-  }, {
+  };
+}
+
+test("Gmail credentials are encrypted and saved before SMTP verification", async () => {
+  const calls: string[] = [];
+  const state = { saved: false };
+  const service = new GmailConnectionService(repository(calls, state), {
     async verifyConnection(input) {
       calls.push(`verify:${input.email}:${input.appPassword}`);
       return { connected: true, email: input.email };
@@ -24,26 +30,28 @@ test("Gmail credentials are verified before they are saved", async () => {
 
   const status = await service.connect("123e4567-e89b-12d3-a456-426614174000", "Sender@Example.com", "abcd efgh ijkl mnop");
   assert.deepEqual(status, { connected: true, email: "sender@example.com", accounts: [{ id: "credential-1", email: "sender@example.com" }] });
-  assert.match(calls[0] ?? "", /^verify:/);
-  assert.match(calls[1] ?? "", /^save:/);
+  assert.match(calls[0] ?? "", /^save:/);
+  assert.match(calls[1] ?? "", /^verify:/);
 });
 
-test("Gmail credentials are not saved when SMTP authentication fails", async () => {
-  let saved = false;
-  const service = new GmailConnectionService({
-    async save() { saved = true; },
-    async getStatus() { return { connected: false, email: null, accounts: [] }; },
-    async delete() {},
-    async get() { return null; },
-    async list() { return []; },
-    async getById() { return null; }
-  }, {
-    async verifyConnection() { throw new Error("Gmail authentication failed"); }
+test("Gmail credentials remain saved when SMTP authentication fails", async () => {
+  const calls: string[] = [];
+  const state = { saved: false };
+  const service = new GmailConnectionService(repository(calls, state), {
+    async verifyConnection() {
+      calls.push("verify");
+      throw new Error("Google rejected SMTP authentication");
+    }
   });
+
   await assert.rejects(() => service.connect(
     "123e4567-e89b-12d3-a456-426614174000",
     "sender@example.com",
     "bad-password"
-  ));
-  assert.equal(saved, false);
+  ), /Google rejected SMTP authentication/);
+  assert.equal(state.saved, true, "credentials must be persisted before Gmail verification");
+  assert.match(calls[0] ?? "", /^save:/);
+  assert.equal(calls[1], "verify");
+  const status = await service.getStatus("123e4567-e89b-12d3-a456-426614174000");
+  assert.equal(status.accounts[0]?.email, "sender@example.com");
 });

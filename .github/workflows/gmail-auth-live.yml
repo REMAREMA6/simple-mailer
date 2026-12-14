@@ -1,0 +1,30 @@
+name: Real Gmail authentication (GMAIL_APP_PASSWORD)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/gmail-smtp.ts"
+      - "test/gmail-smtp-live.test.ts"
+      - ".github/workflows/gmail-auth-live.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  authenticate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+      RUN_LIVE_GMAIL_AUTH: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.19.0"
+      - name: Install dependencies
+        run: npm install --include=dev --no-audit --no-fund
+      - name: Authenticate to Gmail over SMTP (real credentials, no mock)
+        run: node --import tsx --test test/gmail-smtp-live.test.ts

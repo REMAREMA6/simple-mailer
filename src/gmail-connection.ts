@@ -9,8 +9,14 @@ export class GmailConnectionService {
 
   async connect(accountId: string, email: string, appPassword: string): Promise<GmailConnectionStatus> {
     const normalizedEmail = email.trim().toLowerCase();
-    await this.smtp.verifyConnection({ email: normalizedEmail, appPassword });
+
+    // Persist encrypted credentials first. A temporary Gmail auth failure must
+    // never discard the account the user explicitly asked us to save.
     await this.credentials.save(accountId, normalizedEmail, appPassword);
+
+    // Verify only after persistence. If Gmail rejects the credentials, the
+    // caller receives the useful error while GET status still returns the saved account.
+    await this.smtp.verifyConnection({ email: normalizedEmail, appPassword });
     return this.credentials.getStatus(accountId);
   }
 

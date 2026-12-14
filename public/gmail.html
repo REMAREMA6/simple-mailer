@@ -28,8 +28,8 @@
           <label>From email address (Gmail)</label><input type="email" data-sender-email maxlength="320" autocomplete="email" placeholder="name@gmail.com" required>
           <label>Gmail App Password (Google App Password) for this Gmail address</label><input type="password" data-sender-password maxlength="256" autocomplete="new-password" placeholder="Paste this account's 16-character App Password">
         </div></div>
-        <label for="replyToEmail">Reply-To email</label>
-        <input id="replyToEmail" type="email" maxlength="320" autocomplete="email" placeholder="replies@example.com" required>
+        <label for="replyToEmail">Reply-To email (optional)</label>
+        <input id="replyToEmail" type="email" maxlength="320" autocomplete="email" placeholder="replies@example.com">
         <div class="actions">
           <button id="save" type="submit">Save settings</button>
           <button id="disconnect" class="secondary" type="button">Disconnect all Gmail accounts</button>
@@ -48,6 +48,8 @@
   <script>
     const $ = (id) => document.getElementById(id);
     const form = $("settings-form");
+    // Use in-page validation so a blocked submit never looks like a dead button.
+    form.noValidate = true;
     if (location.pathname === "/settings/gmail") {
       document.title = "Gmail sending settings · Simple Mailer";
       $("page-heading").textContent = "Gmail sending settings";
@@ -137,7 +139,26 @@
     }
 
     form.addEventListener("submit", async event => {
-      event.preventDefault(); $("save").disabled=true; $("message").textContent="";
+      event.preventDefault();
+      const saveButton = $("save");
+      const message = $("message");
+      const originalLabel = saveButton.textContent;
+      saveButton.disabled = true;
+      saveButton.textContent = "Saving…";
+      message.textContent = "";
+      message.style.color = "#b42318";
+      const companyName = $("companyName").value.trim();
+      const displayName = $("displayName").value.trim();
+      const replyToEmail = $("replyToEmail").value.trim();
+      const showError = (text, field) => {
+        message.textContent = text;
+        if (field) { field.focus(); field.scrollIntoView({ behavior: "smooth", block: "center" }); }
+        saveButton.disabled = false;
+        saveButton.textContent = originalLabel;
+      };
+      if (!companyName) return showError("Enter your company name.", $("companyName"));
+      if (!displayName) return showError("Enter your sender display name.", $("displayName"));
+      if (replyToEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(replyToEmail)) return showError("Enter a valid Reply-To email address, or leave it blank.", $("replyToEmail"));
       const rows=[...senderForms.querySelectorAll("[data-sender-entry]")];
       const known=new Set((connection.accounts||[]).map(a=>String(a.email).toLowerCase()));
       const senders=rows.map(r=>({email:r.querySelector("[data-sender-email]").value.trim().toLowerCase(),appPassword:r.querySelector("[data-sender-password]").value.replace(/\s+/g,"")}));
@@ -145,14 +166,14 @@
       for(const x of senders){if(!/^[^\s@]+@gmail\.com$/i.test(x.email)){ $("message").textContent="Enter a valid Gmail address in every sender card.";$("message").style.color="#b42318";$("save").disabled=false;return;}if(!x.appPassword&&!known.has(x.email)){$("message").textContent="Enter the Google App Password for "+x.email+".";$("message").style.color="#b42318";$("save").disabled=false;return;}if(seen.has(x.email)){$("message").textContent="Duplicate Gmail address: "+x.email;$("save").disabled=false;return;}seen.add(x.email);}
       if(!senders.length){$("message").textContent="Add at least one Gmail sender.";$("save").disabled=false;return;}
       try{
-        await api("/api/sender","PUT",{companyName:$("companyName").value,displayName:$("displayName").value,senderEmail:senders[0].email,replyToEmail:$("replyToEmail").value,sendingDomain:"gmail.com"});
+        await api("/api/sender","PUT",{companyName,displayName,senderEmail:senders[0].email,replyToEmail,sendingDomain:"gmail.com"});
         const failed=[];
         for(let i=0;i<senders.length;i++){if(!senders[i].appPassword)continue;try{await api("/api/gmail/connection","PUT",senders[i]);rows[i].querySelector("[data-sender-password]").value="";}catch(err){failed.push(senders[i].email+": "+(err instanceof Error?err.message:"Connection failed"));}}
         connection=await api("/api/gmail/connection");renderConnection();
         $("message").textContent=failed.length?"Some accounts failed: "+failed.join(" · "):"Gmail sender accounts saved and verified.";
         $("message").style.color=failed.length?"#b42318":"#126b34";
       }catch(err){$("message").textContent=err instanceof Error?err.message:"Unable to save settings.";$("message").style.color="#b42318";}
-      finally{$("save").disabled=false;}
+      finally{saveButton.disabled=false;saveButton.textContent=originalLabel;}
     });
     $("disconnect").addEventListener("click", async () => {
       $("disconnect").disabled = true;

@@ -81,3 +81,40 @@ test("sending refuses arbitrary From addresses and header injection", async () =
   await assert.rejects(() => service.sendOne(credentials, message), /From address must match/);
   await assert.rejects(() => service.sendOne(credentials, { ...message, fromEmail: "sender@example.com", subject: "Hello\r\nBcc: x@example.net" }), /subject/);
 });
+
+test("Gmail verification preserves safe SMTP authentication diagnostics", async () => {
+  const factory: GmailTransportFactory = () => ({
+    async verify() {
+      throw Object.assign(new Error("private transport message"), {
+        code: "EAUTH", responseCode: 535, command: "AUTH PLAIN"
+      });
+    },
+    async sendMail() { throw new Error("not used"); },
+    close() {}
+  });
+  const service = new GmailSmtpService(factory);
+  await assert.rejects(
+    () => service.verifyConnection({ email: "sender@gmail.com", appPassword: "secret-app-password" }),
+    (error: unknown) => {
+      assert.match((error as Error).message, /Google rejected SMTP authentication/);
+      assert.match((error as Error).message, /EAUTH/);
+      assert.match((error as Error).message, /SMTP 535/);
+      assert.match((error as Error).message, /AUTH PLAIN/);
+      assert.doesNotMatch((error as Error).message, /secret-app-password|private transport message/);
+      return true;
+    }
+  );
+});
+
+test("Gmail verification distinguishes network failures from authentication failures", async () => {
+  const factory: GmailTransportFactory = () => ({
+    async verify() { throw Object.assign(new Error("socket timed out"), { code: "ETIMEDOUT" }); },
+    async sendMail() { throw new Error("not used"); },
+    close() {}
+  });
+  const service = new GmailSmtpService(factory);
+  await assert.rejects(
+    () => service.verifyConnection({ email: "sender@gmail.com", appPassword: "abcdefghijklmnop" }),
+    /network, DNS, or TLS connection problem/
+  );
+});
