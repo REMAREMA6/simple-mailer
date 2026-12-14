@@ -24,6 +24,7 @@ import { UnsubscribeService } from "./unsubscribe-service.js";
 import { PostgresBrevoWebhookRepository } from "./brevo-webhook-repository.js";
 import { BrevoWebhookPayloadError, BrevoWebhookService } from "./brevo-webhook-service.js";
 import { evaluateProductionSendGate } from "./production-send-gate.js";
+import type { AccountContext, AccountScopedDatabase } from "./account-database.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -54,11 +55,30 @@ export function buildServer(options: {
   healthCheck?: () => Promise<unknown>;
   production?: boolean;
   publicDir?: string;
+  accountContext?: AccountContext;
+  accountDatabase?: AccountScopedDatabase;
 }) {
   const isProduction = options.production ?? process.env.NODE_ENV === "production";
   const app = Fastify({ logger: false, trustProxy: false });
 
   app.register(cookie);
+  if (options.accountContext) {
+    app.addHook("onRequest", (_request, _reply, done) => {
+      options.accountContext!.run(() => done());
+    });
+    app.addHook("onResponse", async () => {
+      await options.accountDatabase?.cleanup();
+    });
+  }
+  app.addHook("onSend", async (request, reply, payload) => {
+    if (request.authSession) {
+      reply.header("Cache-Control", "private, no-store, max-age=0");
+      reply.header("Pragma", "no-cache");
+      reply.header("Expires", "0");
+      reply.header("Vary", "Cookie");
+    }
+    return payload;
+  });
   app.addHook("preHandler", async (request: FastifyRequest, reply: FastifyReply) => {
     const pathname = request.url.split("?")[0] ?? request.url;
 
@@ -99,6 +119,7 @@ export function buildServer(options: {
       return reply.code(401).send({ error: "Authentication required." });
     }
     request.authSession = session;
+    options.accountContext?.setAccountId(session.account_id);
   });
 
   app.register(fastifyStatic, {
@@ -889,6 +910,11 @@ export function buildServer(options: {
       return reply.redirect("/login");
     }
     request.authSession = session;
+    options.accountContext?.setAccountId(session.account_id);
+    reply.header("Cache-Control", "private, no-store, max-age=0");
+    reply.header("Pragma", "no-cache");
+    reply.header("Expires", "0");
+    reply.header("Vary", "Cookie");
     reply.type("text/html; charset=utf-8");
     return reply.send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simple Mailer</title><body><main><h1>Simple Mailer</h1><p>Signed in as ${escapeHtml(request.authSession.email)}</p><p><a href="/settings/sender">Sender settings</a> · <a href="/settings/recipients">Contacts & groups</a> · <a href="/compose">Compose</a> · <a href="/history">Send history</a></p><button id="logout">Sign out</button></main><script src="/static/queue-runner.js" defer></script><script>document.getElementById("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.href="/login";});</script></body></html>`);
   });
