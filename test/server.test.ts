@@ -99,7 +99,7 @@ test("authenticated dashboard endpoints expose Gmail connection and persisted qu
     gmailConnection: {
       async getStatus(accountId: string) {
         assert.equal(accountId, "account");
-        return { connected: true, email: "sender@example.invalid" };
+        return { connected: true, email: "sender@example.invalid", accounts: [{ id: "credential-1", email: "sender@example.invalid" }] };
       }
     } as never,
     operationalSummary: {
@@ -110,7 +110,7 @@ test("authenticated dashboard endpoints expose Gmail connection and persisted qu
   });
   const connection = await app.inject({ method: "GET", url: "/api/gmail/connection" });
   assert.equal(connection.statusCode, 200);
-  assert.deepEqual(connection.json(), { connected: true, email: "sender@example.invalid" });
+  assert.deepEqual(connection.json(), { connected: true, email: "sender@example.invalid", accounts: [{ id: "credential-1", email: "sender@example.invalid" }] });
   const summary = await app.inject({ method: "GET", url: "/api/operational-summary" });
   assert.equal(summary.statusCode, 200);
   assert.deepEqual(summary.json(), { processing: 2, waiting: 5, failedLast30Days: 1, notSentLast30Days: 3, unknownNeedsReview: 1 });
