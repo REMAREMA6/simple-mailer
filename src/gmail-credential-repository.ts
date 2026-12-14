@@ -2,13 +2,20 @@ import type { Pool } from "pg";
 import { GmailCredentialCipher, type EncryptedGmailCredential } from "./gmail-credential-crypto.js";
 
 export interface StoredGmailCredentials {
+  id: string;
   email: string;
   appPassword: string;
+}
+
+export interface GmailCredentialSummary {
+  id: string;
+  email: string;
 }
 
 export interface GmailConnectionStatus {
   connected: boolean;
   email: string | null;
+  accounts: GmailCredentialSummary[];
 }
 
 export class GmailCredentialRepository {
@@ -22,7 +29,7 @@ export class GmailCredentialRepository {
     if (!accountId || !/^[0-9a-f-]{36}$/i.test(accountId)) {
       throw new Error("An authenticated account is required.");
     }
-    if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 320) {
+    if (!/^\\S+@\\S+\\.\\S+$/.test(email) || email.length > 320) {
       throw new Error("A valid Gmail sender address is required.");
     }
     const encrypted = this.cipher.encrypt(appPassword);
@@ -30,8 +37,7 @@ export class GmailCredentialRepository {
       `INSERT INTO account_gmail_credentials(
          account_id, sender_email, encrypted_app_password, iv, auth_tag, key_version
        ) VALUES ($1, $2, $3, $4, $5, $6)
-       ON CONFLICT (account_id) DO UPDATE SET
-         sender_email = EXCLUDED.sender_email,
+       ON CONFLICT (account_id, sender_email) DO UPDATE SET
          encrypted_app_password = EXCLUDED.encrypted_app_password,
          iv = EXCLUDED.iv,
          auth_tag = EXCLUDED.auth_tag,
@@ -41,20 +47,56 @@ export class GmailCredentialRepository {
     );
   }
 
-  async get(accountId: string): Promise<StoredGmailCredentials | null> {
+  async list(accountId: string): Promise<StoredGmailCredentials[]> {
     if (!accountId || !/^[0-9a-f-]{36}$/i.test(accountId)) {
       throw new Error("An authenticated account is required.");
     }
     const result = await this.pool.query<{
+      id: string;
       sender_email: string;
       encrypted_app_password: string;
       iv: string;
       auth_tag: string;
       key_version: number;
     }>(
-      `SELECT sender_email, encrypted_app_password, iv, auth_tag, key_version
-       FROM account_gmail_credentials WHERE account_id = $1 LIMIT 1`,
+      `SELECT id, sender_email, encrypted_app_password, iv, auth_tag, key_version
+       FROM account_gmail_credentials
+       WHERE account_id = $1
+       ORDER BY created_at, id`,
       [accountId]
+    );
+    return result.rows.map((row) => {
+      const encrypted: EncryptedGmailCredential = {
+        ciphertext: row.encrypted_app_password,
+        iv: row.iv,
+        authTag: row.auth_tag,
+        keyVersion: row.key_version as 1
+      };
+      return { id: row.id, email: row.sender_email, appPassword: this.cipher.decrypt(encrypted) };
+    });
+  }
+
+  async get(accountId: string): Promise<StoredGmailCredentials | null> {
+    return (await this.list(accountId))[0] ?? null;
+  }
+
+  async getById(accountId: string, credentialId: string): Promise<StoredGmailCredentials | null> {
+    if (!accountId || !/^[0-9a-f-]{36}$/i.test(accountId) || !/^[0-9a-f-]{36}$/i.test(credentialId)) {
+      throw new Error("An authenticated Gmail credential is required.");
+    }
+    const result = await this.pool.query<{
+      id: string;
+      sender_email: string;
+      encrypted_app_password: string;
+      iv: string;
+      auth_tag: string;
+      key_version: number;
+    }>(
+      `SELECT id, sender_email, encrypted_app_password, iv, auth_tag, key_version
+       FROM account_gmail_credentials
+       WHERE account_id = $1 AND id = $2
+       LIMIT 1`,
+      [accountId, credentialId]
     );
     const row = result.rows[0];
     if (!row) return null;
@@ -64,21 +106,34 @@ export class GmailCredentialRepository {
       authTag: row.auth_tag,
       keyVersion: row.key_version as 1
     };
-    return { email: row.sender_email, appPassword: this.cipher.decrypt(encrypted) };
+    return { id: row.id, email: row.sender_email, appPassword: this.cipher.decrypt(encrypted) };
   }
 
   async getStatus(accountId: string): Promise<GmailConnectionStatus> {
-    const result = await this.pool.query<{ sender_email: string }>(
-      "SELECT sender_email FROM account_gmail_credentials WHERE account_id = $1 LIMIT 1",
-      [accountId]
-    );
-    const email = result.rows[0]?.sender_email ?? null;
-    return { connected: Boolean(email), email };
-  }
-
-  async delete(accountId: string): Promise<void> {
     if (!accountId || !/^[0-9a-f-]{36}$/i.test(accountId)) {
       throw new Error("An authenticated account is required.");
+    }
+    const result = await this.pool.query<{ id: string; sender_email: string }>(
+      `SELECT id, sender_email
+       FROM account_gmail_credentials
+       WHERE account_id = $1
+       ORDER BY created_at, id`,
+      [accountId]
+    );
+    const accounts = result.rows.map((row) => ({ id: row.id, email: row.sender_email }));
+    return { connected: accounts.length > 0, email: accounts[0]?.email ?? null, accounts };
+  }
+
+  async delete(accountId: string, emailInput?: string): Promise<void> {
+    if (!accountId || !/^[0-9a-f-]{36}$/i.test(accountId)) {
+      throw new Error("An authenticated account is required.");
+    }
+    if (emailInput?.trim()) {
+      await this.pool.query(
+        "DELETE FROM account_gmail_credentials WHERE account_id = $1 AND sender_email = $2",
+        [accountId, emailInput.trim().toLowerCase()]
+      );
+      return;
     }
     await this.pool.query("DELETE FROM account_gmail_credentials WHERE account_id = $1", [accountId]);
   }
