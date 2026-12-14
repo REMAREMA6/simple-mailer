@@ -302,7 +302,11 @@ export function buildServer(options: {
       ]);
       return reply.type("text/html; charset=utf-8").send(renderServerState(html, {
         sender: sender ?? null,
-        brevoAccount: brevoAccount ?? { connected: false }
+        brevoAccount: brevoAccount ?? { connected: false },
+        productionGate: (() => {
+          const gate = evaluateProductionSendGate(process.env);
+          return { mode: gate.mode, liveSendingEnabled: gate.liveSendingEnabled, canEnableLiveSending: gate.canEnableLiveSending, testSendingConfigured: gate.testSendingConfigured, blockers: gate.blockers };
+        })()
       }));
     } catch (error) {
       request.log.error({ err: error }, "Server rendering sender settings failed.");
