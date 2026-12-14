@@ -368,7 +368,7 @@ export function buildServer(options: {
           subject: typeof request.body?.subject === "string" ? request.body.subject : "",
           textContent: typeof request.body?.textContent === "string" ? request.body.textContent : "",
           replyToEmail: typeof request.body?.replyToEmail === "string" ? request.body.replyToEmail : "",
-          includeUnsubscribeLink: request.body?.includeUnsubscribeLink !== false
+          includeUnsubscribeLink: request.body?.includeUnsubscribeLink === true
         });
         return reply.code(201).send({ operationId: operation.id, status: operation.status, recipientTotal: operation.recipient_total });
       } catch (error) {
