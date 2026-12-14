@@ -19,6 +19,7 @@ import { PostgresSendOperationRepository } from "./send-operation-repository.js"
 type DurableRecipientInput = { email: string; name?: string; occurrenceKey?: string; contactId?: string };
 import { DurableBulkExecutionService } from "./durable-bulk-execution.js";
 import { PostgresUnsubscribeRepository } from "./unsubscribe-repository.js";
+import { startGmailWorker } from "./worker.js";
 import { UnsubscribeService } from "./unsubscribe-service.js";
 import { GmailConnectionService } from "./gmail-connection.js";
 import { GmailCredentialCipher } from "./gmail-credential-crypto.js";
@@ -1147,10 +1148,15 @@ async function main() {
   const host = process.env.HOST ?? "0.0.0.0";
   await app.listen({ port, host });
 
+  if (process.env.GMAIL_SENDING_ENABLED === "true") {
+    void startGmailWorker().catch((error: unknown) => {
+      console.error("Background Gmail worker failed.", error instanceof Error ? error.message : "Unknown worker error.");
+    });
+  }
+
   const shutdown = async () => {
     await app.close();
     await Promise.all([pool.end(), appPool.end()]);
-    process.exit(0);
   };
   process.once("SIGTERM", shutdown);
   process.once("SIGINT", shutdown);
