@@ -79,11 +79,13 @@ jobs:
           import pg from "pg";
           const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: true } });
           try {
-            const sql = await readFile("db/migrations/0022_single_owner_account_defaults.sql", "utf8");
-            await pool.query(sql);
-            const result = await pool.query("SELECT version FROM schema_migrations WHERE version = '0022_single_owner_account_defaults'");
-            if (result.rowCount !== 1) throw new Error("Single-owner defaults migration was not recorded.");
-            console.log("Verified single-owner account defaults migration.");
+            for (const migration of ["0022_single_owner_account_defaults.sql", "0023_single_owner_webhook_idempotency.sql"]) {
+              const sql = await readFile(`db/migrations/${migration}`, "utf8");
+              await pool.query(sql);
+            }
+            const result = await pool.query("SELECT version FROM schema_migrations WHERE version = ANY($1::text[])", [["0022_single_owner_account_defaults", "0023_single_owner_webhook_idempotency"]]);
+            if (result.rowCount !== 2) throw new Error("Single-owner compatibility migrations were not recorded.");
+            console.log("Verified single-owner compatibility migrations.");
           } finally { await pool.end(); }
           NODE
       - name: Run worker, recovery, suppression, webhook and history acceptance
