@@ -33,6 +33,7 @@ declare module "fastify" {
 }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+const HTML_CONTENT_SECURITY_POLICY = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
 
 export function buildServer(options: {
   auth: Pick<AuthService, "login" | "authenticate" | "logout">;
@@ -67,7 +68,7 @@ export function buildServer(options: {
 
     if ((pathname === "/health" && request.method === "GET")
       || (pathname === "/" && request.method === "GET")
-      || (request.method === "GET" && (pathname === "/static/theme.css" || /^\/static\/(fonts\/[a-z0-9-]+\.woff2|img\/[a-z0-9-]+\.jpg)$/.test(pathname)))
+      || (request.method === "GET" && (pathname === "/static/theme.css" || pathname === "/static/favicon.svg" || /^\/static\/(fonts\/[a-z0-9-]+\.woff2|img\/[a-z0-9-]+\.jpg)$/.test(pathname)))
       || (pathname === "/login" && request.method === "GET")
       || (pathname === "/signup" && request.method === "GET")
       || (pathname === "/admin/invitations" && request.method === "GET")
@@ -102,6 +103,18 @@ export function buildServer(options: {
       return reply.code(401).send({ error: "Authentication required." });
     }
     request.authSession = session;
+  });
+
+  app.addHook("onSend", async (_request, reply, payload) => {
+    const contentType = String(reply.getHeader("content-type") ?? "");
+    if (!contentType.startsWith("text/html")) return payload;
+    const cacheControl = String(reply.getHeader("Cache-Control") ?? "");
+    if (!cacheControl || /(?:^|,\s*)public\b/i.test(cacheControl)) reply.header("Cache-Control", "no-store");
+    if (!reply.hasHeader("Content-Security-Policy")) reply.header("Content-Security-Policy", HTML_CONTENT_SECURITY_POLICY);
+    if (!reply.hasHeader("X-Content-Type-Options")) reply.header("X-Content-Type-Options", "nosniff");
+    if (!reply.hasHeader("X-Frame-Options")) reply.header("X-Frame-Options", "DENY");
+    if (!reply.hasHeader("Referrer-Policy")) reply.header("Referrer-Policy", "no-referrer");
+    return payload;
   });
 
   app.register(fastifyStatic, {

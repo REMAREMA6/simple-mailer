@@ -168,9 +168,12 @@
       return result;
     }
 
-    function setMessage(id, message, success = false) {
-      $(id).textContent = message;
-      $(id).style.color = success ? "#126b34" : "#b42318";
+    function setMessage(id, message, success = false, kind = "") {
+      const target = $(id);
+      target.textContent = message;
+      target.style.color = success ? "#126b34" : "#b42318";
+      if (kind) target.dataset.kind = kind;
+      else delete target.dataset.kind;
     }
 
     function node(tag, text, className) {
@@ -180,13 +183,54 @@
       return result;
     }
 
+    let reviewReturnFocus = null;
+
     function closeReview() {
       const dialog = $("review-modal");
       if (dialog?.open) dialog.close();
     }
+
+    function reviewFocusableElements(dialog) {
+      return [...dialog.querySelectorAll(
+        'button:not([disabled]), a[href]:not([tabindex="-1"]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )].filter((element) => element.getClientRects().length > 0);
+    }
+
+    function trapReviewFocus(event) {
+      if (event.key !== "Tab") return;
+      const dialog = $("review-modal");
+      if (!dialog.open) return;
+      const focusable = reviewFocusableElements(dialog);
+      if (!focusable.length) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!dialog.contains(document.activeElement)) {
+        event.preventDefault();
+        first.focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
     $("close-review").addEventListener("click", closeReview);
     $("review-modal").addEventListener("click", (event) => {
       if (event.target === $("review-modal")) closeReview();
+    });
+    $("review-modal").addEventListener("keydown", trapReviewFocus);
+    $("review-modal").addEventListener("close", () => {
+      const target = reviewReturnFocus && document.contains(reviewReturnFocus)
+        ? reviewReturnFocus
+        : $("start-send-review");
+      reviewReturnFocus = null;
+      target?.focus();
     });
 
     function tab(name) {
@@ -224,6 +268,7 @@
       closeReview();
       $("send-emails").disabled = true;
       $("send-result").textContent = "";
+      if ($("compose-message").dataset.kind === "validation") setMessage("compose-message", "");
     }
     $("compose-panel").addEventListener("input", invalidatePreview);
     $("compose-panel").addEventListener("change", invalidatePreview);
@@ -455,6 +500,8 @@
     $("save-draft").addEventListener("click", saveDraft);
 
     async function previewComposition() {
+      reviewReturnFocus = $("start-send-review");
+      if ($("compose-message").dataset.kind === "validation") setMessage("compose-message", "");
       try {
         const preview = await api("/api/composition/preview", "POST", currentDraftInput());
         state.preview = preview;
@@ -468,7 +515,10 @@
         $("send-emails").innerHTML = '<span aria-hidden="true">✉</span> Send';
         $("send-result").textContent = "";
         $("send-result").style.color = "";
-        if (!$("review-modal").open) $("review-modal").showModal();
+        if (!$("review-modal").open) {
+          $("review-modal").showModal();
+          $("close-review").focus();
+        }
         $("preview-status").textContent = canSend ? "Ready to send" : !state.sendEnabled ? "Sending unavailable" : quotaError || !quotaReady ? "Sending paused — provider allowance unavailable" : "Sending blocked";
         $("preview-status").classList.toggle("blocked", !canSend);
         const blockedReasons = [...(preview.sendBlockedReasons || [])];
@@ -510,7 +560,7 @@
         }
         $("preview-limit-note").textContent = limitNotes.join(" ");
       } catch (error) {
-        setMessage("compose-message", error.message);
+        setMessage("compose-message", error.message, false, "validation");
       }
     }
     

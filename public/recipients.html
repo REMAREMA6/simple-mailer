@@ -153,8 +153,22 @@
       body.replaceChildren();
       if (!state.contacts.length) {
         const row = element("tr");
-        const cell = element("td", "No contacts yet.");
+        const cell = element("td");
         cell.colSpan = 5;
+        const search = $("contact-search").value.trim();
+        if (search) {
+          cell.append(element("span", "No contacts match your search."));
+          const clear = element("button", "Clear search", "secondary");
+          clear.type = "button";
+          clear.style.marginLeft = "8px";
+          clear.addEventListener("click", () => {
+            $("contact-search").value = "";
+            searchContacts();
+          });
+          cell.append(clear);
+        } else {
+          cell.textContent = "No contacts yet.";
+        }
         row.append(cell);
         body.append(row);
         return;
@@ -190,6 +204,7 @@
     }
 
     function editContact(contact) {
+      setMessage("contact-message", "");
       state.editingId = contact.id;
       $("contact-form-title").textContent = "Edit contact";
       $("contact-email").value = contact.email;
@@ -213,6 +228,11 @@
       renderContacts();
     }
 
+    function searchContacts() {
+      setMessage("contact-message", "");
+      return loadContacts().catch((error) => setMessage("contact-message", error.message));
+    }
+
     async function deleteContact(contact) {
       if (!confirm("Delete " + contact.email + "? Its group memberships will be removed. Any suppression record will remain.")) return;
       try {
@@ -226,32 +246,39 @@
 
     $("contact-form").addEventListener("submit", async (event) => {
       event.preventDefault();
+      setMessage("contact-message", "");
       const body = {
         email: $("contact-email").value,
         displayName: $("contact-name").value,
         notes: $("contact-notes").value
       };
       try {
+        let successMessage;
         if (state.editingId) {
           await api("/api/contacts/" + state.editingId, "PATCH", body);
-          setMessage("contact-message", "Contact updated.", true);
+          successMessage = "Contact updated.";
         } else {
           await api("/api/contacts", "POST", body);
-          setMessage("contact-message", "Contact added.", true);
+          successMessage = "Contact added.";
         }
         resetContactForm();
         await loadContacts();
+        setMessage("contact-message", successMessage, true);
       } catch (error) {
         setMessage("contact-message", error.message);
       }
     });
 
-    $("contact-cancel").addEventListener("click", resetContactForm);
-    $("contact-search-button").addEventListener("click", () => loadContacts().catch((error) => setMessage("contact-message", error.message)));
+    $("contact-form").addEventListener("input", () => setMessage("contact-message", ""));
+    $("contact-cancel").addEventListener("click", () => {
+      setMessage("contact-message", "");
+      resetContactForm();
+    });
+    $("contact-search-button").addEventListener("click", searchContacts);
     $("contact-search").addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
         event.preventDefault();
-        loadContacts().catch((error) => setMessage("contact-message", error.message));
+        searchContacts();
       }
     });
 

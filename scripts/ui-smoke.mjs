@@ -234,6 +234,9 @@ try {
       }) });
     }
     if (url.pathname === "/api/contacts" && method === "POST") {
+      if (contacts.some((contact) => contact.email.toLowerCase() === String(body.email || "").toLowerCase())) {
+        return route.fulfill({ status: 409, json: { error: "A contact with this email already exists." } });
+      }
       const created = {
         id: "44444444-4444-4444-8444-444444444444",
         email: body.email,
@@ -370,6 +373,9 @@ try {
     }
     if (url.pathname === "/api/composition/preview" && method === "POST") {
       lastCompositionPreview = body;
+      if (!String(body.bodyText || "").trim()) {
+        return route.fulfill({ status: 400, json: { error: "Plain-text body is required before preview." } });
+      }
       const bulk = body.mode === "bulk";
       return route.fulfill({ json: {
         mode: body.mode,
@@ -813,6 +819,70 @@ try {
   await captureScreenshot(historyPage, "history-mobile.png", false);
   const historyOverflow = await historyPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(historyOverflow, false, "History page should not overflow horizontally on mobile.");
+
+  // QA 57: stale compose validation and review-dialog focus containment.
+  const qaComposePage = await context.newPage();
+  qaComposePage.on("pageerror", (error) => pageErrors.push(error.message));
+  await qaComposePage.goto(baseUrl + "/compose");
+  await qaComposePage.getByRole("heading", { name: "Compose a message" }).waitFor();
+  await qaComposePage.getByRole("button", { name: "New composition" }).click();
+  await qaComposePage.getByLabel("Recipient emails").fill("qa57@example.org");
+  await qaComposePage.getByLabel("Subject").fill("QA 57 validation");
+  await qaComposePage.getByRole("button", { name: "Review & Send", exact: true }).click();
+  await qaComposePage.getByText("Plain-text body is required before preview.").waitFor();
+  await qaComposePage.getByLabel("Plain-text message").fill("Now the body is valid.");
+  await qaComposePage.waitForFunction(() => document.getElementById("compose-message").textContent === "");
+  await qaComposePage.getByRole("button", { name: "Review & Send", exact: true }).click();
+  await qaComposePage.getByRole("heading", { name: "Review your email" }).waitFor();
+  assert.equal(await qaComposePage.locator("#compose-message").textContent(), "",
+    "A successful review must not keep the previous validation error.");
+  assert.equal(await qaComposePage.locator("#send-emails").isEnabled(), true);
+  assert.equal(await qaComposePage.evaluate(() => document.activeElement?.id), "close-review",
+    "Opening the review dialog must move focus into it.");
+  await qaComposePage.keyboard.press("Tab");
+  assert.equal(await qaComposePage.evaluate(() => document.activeElement?.id), "send-emails");
+  await qaComposePage.keyboard.press("Tab");
+  assert.equal(await qaComposePage.evaluate(() => document.activeElement?.id), "close-review",
+    "Tab from the last dialog control must wrap inside the dialog.");
+  await qaComposePage.keyboard.press("Shift+Tab");
+  assert.equal(await qaComposePage.evaluate(() => document.activeElement?.id), "send-emails",
+    "Shift+Tab from the first dialog control must wrap inside the dialog.");
+  await qaComposePage.keyboard.press("Escape");
+  await qaComposePage.waitForFunction(() => !document.getElementById("review-modal").open);
+  assert.equal(await qaComposePage.evaluate(() => document.activeElement?.id), "start-send-review",
+    "Closing the review dialog must restore focus to Review & Send.");
+  await qaComposePage.close();
+
+  // QA 57: contacts no-results state and stale duplicate feedback.
+  const qaRecipientsPage = await context.newPage();
+  qaRecipientsPage.on("pageerror", (error) => pageErrors.push(error.message));
+  await qaRecipientsPage.goto(baseUrl + "/settings/recipients");
+  await qaRecipientsPage.getByRole("heading", { name: "Contacts & groups" }).waitFor();
+  await qaRecipientsPage.getByText("first@example.com").waitFor();
+  await qaRecipientsPage.getByLabel("Email address").fill("first@example.com");
+  await qaRecipientsPage.getByRole("button", { name: "Add contact" }).click();
+  await qaRecipientsPage.getByText("A contact with this email already exists.").waitFor();
+  await qaRecipientsPage.getByLabel("Search contacts").fill("first");
+  await qaRecipientsPage.getByRole("button", { name: "Search", exact: true }).click();
+  await qaRecipientsPage.waitForFunction(() => document.getElementById("contact-message").textContent === "");
+  assert.equal(await qaRecipientsPage.getByText("first@example.com").count() > 0, true);
+
+  await qaRecipientsPage.getByLabel("Search contacts").fill("nobody-57");
+  await qaRecipientsPage.getByRole("button", { name: "Search", exact: true }).click();
+  await qaRecipientsPage.getByText("No contacts match your search.").waitFor();
+  assert.equal(await qaRecipientsPage.getByText("No contacts yet.").count(), 0,
+    "A filtered no-result state must not claim that no contacts exist.");
+  await qaRecipientsPage.getByRole("button", { name: "Clear search" }).click();
+  await qaRecipientsPage.getByText("first@example.com").waitFor();
+
+  await qaRecipientsPage.getByRole("button", { name: "Add contact" }).click();
+  await qaRecipientsPage.getByText("A contact with this email already exists.").waitFor();
+  await qaRecipientsPage.getByRole("button", { name: "Edit", exact: true }).first().click();
+  await qaRecipientsPage.getByRole("heading", { name: "Edit contact" }).waitFor();
+  assert.equal(await qaRecipientsPage.locator("#contact-message").textContent(), "",
+    "Opening the edit form must clear the previous duplicate-contact error.");
+  await qaRecipientsPage.getByRole("button", { name: "Cancel edit" }).click();
+  await qaRecipientsPage.close();
 
   assert.deepEqual(pageErrors, [], "UI pages should not throw browser-side JavaScript errors.");
   console.log("Playwright UI smoke passed: public interactive demo, contacts, derived groups, CSV import, sender verification, composition, send history and desktop/mobile screenshots.");
