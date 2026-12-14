@@ -933,7 +933,9 @@ async function main() {
         new BrevoSubmissionService(sender, process.env.BREVO_API_KEY),
         sendOperations,
         Number(process.env.BREVO_DAILY_SEND_LIMIT ?? 300),
-        unsubscribe
+        unsubscribe,
+        120,
+        providerQuota
       )
     : undefined;
   const recipients = new RecipientService(new PostgresRecipientRepository(pool));
