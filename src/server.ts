@@ -13,7 +13,7 @@ import { RecipientError, RecipientService } from "./recipient-service.js";
 import { PostgresRecipientRepository } from "./recipient-repository.js";
 import { CompositionError, CompositionService } from "./composition-service.js";
 import { PostgresCompositionRepository } from "./composition-repository.js";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 import { InvitationError, InvitationService } from "./invitation-service.js";
 import { BrevoSubmissionError, BrevoSubmissionService, parseTestRecipientAllowlist } from "./brevo-submission.js";
 import { PostgresSendOperationRepository } from "./send-operation-repository.js";
@@ -24,7 +24,9 @@ import { UnsubscribeService } from "./unsubscribe-service.js";
 import { PostgresBrevoWebhookRepository } from "./brevo-webhook-repository.js";
 import { BrevoWebhookPayloadError, BrevoWebhookService } from "./brevo-webhook-service.js";
 import { evaluateProductionSendGate } from "./production-send-gate.js";
-import type { AccountContext, AccountScopedDatabase } from "./account-database.js";
+import { AccountContext, AccountScopedDatabase } from "./account-database.js";
+import { BrevoCredentialCipher } from "./brevo-credential-crypto.js";
+import { BrevoCredentialRepository } from "./brevo-credential-repository.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -935,27 +937,44 @@ async function main() {
   if (!pepper || pepper.length < 32) throw new Error("RATE_LIMIT_PEPPER must contain at least 32 characters.");
 
   const pool = new Pool({ connectionString: databaseUrl, max: 10, ssl: { rejectUnauthorized: true } });
+  const accountContext = new AccountContext();
+  const accountDatabase = new AccountScopedDatabase(pool, accountContext);
+  const scopedPoolClient = accountDatabase as unknown as PoolClient;
+  const credentialCipher = new BrevoCredentialCipher(process.env.BREVO_CREDENTIAL_ENCRYPTION_KEY);
+  const brevoCredentials = new BrevoCredentialRepository(pool, credentialCipher, accountContext);
+  await brevoCredentials.bootstrapLegacyCredential(process.env.BREVO_API_KEY);
+  const resolveBrevoApiKey = () => brevoCredentials.getCurrentAccountApiKey();
+
   const auth = new AuthService(new PostgresAuthRepository(pool), pepper);
-  const sender = new SenderService(new PostgresSenderRepository(pool), process.env.BREVO_API_KEY);
+  const sender = new SenderService(new PostgresSenderRepository(scopedPoolClient), resolveBrevoApiKey);
   const publicAppUrl = process.env.APP_BASE_URL ?? process.env.RENDER_EXTERNAL_URL;
   const unsubscribe = publicAppUrl
     ? new UnsubscribeService(new PostgresUnsubscribeRepository(pool), publicAppUrl)
     : undefined;
   const bulkExecution = process.env.BREVO_TEST_SENDS_ENABLED === "true" && unsubscribe
     ? new DurableBulkExecutionService(
-        new BrevoSubmissionService(sender, process.env.BREVO_API_KEY, parseTestRecipientAllowlist(process.env.BREVO_TEST_RECIPIENT_ALLOWLIST)),
-        new PostgresSendOperationRepository(pool),
+        new BrevoSubmissionService(sender, resolveBrevoApiKey, parseTestRecipientAllowlist(process.env.BREVO_TEST_RECIPIENT_ALLOWLIST)),
+        new PostgresSendOperationRepository(scopedPoolClient),
         Number(process.env.BREVO_DAILY_SEND_LIMIT ?? 100),
         unsubscribe
       )
     : undefined;
-  const recipients = new RecipientService(new PostgresRecipientRepository(pool));
-  const composition = new CompositionService(new PostgresCompositionRepository(pool));
+  const recipients = new RecipientService(new PostgresRecipientRepository(scopedPoolClient));
+  const composition = new CompositionService(new PostgresCompositionRepository(scopedPoolClient));
   const webhook = new BrevoWebhookService(new PostgresBrevoWebhookRepository(pool));
-  const invitations = new InvitationService(pool);
+  const invitations = new InvitationService(pool, credentialCipher);
   const webhookToken = process.env.BREVO_WEBHOOK_BEARER_TOKEN;
   const invitationAdminToken = process.env.INVITATION_ADMIN_TOKEN;
-  const app = buildServer({ auth, sender, recipients, composition, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), webhook, invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
+  const app = buildServer({
+    auth, sender, recipients, composition, accountContext, accountDatabase,
+    ...(bulkExecution ? { bulkExecution } : {}),
+    ...(unsubscribe ? { unsubscribe } : {}),
+    webhook, invitations,
+    healthCheck: () => pool.query("SELECT 1"),
+    ...(invitationAdminToken ? { invitationAdminToken } : {}),
+    ...(publicAppUrl ? { publicAppUrl } : {}),
+    ...(webhookToken ? { webhookToken } : {})
+  });
 
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? "0.0.0.0";
