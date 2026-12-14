@@ -15,9 +15,11 @@ export class BrevoAccountService {
     private readonly fetcher: FetchLike = fetch
   ) {}
 
-  async getAccount(): Promise<{ connected: boolean; account?: BrevoAccountSummary; error?: string }> {
-    const apiKey = await this.resolveApiKey();
-    if (!apiKey) return { connected: false, error: "No Brevo account is connected to this Simple Mailer account." };
+  async verifyApiKey(apiKeyInput: string): Promise<{ connected: boolean; account?: BrevoAccountSummary; error?: string }> {
+    const apiKey = apiKeyInput.trim();
+    if (!apiKey || apiKey.length > 4096 || /[\\r\\n\\u0000]/.test(apiKey)) {
+      return { connected: false, error: "Enter a valid Brevo API key." };
+    }
 
     let response: Response;
     try {
@@ -31,7 +33,7 @@ export class BrevoAccountService {
 
     if (!response.ok) {
       const error = response.status === 401 || response.status === 403
-        ? "The saved Brevo API key was rejected. Check the key in Brevo and reconnect the account."
+        ? "Brevo rejected this API key. Check the key in Brevo and try again."
         : `Brevo account verification failed (HTTP ${response.status}).`;
       return { connected: false, error };
     }
@@ -55,5 +57,11 @@ export class BrevoAccountService {
         credits: typeof plan?.credits === "number" && Number.isFinite(plan.credits) ? plan.credits : null
       }
     };
+  }
+
+  async getAccount(): Promise<{ connected: boolean; account?: BrevoAccountSummary; error?: string }> {
+    const apiKey = await this.resolveApiKey();
+    if (!apiKey) return { connected: false, error: "No Brevo account is connected to this Simple Mailer account." };
+    return this.verifyApiKey(apiKey);
   }
 }
