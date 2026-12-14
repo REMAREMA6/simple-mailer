@@ -16,6 +16,7 @@ BEGIN
   ALTER TABLE app_account DROP CONSTRAINT IF EXISTS app_account_singleton;
   ALTER TABLE app_account DROP CONSTRAINT IF EXISTS app_account_singleton_key_check;
   ALTER TABLE app_account ADD COLUMN IF NOT EXISTS display_name text NOT NULL DEFAULT '';
+  UPDATE app_account SET display_name = 'Rema Rema' WHERE display_name = '';
 
   FOREACH table_name IN ARRAY ARRAY[
     'sender_config','contacts','recipient_groups','group_members','email_templates',
