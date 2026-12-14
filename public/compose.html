@@ -12,7 +12,7 @@
     <a href="/">← Simple Mailer</a>
     <p><a href="/history">View send history</a> · <a href="/settings/recipients">Contacts</a> · <a href="/settings/sender">Sender settings</a></p>
     <h1>Compose a message</h1>
-    <p>Write your message, review it before sending, and save unfinished work. All content is plain text. Every recipient receives one separate message — paste addresses or choose groups.</p>
+    <p>Write your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.</p>
 
     <nav class="tabs" aria-label="Composition sections">
       <button class="tab" data-tab="compose" aria-selected="true">Compose</button>
@@ -80,7 +80,7 @@
           <button id="send-emails" type="button" title="Send this email" disabled><span aria-hidden="true">✉</span> Send</button>
           <span id="send-result" class="muted" role="status" aria-live="polite"></span>
         </div>
-        <p class="muted">No CC or BCC is used. Each recipient receives a separate plain-text message.</p>
+        <p class="muted">No CC or BCC is used. Each recipient receives a separate message. The unsubscribe link appears only when selected.</p>
         <div class="preview-grid" style="margin-top:14px">
           <div><strong>From</strong><span id="preview-from"></span></div>
           <div><strong>Reply-To</strong><span id="preview-reply-to"></span></div>
@@ -319,7 +319,7 @@
         $("preview-status").textContent = canSend ? "Ready to send" : !state.sendEnabled ? "Sending unavailable" : quotaError || !quotaReady ? "Sending paused — provider allowance unavailable" : "Sending blocked";
         $("preview-status").classList.toggle("blocked", !canSend);
         const blockedReasons = [...(preview.sendBlockedReasons || [])];
-        if (!state.sendEnabled) blockedReasons.push("Sending is disabled in this environment. The server has not enabled the send workflow.");
+        if (!state.sendEnabled) blockedReasons.push("Sending is disabled in this environment. Sending is currently unavailable on this service.");
         if (quotaError) blockedReasons.push("Brevo account credits could not be verified. New submissions are paused.");
         else if (state.providerQuota?.stale) blockedReasons.push("The Brevo quota snapshot is stale. New submissions are paused until it refreshes.");
         else if (state.providerQuota && state.providerQuota.remainingCredits === 0) blockedReasons.push("Brevo reports no remaining send credits.");
@@ -356,15 +356,12 @@
           limitNotes.push("Current provider credits are unavailable; sending is paused.");
         }
         $("preview-limit-note").textContent = limitNotes.join(" ");
-        
       } catch (error) {
         setMessage("compose-message", error.message);
       }
     }
     
-    // Keep the primary send action visible in the compose form. It opens the
-    // final review first; the final Send emails button still requires an
-    // explicit confirmation after recipients and message content are shown.
+    // Review & Send opens this modal; the Send button inside it is the explicit confirmation.
     $("start-send-review").addEventListener("click", previewComposition);
 
     function renderOperationProgress(result) {
