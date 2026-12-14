@@ -61,7 +61,8 @@ textarea.recipient-box { min-height: 110px; }
 input::placeholder, textarea::placeholder { color: var(--faint); }
 input:hover, textarea:hover { border-color: #b6b6bd; }
 input:focus, textarea:focus { outline: none; border-color: var(--white); box-shadow: 0 0 0 4px rgba(20,22,28,.07); }
-input[type="radio"], input[type="checkbox"] { accent-color: #1c1f26; }
+input[type="radio"], input[type="checkbox"] { accent-color: #1c1f26; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; }
+td button { margin: 0 4px 4px 0; }
 
 /* ---------- Buttons ---------- */
 button, .btn {
@@ -199,7 +200,6 @@ h1 { font-weight: 300; font-size: clamp(2rem, 4.2vw, 3rem); } h1 strong { font-w
 .alert { padding: 13px 16px; margin-bottom: 14px; border-radius: 13px; font-weight: 600; font-size: .9rem; border: 1px solid; }
 .alert.warn { background: #fff6dc; border-color: #ecd9a4; color: var(--warn); }
 .alert.bad { background: #fdecea; border-color: #f1c2bd; color: var(--danger); }
-.allowance { font-weight: 700; color: var(--text); margin: 8px 0 0; }
 .dark { --text: #f2f3f5; --muted: #b4b8c2; --white: #fff; --line: #383d49; --line-strong: #555b69; --raised: #2a2f3a; --ok: #6dfa8c; --danger: #ff9d94; --warn: #f3cf74; background: #1c1f26 !important; border-color: #1c1f26 !important; color: var(--text); }
 .dark .status, .dark .status.failed, .dark .status.unknown { border-color: var(--line-strong); }
 .dark button.secondary, .dark .btn.ghost { color: #fff; }
@@ -226,6 +226,10 @@ progress::-moz-progress-bar { background: var(--accent); }
 .card.stat { grid-column: span 4; }
 .card.half { grid-column: span 6; }
 .sender .btn { margin-top: 18px; }
+.sender .k::before { display: none; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex: none; }
+.dot.ok { background: var(--accent); }
+.dot.bad { background: var(--danger); }
 .allowance .quota-metric:first-child { grid-column: span 3; padding: 0; background: none; border: 0; }
 .allowance .quota-metric:first-child .q-value { font-size: clamp(3.4rem, 8vw, 5.5rem); font-weight: 400; letter-spacing: -.055em; line-height: 1; }
 .quota-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -234,6 +238,7 @@ progress::-moz-progress-bar { background: var(--accent); }
 .quota-metric { min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); }
 .quota-metric .q-label { display: block; margin-bottom: 4px; color: var(--muted); font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .quota-metric .q-value { display: block; overflow-wrap: anywhere; color: var(--white); font-size: 1.4rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.bars:empty { display: none; }
 .bars { display: flex; align-items: flex-end; gap: 5px; height: 110px; margin-top: auto; padding-top: 22px; box-sizing: content-box; }
 .bars i { flex: 1; max-width: 28px; border-radius: 4px; background: var(--accent); }
 .bars i.on { background: #1c1f26; }

@@ -655,6 +655,7 @@ try {
   assert.equal(await composePage.locator("#send-emails").evaluate((button) => button.closest("dialog")?.id === "review-modal"), true, "The final Send action must be inside the review modal.");
   assert.equal(await composePage.getByLabel("Include unsubscribe link").isChecked(), false);
   assert.equal(lastCompositionPreview?.includeUnsubscribeLink, false);
+  await captureScreenshot(composePage, "compose-review-desktop.png", false);
   await composePage.getByRole("button", { name: "Close review" }).click();
   assert.equal(await composePage.locator("#review-modal").evaluate((dialog) => dialog.open), false, "Closing review must return to Compose.");
   assert.equal(await composePage.locator("#body-text").inputValue(), "First line\\nSecond line", "Closing review must preserve the composition.");

@@ -282,7 +282,7 @@
     const operations = result.operations || [];
     setStat(opsCard, String(operations.length), operations.length ? "last one " + ago(operations[0].createdAt) : "no recent operations");
     // One bar per recent send, oldest on the left, scaled by how many recipients it had.
-    const recent = operations.slice(0, 24).reverse();
+    const recent = operations.length > 1 ? operations.slice(0, 24).reverse() : [];
     const max = Math.max(1, ...recent.map((op) => Number(op.recipientTotal) || 0));
     chart.replaceChildren(...recent.map((op, index) => {
       const bar = el("i", index === recent.length - 1 ? "on" : "");
@@ -290,7 +290,7 @@
       bar.title = (op.subject || "Untitled") + ": " + op.recipientTotal;
       return bar;
     }));
-    chartNote.textContent = recent.length ? "Recipients in each of your last " + recent.length + " send(s), newest on the right." : "";
+    chartNote.textContent = recent.length ? "Recipients in each of your last " + recent.length + " sends, newest on the right." : "";
     actList.replaceChildren();
     if (!operations.length) {
       actList.append(text("p", "s", "No sends yet. Your first message will show up here."));
