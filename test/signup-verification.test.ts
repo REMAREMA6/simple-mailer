@@ -89,7 +89,7 @@ test("signup code is emailed and the account is created only after correct verif
 
   const session = await service.verifyCode("client@example.test", code, "signup-test");
   assert.equal(session.accountId, accountId);
-  assert.equal(session.email, "Client@Example.Test");
+  assert.equal(session.email, "client@example.test");
   assert.equal(session.token.length, 43);
   assert.equal(fake.state.accountCreated, true);
   assert.equal(fake.state.sessionCreated, true);
