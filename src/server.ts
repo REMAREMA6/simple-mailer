@@ -29,6 +29,7 @@ import { GmailConnectionService } from "./gmail-connection.js";
 import { GmailCredentialCipher } from "./gmail-credential-crypto.js";
 import { GmailCredentialRepository } from "./gmail-credential-repository.js";
 import { GmailSmtpError, GmailSmtpService } from "./gmail-smtp.js";
+import { GmailSubmissionService } from "./gmail-submission.js";
 import { AccountContext, AccountScopedDatabase, assertRowLevelSecurityEnforced } from "./account-database.js";
 
 declare module "fastify" {
@@ -542,13 +543,30 @@ export function buildServer(options: {
 
   app.post<{ Body: { recipients?: DurableTestRecipient[]; subject?: string; textContent?: string; replyToEmail?: string; includeUnsubscribeLink?: boolean } }>(
     "/api/send-operations", async (request, reply) => {
-      if (!options.bulkExecution) return reply.code(503).send({ error: "Bulk execution is unavailable." });
+      if (!options.bulkExecution) return reply.code(503).send({ error: "Gmail sending is not enabled on this service yet." });
       try {
+        const accountId = request.authSession?.account_id;
+        if (!accountId || !options.gmailConnection || !options.sender) {
+          return reply.code(503).send({ error: "Gmail account settings are not available." });
+        }
+        const [gmail, senderConfig] = await Promise.all([
+          options.gmailConnection.getStatus(accountId),
+          options.sender.getConfig()
+        ]);
+        if (!gmail.connected || !gmail.email) {
+          return reply.code(409).send({ error: "Connect your Gmail account in Settings before sending." });
+        }
+        if (senderConfig.sender_email.trim().toLowerCase() !== gmail.email) {
+          return reply.code(409).send({ error: "Your From email must match the Gmail account connected in Settings." });
+        }
+        if (!senderConfig.display_name.trim() || !senderConfig.reply_to_email.trim()) {
+          return reply.code(409).send({ error: "Complete your sender name and Reply-To email in Settings before sending." });
+        }
         const operation = await options.bulkExecution.create({
           recipients: Array.isArray(request.body?.recipients) ? request.body.recipients : [],
           subject: typeof request.body?.subject === "string" ? request.body.subject : "",
           textContent: typeof request.body?.textContent === "string" ? request.body.textContent : "",
-          replyToEmail: typeof request.body?.replyToEmail === "string" ? request.body.replyToEmail : "",
+          replyToEmail: senderConfig.reply_to_email,
           includeUnsubscribeLink: request.body?.includeUnsubscribeLink === true
         });
         return reply.code(201).send({ operationId: operation.id, status: operation.status, recipientTotal: operation.recipient_total });
@@ -1132,28 +1150,36 @@ async function main() {
   const accountDatabase = new AccountScopedDatabase(appPool, accountContext);
   const scopedPoolClient = accountDatabase as unknown as PoolClient;
   const gmailEncryptionKey = process.env.GMAIL_CREDENTIAL_ENCRYPTION_KEY;
-  const gmailConnection = gmailEncryptionKey
-    ? new GmailConnectionService(
-        new GmailCredentialRepository(pool, new GmailCredentialCipher(gmailEncryptionKey)),
-        new GmailSmtpService()
+  const gmailCredentials = gmailEncryptionKey
+    ? new GmailCredentialRepository(pool, new GmailCredentialCipher(gmailEncryptionKey))
+    : undefined;
+  const gmailSmtp = new GmailSmtpService();
+  const auth = new AuthService(new PostgresAuthRepository(pool), pepper);
+  const sender = new SenderService(new PostgresSenderRepository(scopedPoolClient));
+  const gmailConnection = gmailCredentials
+    ? new GmailConnectionService(gmailCredentials, gmailSmtp)
+    : undefined;
+  const gmailSubmission = gmailCredentials
+    ? new GmailSubmissionService(
+        () => accountContext.current()?.accountId ?? null,
+        gmailCredentials,
+        sender,
+        gmailSmtp
       )
     : undefined;
-  const auth = new AuthService(new PostgresAuthRepository(pool), pepper);
-  const sender = new SenderService(new PostgresSenderRepository(scopedPoolClient), process.env.BREVO_API_KEY);
   const providerQuota = new BrevoAccountService(process.env.BREVO_API_KEY);
   const publicAppUrl = process.env.APP_BASE_URL ?? process.env.RENDER_EXTERNAL_URL;
   const unsubscribe = publicAppUrl
     ? new UnsubscribeService(new PostgresUnsubscribeRepository(pool), publicAppUrl)
     : undefined;
   const sendOperations = new PostgresSendOperationRepository(scopedPoolClient);
-  const bulkExecution = process.env.BREVO_TEST_SENDS_ENABLED === "true" && unsubscribe
+  const bulkExecution = process.env.GMAIL_SENDING_ENABLED === "true" && unsubscribe && gmailSubmission
     ? new DurableBulkExecutionService(
-        new BrevoSubmissionService(sender, process.env.BREVO_API_KEY),
+        gmailSubmission,
         sendOperations,
-        Number(process.env.BREVO_DAILY_SEND_LIMIT ?? 300),
+        Number(process.env.GMAIL_DAILY_SEND_LIMIT ?? 500),
         unsubscribe,
-        120,
-        providerQuota
+        120
       )
     : undefined;
   const recipients = new RecipientService(new PostgresRecipientRepository(scopedPoolClient));
