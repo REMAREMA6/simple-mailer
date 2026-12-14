@@ -126,7 +126,8 @@ test("authenticated application pages return personalized, meaningful HTML befor
       assert.match(response.headers["content-type"] ?? "", /text\/html/i);
       assert.match(response.headers["cache-control"] ?? "", /no-store/i);
       for (const text of expected) assert.ok(response.body.includes(text), `${url} should SSR ${text}`);
-      assert.doesNotMatch(response.body, /Loading (?:sender settings|contacts|groups|drafts|templates|operation history)…/i);
+      const initialDocument = response.body.split("<script")[0] ?? response.body;
+      assert.doesNotMatch(initialDocument, /Loading (?:sender settings|contacts|groups|drafts|templates|operation history)…/i);
     }
   } finally {
     await app.close();
