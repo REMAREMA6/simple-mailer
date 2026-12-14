@@ -7,6 +7,16 @@
   <title>Sending profile · Simple Mailer</title>
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <link rel="stylesheet" href="/static/theme.css">
+  <style>
+    #save{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:150px}
+    #save:disabled{opacity:.72;cursor:wait}
+    .save-spinner{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;animation:save-spin .7s linear infinite;flex:0 0 auto}
+    @keyframes save-spin{to{transform:rotate(360deg)}}
+    #save-toast{position:fixed;z-index:1000;left:50%;bottom:24px;transform:translateX(-50%);width:min( calc(100% - 32px), 460px);padding:14px 18px;border-radius:12px;background:#126b34;color:#fff;box-shadow:0 10px 35px #0003;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s ease, bottom .2s ease}
+    #save-toast.error{background:#b42318}
+    #save-toast.visible{opacity:1;bottom:32px}
+    @media(prefers-reduced-motion:reduce){.save-spinner{animation:none;border-right-color:currentColor}#save-toast{transition:none}}
+  </style>
   <script src="/static/shell.js" defer></script>
 </head>
 <body>
@@ -74,7 +84,7 @@
       return result;
     }
 
-    function renderConnection() {
+    let toastTimer;\n    function showToast(text, isError = false) {\n      const toast = $("save-toast");\n      toast.textContent = text;\n      toast.classList.toggle("error", isError);\n      toast.classList.add("visible");\n      clearTimeout(toastTimer);\n      toastTimer = setTimeout(() => toast.classList.remove("visible"), 4200);\n    }\n\n    function renderConnection() {
       const status = $("connection-status");
       const note = $("connection-note");
       const accounts = Array.isArray(connection.accounts)
@@ -171,7 +181,7 @@
         for(let i=0;i<senders.length;i++){if(!senders[i].appPassword)continue;try{await api("/api/gmail/connection","PUT",senders[i]);rows[i].querySelector("[data-sender-password]").value="";}catch(err){failed.push(senders[i].email+": "+(err instanceof Error?err.message:"Connection failed"));}}
         connection=await api("/api/gmail/connection");renderConnection();
         $("message").textContent=failed.length?"Some accounts failed: "+failed.join(" · "):"Gmail sender accounts saved and verified.";
-        $("message").style.color=failed.length?"#b42318":"#126b34";
+        $("message").style.color=failed.length?"#b42318":"#126b34";\n        showToast(failed.length ? "Settings saved, but some Gmail accounts need attention. " + failed.join(" · ") : "Settings saved successfully. Gmail sender accounts are connected.", failed.length > 0);
       }catch(err){$("message").textContent=err instanceof Error?err.message:"Unable to save settings.";$("message").style.color="#b42318";}
       finally{saveButton.disabled=false;saveButton.textContent=originalLabel;}
     });
