@@ -18,6 +18,7 @@ jobs:
     timeout-minutes: 3
     env:
       GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+      RUN_LIVE_GMAIL_AUTH: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
