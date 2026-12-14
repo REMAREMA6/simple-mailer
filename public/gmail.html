@@ -17,7 +17,9 @@
       <h1 id="page-heading">Set up your sending profile</h1>
       <p id="page-intro">Add your sender display name, the Gmail address and App Password for the account you want to connect, and the address that should receive replies. Repeat this to connect additional Gmail senders. The Reply-To address never needs an App Password.</p>
       <form id="settings-form">
-        <label for="displayName">Your name</label>
+        <label for="companyName">Company name</label>
+        <input id="companyName" maxlength="100" autocomplete="organization" required>
+        <label for="displayName">Sender display name</label>
         <input id="displayName" maxlength="70" autocomplete="name" required>
         <label for="senderEmail">From email (Gmail account)</label>
         <input id="senderEmail" type="email" maxlength="320" autocomplete="email" required>
@@ -116,6 +118,7 @@
           api("/api/sender"),
           api("/api/gmail/connection")
         ]);
+        $("companyName").value = sender.company_name || "";
         $("displayName").value = sender.display_name || "";
         $("senderEmail").value = sender.sender_email || "";
         $("replyToEmail").value = sender.reply_to_email || "";
@@ -134,6 +137,7 @@
         const senderEmail = $("senderEmail").value.trim().toLowerCase();
         const domain = senderEmail.split("@")[1] || "";
         await api("/api/sender", "PUT", {
+          companyName: $("companyName").value,
           displayName: $("displayName").value,
           senderEmail,
           replyToEmail: $("replyToEmail").value,
