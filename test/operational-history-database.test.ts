@@ -6,7 +6,7 @@ import { PostgresSendOperationRepository } from "../src/send-operation-repositor
 import { PostgresBrevoWebhookRepository } from "../src/brevo-webhook-repository.js";
 import { BrevoWebhookService } from "../src/brevo-webhook-service.js";
 
-const databaseUrl = process.env.DATABASE_URL;
+const databaseUrl = process.env.DATABASE_TEST_URL;
 
 test("operational send history survives a new database pool and retains recipient occurrences and provider provenance", {
   skip: !databaseUrl
