@@ -52,7 +52,7 @@ function smtpFailureMessage(error: unknown, operation: "verification" | "submiss
   const command = typeof value.command === "string" ? value.command : undefined;
   const message = error instanceof Error ? error.message.slice(0, 240) : "";
   const details = [code ? `code ${code}` : undefined, responseCode ? `SMTP ${responseCode}` : undefined, command ? `command ${command}` : undefined].filter(Boolean).join(", ");
-  if (code === "EAUTH" || responseCode === 535 || responseCode === 534 || /\\b(534|535)\\b/.test(message)) return `Google rejected SMTP authentication${details ? ` (${details})` : ""}. Check that 2-Step Verification is enabled and that this is a current App Password for this exact account.`;
+  if (code === "EAUTH" || responseCode === 535 || responseCode === 534 || /\b(534|535)\b/.test(message)) return `Google rejected SMTP authentication${details ? ` (${details})` : ""}. Check that 2-Step Verification is enabled and that this is a current App Password for this exact account.`;
   if ((code && /^(ETIMEDOUT|ECONNECTION|ECONNRESET|ENOTFOUND|EAI_AGAIN|ESOCKET|ETLS|CERT)/.test(code)) || /timed out|timeout|connection refused|name or service not known/i.test(message)) return `Could not complete the Gmail SMTP connection${details ? ` (${details})` : ""}${message ? `: ${message}` : ""}.`;
   return `Gmail SMTP ${operation} failed${details ? ` (${details})` : ""}${message ? `: ${message}` : ""}.`;
 }
@@ -107,7 +107,7 @@ function runPythonSmtp(payload: PythonSmtpPayload): Promise<Record<string, unkno
           detail = parsed.error ?? detail;
         } catch { /* keep bounded stderr text */ }
         const error = new Error(detail.slice(0, 500)) as Error & { code?: string; responseCode?: number };
-        const smtpCode = detail.match(/\\b(534|535)\\b/)?.[1];
+        const smtpCode = detail.match(/\b(534|535)\b/)?.[1];
         if (smtpCode) {
           error.code = "EAUTH";
           error.responseCode = Number(smtpCode);
