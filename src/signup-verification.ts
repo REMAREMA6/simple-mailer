@@ -59,13 +59,19 @@ export class SignupVerificationService {
       throw new SignupVerificationError("sender_unavailable");
     }
 
+    const ipHash = createHmac("sha256", this.pepper).update(input.ip).digest("hex");
+    const recentRequests = await this.pool.query<{ count: number }>(
+      "SELECT count(*)::int AS count FROM signup_verification_codes WHERE ip_hash = $1 AND last_sent_at >= now() - interval '1 hour'",
+      [ipHash]
+    );
+    if ((recentRequests.rows[0]?.count ?? 0) >= 10) throw new SignupVerificationError("cooldown");
+
     const existing = await this.pool.query("SELECT 1 FROM app_account WHERE email_normalized = $1 LIMIT 1", [email]);
     if (existing.rowCount) throw new SignupVerificationError("account_exists");
 
     const code = String(randomInt(100000, 1000000));
     const passwordHash = await hashPassword(input.password);
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
-    const ipHash = createHmac("sha256", this.pepper).update(input.ip).digest("hex");
     const inserted = await this.pool.query(
       `INSERT INTO signup_verification_codes(
          email, display_name, password_hash, code_hash, ip_hash, attempts, expires_at, last_sent_at, consumed_at
