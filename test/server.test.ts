@@ -28,7 +28,7 @@ function fakeAuth() {
 }
 
 test("unauthenticated requests are rejected by default across app, data, send and recovery routes", async () => {
-  const app = buildServer({ auth: fakeAuth(), webhookToken: "w".repeat(48) });
+  const app = buildServer({ auth: fakeAuth() });
   app.get("/test/protected", async () => ({ private: true }));
   app.post("/api/send", async () => ({ sent: true }));
   app.post("/auth/recovery", async () => ({ recovered: true }));
@@ -37,11 +37,11 @@ test("unauthenticated requests are rejected by default across app, data, send an
     ["GET", "/auth/session"],
     ["POST", "/api/send"],
     ["POST", "/api/send-operations/resume-pending"],
-    ["GET", "/api/provider/quota"],
+    ["GET", "/api/gmail/connection"],
     ["GET", "/api/operational-summary"],
     ["POST", "/auth/recovery"],
     ["GET", "/api/sender"],
-    ["POST", "/api/sender/verification/refresh"],
+    
     ["GET", "/api/contacts"],
     ["POST", "/api/contacts"],
     ["GET", "/api/groups"],
@@ -93,30 +93,30 @@ test("foreground queue endpoint resumes bounded durable work for an authenticate
   await app.close();
 });
 
-test("authenticated dashboard endpoints expose provider quota and persisted queue counts", async () => {
+test("authenticated dashboard endpoints expose Gmail connection and persisted queue counts", async () => {
   const app = buildServer({
     auth: { login: async () => { throw new Error("Not used."); }, authenticate: async () => ({ id: "session", account_id: "account", email: "owner@example.invalid" }), logout: async () => {} },
-    providerQuota: {
-      async getQuota() {
-        return { planType: "free", planLabel: "Free", dailyLimit: 300, usedToday: 0, remainingCredits: 300, resetDescription: "Daily reset", periodEndsAt: null, checkedAt: "2026-12-14T01:00:00.000Z", cached: false, stale: false };
+    gmailConnection: {
+      async getStatus(accountId: string) {
+        assert.equal(accountId, "account");
+        return { connected: true, email: "sender@example.invalid" };
       }
-    },
+    } as never,
     operationalSummary: {
       async getOperationalSummary() {
         return { processing: 2, waiting: 5, failedLast30Days: 1, notSentLast30Days: 3, unknownNeedsReview: 1 };
       }
     }
   });
-  const quota = await app.inject({ method: "GET", url: "/api/provider/quota" });
-  assert.equal(quota.statusCode, 200);
-  assert.equal(quota.json().dailyLimit, 300);
-  assert.equal(quota.json().remainingCredits, 300);
-  assert.equal(quota.json().usedToday, 0);
+  const connection = await app.inject({ method: "GET", url: "/api/gmail/connection" });
+  assert.equal(connection.statusCode, 200);
+  assert.deepEqual(connection.json(), { connected: true, email: "sender@example.invalid" });
   const summary = await app.inject({ method: "GET", url: "/api/operational-summary" });
   assert.equal(summary.statusCode, 200);
   assert.deepEqual(summary.json(), { processing: 2, waiting: 5, failedLast30Days: 1, notSentLast30Days: 3, unknownNeedsReview: 1 });
   await app.close();
 });
+
 test("composer context reports whether the durable send workflow is enabled", async () => {
   const auth = {
     async login() { return { token: "x".repeat(48), accountId: "account-1", email: "owner@example.test", expiresAt: new Date(Date.now() + 60_000) }; },
@@ -238,34 +238,19 @@ test("public unsubscribe confirmation route does not require a session", async (
   await app.close();
 });
 
-test("Brevo webhook bypasses browser session only with valid bearer authentication", async () => {
-  let calls = 0;
+test("legacy Brevo webhook endpoint is no longer registered", async () => {
   const app = buildServer({
-    auth: fakeAuth(),
-    webhookToken: "w".repeat(48),
-    webhook: { async handle() { calls += 1; return { status: "applied" as const, attemptId: "attempt-1" }; } }
+    auth: { login: async () => { throw new Error("Not used."); }, authenticate: async () => ({ id: "session", account_id: "account", email: "owner@example.test" }), logout: async () => {} }
   });
-  const denied = await app.inject({ method: "POST", url: "/webhooks/brevo", payload: { event: "delivered" } });
-  assert.equal(denied.statusCode, 401);
-  assert.equal(calls, 0);
-
-  const accepted = await app.inject({
-    method: "POST", url: "/webhooks/brevo",
-    headers: { authorization: "Bearer " + "w".repeat(48) },
-    payload: { event: "delivered" }
-  });
-  assert.equal(accepted.statusCode, 200);
-  assert.deepEqual(accepted.json(), { accepted: true, status: "applied" });
-  assert.equal(calls, 1);
+  const response = await app.inject({ method: "POST", url: "/webhooks/brevo", payload: { event: "delivered" } });
+  assert.equal(response.statusCode, 404);
   await app.close();
 });
 
-test("health endpoint is public and missing webhook configuration fails closed", async () => {
+test("health endpoint is public", async () => {
   const app = buildServer({ auth: fakeAuth() });
   const health = await app.inject({ method: "GET", url: "/health" });
   assert.equal(health.statusCode, 200);
-  const webhook = await app.inject({ method: "POST", url: "/webhooks/brevo", payload: {} });
-  assert.equal(webhook.statusCode, 503);
   await app.close();
 });
 
