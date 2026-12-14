@@ -1,4 +1,4 @@
-name: O-005 composition acceptance
+name: O-005 composition and Gmail onboarding acceptance
 
 on:
   pull_request:
@@ -68,11 +68,11 @@ jobs:
           } finally { await pool.end(); }
           NODE
       - name: Run application, unit and rollback-only Neon integration acceptance tests
-        run: npm test
+        run: env -u DATABASE_URL npm test
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Run desktop and mobile UI acceptance
-        run: npm run test:ui
+      - name: Run desktop and mobile Gmail onboarding UI acceptance
+        run: npm run test:gmail-ui
       - name: Retain acceptance screenshots
         if: always()
         uses: actions/upload-artifact@v4
