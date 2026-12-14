@@ -42,10 +42,10 @@ export class PostgresBrevoWebhookRepository {
     return this.withTransaction(async (client) => {
       const selected = input.attemptId
         ? await client.query<{
-            id: string; recipient_email: string; provider_message_id: string | null;
+            id: string; account_id: string; recipient_email: string; provider_message_id: string | null;
             status: string; provider_event_at: Date | null;
           }>(
-            "SELECT id, recipient_email, provider_message_id, status, provider_event_at FROM recipient_attempts WHERE id = $1 FOR UPDATE",
+            "SELECT id, account_id, recipient_email, provider_message_id, status, provider_event_at FROM recipient_attempts WHERE id = $1 FOR UPDATE",
             [input.attemptId]
           )
         : await client.query<{
@@ -63,8 +63,8 @@ export class PostgresBrevoWebhookRepository {
       }
 
       const inserted = await client.query<{ id: string }>(
-        "INSERT INTO provider_webhook_events(event_fingerprint, provider, event_type, provider_webhook_id, provider_message_id, email_normalized, provider_event_at, payload_digest, recipient_attempt_id) VALUES ($1, 'brevo', $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (event_fingerprint) DO NOTHING RETURNING id",
-        [input.eventFingerprint, input.eventType, input.providerWebhookId, input.providerMessageId, input.emailNormalized, input.providerEventAt, input.payloadDigest, attempt.id]
+        "INSERT INTO provider_webhook_events(account_id, event_fingerprint, provider, event_type, provider_webhook_id, provider_message_id, email_normalized, provider_event_at, payload_digest, recipient_attempt_id) VALUES ($1, $2, 'brevo', $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (account_id, event_fingerprint) DO NOTHING RETURNING id",
+        [attempt.account_id, input.eventFingerprint, input.eventType, input.providerWebhookId, input.providerMessageId, input.emailNormalized, input.providerEventAt, input.payloadDigest, attempt.id]
       );
       if (!inserted.rows[0]) return { status: "duplicate" as const, attemptId: attempt.id };
 
