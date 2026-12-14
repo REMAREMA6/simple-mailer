@@ -96,7 +96,6 @@ async function main(): Promise<void> {
                 dailyLimit,
                 unsubscribe,
                 120,
-                undefined,
                 `gmail-${account.id}`
               );
               const results = await execution.processRunnableOperations(workerId, operationLimit, batchLimit);
