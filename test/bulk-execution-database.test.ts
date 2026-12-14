@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { Pool, type PoolClient } from "pg";
 import { PostgresSendOperationRepository } from "../src/send-operation-repository.js";
+import { AccountContext, AccountScopedDatabase } from "../src/account-database.js";
 import { DurableBulkExecutionService } from "../src/durable-bulk-execution.js";
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -213,7 +214,6 @@ test("concurrent workers cannot claim the same queued recipient occurrence", {
   const quotaScope = `test_${suffix}`;
   let operationId = "";
   let createClient: PoolClient | undefined;
-  const workerClients: PoolClient[] = [];
   try {
     createClient = await pool.connect();
     await createClient.query("BEGIN");
@@ -233,15 +233,24 @@ test("concurrent workers cannot claim the same queued recipient occurrence", {
     createClient.release();
     createClient = undefined;
 
-    const [workerA, workerB] = await Promise.all([pool.connect(), pool.connect()]);
-    workerClients.push(workerA, workerB);
-    await Promise.all(workerClients.map(async (client) => {
-      await client.query("BEGIN");
-      await setTestAccount(client);
-    }));
+    const account = await pool.query<{ id: string }>("SELECT id FROM app_account ORDER BY created_at, id LIMIT 1");
+    const accountId = account.rows[0]?.id;
+    if (!accountId) throw new Error("The isolated Neon test database needs an existing owner account.");
+
+    const contextA = new AccountContext();
+    const contextB = new AccountContext();
+    const repositoryA = new PostgresSendOperationRepository(new AccountScopedDatabase(pool, contextA) as unknown as PoolClient);
+    const repositoryB = new PostgresSendOperationRepository(new AccountScopedDatabase(pool, contextB) as unknown as PoolClient);
+
     const [claimsA, claimsB] = await Promise.all([
-      new PostgresSendOperationRepository(workerA).claimNextAttempt(operation.id, "concurrent-worker-a", 100, 120, quotaScope),
-      new PostgresSendOperationRepository(workerB).claimNextAttempt(operation.id, "concurrent-worker-b", 100, 120, quotaScope)
+      contextA.run(async () => {
+        contextA.setAccountId(accountId);
+        return repositoryA.claimNextAttempt(operation.id, "concurrent-worker-a", 100, 120, quotaScope);
+      }),
+      contextB.run(async () => {
+        contextB.setAccountId(accountId);
+        return repositoryB.claimNextAttempt(operation.id, "concurrent-worker-b", 100, 120, quotaScope);
+      })
     ]);
     const claims = [claimsA, claimsB];
     assert.ok(claims.every((claim) => claim.kind === "claimed"));
@@ -252,10 +261,6 @@ test("concurrent workers cannot claim the same queued recipient occurrence", {
     if (createClient) {
       await createClient.query("ROLLBACK").catch(() => undefined);
       createClient.release();
-    }
-    for (const client of workerClients) {
-      await client.query("ROLLBACK").catch(() => undefined);
-      client.release();
     }
     if (operationId) {
       const cleanup = await pool.connect();
