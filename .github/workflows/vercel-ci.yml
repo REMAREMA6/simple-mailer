@@ -37,3 +37,21 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm test
+
+  gmail-delivery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+      RUN_LIVE_GMAIL_AUTH: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: vercel
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.19.0"
+      - name: Install dependencies
+        run: npm install --include=dev --no-audit --no-fund
+      - name: Send real Gmail test to requested recipient
+        run: node --import tsx --test test/gmail-smtp-live.test.ts
