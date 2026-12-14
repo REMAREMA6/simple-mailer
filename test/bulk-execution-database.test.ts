@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { PostgresSendOperationRepository } from "../src/send-operation-repository.js";
+import { DurableBulkExecutionService } from "../src/durable-bulk-execution.js";
 
 const databaseUrl = process.env.DATABASE_URL;
 
@@ -125,6 +126,60 @@ test("bulk execution claims are quota-limited, cancellable, recover conservative
   }
 });
 
+test("provider-reported remaining credits cap submissions and zero credits block without provider calls", {
+  skip: !databaseUrl
+}, async () => {
+  const pool = new Pool({ connectionString: databaseUrl, max: 2, ssl: { rejectUnauthorized: true } });
+  const client = await pool.connect();
+  const repository = new PostgresSendOperationRepository(client);
+  const suffix = randomUUID();
+  const twoCreditScope = `provider_${suffix}`;
+  const zeroCreditScope = `provider_zero_${suffix}`;
+  let submitted = 0;
+  try {
+    await client.query("BEGIN");
+    const twoCreditOperation = await repository.createOperation({
+      subject: `O-007 provider cap ${suffix}`, bodyText: "Only two provider credits remain.", replyToEmail: "reply@example.invalid",
+      recipients: [{ email: `provider-one-${suffix}@example.invalid` }, { email: `provider-two-${suffix}@example.invalid` }, { email: `provider-three-${suffix}@example.invalid` }]
+    });
+    const provider = {
+      async submit(input: { recipients: Array<{ email: string }> }) {
+        submitted += 1;
+        return [{ recipient: input.recipients[0]!.email, state: "accepted" as const, providerMessageId: `provider-${submitted}`, reason: null }];
+      }
+    };
+    const quota = {
+      async getQuota() {
+        return { planType: "free", planLabel: "Free", dailyLimit: 300, usedToday: 298, remainingCredits: 2, resetDescription: "Daily", periodEndsAt: null, checkedAt: "2026-12-14T02:00:00.000Z", cached: false, stale: false };
+      }
+    };
+    const execution = new DurableBulkExecutionService(provider as never, repository, 300, { async issueForAttempt() { return "https://example.invalid/unsubscribe/token"; } }, 120, quota, twoCreditScope);
+    const limited = await execution.execute(twoCreditOperation.id, "provider-cap-worker", 3);
+    assert.equal(submitted, 2, "the worker must not submit more than Brevo credits remaining");
+    assert.equal(limited.stopReason, "quota_exhausted");
+    assert.equal(limited.progress.accepted, 2);
+    assert.equal(limited.progress.not_attempted, 1);
+
+    const zeroCreditOperation = await repository.createOperation({
+      subject: `O-007 zero provider credits ${suffix}`, bodyText: "No provider credits remain.", replyToEmail: "reply@example.invalid",
+      recipients: [{ email: `zero-one-${suffix}@example.invalid` }, { email: `zero-two-${suffix}@example.invalid` }]
+    });
+    const zeroQuota = {
+      async getQuota() {
+        return { planType: "free", planLabel: "Free", dailyLimit: 300, usedToday: 300, remainingCredits: 0, resetDescription: "Daily", periodEndsAt: null, checkedAt: "2026-12-14T02:01:00.000Z", cached: false, stale: false };
+      }
+    };
+    const zeroExecution = new DurableBulkExecutionService(provider as never, repository, 300, { async issueForAttempt() { return "https://example.invalid/unsubscribe/token"; } }, 120, zeroQuota, zeroCreditScope);
+    const blocked = await zeroExecution.execute(zeroCreditOperation.id, "provider-zero-worker", 3);
+    assert.equal(submitted, 2, "zero credits must block before provider submission");
+    assert.equal(blocked.stopReason, "quota_exhausted");
+    assert.equal(blocked.progress.not_attempted, 2);
+  } finally {
+    await client.query("ROLLBACK");
+    client.release();
+    await pool.end();
+  }
+});
 test("concurrent workers cannot claim the same queued recipient occurrence", {
   skip: !databaseUrl
 }, async () => {
