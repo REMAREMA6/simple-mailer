@@ -42,7 +42,7 @@ export class PostgresBrevoWebhookRepository {
     return this.withTransaction(async (client) => {
       const selected = input.attemptId
         ? await client.query<{
-            id: string; account_id: string; account_id: string; recipient_email: string; provider_message_id: string | null;
+            id: string; account_id: string; recipient_email: string; provider_message_id: string | null;
             status: string; provider_event_at: Date | null;
           }>(
             "SELECT id, account_id, recipient_email, provider_message_id, status, provider_event_at FROM recipient_attempts WHERE id = $1 FOR UPDATE",
