@@ -153,9 +153,9 @@ try {
 
     if (url.pathname === "/api/provider/quota" && method === "GET") {
       return route.fulfill({ json: {
-        planType: "free", planLabel: "Free", dailyLimit: 300, usedToday: 6, remainingCredits: 294,
+        planType: "free", planLabel: "Free", dailyLimit: 300, usedToday: 0, remainingCredits: 300,
         resetDescription: "Brevo resets the Free-plan allowance daily; exact reset time zone is not exposed.",
-        periodEndsAt: null, checkedAt: "2026-12-14T01:06:59.823Z", cached: false, stale: false
+        periodEndsAt: null, checkedAt: "2026-12-14T01:18:55.153Z", cached: false, stale: false
       } });
     }
     if (url.pathname === "/api/operational-summary" && method === "GET") {
@@ -461,8 +461,8 @@ try {
   // Live dashboard allowance and persisted queue status (mocked provider snapshot; no send action).
   await page.goto(baseUrl + "/");
   await page.getByRole("heading", { name: "Overview" }).waitFor();
-  await page.locator('[data-id="sent"] .v').filter({ hasText: "6" }).waitFor();
-  await page.locator('[data-metric="remaining"] .q-value').filter({ hasText: "294" }).waitFor();
+  await page.locator('[data-id="sent"] .v').filter({ hasText: "0" }).waitFor();
+  await page.locator('[data-metric="remaining"] .q-value').filter({ hasText: "300" }).waitFor();
   await page.locator('[data-metric="processing"] .q-value').filter({ hasText: "2" }).waitFor();
   await captureScreenshot(page, "home-desktop.png");
   await page.setViewportSize({ width: 390, height: 844 });
