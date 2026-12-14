@@ -49,7 +49,7 @@ export class PostgresBrevoWebhookRepository {
             [input.attemptId]
           )
         : await client.query<{
-            id: string; recipient_email: string; provider_message_id: string | null;
+            id: string; account_id: string; recipient_email: string; provider_message_id: string | null;
             status: string; provider_event_at: Date | null;
           }>(
             "SELECT id, recipient_email, provider_message_id, status, provider_event_at FROM recipient_attempts WHERE provider_message_id = $1 AND lower(btrim(recipient_email)) = $2 ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
