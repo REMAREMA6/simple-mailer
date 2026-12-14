@@ -150,7 +150,7 @@ export class PostgresSendOperationRepository {
          VALUES ('queued', $1, $2, $3, $4, $5)
          RETURNING id, status, subject_snapshot, body_snapshot, reply_to_email_snapshot, include_unsubscribe_link, recipient_total,
                    created_at, started_at, completed_at`,
-        [input.subject, input.bodyText, input.replyToEmail ?? "", input.includeUnsubscribeLink !== false, recipients.length]
+        [input.subject, input.bodyText, input.replyToEmail ?? "", input.includeUnsubscribeLink === true, recipients.length]
       );
       const operation = operationResult.rows[0];
       if (!operation) throw new SendOperationRepositoryError("The send operation could not be created.");
