@@ -62,7 +62,7 @@ export class GmailCredentialRepository {
       `SELECT id, sender_email, encrypted_app_password, iv, auth_tag, key_version
        FROM account_gmail_credentials
        WHERE account_id = $1
-       ORDER BY created_at, id`,
+       ORDER BY sender_email, id`,
       [accountId]
     );
     return result.rows.map((row) => {
