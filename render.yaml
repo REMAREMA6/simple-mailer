@@ -38,7 +38,5 @@ services:
         value: https://simple-mailer-3q2c.onrender.com
       - key: INVITATION_ADMIN_TOKEN
         sync: false
-      - key: BREVO_TEST_SENDS_ENABLED
-        value: "false"
       - key: BREVO_DAILY_SEND_LIMIT
         value: "100"

@@ -24,6 +24,7 @@ import { UnsubscribeService } from "./unsubscribe-service.js";
 import { PostgresBrevoWebhookRepository } from "./brevo-webhook-repository.js";
 import { BrevoWebhookPayloadError, BrevoWebhookService } from "./brevo-webhook-service.js";
 import { evaluateProductionSendGate } from "./production-send-gate.js";
+import { isWorkerSendingEnabled } from "./worker-config.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -321,7 +322,7 @@ export function buildServer(options: {
     };
   }>("/api/test-sends", async (request, reply) => {
     if (!options.bulkExecution) {
-      return reply.code(503).send({ error: "Test sending is unavailable." });
+      return reply.code(503).send({ error: "Sending is not available right now. Check that the Brevo API key is set and a sender is verified." });
     }
     try {
       const operation = await options.bulkExecution.create({
@@ -350,7 +351,7 @@ export function buildServer(options: {
         return reply.code(error.statusCode).send({ error: error.message });
       }
       request.log.error({ err: error }, "Test send submission failed.");
-      return reply.code(500).send({ error: "Unable to complete the test send operation." });
+      return reply.code(500).send({ error: "Unable to complete this send. Please try again." });
     }
   });
 
@@ -902,7 +903,7 @@ async function main() {
   const unsubscribe = publicAppUrl
     ? new UnsubscribeService(new PostgresUnsubscribeRepository(pool), publicAppUrl)
     : undefined;
-  const bulkExecution = process.env.BREVO_TEST_SENDS_ENABLED === "true" && unsubscribe
+  const bulkExecution = isWorkerSendingEnabled(process.env) && unsubscribe
     ? new DurableBulkExecutionService(
         new BrevoSubmissionService(sender, process.env.BREVO_API_KEY),
         new PostgresSendOperationRepository(pool),

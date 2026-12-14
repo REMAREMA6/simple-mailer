@@ -160,7 +160,7 @@ try {
     if (url.pathname === "/api/sending/readiness" && method === "GET") {
       return route.fulfill({ json: {
         mode: "test-only", liveSendingEnabled: false, canEnableLiveSending: false,
-        testSendingConfigured: false,
+        testSendingConfigured: true,
         blockers: ["A production-recipient send route has not been implemented and separately reviewed."]
       } });
     }

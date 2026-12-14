@@ -33,7 +33,7 @@ export class DurableBrevoSubmissionService {
     results: ProviderSubmissionResult[];
   }> {
     if (!this.enabled) {
-      throw new BrevoSubmissionError(503, "Test sending is disabled on this service.");
+      throw new BrevoSubmissionError(503, "Sending is turned off on this service.");
     }
 
     const state: { operation: SendOperationRecord | null } = { operation: null };
