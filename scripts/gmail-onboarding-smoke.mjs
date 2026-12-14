@@ -101,7 +101,7 @@ try {
   await page.locator("[data-sender-password]").nth(1).fill("second-mock-password");
   await page.getByLabel("Reply-To email").fill("support@example.net");
   await page.getByRole("button", { name: "Save settings" }).click();
-  await page.getByText("2 Gmail sender account(s) connected and verified.").waitFor();
+  await page.getByText("Gmail sender accounts saved and verified.").waitFor();
   await page.getByText("2 Gmail sender accounts connected.").waitFor();
   await page.screenshot({ path: path.join(artifactsDir, "gmail-onboarding-desktop.png"), fullPage: true });
 
