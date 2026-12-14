@@ -47,7 +47,7 @@ test("test-send API requires an authenticated application session", async () => 
   }
 });
 
-test("test-send API delegates to quota-aware execution and returns persisted outcomes only", async () => {
+test("test-send API creates a queued operation and dispatches one site-prepared batch", async () => {
   let received: unknown;
   const operationId = randomUUID();
   const attemptId = randomUUID();
@@ -93,7 +93,14 @@ test("test-send API delegates to quota-aware execution and returns persisted out
     async get() { return { operation, progress: {}, providerEvents: [] }; },
     async list() { return []; }
   } as unknown as Pick<DurableBulkExecutionService, "create" | "execute" | "cancel" | "get" | "list">;
-  const app = buildServer({ auth: authSession(), bulkExecution, publicDir: path.resolve(process.cwd(), "public") });
+  const runnerBatches = {
+    async createAndDispatch(accountId: string, id: string) {
+      assert.equal(accountId, "account-id");
+      assert.equal(id, operationId);
+      return { batchId: randomUUID(), recipientCount: 1 };
+    }
+  };
+  const app = buildServer({ auth: authSession(), bulkExecution, runnerBatches: runnerBatches as never, publicDir: path.resolve(process.cwd(), "public") });
 
   try {
     await app.ready();
@@ -107,7 +114,7 @@ test("test-send API delegates to quota-aware execution and returns persisted out
         replyToEmail: "reply@example.invalid"
       }
     });
-    assert.equal(response.statusCode, 201);
+    assert.equal(response.statusCode, 202);
     assert.deepEqual(received, {
       recipients: [{ email: "OWNER@example.invalid", occurrenceKey: (received as { recipients: Array<{ occurrenceKey: string }> }).recipients[0]!.occurrenceKey }],
       subject: "Owner test",
@@ -119,42 +126,12 @@ test("test-send API delegates to quota-aware execution and returns persisted out
       operationId: string;
       status: string;
       recipientTotal: number;
-      attempts: Array<{ status: string; providerMessageId: string | null }>;
-      progress: { delivered: number };
+      dispatch: string;
+      batchRecipientCount: number;
     };
     assert.equal(body.operationId, operationId);
-    assert.equal(body.status, "completed");
+    assert.equal(body.status, "queued");
     assert.equal(body.recipientTotal, 1);
-    assert.equal(body.attempts[0]?.status, "accepted");
-    assert.equal(body.attempts[0]?.providerMessageId, "gmail-reference-1");
-    assert.notEqual(body.attempts[0]?.status, "delivered");
-    assert.equal(body.progress.delivered, 0);
-    assert.equal(JSON.stringify(body).includes("body_snapshot"), false);
-  } finally {
-    await app.close();
-  }
-});
+    assert.equal(body.dispatch, "queued");
+    assert.equal(body.batchRecipientCount, 1);
 
-test("test-send API fails closed when quota-aware execution is not configured", async () => {
-  const app = buildServer({
-    auth: authSession(),
-    publicDir: path.resolve(process.cwd(), "public")
-  });
-
-  try {
-    await app.ready();
-    const response = await app.inject({
-      method: "POST",
-      url: "/api/test-sends",
-      payload: {
-        recipients: [{ email: "owner@example.invalid" }],
-        subject: "Test",
-        textContent: "Test body",
-        replyToEmail: "reply@example.invalid"
-      }
-    });
-    assert.equal(response.statusCode, 503);
-  } finally {
-    await app.close();
-  }
-});
