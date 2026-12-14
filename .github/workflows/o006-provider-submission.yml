@@ -12,6 +12,7 @@ on:
       - "src/sender-repository.ts"
       - "public/gmail.html"
       - "scripts/ui-smoke.mjs"
+      - "scripts/gmail-onboarding-smoke.mjs"
       - "src/durable-brevo-submission.ts"
       - "src/durable-bulk-execution.ts"
       - "src/worker.ts"
