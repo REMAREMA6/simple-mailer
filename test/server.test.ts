@@ -110,7 +110,8 @@ test("authenticated dashboard endpoints expose provider quota and persisted queu
   const quota = await app.inject({ method: "GET", url: "/api/provider/quota" });
   assert.equal(quota.statusCode, 200);
   assert.equal(quota.json().dailyLimit, 300);
-  assert.equal(quota.json().remainingCredits, 294);
+  assert.equal(quota.json().remainingCredits, 300);
+  assert.equal(quota.json().usedToday, 0);
   const summary = await app.inject({ method: "GET", url: "/api/operational-summary" });
   assert.equal(summary.statusCode, 200);
   assert.deepEqual(summary.json(), { processing: 2, waiting: 5, failedLast30Days: 1, notSentLast30Days: 3, unknownNeedsReview: 1 });
