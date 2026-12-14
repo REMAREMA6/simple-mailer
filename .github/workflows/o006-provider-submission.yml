@@ -23,6 +23,7 @@ on:
       - "db/migrations/0018_signup_ip_rate_limit_index.sql"
       - "db/migrations/0019_rolling_gmail_quota.sql"
       - "db/migrations/0020_multiple_gmail_senders.sql"
+      - "db/migrations/0021_company_name.sql"
       - "src/server.ts"
       - "src/send-operation-repository.ts"
       - "test/bulk-execution-database.test.ts"
@@ -30,6 +31,7 @@ on:
       - "test/gmail-submission.test.ts"
       - "test/gmail-connection.test.ts"
       - "test/gmail-settings-route.test.ts"
+      - "test/sender-database.test.ts"
       - "test/durable-bulk-execution.test.ts"
       - "src/sender.ts"
       - "test/brevo-submission.test.ts"
@@ -99,7 +101,8 @@ jobs:
             "0017_app_account_owner_only.sql",
             "0018_signup_ip_rate_limit_index.sql",
             "0019_rolling_gmail_quota.sql",
-            "0020_multiple_gmail_senders.sql"
+            "0020_multiple_gmail_senders.sql",
+            "0021_company_name.sql"
           ];
           try {
             await pool.query(
@@ -133,10 +136,11 @@ jobs:
             const senders = await pool.query("SELECT 1 FROM schema_migrations WHERE version = $1", ["0020_multiple_gmail_senders"]);
             const reservations = await pool.query("SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = $1", ["send_quota_reservations"]);
             const credentialId = await pool.query("SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1 AND column_name = $2", ["account_gmail_credentials", "id"]);
-            if (rolling.rowCount !== 1 || senders.rowCount !== 1 || reservations.rowCount !== 1 || credentialId.rowCount !== 1) {
+            const companyName = await pool.query("SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1 AND column_name = $2", ["sender_config", "company_name"]);
+            if (rolling.rowCount !== 1 || senders.rowCount !== 1 || reservations.rowCount !== 1 || credentialId.rowCount !== 1 || companyName.rowCount !== 1) {
               throw new Error("Rolling Gmail quota or multiple-sender schema is missing.");
             }
-            console.log("Rolling 24-hour quota and multiple Gmail sender schemas verified.");
+            console.log("Rolling quota, multiple Gmail sender, and company name schemas verified.");
           } finally { await pool.end(); }
           NODE
       - name: Verify optional unsubscribe schema in isolated CI database
