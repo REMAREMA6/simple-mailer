@@ -71,6 +71,9 @@
     </section>
   </main>
   <script>
+    const ssrNode = document.getElementById("ssr-state");
+    const ssrState = ssrNode ? JSON.parse(ssrNode.textContent || "{}") : {};
+    let initialOperations = Array.isArray(ssrState.operations) ? ssrState.operations : null;
     const $ = (id) => document.getElementById(id);
     async function api(url) {
       const response = await fetch(url, { headers: { accept: "application/json" } });
@@ -109,12 +112,15 @@
       $("message").textContent = "";
       $("operations").replaceChildren(el("p", "Loading operation history…", "empty"));
       try {
-        const data = await api("/api/send-operations?limit=50");
-        if (!data.operations.length) {
+        const operations = initialOperations !== null
+          ? initialOperations
+          : (await api("/api/send-operations?limit=50")).operations;
+        initialOperations = null;
+        if (!operations.length) {
           $("operations").replaceChildren(el("p", "No send operations have been created yet.", "empty"));
           return;
         }
-        const rows = data.operations.map((operation) => {
+        const rows = operations.map((operation) => {
           const row = el("tr");
           row.append(el("td", operation.subject));
           const stateCell = el("td"); stateCell.append(status(operation.status)); row.append(stateCell);
