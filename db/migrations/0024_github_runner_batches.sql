@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS github_runner_batches (
   account_id uuid NOT NULL REFERENCES app_account(id) ON DELETE CASCADE,
   sender_credential_id uuid NOT NULL REFERENCES account_gmail_credentials(id) ON DELETE RESTRICT,
   attempt_ids uuid[] NOT NULL,
+  payload jsonb NOT NULL,
   dispatch_token_hash text NOT NULL UNIQUE,
   dispatch_token_expires_at timestamptz NOT NULL,
   claimed_at timestamptz,
