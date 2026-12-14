@@ -24,7 +24,7 @@ import { UnsubscribeService } from "./unsubscribe-service.js";
 import { PostgresBrevoWebhookRepository } from "./brevo-webhook-repository.js";
 import { BrevoWebhookPayloadError, BrevoWebhookService } from "./brevo-webhook-service.js";
 import { evaluateProductionSendGate } from "./production-send-gate.js";
-import { AccountContext, AccountScopedDatabase } from "./account-database.js";
+import { AccountContext, AccountScopedDatabase, assertRowLevelSecurityEnforced } from "./account-database.js";
 import { BrevoCredentialCipher } from "./brevo-credential-crypto.js";
 import { BrevoCredentialRepository } from "./brevo-credential-repository.js";
 import { BrevoAccountService } from "./brevo-account-service.js";
@@ -1026,6 +1026,7 @@ async function main() {
 
   const pool = new Pool({ connectionString: databaseUrl, max: 10, ssl: { rejectUnauthorized: true } });
   const appPool = new Pool({ connectionString: appDatabaseUrl, max: 10, ssl: { rejectUnauthorized: true } });
+  await assertRowLevelSecurityEnforced(appPool);
   const accountContext = new AccountContext();
   const accountDatabase = new AccountScopedDatabase(appPool, accountContext);
   const scopedPoolClient = accountDatabase as unknown as PoolClient;

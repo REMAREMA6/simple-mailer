@@ -24,6 +24,30 @@ export class AccountContext {
   }
 }
 
+const TENANT_TABLES = [
+  "account_brevo_credentials", "sender_config", "contacts", "recipient_groups", "group_members",
+  "email_templates", "drafts", "send_operations", "recipient_attempts", "send_quota_usage",
+  "suppression_entries", "unsubscribe_tokens", "unsubscribe_events", "provider_webhook_events"
+];
+
+/**
+ * Tenant queries carry no account filter of their own, so row-level security is
+ * what keeps accounts apart. PostgreSQL skips it for superusers, BYPASSRLS
+ * roles and table owners. Refuse to start when DATABASE_APP_URL is one of those.
+ */
+export async function assertRowLevelSecurityEnforced(appPool: Pool): Promise<void> {
+  const result = await appPool.query<{ name: string }>(
+    "SELECT name FROM unnest($1::text[]) AS tenant(name) WHERE NOT row_security_active(name)",
+    [TENANT_TABLES]
+  );
+  if (result.rows.length) {
+    throw new Error(
+      `DATABASE_APP_URL does not enforce account isolation on: ${result.rows.map((row) => row.name).join(", ")}. ` +
+      "Use a role that is not a superuser, table owner or BYPASSRLS role (see db/migrations/0013)."
+    );
+  }
+}
+
 /**
  * Executes every tenant query in a transaction with a transaction-local account
  * identity. RLS policies use app.account_id; no account identifier comes from

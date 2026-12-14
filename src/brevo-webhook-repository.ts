@@ -52,7 +52,7 @@ export class PostgresBrevoWebhookRepository {
             id: string; account_id: string; recipient_email: string; provider_message_id: string | null;
             status: string; provider_event_at: Date | null;
           }>(
-            "SELECT id, recipient_email, provider_message_id, status, provider_event_at FROM recipient_attempts WHERE provider_message_id = $1 AND lower(btrim(recipient_email)) = $2 ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+            "SELECT id, account_id, recipient_email, provider_message_id, status, provider_event_at FROM recipient_attempts WHERE provider_message_id = $1 AND lower(btrim(recipient_email)) = $2 ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
             [input.providerMessageId, input.emailNormalized]
           );
       const attempt = selected.rows[0];
@@ -81,7 +81,7 @@ export class PostgresBrevoWebhookRepository {
         "UPDATE recipient_attempts SET status = $2, provider_message_id = COALESCE(provider_message_id, $3), provider_event_at = $4, provider_event_type = $5, failure_reason = $6, lease_owner = NULL, lease_expires_at = NULL, updated_at = now() WHERE id = $1",
         [attempt.id, status, input.providerMessageId, input.providerEventAt, input.eventType, reason]
       );
-      await client.query("UPDATE provider_webhook_events SET applied = true WHERE event_fingerprint = $1", [input.eventFingerprint]);
+      await client.query("UPDATE provider_webhook_events SET applied = true WHERE account_id = $1 AND event_fingerprint = $2", [attempt.account_id, input.eventFingerprint]);
       return { status: "applied" as const, attemptId: attempt.id };
     });
   }

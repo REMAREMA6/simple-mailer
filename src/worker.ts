@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Pool, type PoolClient } from "pg";
-import { AccountContext, AccountScopedDatabase } from "./account-database.js";
+import { AccountContext, AccountScopedDatabase, assertRowLevelSecurityEnforced } from "./account-database.js";
 import { BrevoCredentialCipher } from "./brevo-credential-crypto.js";
 import { BrevoCredentialRepository } from "./brevo-credential-repository.js";
 import { BrevoSubmissionService, parseTestRecipientAllowlist } from "./brevo-submission.js";
@@ -46,6 +46,7 @@ async function main(): Promise<void> {
 
   const pool = new Pool({ connectionString: databaseUrl, max: 5, ssl: { rejectUnauthorized: true } });
   const appPool = new Pool({ connectionString: appDatabaseUrl, max: 5, ssl: { rejectUnauthorized: true } });
+  await assertRowLevelSecurityEnforced(appPool);
   const accountContext = new AccountContext();
   const scopedDatabase = new AccountScopedDatabase(appPool, accountContext) as unknown as PoolClient;
   const credentialCipher = new BrevoCredentialCipher(encryptionKey);

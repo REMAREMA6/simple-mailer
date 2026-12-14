@@ -41,7 +41,7 @@ test("invitation service integrates with an isolated PostgreSQL database", {
     const mismatch = await service.create(mismatchEmail, "integration-test", 24);
     invitationIds.push(mismatch.id);
     await assert.rejects(
-      service.redeem(mismatch.token, `other-${suffix}@example.invalid`, "integration-password-14"),
+      service.redeem(mismatch.token, `other-${suffix}@example.invalid`, "integration-password-14", "Integration Client"),
       (error: unknown) => error instanceof InvitationError && error.code === "email_mismatch"
     );
     const mismatchState = await pool.query(
@@ -61,7 +61,7 @@ test("invitation service integrates with an isolated PostgreSQL database", {
     );
     assert.ok(replacedState.rows[0]?.revoked_at instanceof Date);
     await assert.rejects(
-      service.redeem(first.token, first.email, "integration-password-14"),
+      service.redeem(first.token, first.email, "integration-password-14", "Integration Client"),
       (error: unknown) => error instanceof InvitationError && error.code === "invalid"
     );
 
@@ -73,7 +73,7 @@ test("invitation service integrates with an isolated PostgreSQL database", {
       [expired.id]
     );
     await assert.rejects(
-      service.redeem(expired.token, expired.email, "integration-password-14"),
+      service.redeem(expired.token, expired.email, "integration-password-14", "Integration Client"),
       (error: unknown) => error instanceof InvitationError && error.code === "expired"
     );
 
@@ -83,7 +83,7 @@ test("invitation service integrates with an isolated PostgreSQL database", {
     assert.equal(await service.revoke(revoked.id, "integration-test"), true);
     assert.equal(await service.revoke(revoked.id, "integration-test"), false);
     await assert.rejects(
-      service.redeem(revoked.token, revoked.email, "integration-password-14"),
+      service.redeem(revoked.token, revoked.email, "integration-password-14", "Integration Client"),
       (error: unknown) => error instanceof InvitationError && error.code === "invalid"
     );
 
@@ -97,7 +97,7 @@ test("invitation service integrates with an isolated PostgreSQL database", {
     assert.notEqual(storedToken.rows[0]?.token_hash, success.token);
     assert.match(String(storedToken.rows[0]?.token_hash), /^[a-f0-9]{64}$/);
 
-    await service.redeem(success.token, success.email.toUpperCase(), "integration-password-14");
+    await service.redeem(success.token, success.email.toUpperCase(), "integration-password-14", "Integration Client");
     const createdAccount = await pool.query<{ id: string; email: string; password_hash: string }>(
       "SELECT id, email, password_hash FROM app_account WHERE email = $1",
       [success.email]
@@ -114,8 +114,8 @@ test("invitation service integrates with an isolated PostgreSQL database", {
 
     // Concurrent replay attempts must not create another account or consume twice.
     const replayResults = await Promise.allSettled([
-      service.redeem(success.token, success.email, "integration-password-14"),
-      service.redeem(success.token, success.email, "integration-password-14")
+      service.redeem(success.token, success.email, "integration-password-14", "Integration Client"),
+      service.redeem(success.token, success.email, "integration-password-14", "Integration Client")
     ]);
     assert.equal(replayResults.filter((result) => result.status === "fulfilled").length, 0);
     for (const result of replayResults) {
@@ -173,6 +173,14 @@ test("administrator and signup HTTP routes complete the real PostgreSQL invitati
     },
     invitations: service,
     invitationAdminToken: adminToken,
+    // Stand-in for Brevo: reports the invited address as the account email.
+    brevoAccount: {
+      getAccount: async () => ({ connected: false }),
+      verifyApiKey: async () => ({
+        connected: true,
+        account: { email, firstName: null, lastName: null, companyName: null, planType: null, credits: null }
+      })
+    },
     publicAppUrl: "https://simple-mailer-test.invalid",
     publicDir: path.resolve(process.cwd(), "public"),
     production: true
@@ -230,15 +238,15 @@ test("administrator and signup HTTP routes complete the real PostgreSQL invitati
     const mismatch = await app.inject({
       method: "POST",
       url: "/auth/signup",
-      payload: { token, email: "wrong-" + email, password: "integration-password-14" }
+      payload: { token, email: "wrong-" + email, password: "integration-password-14", displayName: "Integration Client" }
     });
     assert.equal(mismatch.statusCode, 400);
-    assert.match(mismatch.body, /email address this link was issued to/);
+    assert.match(mismatch.body, /Brevo account email must match/);
 
     const redeemed = await app.inject({
       method: "POST",
       url: "/auth/signup",
-      payload: { token, email: email.toUpperCase(), password: "integration-password-14" }
+      payload: { token, email: email.toUpperCase(), password: "integration-password-14", displayName: "Integration Client" }
     });
     assert.equal(redeemed.statusCode, 201, redeemed.body);
     assert.equal(redeemed.headers["cache-control"], "no-store");
@@ -260,7 +268,7 @@ test("administrator and signup HTTP routes complete the real PostgreSQL invitati
     const replay = await app.inject({
       method: "POST",
       url: "/auth/signup",
-      payload: { token, email, password: "integration-password-14" }
+      payload: { token, email, password: "integration-password-14", displayName: "Integration Client" }
     });
     assert.equal(replay.statusCode, 400);
     assert.match(replay.body, /already been used/);
@@ -271,7 +279,8 @@ test("administrator and signup HTTP routes complete the real PostgreSQL invitati
       headers: { authorization: "Bearer " + adminToken },
       payload: { email: "second-" + email, ttlHours: 24 }
     });
-    assert.equal(secondInvitation.statusCode, 409, "single-account protection must remain enforced");
+    assert.equal(secondInvitation.statusCode, 201, "a second client can be invited");
+    invitationIds.push((JSON.parse(secondInvitation.body) as { id: string }).id);
   } finally {
     await app.close();
     try {
