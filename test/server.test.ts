@@ -444,3 +444,34 @@ test("administrator invitation API fails closed when the admin key is missing or
   assert.equal(createCalls, 0);
   await shortKeyApp.close();
 });
+
+test("public favicon is served without a session", async () => {
+  const app = buildServer({ auth: fakeAuth(), webhookToken: "w".repeat(48) });
+  const response = await app.inject({ method: "GET", url: "/static/favicon.svg" });
+  assert.equal(response.statusCode, 200);
+  assert.match(String(response.headers["content-type"]), /image\/svg\+xml/);
+  assert.match(response.body, /<svg/);
+  await app.close();
+});
+
+test("all HTML pages set baseline browser security headers", async () => {
+  const app = buildServer({
+    auth: {
+      login: async () => { throw new Error("Not used."); },
+      authenticate: async () => ({ id: "session", account_id: "account", email: "owner@example.invalid" }),
+      logout: async () => {}
+    },
+    webhookToken: "w".repeat(48)
+  });
+  for (const url of ["/", "/login", "/signup", "/admin/invitations", "/compose", "/history", "/settings/sender", "/settings/recipients"]) {
+    const response = await app.inject({ method: "GET", url });
+    assert.equal(response.statusCode, 200, url + " should render");
+    assert.match(String(response.headers["content-security-policy"]), /frame-ancestors 'none'/, url + " must set a framing CSP");
+    assert.equal(response.headers["x-content-type-options"], "nosniff", url + " must set nosniff");
+    assert.equal(response.headers["x-frame-options"], "DENY", url + " must set X-Frame-Options");
+    assert.equal(response.headers["referrer-policy"], "no-referrer", url + " must set Referrer-Policy");
+  }
+  const login = await app.inject({ method: "GET", url: "/login" });
+  assert.match(String(login.headers["cache-control"]), /no-store/i);
+  await app.close();
+});
