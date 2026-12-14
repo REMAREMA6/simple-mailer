@@ -19,7 +19,7 @@ export interface DraftRecord {
   recipient_email: string | null;
   recipient_group_ids: string[];
   reply_to_email: string;
-  include_unsubscribe_link: boolean;
+  include_unsubscribe_link?: boolean;
   created_at: Date;
   updated_at: Date;
 }
