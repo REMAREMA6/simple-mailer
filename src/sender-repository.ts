@@ -5,7 +5,7 @@ export class PostgresSenderRepository implements SenderRepository {
   constructor(private readonly pool: Pool | PoolClient) {}
 
   private async ensureRow(): Promise<void> {
-    await this.pool.query("INSERT INTO sender_config DEFAULT VALUES ON CONFLICT (id) DO NOTHING");
+    await this.pool.query("INSERT INTO sender_config DEFAULT VALUES ON CONFLICT (account_id, id) DO NOTHING");
   }
 
   private mapRow(row: SenderConfig): SenderConfig {
