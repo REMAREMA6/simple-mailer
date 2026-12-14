@@ -9,7 +9,7 @@ CI and acceptance checks enforce Simple Mailer's approved software rules. Refere
 4. Retain test output and acceptance evidence as Actions artifacts.
 5. Link workflow runs and evidence from the corresponding outcome issue and tracker.
 6. A failed or missing required check blocks completion.
-7. O-006 provider tests must use only owner-controlled test recipients and reject the entire operation before submission if any recipient is outside the explicit allowlist.
+7. O-006 provider tests must preflight the complete recipient set before any provider call, submit one recipient per request, preserve unknown outcomes without automatic retry, and verify that public workflows do not publish real default recipients or echo message/recipient inputs into logs. The application has no hidden recipient allowlist.
 
 ## Neon execution boundary
 - Use the connected Neon integration for direct database inspection and approved additive migrations; do not run SQL or Neon CLI from a local/agent terminal.
