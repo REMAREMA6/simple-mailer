@@ -110,11 +110,11 @@ export class InvitationService {
       throw new Error("The password must contain at least 14 characters.");
     }
     const displayName = displayNameInput.trim();
-    if (!displayName || displayName.length > 100 || /[\\r\\n\\u0000-\\u001f]/.test(displayName)) {
+    if (!displayName || displayName.length > 100 || /[\r\n\u0000-\u001f]/.test(displayName)) {
       throw new Error("Enter a name between 1 and 100 characters.");
     }
     const brevoApiKey = brevoApiKeyInput.trim();
-    if (this.credentialCipher && (!brevoApiKey || brevoApiKey.length > 4096 || /[\\r\\n\\u0000]/.test(brevoApiKey))) {
+    if (this.credentialCipher && (!brevoApiKey || brevoApiKey.length > 4096 || /[\r\n\u0000]/.test(brevoApiKey))) {
       throw new Error("A valid Brevo API key is required for this account.");
     }
     const encryptedCredential = brevoApiKey && this.credentialCipher
@@ -124,7 +124,7 @@ export class InvitationService {
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN");
-      // Serialize account creation with invitation issuance so neither can race the single-account check.
+      // Serialize account creation with invitation issuance so neither can race the account-creation check.
       await client.query("SELECT pg_advisory_xact_lock(81024002)");
       const invitation = await client.query<{
         id: string; email_normalized: string; expires_at: Date;
