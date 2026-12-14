@@ -71,6 +71,7 @@ function normalizeDraftInput(input: {
   recipientEmail?: string | null;
   recipientGroupIds?: string[];
   replyToEmail?: string;
+  includeUnsubscribeLink?: boolean;
 }): DraftInput {
   if (input.mode !== "individual" && input.mode !== "bulk") {
     throw new CompositionError(400, "Choose individual or bulk composition.");
@@ -101,7 +102,8 @@ function normalizeDraftInput(input: {
     bodyText,
     recipientEmail: input.mode === "individual" && recipientEmails.length ? recipientEmails.join("\n") : null,
     recipientGroupIds: input.mode === "bulk" ? groupIds : [],
-    replyToEmail: normalizeRecipientAddress(replyToEmail)
+    replyToEmail: normalizeRecipientAddress(replyToEmail),
+    includeUnsubscribeLink: input.includeUnsubscribeLink === true
   };
 }
 
@@ -154,6 +156,7 @@ export interface CompositionPreview {
   subject: string;
   bodyText: string;
   sendBlockedReasons: string[];
+  includeUnsubscribeLink: boolean;
   unsubscribeNote: string;
   sendingLimitNote: string;
 }
@@ -189,6 +192,7 @@ export class CompositionService {
     recipientEmail?: string | null;
     recipientGroupIds?: string[];
     replyToEmail?: string;
+    includeUnsubscribeLink?: boolean;
   }): Promise<DraftRecord> {
     const normalized = normalizeDraftInput(input);
     try {
@@ -205,6 +209,7 @@ export class CompositionService {
     recipientEmail?: string | null;
     recipientGroupIds?: string[];
     replyToEmail?: string;
+    includeUnsubscribeLink?: boolean;
   }): Promise<DraftRecord> {
     if (!UUID_PATTERN.test(id)) throw new CompositionError(400, "Draft identifier is invalid.");
     const normalized = normalizeDraftInput(input);
@@ -268,6 +273,7 @@ export class CompositionService {
     replyToEmail?: string;
     subject?: string;
     bodyText?: string;
+    includeUnsubscribeLink?: boolean;
   }): Promise<CompositionPreview> {
     if (input.mode !== "individual" && input.mode !== "bulk") {
       throw new CompositionError(400, "Choose individual or bulk composition.");
@@ -365,9 +371,10 @@ export class CompositionService {
       subject,
       bodyText,
       sendBlockedReasons: blocked,
-      unsubscribeNote: input.mode === "bulk"
-        ? "A unique unsubscribe link will be added to each recipient's separate message before sending."
-        : "Unsubscribe handling is applied by the send workflow before submission.",
+      includeUnsubscribeLink: input.includeUnsubscribeLink === true,
+      unsubscribeNote: input.includeUnsubscribeLink === true
+        ? "A clean unsubscribe link will be included in each recipient's message."
+        : "No unsubscribe link will be included in this email.",
       sendingLimitNote: `${eligible.length} separate message submission(s). Per-recipient sending limits are checked before any send operation.`
     };
   }
