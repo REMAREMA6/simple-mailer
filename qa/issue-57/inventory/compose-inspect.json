@@ -1,0 +1,506 @@
+{
+  "initial": {
+    "label": "initial",
+    "url": "https://simple-mailer-3q2c.onrender.com/compose",
+    "headings": [
+      "Compose a message",
+      "Recovered composition",
+      "Sending complete"
+    ],
+    "visibleText": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nRecovered your in-progress composition from this device (saved 12/14/2026, 8:14:26 AM).\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history",
+    "fields": [
+      {
+        "tag": "input",
+        "type": "radio",
+        "id": "",
+        "name": "mode",
+        "value": "individual",
+        "checked": true,
+        "disabled": false,
+        "label": "Paste emails"
+      },
+      {
+        "tag": "input",
+        "type": "radio",
+        "id": "",
+        "name": "mode",
+        "value": "bulk",
+        "checked": false,
+        "disabled": false,
+        "label": "Select groups"
+      },
+      {
+        "tag": "textarea",
+        "type": "textarea",
+        "id": "recipient-email",
+        "name": "",
+        "value": "owner-recipient-b@example.invalid",
+        "disabled": false,
+        "label": "Recipient emails"
+      },
+      {
+        "tag": "input",
+        "type": "email",
+        "id": "reply-to",
+        "name": "",
+        "value": "owner-sender@example.invalid",
+        "checked": false,
+        "disabled": false,
+        "label": "Reply-To for this send"
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "id": "subject",
+        "name": "",
+        "value": "Introduction and Opportunity to Connect",
+        "checked": false,
+        "disabled": false,
+        "label": "Subject"
+      },
+      {
+        "tag": "textarea",
+        "type": "textarea",
+        "id": "body-text",
+        "name": "",
+        "value": "Hi,\n\nI hope you're doing well.\n\nI'm reaching out to introduce myself and open a line of communication. I'd be happy to connect and discuss any opportunities to work together.\n\nLooking forward to hearing from you.\n\nBest regards",
+        "disabled": false,
+        "label": "Plain-text message"
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "id": "include-unsubscribe-link",
+        "name": "",
+        "value": "on",
+        "checked": false,
+        "disabled": false,
+        "label": "Include unsubscribe link"
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Sign out",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Compose",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Drafts",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Templates",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "New composition",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Draft",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Template",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Review & Send",
+        "disabled": false,
+        "aria": null
+      }
+    ],
+    "dialogs": [],
+    "localStorageKeys": [
+      "simple-mailer:compose:v1",
+      "simple-mailer:compose-operation:v1"
+    ],
+    "sessionStorageKeys": []
+  },
+  "drafts": {
+    "label": "drafts",
+    "url": "https://simple-mailer-3q2c.onrender.com/compose",
+    "headings": [
+      "Compose a message",
+      "Saved drafts"
+    ],
+    "visibleText": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nSaved drafts\n\nNo drafts saved yet.",
+    "fields": [],
+    "buttons": [
+      {
+        "text": "Sign out",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Compose",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Drafts",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Templates",
+        "disabled": false,
+        "aria": null
+      }
+    ],
+    "dialogs": [],
+    "localStorageKeys": [
+      "simple-mailer:compose:v1",
+      "simple-mailer:compose-operation:v1"
+    ],
+    "sessionStorageKeys": []
+  },
+  "templates": {
+    "label": "templates",
+    "url": "https://simple-mailer-3q2c.onrender.com/compose",
+    "headings": [
+      "Compose a message",
+      "Reusable templates"
+    ],
+    "visibleText": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nReusable templates\n\nApplying a template copies its subject and body into the editor. Saved templates remain unchanged.\n\nintroduction\nIntroduction and Opportunity to Connect\nApplyEditDelete",
+    "fields": [],
+    "buttons": [
+      {
+        "text": "Sign out",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Compose",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Drafts",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Templates",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Apply",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Edit",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Delete",
+        "disabled": false,
+        "aria": null
+      }
+    ],
+    "dialogs": [],
+    "localStorageKeys": [
+      "simple-mailer:compose:v1",
+      "simple-mailer:compose-operation:v1"
+    ],
+    "sessionStorageKeys": []
+  },
+  "review": {
+    "label": "review",
+    "url": "https://simple-mailer-3q2c.onrender.com/compose",
+    "headings": [
+      "Compose a message",
+      "Recovered composition",
+      "Review your email",
+      "RECIPIENTS",
+      "SUBJECT",
+      "MESSAGE",
+      "Sending complete"
+    ],
+    "visibleText": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nRecovered your in-progress composition from this device (saved 12/14/2026, 8:14:26 AM).\n\nReview your email\n×\n\nReview the message below, then send one separate message to each eligible recipient.\n\nReady to send\n\nNo CC or BCC is used. Each recipient receives a separate message. The unsubscribe link appears only when selected.\n\nFROM\nRema <owner-sender@example.invalid>\nREPLY-TO\nowner-sender@example.invalid\nELIGIBLE RECIPIENTS\n1\nSEPARATE MESSAGE COUNT\n1\nRECIPIENTS\n\nowner-recipient-b@example.invalid\n\nNo recipients excluded.\n\nNo unsubscribe link will be included in this email.\n\nSUBJECT\nIntroduction and Opportunity to Connect\nMESSAGE\nHi,\n\nI hope you're doing well.\n\nI'm reaching out to introduce myself and open a line of communication. I'd be happy to connect and discuss any opportunities to work together.\n\nLooking forward to hearing from you.\n\nBest regards\n\n1 separate message submission(s). Per-recipient sending limits are checked before any send operation. Brevo Free plan: 296 of 300 daily sends remain.\n\n✉\nSend\n\nClose this window to return to editing. Nothing is sent until you press Send.\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history",
+    "fields": [
+      {
+        "tag": "input",
+        "type": "radio",
+        "id": "",
+        "name": "mode",
+        "value": "individual",
+        "checked": true,
+        "disabled": false,
+        "label": "Paste emails"
+      },
+      {
+        "tag": "input",
+        "type": "radio",
+        "id": "",
+        "name": "mode",
+        "value": "bulk",
+        "checked": false,
+        "disabled": false,
+        "label": "Select groups"
+      },
+      {
+        "tag": "textarea",
+        "type": "textarea",
+        "id": "recipient-email",
+        "name": "",
+        "value": "owner-recipient-b@example.invalid",
+        "disabled": false,
+        "label": "Recipient emails"
+      },
+      {
+        "tag": "input",
+        "type": "email",
+        "id": "reply-to",
+        "name": "",
+        "value": "owner-sender@example.invalid",
+        "checked": false,
+        "disabled": false,
+        "label": "Reply-To for this send"
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "id": "subject",
+        "name": "",
+        "value": "Introduction and Opportunity to Connect",
+        "checked": false,
+        "disabled": false,
+        "label": "Subject"
+      },
+      {
+        "tag": "textarea",
+        "type": "textarea",
+        "id": "body-text",
+        "name": "",
+        "value": "Hi,\n\nI hope you're doing well.\n\nI'm reaching out to introduce myself and open a line of communication. I'd be happy to connect and discuss any opportunities to work together.\n\nLooking forward to hearing from you.\n\nBest regards",
+        "disabled": false,
+        "label": "Plain-text message"
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "id": "include-unsubscribe-link",
+        "name": "",
+        "value": "on",
+        "checked": false,
+        "disabled": false,
+        "label": "Include unsubscribe link"
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Sign out",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Compose",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Drafts",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Templates",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "New composition",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Draft",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Template",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Review & Send",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "×",
+        "disabled": false,
+        "aria": "Close review"
+      },
+      {
+        "text": "✉ Send",
+        "disabled": false,
+        "aria": null
+      }
+    ],
+    "dialogs": [
+      {
+        "text": "Review your email × Review the message below, then send one separate message to each eligible recipient. Ready to send No CC or BCC is used. Each recipient receives a separate message. The unsubscribe link appears only when selected. FROM Rema <owner-sender@example.invalid> REPLY-TO owner-sender@example.invalid ELIGIBLE RECIPIENTS 1 SEPARATE MESSAGE COUNT 1 RECIPIENTS owner-recipient-b@example.invalid No recipi",
+        "buttons": [
+          {
+            "text": "×",
+            "disabled": false
+          },
+          {
+            "text": "✉ Send",
+            "disabled": false
+          }
+        ]
+      }
+    ],
+    "localStorageKeys": [
+      "simple-mailer:compose:v1",
+      "simple-mailer:compose-operation:v1"
+    ],
+    "sessionStorageKeys": []
+  },
+  "afterReviewClose": {
+    "label": "after-review-close",
+    "url": "https://simple-mailer-3q2c.onrender.com/compose",
+    "headings": [
+      "Compose a message",
+      "Recovered composition",
+      "Sending complete"
+    ],
+    "visibleText": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nRecovered your in-progress composition from this device (saved 12/14/2026, 8:14:26 AM).\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history",
+    "fields": [
+      {
+        "tag": "input",
+        "type": "radio",
+        "id": "",
+        "name": "mode",
+        "value": "individual",
+        "checked": true,
+        "disabled": false,
+        "label": "Paste emails"
+      },
+      {
+        "tag": "input",
+        "type": "radio",
+        "id": "",
+        "name": "mode",
+        "value": "bulk",
+        "checked": false,
+        "disabled": false,
+        "label": "Select groups"
+      },
+      {
+        "tag": "textarea",
+        "type": "textarea",
+        "id": "recipient-email",
+        "name": "",
+        "value": "owner-recipient-b@example.invalid",
+        "disabled": false,
+        "label": "Recipient emails"
+      },
+      {
+        "tag": "input",
+        "type": "email",
+        "id": "reply-to",
+        "name": "",
+        "value": "owner-sender@example.invalid",
+        "checked": false,
+        "disabled": false,
+        "label": "Reply-To for this send"
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "id": "subject",
+        "name": "",
+        "value": "Introduction and Opportunity to Connect",
+        "checked": false,
+        "disabled": false,
+        "label": "Subject"
+      },
+      {
+        "tag": "textarea",
+        "type": "textarea",
+        "id": "body-text",
+        "name": "",
+        "value": "Hi,\n\nI hope you're doing well.\n\nI'm reaching out to introduce myself and open a line of communication. I'd be happy to connect and discuss any opportunities to work together.\n\nLooking forward to hearing from you.\n\nBest regards",
+        "disabled": false,
+        "label": "Plain-text message"
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "id": "include-unsubscribe-link",
+        "name": "",
+        "value": "on",
+        "checked": false,
+        "disabled": false,
+        "label": "Include unsubscribe link"
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Sign out",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Compose",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Drafts",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Templates",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "New composition",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Draft",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Template",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "text": "Review & Send",
+        "disabled": false,
+        "aria": null
+      }
+    ],
+    "dialogs": [],
+    "localStorageKeys": [
+      "simple-mailer:compose:v1",
+      "simple-mailer:compose-operation:v1"
+    ],
+    "sessionStorageKeys": []
+  },
+  "consoleErrors": []
+}

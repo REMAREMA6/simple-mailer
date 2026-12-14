@@ -1,0 +1,531 @@
+{
+  "/api/sending/readiness": {
+    "status": 200,
+    "ok": true,
+    "headers": {
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cf-cache-status": "DYNAMIC",
+      "cf-ray": "a69b8813cc8f2276-AMS",
+      "content-encoding": "br",
+      "content-length": "374",
+      "content-type": "application/json; charset=utf-8",
+      "date": "Mon, 14 Dec 2026 07:35:23 GMT",
+      "priority": "u=1,i",
+      "rndr-id": "a2e8a36b-c2d6-47e6",
+      "server": "cloudflare",
+      "server-timing": "cfExtPri",
+      "vary": "Accept-Encoding",
+      "x-render-origin-server": "Render"
+    },
+    "body": {
+      "mode": "test-only",
+      "liveSendingEnabled": false,
+      "canEnableLiveSending": false,
+      "testSendingConfigured": true,
+      "blockers": [
+        "A production-recipient send route has not been implemented and separately reviewed.",
+        "Brevo account policy eligibility has not been confirmed by the account owner.",
+        "A verified sender and authenticated sending domain have not been confirmed.",
+        "The applicable Brevo policy and recipient-permission review is pending.",
+        "Provider submission acceptance has not been attested.",
+        "Durable execution and recovery acceptance has not been attested.",
+        "Unsubscribe and suppression acceptance has not been attested.",
+        "Provider event callback acceptance has not been attested.",
+        "Operational history acceptance has not been attested.",
+        "A live authenticated Brevo webhook has not been registered and verified.",
+        "Live unsubscribe callback behaviour has not been verified."
+      ]
+    },
+    "bodyLength": 875
+  },
+  "/api/sender": {
+    "status": 200,
+    "ok": true,
+    "headers": {
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cf-cache-status": "DYNAMIC",
+      "cf-ray": "a69b88156cfd2276-AMS",
+      "content-encoding": "br",
+      "content-length": "219",
+      "content-type": "application/json; charset=utf-8",
+      "date": "Mon, 14 Dec 2026 07:35:23 GMT",
+      "priority": "u=1,i",
+      "rndr-id": "50622716-919c-4c69",
+      "server": "cloudflare",
+      "server-timing": "cfExtPri",
+      "vary": "Accept-Encoding",
+      "x-render-origin-server": "Render"
+    },
+    "body": {
+      "id": 1,
+      "display_name": "Rema",
+      "sender_email": "owner-sender@example.invalid",
+      "reply_to_email": "owner-sender@example.invalid",
+      "sending_domain": "gmail.com",
+      "domain_verified": false,
+      "sender_verified": true,
+      "brevo_sender_id": 2,
+      "verification_checked_at": "2026-12-13T14:11:12.203Z",
+      "verification_status": "incomplete",
+      "verification_error": "The sending domain is not registered in Brevo.",
+      "updated_at": "2026-12-13T14:11:12.203Z"
+    },
+    "bodyLength": 412
+  },
+  "/api/provider/quota": {
+    "status": 200,
+    "ok": true,
+    "headers": {
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cf-cache-status": "DYNAMIC",
+      "cf-ray": "a69b8816dc9b2276-AMS",
+      "content-encoding": "br",
+      "content-length": "226",
+      "content-type": "application/json; charset=utf-8",
+      "date": "Mon, 14 Dec 2026 07:35:24 GMT",
+      "priority": "u=1,i",
+      "rndr-id": "8c2a6d1a-df14-48eb",
+      "server": "cloudflare",
+      "server-timing": "cfExtPri",
+      "vary": "Accept-Encoding",
+      "x-render-origin-server": "Render"
+    },
+    "body": {
+      "planType": "free",
+      "planLabel": "Free",
+      "dailyLimit": 300,
+      "usedToday": 4,
+      "remainingCredits": 296,
+      "resetDescription": "Brevo resets the Free-plan allowance daily; the exact reset time zone is not exposed by its account API.",
+      "periodEndsAt": null,
+      "checkedAt": "2026-12-14T07:35:24.002Z",
+      "cached": false,
+      "stale": false
+    },
+    "bodyLength": 306
+  },
+  "/api/operational-summary": {
+    "status": 200,
+    "ok": true,
+    "headers": {
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cf-cache-status": "DYNAMIC",
+      "cf-ray": "a69b8819184b2276-AMS",
+      "content-encoding": "br",
+      "content-length": "79",
+      "content-type": "application/json; charset=utf-8",
+      "date": "Mon, 14 Dec 2026 07:35:24 GMT",
+      "priority": "u=1,i",
+      "rndr-id": "dbd12a8c-f1da-4043",
+      "server": "cloudflare",
+      "server-timing": "cfExtPri",
+      "vary": "Accept-Encoding",
+      "x-render-origin-server": "Render"
+    },
+    "body": {
+      "processing": 0,
+      "waiting": 0,
+      "failedLast30Days": 0,
+      "notSentLast30Days": 0,
+      "unknownNeedsReview": 0
+    },
+    "bodyLength": 94
+  },
+  "/api/composition/context": {
+    "status": 200,
+    "ok": true,
+    "headers": {
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cf-cache-status": "DYNAMIC",
+      "cf-ray": "a69b881a7f982276-AMS",
+      "content-encoding": "br",
+      "content-length": "140",
+      "content-type": "application/json; charset=utf-8",
+      "date": "Mon, 14 Dec 2026 07:35:24 GMT",
+      "priority": "u=1,i",
+      "rndr-id": "eb4740f2-d640-443e",
+      "server": "cloudflare",
+      "server-timing": "cfExtPri",
+      "vary": "Accept-Encoding",
+      "x-render-origin-server": "Render"
+    },
+    "body": {
+      "sender": {
+        "display_name": "Rema",
+        "sender_email": "owner-sender@example.invalid",
+        "reply_to_email": "owner-sender@example.invalid",
+        "domain_verified": false,
+        "sender_verified": true,
+        "verification_status": "incomplete"
+      },
+      "groups": [],
+      "sendEnabled": true
+    },
+    "bodyLength": 235
+  },
+  "/api/drafts": {
+    "status": 200,
+    "ok": true,
+    "headers": {
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cf-cache-status": "DYNAMIC",
+      "cf-ray": "a69b881bef972276-AMS",
+      "content-encoding": "br",
+      "content-length": "6",
+      "content-type": "application/json; charset=utf-8",
+      "date": "Mon, 14 Dec 2026 07:35:24 GMT",
+      "priority": "u=1,i",
+      "rndr-id": "0fa99db4-4eeb-4153",
+      "server": "cloudflare",
+      "server-timing": "cfExtPri",
+      "vary": "Accept-Encoding",
+      "x-render-origin-server": "Render"
+    },
+    "body": [],
+    "bodyLength": 2
+  },
+  "/api/templates": {
+    "status": 200,
+    "ok": true,
+    "headers": {
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cf-cache-status": "DYNAMIC",
+      "cf-ray": "a69b881d7f592276-AMS",
+      "content-encoding": "br",
+      "content-length": "298",
+      "content-type": "application/json; charset=utf-8",
+      "date": "Mon, 14 Dec 2026 07:35:25 GMT",
+      "priority": "u=1,i",
+      "rndr-id": "a7a7f266-e3b0-474b",
+      "server": "cloudflare",
+      "server-timing": "cfExtPri",
+      "vary": "Accept-Encoding",
+      "x-render-origin-server": "Render"
+    },
+    "body": [
+      {
+        "id": "520f9ae2-c15d-4384-b9ee-51cb0cff1578",
+        "name": "introduction",
+        "subject": "Introduction and Opportunity to Connect",
+        "body_text": "Hi,\n\nI hope you're doing well.\n\nI'm reaching out to introduce myself and open a line of communication. I'd be happy to connect and discuss any opportunities to work together.\n\nLooking forward to hearing from you.\n\nBest regards",
+        "created_at": "2026-12-14T06:44:25.551Z",
+        "updated_at": "2026-12-14T06:44:25.551Z"
+      }
+    ],
+    "bodyLength": 450
+  },
+  "/api/groups": {
+    "status": 200,
+    "ok": true,
+    "headers": {
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cf-cache-status": "DYNAMIC",
+      "cf-ray": "a69b881f48c22276-AMS",
+      "content-encoding": "br",
+      "content-length": "6",
+      "content-type": "application/json; charset=utf-8",
+      "date": "Mon, 14 Dec 2026 07:35:25 GMT",
+      "priority": "u=1,i",
+      "rndr-id": "63d87498-b7d1-4333",
+      "server": "cloudflare",
+      "server-timing": "cfExtPri",
+      "vary": "Accept-Encoding",
+      "x-render-origin-server": "Render"
+    },
+    "body": [],
+    "bodyLength": 2
+  },
+  "/api/contacts": {
+    "status": 200,
+    "ok": true,
+    "headers": {
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cf-cache-status": "DYNAMIC",
+      "cf-ray": "a69b8820c84c2276-AMS",
+      "content-encoding": "br",
+      "content-length": "6",
+      "content-type": "application/json; charset=utf-8",
+      "date": "Mon, 14 Dec 2026 07:35:25 GMT",
+      "priority": "u=1,i",
+      "rndr-id": "f29d03a0-5ad4-446f",
+      "server": "cloudflare",
+      "server-timing": "cfExtPri",
+      "vary": "Accept-Encoding",
+      "x-render-origin-server": "Render"
+    },
+    "body": [],
+    "bodyLength": 2
+  },
+  "/api/send-operations?limit=10": {
+    "status": 200,
+    "ok": true,
+    "headers": {
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cf-cache-status": "DYNAMIC",
+      "cf-ray": "a69b882238212276-AMS",
+      "content-encoding": "br",
+      "content-length": "477",
+      "content-type": "application/json; charset=utf-8",
+      "date": "Mon, 14 Dec 2026 07:35:25 GMT",
+      "priority": "u=1,i",
+      "rndr-id": "cc9c6944-1b7e-4021",
+      "server": "cloudflare",
+      "server-timing": "cfExtPri",
+      "vary": "Accept-Encoding",
+      "x-render-origin-server": "Render"
+    },
+    "body": {
+      "operations": [
+        {
+          "operationId": "8a05cce4-e5ee-4a6e-b856-6e612e7ef07b",
+          "status": "completed",
+          "subject": "Introduction and Opportunity to Connect",
+          "recipientTotal": 1,
+          "createdAt": "2026-12-14T06:45:25.088Z",
+          "startedAt": "2026-12-14T06:45:25.327Z",
+          "completedAt": "2026-12-14T06:45:25.578Z",
+          "cancelledAt": null
+        },
+        {
+          "operationId": "c83bf521-2113-4cf2-bfbe-84b5ddda19c5",
+          "status": "completed",
+          "subject": "Production delivery",
+          "recipientTotal": 3,
+          "createdAt": "2026-12-14T04:21:33.278Z",
+          "startedAt": "2026-12-14T04:21:33.523Z",
+          "completedAt": "2026-12-14T04:21:34.010Z",
+          "cancelledAt": null
+        },
+        {
+          "operationId": "b78ed7f4-34ed-41e8-8f04-7ac6c7a054d7",
+          "status": "completed",
+          "subject": "Simple Mailer compose test 3",
+          "recipientTotal": 1,
+          "createdAt": "2026-12-13T15:45:19.827Z",
+          "startedAt": "2026-12-13T15:45:19.840Z",
+          "completedAt": "2026-12-13T15:45:20.224Z",
+          "cancelledAt": null
+        },
+        {
+          "operationId": "882cda1c-468d-4670-b2e3-c9b30c801dc1",
+          "status": "completed",
+          "subject": "Simple Mailer compose test send-check-1797173335671",
+          "recipientTotal": 1,
+          "createdAt": "2026-12-13T14:49:00.071Z",
+          "startedAt": "2026-12-13T14:49:00.080Z",
+          "completedAt": "2026-12-13T14:49:00.442Z",
+          "cancelledAt": null
+        },
+        {
+          "operationId": "ed91c4c0-00ec-4d9a-b4c8-fe8b97478e1c",
+          "status": "completed",
+          "subject": "Simple Mailer delivery test.",
+          "recipientTotal": 1,
+          "createdAt": "2026-12-13T14:16:22.429Z",
+          "startedAt": "2026-12-13T14:16:22.439Z",
+          "completedAt": "2026-12-13T14:16:22.697Z",
+          "cancelledAt": null
+        },
+        {
+          "operationId": "b931865c-781a-402f-a79c-51e2f0aa288e",
+          "status": "completed",
+          "subject": "Simple Mailer delivery test.",
+          "recipientTotal": 1,
+          "createdAt": "2026-12-13T14:14:40.424Z",
+          "startedAt": "2026-12-13T14:14:40.437Z",
+          "completedAt": "2026-12-13T14:14:40.635Z",
+          "cancelledAt": null
+        }
+      ]
+    },
+    "bodyLength": 1685
+  },
+  "/compose": {
+    "status": 200,
+    "ok": true,
+    "headers": {
+      "accept-ranges": "bytes",
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cache-control": "public, max-age=0",
+      "cf-cache-status": "DYNAMIC",
+      "cf-ray": "a69b8823c8922276-AMS",
+      "content-encoding": "br",
+      "content-type": "text/html; charset=utf-8",
+      "date": "Mon, 14 Dec 2026 07:35:26 GMT",
+      "etag": "W/\"a79e-1a273515600\"",
+      "last-modified": "Mon, 14 Dec 2026 06:50:40 GMT",
+      "priority": "u=1,i",
+      "rndr-id": "a4584ad8-197d-462f",
+      "server": "cloudflare",
+      "server-timing": "cfExtPri",
+      "vary": "Accept-Encoding",
+      "x-render-origin-server": "Render"
+    },
+    "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light\">\n  <title>Compose · Simple Mailer</title>\n  <link rel=\"icon\" type=\"image/svg+xml\" href=\"/static/favicon.svg\">\n  <link rel=\"stylesheet\" href=\"/static/theme.css\">\n  <script src=\"/static/shell.js\" defer></script>\n</head>\n<body>\n  <main>\n    <h1>Compose a message</h1>\n    <p>Write your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.</p>\n\n    <nav class=\"tabs\" aria-label=\"Composition sections\">\n      <button class=\"tab\" data-tab=\"compose\" aria-selected=\"true\">Compose</button>\n      <button class=\"tab\" data-tab=\"drafts\" aria-selected=\"false\">Drafts</button>\n      <button class=\"tab\" data-tab=\"templates\" aria-selected=\"false\">Templates</button>\n    </nav>\n\n    <section id=\"compose-panel\">\n      <div class=\"panel\">\n        <div class=\"actions\" style=\"justify-content:space-between;margin-top:0\">\n          <h2 id=\"compose-title\">New composition</h2>\n          <button id=\"new-composition\" class=\"secondary\" type=\"button\">New composition</button>\n        </div>\n        <div id=\"sender-context\" class=\"muted\">Loading sender settings…</div>\n\n        <div class=\"mode\" role=\"group\" aria-label=\"Composition mode\">\n          <label><input type=\"radio\" name=\"mode\" value=\"individual\" checked> Paste emails</label>\n          <label><input type=\"radio\" name=\"mode\" value=\"bulk\"> Select groups</label>\n        </div>\n\n        <div id=\"individual-recipient\">\n          <label for=\"recipient-email\">Recipient emails</label>\n          <textarea id=\"recipient-email\" class=\"recipient-box\" maxlength=\"200000\" placeholder=\"person@example.com&#10;another@example.com\"></textarea>\n          <p class=\"muted\">Paste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.</p>\n        </div>\n        <div id=\"bulk-recipients\" class=\"hidden\">\n          <label>Recipient groups</label>\n          <div id=\"group-options\" class=\"group-options\"></div>\n          <p class=\"muted\">Each eligible group occurrence becomes a separate message. Duplicate occurrences are preserved.</p>\n        </div>\n\n        <div class=\"grid\">\n          <div><label for=\"reply-to\">Reply-To for this send</label><input id=\"reply-to\" type=\"email\" maxlength=\"254\" required placeholder=\"re",
+    "bodyLength": 42859
+  },
+  "/login": {
+    "status": 200,
+    "ok": true,
+    "headers": {
+      "accept-ranges": "bytes",
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cache-control": "public, max-age=0",
+      "cf-cache-status": "DYNAMIC",
+      "cf-ray": "a69b8825495d2276-AMS",
+      "content-encoding": "br",
+      "content-length": "866",
+      "content-type": "text/html; charset=utf-8",
+      "date": "Mon, 14 Dec 2026 07:35:26 GMT",
+      "etag": "W/\"893-1a273515600\"",
+      "last-modified": "Mon, 14 Dec 2026 06:50:40 GMT",
+      "priority": "u=1,i",
+      "rndr-id": "98906d36-52ed-4f06",
+      "server": "cloudflare",
+      "server-timing": "cfExtPri",
+      "vary": "Accept-Encoding",
+      "x-render-origin-server": "Render"
+    },
+    "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light\">\n  <title>Sign in · Simple Mailer</title>\n  <link rel=\"icon\" type=\"image/svg+xml\" href=\"/static/favicon.svg\">\n  <link rel=\"stylesheet\" href=\"/static/theme.css\">\n</head>\n<body class=\"center signin\">\n  <main>\n    <div class=\"signin-form\">\n      <div class=\"brand\">Simple Mailer</div>\n      <h1>Welcome <strong>back</strong></h1>\n      <p>Sign in to manage your contacts and email operations.</p>\n      <form id=\"login-form\">\n        <label for=\"email\">Email address</label>\n        <input id=\"email\" name=\"email\" type=\"email\" autocomplete=\"username\" required maxlength=\"320\">\n        <label for=\"password\">Password</label>\n        <input id=\"password\" name=\"password\" type=\"password\" autocomplete=\"current-password\" required maxlength=\"1024\">\n        <button id=\"submit\" type=\"submit\">Sign in</button>\n        <p id=\"message\" role=\"alert\" aria-live=\"polite\"></p>\n      </form>\n    </div>\n    <div class=\"signin-art\">\n      <p>One person, one email, one honest status.<small>Photo: Europeana / Unsplash</small></p>\n    </div>\n  </main>\n  <script>\n    const form = document.getElementById(\"login-form\");\n    const button = document.getElementById(\"submit\");\n    const message = document.getElementById(\"message\");\n    form.addEventListener(\"submit\", async (event) => {\n      event.preventDefault();\n      button.disabled = true;\n      message.textContent = \"\";\n      try {\n        const response = await fetch(\"/auth/login\", {\n          method: \"POST\",\n          headers: { \"content-type\": \"application/json\" },\n          body: JSON.stringify({\n            email: form.email.value,\n            password: form.password.value\n          })\n        });\n        const result = await response.json();\n        if (!response.ok) throw new Error(result.error || \"Unable to sign in.\");\n        location.assign(\"/\");\n      } catch (error) {\n        message.textContent = error instanceof Error ? error.message : \"Unable to sign in.\";\n      } finally {\n        button.disabled = false;\n      }\n    });\n  </script>\n</body>\n</html>\n",
+    "bodyLength": 2194
+  },
+  "/settings/sender": {
+    "status": 200,
+    "ok": true,
+    "headers": {
+      "accept-ranges": "bytes",
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cache-control": "public, max-age=0",
+      "cf-cache-status": "DYNAMIC",
+      "cf-ray": "a69b8826c9432276-AMS",
+      "content-encoding": "br",
+      "content-length": "2450",
+      "content-type": "text/html; charset=utf-8",
+      "date": "Mon, 14 Dec 2026 07:35:26 GMT",
+      "etag": "W/\"211a-1a273515600\"",
+      "last-modified": "Mon, 14 Dec 2026 06:50:40 GMT",
+      "priority": "u=1,i",
+      "rndr-id": "64b9b6c5-90ea-4af6",
+      "server": "cloudflare",
+      "server-timing": "cfExtPri",
+      "vary": "Accept-Encoding",
+      "x-render-origin-server": "Render"
+    },
+    "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light\">\n  <title>Sender settings · Simple Mailer</title>\n  <link rel=\"icon\" type=\"image/svg+xml\" href=\"/static/favicon.svg\">\n  <link rel=\"stylesheet\" href=\"/static/theme.css\">\n  <script src=\"/static/shell.js\" defer></script>\n</head>\n<body>\n  <main>\n    <section class=\"panel\">\n      <h1>Sender identity</h1>\n      <p>Configure the From identity and default Reply-To. Sending stays disabled until Brevo confirms both the domain and sender address.</p>\n      <form id=\"sender-form\">\n        <label for=\"displayName\">Sender display name</label>\n        <input id=\"displayName\" name=\"displayName\" maxlength=\"70\" required autocomplete=\"organization\">\n        <div class=\"grid\">\n          <div>\n            <label for=\"senderEmail\">Sender email</label>\n            <input id=\"senderEmail\" name=\"senderEmail\" type=\"email\" maxlength=\"320\" required autocomplete=\"email\">\n          </div>\n          <div>\n            <label for=\"sendingDomain\">Sending domain</label>\n            <input id=\"sendingDomain\" name=\"sendingDomain\" type=\"text\" maxlength=\"253\" required placeholder=\"example.com\">\n          </div>\n        </div>\n        <label for=\"replyToEmail\">Default Reply-To email</label>\n        <input id=\"replyToEmail\" name=\"replyToEmail\" type=\"email\" maxlength=\"320\" placeholder=\"Optional default; choose one per send\">\n        <div class=\"actions\">\n          <button id=\"save\" type=\"submit\">Save sender settings</button>\n          <button id=\"refresh\" class=\"secondary\" type=\"button\">Refresh Brevo verification</button>\n        </div>\n        <p id=\"message\" role=\"alert\" aria-live=\"polite\"></p>\n      </form>\n    </section>\n    <section class=\"panel\" id=\"production-gate\">\n      <h2>Production sending release gate</h2>\n      <p>Real-recipient sending stays disabled until hosting, provider eligibility, sender authentication, policy review, unsubscribe, delivery events and operational acceptance are all verified.</p>\n      <p id=\"production-mode\" role=\"status\" aria-live=\"polite\">Checking production readiness…</p>\n      <ul id=\"production-blockers\"></ul>\n    </section>\n    <section class=\"panel\">\n      <h2>Provider verification</h2>\n      <p id=\"details\">Verification has not been checked yet.</p>\n      <div class=\"status\">\n        <div><strong>Domain authenticated</strong><span id=\"domain-status\">Not checked</span></div>\n  ",
+    "bodyLength": 8469
+  },
+  "/settings/recipients": {
+    "status": 200,
+    "ok": true,
+    "headers": {
+      "accept-ranges": "bytes",
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cache-control": "public, max-age=0",
+      "cf-cache-status": "DYNAMIC",
+      "cf-ray": "a69b882879a32276-AMS",
+      "content-encoding": "br",
+      "content-type": "text/html; charset=utf-8",
+      "date": "Mon, 14 Dec 2026 07:35:26 GMT",
+      "etag": "W/\"4b81-1a273515600\"",
+      "last-modified": "Mon, 14 Dec 2026 06:50:40 GMT",
+      "priority": "u=1,i",
+      "rndr-id": "4b1987af-519d-4eac",
+      "server": "cloudflare",
+      "server-timing": "cfExtPri",
+      "vary": "Accept-Encoding",
+      "x-render-origin-server": "Render"
+    },
+    "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light\">\n  <title>Contacts & groups · Simple Mailer</title>\n  <link rel=\"icon\" type=\"image/svg+xml\" href=\"/static/favicon.svg\">\n  <link rel=\"stylesheet\" href=\"/static/theme.css\">\n  <script src=\"/static/shell.js\" defer></script>\n</head>\n<body>\n  <main>\n    <h1>Contacts & groups</h1>\n    <p>Manage reusable recipient records. CSV imports are previewed first; invalid rows are excluded and duplicate handling is your decision.</p>\n\n    <nav class=\"tabs\" aria-label=\"Recipient sections\">\n      <button class=\"tab\" data-tab=\"contacts\" aria-selected=\"true\">Contacts</button>\n      <button class=\"tab\" data-tab=\"groups\" aria-selected=\"false\">Groups</button>\n      <button class=\"tab\" data-tab=\"import\" aria-selected=\"false\">CSV import</button>\n    </nav>\n\n    <section id=\"contacts-panel\">\n      <div class=\"panel\">\n        <h2 id=\"contact-form-title\">Add a contact</h2>\n        <form id=\"contact-form\">\n          <div class=\"grid\">\n            <div><label for=\"contact-email\">Email address</label><input id=\"contact-email\" type=\"email\" required maxlength=\"254\"></div>\n            <div><label for=\"contact-name\">Name (optional)</label><input id=\"contact-name\" maxlength=\"120\"></div>\n          </div>\n          <label for=\"contact-notes\">Notes (optional)</label>\n          <textarea id=\"contact-notes\" maxlength=\"2000\"></textarea>\n          <div class=\"actions\">\n            <button id=\"contact-submit\" type=\"submit\">Add contact</button>\n            <button id=\"contact-cancel\" class=\"secondary hidden\" type=\"button\">Cancel edit</button>\n          </div>\n        </form>\n        <p id=\"contact-message\" class=\"notice\" role=\"alert\" aria-live=\"polite\"></p>\n      </div>\n\n      <div class=\"panel\">\n        <div class=\"toolbar\">\n          <div><label for=\"contact-search\">Search contacts</label><input id=\"contact-search\" placeholder=\"Email or name\"></div>\n          <button id=\"contact-search-button\" class=\"secondary\" type=\"button\">Search</button>\n        </div>\n        <p class=\"muted\">Select contacts below to create a reusable group. Suppressed addresses remain visible and are flagged.</p>\n        <div class=\"table-wrap\">\n          <table>\n            <thead><tr><th>Select</th><th>Contact</th><th>Notes</th><th>Status</th><th>Actions</th></tr></thead>\n            <tbody id=\"contacts-body\"><tr><td colspan=\"5\">Loading contacts…</t",
+    "bodyLength": 19315
+  },
+  "/history": {
+    "status": 200,
+    "ok": true,
+    "headers": {
+      "accept-ranges": "bytes",
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cache-control": "public, max-age=0",
+      "cf-cache-status": "DYNAMIC",
+      "cf-ray": "a69b8829e8e12276-AMS",
+      "content-encoding": "br",
+      "content-length": "2114",
+      "content-type": "text/html; charset=utf-8",
+      "date": "Mon, 14 Dec 2026 07:35:27 GMT",
+      "etag": "W/\"1a2b-1a273515600\"",
+      "last-modified": "Mon, 14 Dec 2026 06:50:40 GMT",
+      "priority": "u=1,i",
+      "rndr-id": "855def38-fa71-4edf",
+      "server": "cloudflare",
+      "server-timing": "cfExtPri",
+      "vary": "Accept-Encoding",
+      "x-render-origin-server": "Render"
+    },
+    "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light\">\n  <title>Send history · Simple Mailer</title>\n  <link rel=\"icon\" type=\"image/svg+xml\" href=\"/static/favicon.svg\">\n  <link rel=\"stylesheet\" href=\"/static/theme.css\">\n  <script src=\"/static/shell.js\" defer></script>\n</head>\n<body>\n  <main>\n    <h1>Send history</h1>\n    <p>Persisted operation and per-recipient outcomes. Provider acceptance means the message was accepted by Brevo; it does not mean the recipient received it.</p>\n    <section class=\"panel\">\n      <div class=\"toolbar\">\n        <h2>Recent operations</h2>\n        <button id=\"refresh\" class=\"secondary\" type=\"button\">Refresh</button>\n      </div>\n      <p id=\"message\" role=\"status\" aria-live=\"polite\"></p>\n      <div id=\"operations\" class=\"table-wrap\"><p class=\"empty\">Loading operation history…</p></div>\n    </section>\n    <section id=\"detail\" class=\"panel\" hidden>\n      <div class=\"toolbar\">\n        <h2>Operation details</h2>\n        <button id=\"close-detail\" class=\"secondary\" type=\"button\">Close details</button>\n      </div>\n      <div id=\"summary\" class=\"details-grid\"></div>\n      <h2>Recipient outcomes</h2>\n      <div id=\"recipients\" class=\"table-wrap\"></div>\n      <h2 style=\"margin-top:22px\">Provider event provenance</h2>\n      <div id=\"events\" class=\"table-wrap\"></div>\n    </section>\n  </main>\n  <script>\n    const $ = (id) => document.getElementById(id);\n    async function api(url) {\n      const response = await fetch(url, { headers: { accept: \"application/json\" } });\n      if (response.status === 401) { location.assign(\"/login\"); throw new Error(\"Please sign in again.\"); }\n      const result = await response.json();\n      if (!response.ok) throw new Error(result.error || \"Request failed.\");\n      return result;\n    }\n    function el(tag, text, className) {\n      const node = document.createElement(tag);\n      if (text !== undefined && text !== null) node.textContent = String(text);\n      if (className) node.className = className;\n      return node;\n    }\n    function date(value) {\n      if (!value) return \"—\";\n      const parsed = new Date(value);\n      return Number.isNaN(parsed.getTime()) ? \"—\" : parsed.toLocaleString();\n    }\n    function status(value) {\n      const label = value === \"accepted\" ? \"Accepted by provider\" : value;\n      return el(\"span\", label, \"status \" + value);\n    }\n    function renderTable(heade",
+    "bodyLength": 6686
+  },
+  "/admin/invitations": {
+    "status": 200,
+    "ok": true,
+    "headers": {
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cache-control": "no-store",
+      "cf-cache-status": "DYNAMIC",
+      "cf-ray": "a69b882b68fa2276-AMS",
+      "content-encoding": "br",
+      "content-length": "1526",
+      "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+      "content-type": "text/html; charset=utf-8",
+      "date": "Mon, 14 Dec 2026 07:35:27 GMT",
+      "priority": "u=1,i",
+      "referrer-policy": "no-referrer",
+      "rndr-id": "e71b1763-42e1-4c50",
+      "server": "cloudflare",
+      "server-timing": "cfExtPri",
+      "vary": "Accept-Encoding",
+      "x-content-type-options": "nosniff",
+      "x-render-origin-server": "Render",
+      "x-robots-tag": "noindex, nofollow"
+    },
+    "body": "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n  <title>Simple Mailer — Admin invitations</title>\n  <meta name=\"color-scheme\" content=\"light\">\n  <link rel=\"icon\" type=\"image/svg+xml\" href=\"/static/favicon.svg\">\n  <link rel=\"stylesheet\" href=\"/static/theme.css\">\n</head>\n<body class=\"center\">\n  <main>\n    <h1>Create a client signup link</h1>\n    <p>Only the administrator should use this page. Each link is tied to one email address, expires, and can create an account once.</p>\n    <form id=\"invite-form\">\n      <label for=\"admin-token\">Administrator key</label>\n      <input id=\"admin-token\" type=\"password\" autocomplete=\"off\" required minlength=\"32\">\n      <label for=\"email\">Person's email address</label>\n      <input id=\"email\" type=\"email\" autocomplete=\"email\" maxlength=\"320\" required>\n      <label for=\"ttl\">Link validity (hours)</label>\n      <input id=\"ttl\" type=\"number\" min=\"1\" max=\"168\" value=\"72\" required>\n      <button class=\"primary\" id=\"create\" type=\"submit\">Create one-time link</button>\n    </form>\n    <section class=\"result\" id=\"result\" hidden>\n      <p><strong>Private signup link</strong></p>\n      <div class=\"linkrow\">\n        <input id=\"signup-link\" type=\"text\" readonly aria-label=\"Private signup link\">\n        <button id=\"copy\" type=\"button\">Copy</button>\n      </div>\n      <p id=\"expiry\" class=\"muted\"></p>\n      <p id=\"invite-id\" class=\"muted\"></p>\n      <button id=\"revoke\" class=\"danger\" type=\"button\">Revoke this link</button>\n    </section>\n    <div id=\"status\" role=\"status\" aria-live=\"polite\"></div>\n  </main>\n  <script>\n    const form = document.getElementById(\"invite-form\");\n    const status = document.getElementById(\"status\");\n    const result = document.getElementById(\"result\");\n    const button = document.getElementById(\"create\");\n    let currentInvitationId = \"\";\n    form.addEventListener(\"submit\", async (event) => {\n      event.preventDefault();\n      button.disabled = true;\n      result.hidden = true;\n      status.textContent = \"Creating invitation…\";\n      try {\n        const response = await fetch(\"/admin/api/invitations\", {\n          method: \"POST\",\n          headers: {\n            \"content-type\": \"application/json\",\n            \"authorization\": \"Bearer \" + document.getElementById(\"admin-token\").value\n          },\n          body: JSON.stringify({\n            email: document.getElementById(\"email\").value,\n            ttlHours: Number(document.get",
+    "bodyLength": 4979
+  },
+  "latestOperationDetail": {
+    "status": 200,
+    "body": {
+      "operationId": "8a05cce4-e5ee-4a6e-b856-6e612e7ef07b",
+      "status": "completed",
+      "subject": "Introduction and Opportunity to Connect",
+      "recipientTotal": 1,
+      "createdAt": "2026-12-14T06:45:25.088Z",
+      "startedAt": "2026-12-14T06:45:25.327Z",
+      "completedAt": "2026-12-14T06:45:25.578Z",
+      "cancelledAt": null,
+      "progress": {
+        "queued": 0,
+        "submitting": 0,
+        "accepted": 1,
+        "delivered": 0,
+        "failed": 0,
+        "not_attempted": 0,
+        "unknown": 0,
+        "bounced": 0
+      },
+      "recipients": [
+        {
+          "attemptId": "f0df793d-c60f-48be-a081-68d20b60e4ee",
+          "occurrenceKey": "7ed5124f-e130-4cb6-8d87-72365d427e8d",
+          "contactId": null,
+          "email": "owner-recipient-b@example.invalid",
+          "status": "accepted",
+          "providerMessageId": "<redacted-provider-message-id>",
+          "failureReason": null,
+          "createdAt": "2026-12-14T06:45:25.088Z",
+          "updatedAt": "2026-12-14T06:45:25.546Z",
+          "providerEventAt": null,
+          "providerEventType": null
+        }
+      ],
+      "providerEvents": []
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "checkedAt": "2026-12-14T09:18:56Z",
+  "environment": "https://simple-mailer-3q2c.onrender.com/compose",
+  "method": "Attached to the visible Chrome session over CDP, loaded the composer once, and resized the viewport to 390, 768, 1024, and 1440 px. Measured the document and key controls, then opened the real review dialog at 390 px and measured it before closing with Escape. Nothing was sent.",
+  "viewports": [
+    {
+      "width": 390,
+      "document": { "clientWidth": 375, "scrollWidth": 375, "overflow": false },
+      "panel": { "left": 16, "right": 359, "width": 343 },
+      "tabs": { "left": 16, "right": 359, "width": 343 },
+      "subject": { "left": 37, "right": 338, "width": 301 },
+      "bodyText": { "left": 37, "right": 338, "width": 301 },
+      "actions": { "left": 37, "right": 338, "width": 301 }
+    },
+    {
+      "width": 768,
+      "document": { "clientWidth": 753, "scrollWidth": 753, "overflow": false },
+      "panel": { "left": 16, "right": 737, "width": 721 },
+      "tabs": { "left": 16, "right": 737, "width": 721 },
+      "subject": { "left": 37, "right": 716, "width": 679 },
+      "bodyText": { "left": 37, "right": 716, "width": 679 },
+      "actions": { "left": 37, "right": 716, "width": 679 }
+    },
+    {
+      "width": 1024,
+      "document": { "clientWidth": 1009, "scrollWidth": 1009, "overflow": false },
+      "panel": { "left": 315, "right": 958, "width": 643 },
+      "tabs": { "left": 315, "right": 676, "width": 361 },
+      "subject": { "left": 645, "right": 929, "width": 284 },
+      "bodyText": { "left": 344, "right": 929, "width": 585 },
+      "actions": { "left": 344, "right": 929, "width": 585 }
+    },
+    {
+      "width": 1440,
+      "document": { "clientWidth": 1425, "scrollWidth": 1425, "overflow": false },
+      "panel": { "left": 336, "right": 1336, "width": 1000 },
+      "tabs": { "left": 336, "right": 697, "width": 361 },
+      "subject": { "left": 844, "right": 1307, "width": 463 },
+      "bodyText": { "left": 365, "right": 1307, "width": 942 },
+      "actions": { "left": 365, "right": 1307, "width": 942 }
+    }
+  ],
+  "reviewDialogAt390": {
+    "open": true,
+    "left": 7,
+    "right": 369,
+    "width": 362,
+    "clientWidth": 345,
+    "scrollWidth": 345,
+    "documentScrollWidth": 375,
+    "innerWidth": 390
+  },
+  "conclusion": "The composer does not overflow horizontally at 390, 768, 1024, or 1440 px. Key controls stay inside the panel, and the review dialog fits within the 390 px viewport without horizontal scrolling."
+}

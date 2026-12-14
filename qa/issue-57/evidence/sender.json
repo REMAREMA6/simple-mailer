@@ -1,0 +1,356 @@
+{
+  "initial": {
+    "url": "https://simple-mailer-3q2c.onrender.com/settings/sender",
+    "headings": [
+      "Sender identity",
+      "Production sending release gate",
+      "Provider verification"
+    ],
+    "fields": [
+      {
+        "id": "displayName",
+        "type": "text",
+        "name": "displayName",
+        "value": "Rema",
+        "disabled": false,
+        "label": "Sender display name",
+        "validation": ""
+      },
+      {
+        "id": "senderEmail",
+        "type": "email",
+        "name": "senderEmail",
+        "value": "owner-sender@example.invalid",
+        "disabled": false,
+        "label": "Sender email",
+        "validation": ""
+      },
+      {
+        "id": "sendingDomain",
+        "type": "text",
+        "name": "sendingDomain",
+        "value": "gmail.com",
+        "disabled": false,
+        "label": "Sending domain",
+        "validation": ""
+      },
+      {
+        "id": "replyToEmail",
+        "type": "email",
+        "name": "replyToEmail",
+        "value": "owner-sender@example.invalid",
+        "disabled": false,
+        "label": "Default Reply-To email",
+        "validation": ""
+      }
+    ],
+    "buttons": [
+      {
+        "id": "",
+        "text": "Sign out",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "save",
+        "text": "Save sender settings",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "refresh",
+        "text": "Refresh Brevo verification",
+        "disabled": false,
+        "aria": null
+      }
+    ],
+    "panels": {
+      "form": "Sender display name Sender email Sending domain Default Reply-To email Save sender settings Refresh Brevo verification",
+      "gate": "Production sending release gate Real-recipient sending stays disabled until hosting, provider eligibility, sender authentication, policy review, unsubscribe, delivery events and operational acceptance are all verified. Live sending blocked — test-only mode A production-recipient send route has not been implemented and separately reviewed. Brevo account policy eligibility has not been confirmed by the account owner. A verified sender and authenticated sending domain have not been confirmed. The applicable Brevo policy and recipient-permission review is pending. Provider submission acceptance has not been attested. Durable execution and recovery acceptance has not been attested. Unsubscribe and suppression acceptance has not been attested. Provider event callback acceptance has not been attested. Operational history acceptance has not been attested. A live authenticated Brevo webhook has not been registered and verified. Live unsubscribe callback behaviour has not been verified. Sending is switched on.",
+      "details": "The sending domain is not registered in Brevo.",
+      "message": ""
+    },
+    "bodyText": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nSender identity\n\nConfigure the From identity and default Reply-To. Sending stays disabled until Brevo confirms both the domain and sender address.\n\nSender display name\nSender email\nSending domain\nDefault Reply-To email\nSave sender settings\nRefresh Brevo verification\n\nProduction sending release gate\n\nReal-recipient sending stays disabled until hosting, provider eligibility, sender authentication, policy review, unsubscribe, delivery events and operational acceptance are all verified.\n\nLive sending blocked — test-only mode\n\nA production-recipient send route has not been implemented and separately reviewed.\nBrevo account policy eligibility has not been confirmed by the account owner.\nA verified sender and authenticated sending domain have not been confirmed.\nThe applicable Brevo policy and recipient-permission review is pending.\nProvider submission acceptance has not been attested.\nDurable execution and recovery acceptance has not been attested.\nUnsubscribe and suppression acceptance has not been attested.\nProvider event callback acceptance has not been attested.\nOperational history acceptance has not been attested.\nA live authenticated Brevo webhook has not been registered and verified.\nLive unsubscribe callback behaviour has not been verified.\nSending is switched on.\nProvider verification\n\nThe sending domain is not registered in Brevo.\n\nDOMAIN AUTHENTICATED\nNot verified\nSENDER VERIFIED\nVerified\nSENDER IDENTITY\nVerified\n\nLast checked: 12/13/2026, 3:11:12 PM\n\nBefore refreshing: add the sending domain in Brevo, publish its DKIM and Brevo TXT records at your DNS provider, wait until Brevo reports both verified and authenticated, then add the sender and complete its verification email. Brevo domain setup guide.\n\nVerification is read from the Brevo API. The API key stays on the server and is never sent to this page.",
+    "viewport": {
+      "innerWidth": 1280,
+      "clientWidth": 1265,
+      "scrollWidth": 1265
+    },
+    "overflow": []
+  },
+  "emptyDisplayName": {
+    "validation": "Please fill out this field.",
+    "valid": false
+  },
+  "invalidSenderEmail": {
+    "validation": "Please include an '@' in the email address. 'not-an-email' is missing an '@'.",
+    "valid": false
+  },
+  "afterRestoreFields": {
+    "url": "https://simple-mailer-3q2c.onrender.com/settings/sender",
+    "headings": [
+      "Sender identity",
+      "Production sending release gate",
+      "Provider verification"
+    ],
+    "fields": [
+      {
+        "id": "displayName",
+        "type": "text",
+        "name": "displayName",
+        "value": "Rema",
+        "disabled": false,
+        "label": "Sender display name",
+        "validation": ""
+      },
+      {
+        "id": "senderEmail",
+        "type": "email",
+        "name": "senderEmail",
+        "value": "owner-sender@example.invalid",
+        "disabled": false,
+        "label": "Sender email",
+        "validation": ""
+      },
+      {
+        "id": "sendingDomain",
+        "type": "text",
+        "name": "sendingDomain",
+        "value": "gmail.com",
+        "disabled": false,
+        "label": "Sending domain",
+        "validation": ""
+      },
+      {
+        "id": "replyToEmail",
+        "type": "email",
+        "name": "replyToEmail",
+        "value": "owner-sender@example.invalid",
+        "disabled": false,
+        "label": "Default Reply-To email",
+        "validation": ""
+      }
+    ],
+    "buttons": [
+      {
+        "id": "",
+        "text": "Sign out",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "save",
+        "text": "Save sender settings",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "refresh",
+        "text": "Refresh Brevo verification",
+        "disabled": false,
+        "aria": null
+      }
+    ],
+    "panels": {
+      "form": "Sender display name Sender email Sending domain Default Reply-To email Save sender settings Refresh Brevo verification",
+      "gate": "Production sending release gate Real-recipient sending stays disabled until hosting, provider eligibility, sender authentication, policy review, unsubscribe, delivery events and operational acceptance are all verified. Live sending blocked — test-only mode A production-recipient send route has not been implemented and separately reviewed. Brevo account policy eligibility has not been confirmed by the account owner. A verified sender and authenticated sending domain have not been confirmed. The applicable Brevo policy and recipient-permission review is pending. Provider submission acceptance has not been attested. Durable execution and recovery acceptance has not been attested. Unsubscribe and suppression acceptance has not been attested. Provider event callback acceptance has not been attested. Operational history acceptance has not been attested. A live authenticated Brevo webhook has not been registered and verified. Live unsubscribe callback behaviour has not been verified. Sending is switched on.",
+      "details": "The sending domain is not registered in Brevo.",
+      "message": ""
+    },
+    "bodyText": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nSender identity\n\nConfigure the From identity and default Reply-To. Sending stays disabled until Brevo confirms both the domain and sender address.\n\nSender display name\nSender email\nSending domain\nDefault Reply-To email\nSave sender settings\nRefresh Brevo verification\n\nProduction sending release gate\n\nReal-recipient sending stays disabled until hosting, provider eligibility, sender authentication, policy review, unsubscribe, delivery events and operational acceptance are all verified.\n\nLive sending blocked — test-only mode\n\nA production-recipient send route has not been implemented and separately reviewed.\nBrevo account policy eligibility has not been confirmed by the account owner.\nA verified sender and authenticated sending domain have not been confirmed.\nThe applicable Brevo policy and recipient-permission review is pending.\nProvider submission acceptance has not been attested.\nDurable execution and recovery acceptance has not been attested.\nUnsubscribe and suppression acceptance has not been attested.\nProvider event callback acceptance has not been attested.\nOperational history acceptance has not been attested.\nA live authenticated Brevo webhook has not been registered and verified.\nLive unsubscribe callback behaviour has not been verified.\nSending is switched on.\nProvider verification\n\nThe sending domain is not registered in Brevo.\n\nDOMAIN AUTHENTICATED\nNot verified\nSENDER VERIFIED\nVerified\nSENDER IDENTITY\nVerified\n\nLast checked: 12/13/2026, 3:11:12 PM\n\nBefore refreshing: add the sending domain in Brevo, publish its DKIM and Brevo TXT records at your DNS provider, wait until Brevo reports both verified and authenticated, then add the sender and complete its verification email. Brevo domain setup guide.\n\nVerification is read from the Brevo API. The API key stays on the server and is never sent to this page.",
+    "viewport": {
+      "innerWidth": 1280,
+      "clientWidth": 1265,
+      "scrollWidth": 1265
+    },
+    "overflow": []
+  },
+  "afterRefresh": {
+    "url": "https://simple-mailer-3q2c.onrender.com/settings/sender",
+    "headings": [
+      "Sender identity",
+      "Production sending release gate",
+      "Provider verification"
+    ],
+    "fields": [
+      {
+        "id": "displayName",
+        "type": "text",
+        "name": "displayName",
+        "value": "Rema",
+        "disabled": false,
+        "label": "Sender display name",
+        "validation": ""
+      },
+      {
+        "id": "senderEmail",
+        "type": "email",
+        "name": "senderEmail",
+        "value": "owner-sender@example.invalid",
+        "disabled": false,
+        "label": "Sender email",
+        "validation": ""
+      },
+      {
+        "id": "sendingDomain",
+        "type": "text",
+        "name": "sendingDomain",
+        "value": "gmail.com",
+        "disabled": false,
+        "label": "Sending domain",
+        "validation": ""
+      },
+      {
+        "id": "replyToEmail",
+        "type": "email",
+        "name": "replyToEmail",
+        "value": "owner-sender@example.invalid",
+        "disabled": false,
+        "label": "Default Reply-To email",
+        "validation": ""
+      }
+    ],
+    "buttons": [
+      {
+        "id": "",
+        "text": "Sign out",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "save",
+        "text": "Save sender settings",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "refresh",
+        "text": "Refresh Brevo verification",
+        "disabled": false,
+        "aria": null
+      }
+    ],
+    "panels": {
+      "form": "Sender display name Sender email Sending domain Default Reply-To email Save sender settings Refresh Brevo verification Brevo verification status refreshed.",
+      "gate": "Production sending release gate Real-recipient sending stays disabled until hosting, provider eligibility, sender authentication, policy review, unsubscribe, delivery events and operational acceptance are all verified. Live sending blocked — test-only mode A production-recipient send route has not been implemented and separately reviewed. Brevo account policy eligibility has not been confirmed by the account owner. A verified sender and authenticated sending domain have not been confirmed. The applicable Brevo policy and recipient-permission review is pending. Provider submission acceptance has not been attested. Durable execution and recovery acceptance has not been attested. Unsubscribe and suppression acceptance has not been attested. Provider event callback acceptance has not been attested. Operational history acceptance has not been attested. A live authenticated Brevo webhook has not been registered and verified. Live unsubscribe callback behaviour has not been verified. Sending is switched on.",
+      "details": "The sending domain is not registered in Brevo.",
+      "message": "Brevo verification status refreshed."
+    },
+    "bodyText": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nSender identity\n\nConfigure the From identity and default Reply-To. Sending stays disabled until Brevo confirms both the domain and sender address.\n\nSender display name\nSender email\nSending domain\nDefault Reply-To email\nSave sender settings\nRefresh Brevo verification\n\nBrevo verification status refreshed.\n\nProduction sending release gate\n\nReal-recipient sending stays disabled until hosting, provider eligibility, sender authentication, policy review, unsubscribe, delivery events and operational acceptance are all verified.\n\nLive sending blocked — test-only mode\n\nA production-recipient send route has not been implemented and separately reviewed.\nBrevo account policy eligibility has not been confirmed by the account owner.\nA verified sender and authenticated sending domain have not been confirmed.\nThe applicable Brevo policy and recipient-permission review is pending.\nProvider submission acceptance has not been attested.\nDurable execution and recovery acceptance has not been attested.\nUnsubscribe and suppression acceptance has not been attested.\nProvider event callback acceptance has not been attested.\nOperational history acceptance has not been attested.\nA live authenticated Brevo webhook has not been registered and verified.\nLive unsubscribe callback behaviour has not been verified.\nSending is switched on.\nProvider verification\n\nThe sending domain is not registered in Brevo.\n\nDOMAIN AUTHENTICATED\nNot verified\nSENDER VERIFIED\nVerified\nSENDER IDENTITY\nVerified\n\nLast checked: 12/14/2026, 8:38:46 AM\n\nBefore refreshing: add the sending domain in Brevo, publish its DKIM and Brevo TXT records at your DNS provider, wait until Brevo reports both verified and authenticated, then add the sender and complete its verification email. Brevo domain setup guide.\n\nVerification is read from the Brevo API. The API key stays on the server and is never sent to this page.",
+    "viewport": {
+      "innerWidth": 1280,
+      "clientWidth": 1265,
+      "scrollWidth": 1265
+    },
+    "overflow": []
+  },
+  "mobile": {
+    "url": "https://simple-mailer-3q2c.onrender.com/settings/sender",
+    "headings": [
+      "Sender identity",
+      "Production sending release gate",
+      "Provider verification"
+    ],
+    "fields": [
+      {
+        "id": "displayName",
+        "type": "text",
+        "name": "displayName",
+        "value": "Rema",
+        "disabled": false,
+        "label": "Sender display name",
+        "validation": ""
+      },
+      {
+        "id": "senderEmail",
+        "type": "email",
+        "name": "senderEmail",
+        "value": "owner-sender@example.invalid",
+        "disabled": false,
+        "label": "Sender email",
+        "validation": ""
+      },
+      {
+        "id": "sendingDomain",
+        "type": "text",
+        "name": "sendingDomain",
+        "value": "gmail.com",
+        "disabled": false,
+        "label": "Sending domain",
+        "validation": ""
+      },
+      {
+        "id": "replyToEmail",
+        "type": "email",
+        "name": "replyToEmail",
+        "value": "owner-sender@example.invalid",
+        "disabled": false,
+        "label": "Default Reply-To email",
+        "validation": ""
+      }
+    ],
+    "buttons": [
+      {
+        "id": "",
+        "text": "",
+        "disabled": false,
+        "aria": "Sign out"
+      },
+      {
+        "id": "save",
+        "text": "Save sender settings",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "refresh",
+        "text": "Refresh Brevo verification",
+        "disabled": false,
+        "aria": null
+      }
+    ],
+    "panels": {
+      "form": "Sender display name Sender email Sending domain Default Reply-To email Save sender settings Refresh Brevo verification Brevo verification status refreshed.",
+      "gate": "Production sending release gate Real-recipient sending stays disabled until hosting, provider eligibility, sender authentication, policy review, unsubscribe, delivery events and operational acceptance are all verified. Live sending blocked — test-only mode A production-recipient send route has not been implemented and separately reviewed. Brevo account policy eligibility has not been confirmed by the account owner. A verified sender and authenticated sending domain have not been confirmed. The applicable Brevo policy and recipient-permission review is pending. Provider submission acceptance has not been attested. Durable execution and recovery acceptance has not been attested. Unsubscribe and suppression acceptance has not been attested. Provider event callback acceptance has not been attested. Operational history acceptance has not been attested. A live authenticated Brevo webhook has not been registered and verified. Live unsubscribe callback behaviour has not been verified. Sending is switched on.",
+      "details": "The sending domain is not registered in Brevo.",
+      "message": "Brevo verification status refreshed."
+    },
+    "bodyText": "Simple Mailer\nSender identity\n\nConfigure the From identity and default Reply-To. Sending stays disabled until Brevo confirms both the domain and sender address.\n\nSender display name\nSender email\nSending domain\nDefault Reply-To email\nSave sender settings\nRefresh Brevo verification\n\nBrevo verification status refreshed.\n\nProduction sending release gate\n\nReal-recipient sending stays disabled until hosting, provider eligibility, sender authentication, policy review, unsubscribe, delivery events and operational acceptance are all verified.\n\nLive sending blocked — test-only mode\n\nA production-recipient send route has not been implemented and separately reviewed.\nBrevo account policy eligibility has not been confirmed by the account owner.\nA verified sender and authenticated sending domain have not been confirmed.\nThe applicable Brevo policy and recipient-permission review is pending.\nProvider submission acceptance has not been attested.\nDurable execution and recovery acceptance has not been attested.\nUnsubscribe and suppression acceptance has not been attested.\nProvider event callback acceptance has not been attested.\nOperational history acceptance has not been attested.\nA live authenticated Brevo webhook has not been registered and verified.\nLive unsubscribe callback behaviour has not been verified.\nSending is switched on.\nProvider verification\n\nThe sending domain is not registered in Brevo.\n\nDOMAIN AUTHENTICATED\nNot verified\nSENDER VERIFIED\nVerified\nSENDER IDENTITY\nVerified\n\nLast checked: 12/14/2026, 8:38:46 AM\n\nBefore refreshing: add the sending domain in Brevo, publish its DKIM and Brevo TXT records at your DNS provider, wait until Brevo reports both verified and authenticated, then add the sender and complete its verification email. Brevo domain setup guide.\n\nVerification is read from the Brevo API. The API key stays on the server and is never sent to this page.\n\nHome\nCompose\nHistory\nContacts\nSender",
+    "viewport": {
+      "innerWidth": 390,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    "overflow": []
+  },
+  "network": [
+    {
+      "method": "GET",
+      "url": "https://simple-mailer-3q2c.onrender.com/api/sender"
+    },
+    {
+      "method": "GET",
+      "url": "https://simple-mailer-3q2c.onrender.com/api/sending/readiness"
+    },
+    {
+      "status": 200,
+      "url": "https://simple-mailer-3q2c.onrender.com/api/sender",
+      "body": "{\"id\":1,\"display_name\":\"Rema\",\"sender_email\":\"owner-sender@example.invalid\",\"reply_to_email\":\"owner-sender@example.invalid\",\"sending_domain\":\"gmail.com\",\"domain_verified\":false,\"sender_verified\":true,\"brevo_sender_id\":2,\"verification_checked_at\":\"2026-12-13T14:11:12.203Z\",\"verification_status\":\"incomplete\",\"verification_error\":\"The sending domain is not registered in Brevo.\",\"updated_at\":\"2026-12-13T14:11:12.203Z\"}"
+    },
+    {
+      "status": 200,
+      "url": "https://simple-mailer-3q2c.onrender.com/api/sending/readiness",
+      "body": "{\"mode\":\"test-only\",\"liveSendingEnabled\":false,\"canEnableLiveSending\":false,\"testSendingConfigured\":true,\"blockers\":[\"A production-recipient send route has not been implemented and separately reviewed.\",\"Brevo account policy eligibility has not been confirmed by the account owner.\",\"A verified sender and authenticated sending domain have not been confirmed.\",\"The applicable Brevo policy and recipient-permission review is pending.\",\"Provider submission acceptance has not been attested.\",\"Durable execution and recovery acceptance has not been attested.\",\"Unsubscribe and suppression acceptance has not been attested.\",\"Provider event callback acceptance has not been attested.\",\"Operational history acceptance has not been attested.\",\"A live authenticated Brevo webhook has not been registered and verified.\",\"Live unsubscribe callback behaviour has not been verified.\"]}"
+    },
+    {
+      "method": "POST",
+      "url": "https://simple-mailer-3q2c.onrender.com/api/sender/verification/refresh"
+    },
+    {
+      "status": 200,
+      "url": "https://simple-mailer-3q2c.onrender.com/api/sender/verification/refresh",
+      "body": "{\"id\":1,\"display_name\":\"Rema\",\"sender_email\":\"owner-sender@example.invalid\",\"reply_to_email\":\"owner-sender@example.invalid\",\"sending_domain\":\"gmail.com\",\"domain_verified\":false,\"sender_verified\":true,\"brevo_sender_id\":2,\"verification_checked_at\":\"2026-12-14T07:38:46.239Z\",\"verification_status\":\"incomplete\",\"verification_error\":\"The sending domain is not registered in Brevo.\",\"updated_at\":\"2026-12-14T07:38:46.239Z\"}"
+    }
+  ],
+  "consoleErrors": []
+}

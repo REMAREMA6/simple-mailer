@@ -1,0 +1,849 @@
+[
+  {
+    "path": "/",
+    "status": 200,
+    "navError": null,
+    "url": "https://simple-mailer-3q2c.onrender.com/",
+    "title": "Simple Mailer",
+    "headings": [
+      "Home",
+      "Know what was sent, and what wasn’t."
+    ],
+    "links": [
+      {
+        "text": "Simple Mailer",
+        "href": "https://simple-mailer-3q2c.onrender.com/"
+      },
+      {
+        "text": "Home",
+        "href": "https://simple-mailer-3q2c.onrender.com/"
+      },
+      {
+        "text": "Compose",
+        "href": "https://simple-mailer-3q2c.onrender.com/compose"
+      },
+      {
+        "text": "Send history",
+        "href": "https://simple-mailer-3q2c.onrender.com/history"
+      },
+      {
+        "text": "Contacts",
+        "href": "https://simple-mailer-3q2c.onrender.com/settings/recipients"
+      },
+      {
+        "text": "Sender settings",
+        "href": "https://simple-mailer-3q2c.onrender.com/settings/sender"
+      },
+      {
+        "text": "Compose",
+        "href": "https://simple-mailer-3q2c.onrender.com/compose"
+      },
+      {
+        "text": "Send history",
+        "href": "https://simple-mailer-3q2c.onrender.com/history"
+      },
+      {
+        "text": "Contacts & groups",
+        "href": "https://simple-mailer-3q2c.onrender.com/settings/recipients"
+      },
+      {
+        "text": "Sender settings",
+        "href": "https://simple-mailer-3q2c.onrender.com/settings/sender"
+      },
+      {
+        "text": "New message",
+        "href": "https://simple-mailer-3q2c.onrender.com/compose"
+      },
+      {
+        "text": "Sender settings",
+        "href": "https://simple-mailer-3q2c.onrender.com/settings/sender"
+      },
+      {
+        "text": "Introduction and Opportunity to Connect 1 recipient · 28 min ago completed",
+        "href": "https://simple-mailer-3q2c.onrender.com/history"
+      },
+      {
+        "text": "Production delivery 3 recipients · 2 h ago completed",
+        "href": "https://simple-mailer-3q2c.onrender.com/history"
+      },
+      {
+        "text": "Simple Mailer compose test 3 1 recipient · 15 h ago completed",
+        "href": "https://simple-mailer-3q2c.onrender.com/history"
+      },
+      {
+        "text": "Simple Mailer compose test send-check-1797173335671 1 recipient · 16 h ago completed",
+        "href": "https://simple-mailer-3q2c.onrender.com/history"
+      },
+      {
+        "text": "Simple Mailer delivery test. 1 recipient · 16 h ago completed",
+        "href": "https://simple-mailer-3q2c.onrender.com/history"
+      },
+      {
+        "text": "Contacts & groups",
+        "href": "https://simple-mailer-3q2c.onrender.com/settings/recipients"
+      },
+      {
+        "text": "Send history",
+        "href": "https://simple-mailer-3q2c.onrender.com/history"
+      },
+      {
+        "text": "Drafts & templates",
+        "href": "https://simple-mailer-3q2c.onrender.com/compose"
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Sign out",
+        "disabled": false,
+        "type": "button",
+        "aria": null
+      },
+      {
+        "text": "Sign out",
+        "disabled": false,
+        "type": null,
+        "aria": null
+      }
+    ],
+    "inputs": [],
+    "dialogs": [],
+    "width": {
+      "inner": 1854,
+      "client": 1839,
+      "scroll": 1839
+    },
+    "overflow": [],
+    "body": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nSimple Mailer\nHome\n\nSigned in as owner-sender@example.invalid\n\nComposeSend historyContacts & groupsSender settings\nSign out\n\nOVERVIEW\n\nKnow what was sent,\nand what wasn’t.\n\nEvery recipient gets a separate email and its own status.\n\nNew message\nPhoto: Ryan Ancill / Unsplash\n\nBREVO ALLOWANCE\n\nREMAINING TODAY\n296\nDAILY LIMIT\n300\nRESET\nDaily\n\nFree plan · checked 07:13 UTC · cached snapshot. Brevo resets the Free-plan allowance daily; the exact reset time zone is not exposed by its account API.\n\nRecipients in each of your last 6 sends, newest on the right.\n\nQUEUE STATUS\n\nPROCESSING\n0\nWAITING\n0\nFAILED · 30 DAYS\n0\nNOT SENT · 30 DAYS\n0\nNEEDS REVIEW\n0\n\nFailed and not-sent counts cover the last 30 days. Unknown outcomes need review before retry.\n\nSENDER\n\nRema\n\nowner-sender@example.invalid · verified\n\nSender settings\n\nSENT TODAY\n\n4\n\nall Brevo email sends today\n\nSEND OPERATIONS\n\n6\n\nlast one 28 min ago\n\nRECIPIENT GROUPS\n\n0\n\nready to select when composing\n\nRECENT SENDS\n\nIntroduction and Opportunity to Connect\n1 recipient · 28 min ago\ncompleted\nProduction delivery\n3 recipients · 2 h ago\ncompleted\nSimple Mailer compose test 3\n1 recipient · 15 h ago\ncompleted\nSimple Mailer compose test send-check-1797173335671\n1 recipient · 16 h ago\ncompleted\nSimple Mailer delivery test.\n1 recipient · 16 h ago\ncompleted\n\nSHORTCUTS\n\nContacts & groups\nSend history\nDrafts & templates\n\nHOW SENDING WORKS\n\nSet a sender\nVerify the address you send from.\nWrite and review\nPaste addresses or pick a group.\nSend and watch\nProgress, failures and reasons show as they happen.\nCheck history\nAccepted is not the same as delivered or replied.",
+    "consoleErrors": []
+  },
+  {
+    "path": "/compose",
+    "status": 200,
+    "navError": null,
+    "url": "https://simple-mailer-3q2c.onrender.com/compose",
+    "title": "Compose · Simple Mailer",
+    "headings": [
+      "Compose a message",
+      "Recovered composition",
+      "Sending complete"
+    ],
+    "links": [
+      {
+        "text": "Simple Mailer",
+        "href": "https://simple-mailer-3q2c.onrender.com/"
+      },
+      {
+        "text": "Home",
+        "href": "https://simple-mailer-3q2c.onrender.com/"
+      },
+      {
+        "text": "Compose",
+        "href": "https://simple-mailer-3q2c.onrender.com/compose"
+      },
+      {
+        "text": "Send history",
+        "href": "https://simple-mailer-3q2c.onrender.com/history"
+      },
+      {
+        "text": "Contacts",
+        "href": "https://simple-mailer-3q2c.onrender.com/settings/recipients"
+      },
+      {
+        "text": "Sender settings",
+        "href": "https://simple-mailer-3q2c.onrender.com/settings/sender"
+      },
+      {
+        "text": "Open send history",
+        "href": "https://simple-mailer-3q2c.onrender.com/history"
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Sign out",
+        "disabled": false,
+        "type": "button",
+        "aria": null
+      },
+      {
+        "text": "Compose",
+        "disabled": false,
+        "type": null,
+        "aria": null
+      },
+      {
+        "text": "Drafts",
+        "disabled": false,
+        "type": null,
+        "aria": null
+      },
+      {
+        "text": "Templates",
+        "disabled": false,
+        "type": null,
+        "aria": null
+      },
+      {
+        "text": "New composition",
+        "disabled": false,
+        "type": "button",
+        "aria": null
+      },
+      {
+        "text": "Draft",
+        "disabled": false,
+        "type": "button",
+        "aria": null
+      },
+      {
+        "text": "Template",
+        "disabled": false,
+        "type": "button",
+        "aria": null
+      },
+      {
+        "text": "Review & Send",
+        "disabled": false,
+        "type": "button",
+        "aria": null
+      }
+    ],
+    "inputs": [
+      {
+        "tag": "input",
+        "type": "radio",
+        "id": "",
+        "name": "mode",
+        "label": "Paste emails",
+        "value": "individual",
+        "disabled": false,
+        "checked": true
+      },
+      {
+        "tag": "input",
+        "type": "radio",
+        "id": "",
+        "name": "mode",
+        "label": "Select groups",
+        "value": "bulk",
+        "disabled": false,
+        "checked": false
+      },
+      {
+        "tag": "textarea",
+        "type": "textarea",
+        "id": "recipient-email",
+        "name": "",
+        "label": "Recipient emails",
+        "value": "owner-recipient-b@example.invalid",
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "email",
+        "id": "reply-to",
+        "name": "",
+        "label": "Reply-To for this send",
+        "value": "owner-sender@example.invalid",
+        "disabled": false,
+        "checked": false
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "id": "subject",
+        "name": "",
+        "label": "Subject",
+        "value": "Introduction and Opportunity to Connect",
+        "disabled": false,
+        "checked": false
+      },
+      {
+        "tag": "textarea",
+        "type": "textarea",
+        "id": "body-text",
+        "name": "",
+        "label": "Plain-text message",
+        "value": "Hi,\n\nI hope you're doing well.\n\nI'm reaching out to introduce myself and open a line of communicatio",
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "checkbox",
+        "id": "include-unsubscribe-link",
+        "name": "",
+        "label": "Include unsubscribe link",
+        "value": "on",
+        "disabled": false,
+        "checked": false
+      }
+    ],
+    "dialogs": [],
+    "width": {
+      "inner": 1854,
+      "client": 1839,
+      "scroll": 1839
+    },
+    "overflow": [],
+    "body": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nCompose a message\n\nWrite your message, review it before sending, and save unfinished work. Message content is composed as plain text. Every recipient receives one separate message — paste addresses or choose groups.\n\nCompose\nDrafts\nTemplates\nRecovered composition\nNew composition\nFrom: Rema <owner-sender@example.invalid> · Verified\nPaste emails\nSelect groups\nRecipient emails\n\nPaste one address per line, or separate them with commas. Duplicates are removed; up to 5,000 per send.\n\nReply-To for this send\nSubject\nPlain-text message\nInclude unsubscribe link\nDraft\nTemplate\nReview & Send\n\nRecovered your in-progress composition from this device (saved 12/14/2026, 7:57:38 AM).\n\nSending complete\n\nAll recipient attempts reached a terminal state. Provider acceptance is not the same as inbox delivery.\n\n1 / 1 processed\n\n1 accepted · 0 delivered · 0 bounced · 0 failed · 0 not sent · 0 unknown · 0 processing · 0 waiting\n\nNo failed, blocked or unknown recipients reported so far.\n\nOpen send history",
+    "consoleErrors": []
+  },
+  {
+    "path": "/history",
+    "status": 200,
+    "navError": null,
+    "url": "https://simple-mailer-3q2c.onrender.com/history",
+    "title": "Send history · Simple Mailer",
+    "headings": [
+      "Send history",
+      "Recent operations"
+    ],
+    "links": [
+      {
+        "text": "Simple Mailer",
+        "href": "https://simple-mailer-3q2c.onrender.com/"
+      },
+      {
+        "text": "Home",
+        "href": "https://simple-mailer-3q2c.onrender.com/"
+      },
+      {
+        "text": "Compose",
+        "href": "https://simple-mailer-3q2c.onrender.com/compose"
+      },
+      {
+        "text": "Send history",
+        "href": "https://simple-mailer-3q2c.onrender.com/history"
+      },
+      {
+        "text": "Contacts",
+        "href": "https://simple-mailer-3q2c.onrender.com/settings/recipients"
+      },
+      {
+        "text": "Sender settings",
+        "href": "https://simple-mailer-3q2c.onrender.com/settings/sender"
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Sign out",
+        "disabled": false,
+        "type": "button",
+        "aria": null
+      },
+      {
+        "text": "Refresh",
+        "disabled": false,
+        "type": "button",
+        "aria": null
+      },
+      {
+        "text": "View details",
+        "disabled": false,
+        "type": "button",
+        "aria": null
+      },
+      {
+        "text": "View details",
+        "disabled": false,
+        "type": "button",
+        "aria": null
+      },
+      {
+        "text": "View details",
+        "disabled": false,
+        "type": "button",
+        "aria": null
+      },
+      {
+        "text": "View details",
+        "disabled": false,
+        "type": "button",
+        "aria": null
+      },
+      {
+        "text": "View details",
+        "disabled": false,
+        "type": "button",
+        "aria": null
+      },
+      {
+        "text": "View details",
+        "disabled": false,
+        "type": "button",
+        "aria": null
+      }
+    ],
+    "inputs": [],
+    "dialogs": [],
+    "width": {
+      "inner": 1854,
+      "client": 1839,
+      "scroll": 1839
+    },
+    "overflow": [],
+    "body": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nSend history\n\nPersisted operation and per-recipient outcomes. Provider acceptance means the message was accepted by Brevo; it does not mean the recipient received it.\n\nRecent operations\nRefresh\n\nSUBJECT\tSTATUS\tRECIPIENTS\tCREATED\tHISTORY\nIntroduction and Opportunity to Connect\tcompleted\t1\t12/14/2026, 7:45:25 AM\tView details\nProduction delivery\tcompleted\t3\t12/14/2026, 5:21:33 AM\tView details\nSimple Mailer compose test 3\tcompleted\t1\t12/13/2026, 4:45:19 PM\tView details\nSimple Mailer compose test send-check-1797173335671\tcompleted\t1\t12/13/2026, 3:49:00 PM\tView details\nSimple Mailer delivery test.\tcompleted\t1\t12/13/2026, 3:16:22 PM\tView details\nSimple Mailer delivery test.\tcompleted\t1\t12/13/2026, 3:14:40 PM\tView details",
+    "consoleErrors": []
+  },
+  {
+    "path": "/settings/recipients",
+    "status": 200,
+    "navError": null,
+    "url": "https://simple-mailer-3q2c.onrender.com/settings/recipients",
+    "title": "Contacts & groups · Simple Mailer",
+    "headings": [
+      "Contacts & groups",
+      "Add a contact"
+    ],
+    "links": [
+      {
+        "text": "Simple Mailer",
+        "href": "https://simple-mailer-3q2c.onrender.com/"
+      },
+      {
+        "text": "Home",
+        "href": "https://simple-mailer-3q2c.onrender.com/"
+      },
+      {
+        "text": "Compose",
+        "href": "https://simple-mailer-3q2c.onrender.com/compose"
+      },
+      {
+        "text": "Send history",
+        "href": "https://simple-mailer-3q2c.onrender.com/history"
+      },
+      {
+        "text": "Contacts",
+        "href": "https://simple-mailer-3q2c.onrender.com/settings/recipients"
+      },
+      {
+        "text": "Sender settings",
+        "href": "https://simple-mailer-3q2c.onrender.com/settings/sender"
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Sign out",
+        "disabled": false,
+        "type": "button",
+        "aria": null
+      },
+      {
+        "text": "Contacts",
+        "disabled": false,
+        "type": null,
+        "aria": null
+      },
+      {
+        "text": "Groups",
+        "disabled": false,
+        "type": null,
+        "aria": null
+      },
+      {
+        "text": "CSV import",
+        "disabled": false,
+        "type": null,
+        "aria": null
+      },
+      {
+        "text": "Add contact",
+        "disabled": false,
+        "type": "submit",
+        "aria": null
+      },
+      {
+        "text": "Search",
+        "disabled": false,
+        "type": "button",
+        "aria": null
+      }
+    ],
+    "inputs": [
+      {
+        "tag": "input",
+        "type": "email",
+        "id": "contact-email",
+        "name": "",
+        "label": "Email address",
+        "value": "",
+        "disabled": false,
+        "checked": false
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "id": "contact-name",
+        "name": "",
+        "label": "Name (optional)",
+        "value": "",
+        "disabled": false,
+        "checked": false
+      },
+      {
+        "tag": "textarea",
+        "type": "textarea",
+        "id": "contact-notes",
+        "name": "",
+        "label": "Notes (optional)",
+        "value": "",
+        "disabled": false
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "id": "contact-search",
+        "name": "",
+        "label": "Search contacts",
+        "value": "",
+        "disabled": false,
+        "checked": false
+      }
+    ],
+    "dialogs": [],
+    "width": {
+      "inner": 1854,
+      "client": 1839,
+      "scroll": 1839
+    },
+    "overflow": [],
+    "body": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nContacts & groups\n\nManage reusable recipient records. CSV imports are previewed first; invalid rows are excluded and duplicate handling is your decision.\n\nContacts\nGroups\nCSV import\nAdd a contact\nEmail address\nName (optional)\nNotes (optional)\nAdd contact\n\nSearch contacts\nSearch\n\nSelect contacts below to create a reusable group. Suppressed addresses remain visible and are flagged.\n\nSELECT\tCONTACT\tNOTES\tSTATUS\tACTIONS\nNo contacts yet.",
+    "consoleErrors": []
+  },
+  {
+    "path": "/settings/sender",
+    "status": 200,
+    "navError": null,
+    "url": "https://simple-mailer-3q2c.onrender.com/settings/sender",
+    "title": "Sender settings · Simple Mailer",
+    "headings": [
+      "Sender identity",
+      "Production sending release gate",
+      "Provider verification"
+    ],
+    "links": [
+      {
+        "text": "Simple Mailer",
+        "href": "https://simple-mailer-3q2c.onrender.com/"
+      },
+      {
+        "text": "Home",
+        "href": "https://simple-mailer-3q2c.onrender.com/"
+      },
+      {
+        "text": "Compose",
+        "href": "https://simple-mailer-3q2c.onrender.com/compose"
+      },
+      {
+        "text": "Send history",
+        "href": "https://simple-mailer-3q2c.onrender.com/history"
+      },
+      {
+        "text": "Contacts",
+        "href": "https://simple-mailer-3q2c.onrender.com/settings/recipients"
+      },
+      {
+        "text": "Sender settings",
+        "href": "https://simple-mailer-3q2c.onrender.com/settings/sender"
+      },
+      {
+        "text": "Brevo domain setup guide",
+        "href": "https://developers.brevo.com/docs/domain-creation-and-management"
+      }
+    ],
+    "buttons": [
+      {
+        "text": "Sign out",
+        "disabled": false,
+        "type": "button",
+        "aria": null
+      },
+      {
+        "text": "Save sender settings",
+        "disabled": false,
+        "type": "submit",
+        "aria": null
+      },
+      {
+        "text": "Refresh Brevo verification",
+        "disabled": false,
+        "type": "button",
+        "aria": null
+      }
+    ],
+    "inputs": [
+      {
+        "tag": "input",
+        "type": "text",
+        "id": "displayName",
+        "name": "displayName",
+        "label": "Sender display name",
+        "value": "Rema",
+        "disabled": false,
+        "checked": false
+      },
+      {
+        "tag": "input",
+        "type": "email",
+        "id": "senderEmail",
+        "name": "senderEmail",
+        "label": "Sender email",
+        "value": "owner-sender@example.invalid",
+        "disabled": false,
+        "checked": false
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "id": "sendingDomain",
+        "name": "sendingDomain",
+        "label": "Sending domain",
+        "value": "gmail.com",
+        "disabled": false,
+        "checked": false
+      },
+      {
+        "tag": "input",
+        "type": "email",
+        "id": "replyToEmail",
+        "name": "replyToEmail",
+        "label": "Default Reply-To email",
+        "value": "owner-sender@example.invalid",
+        "disabled": false,
+        "checked": false
+      }
+    ],
+    "dialogs": [],
+    "width": {
+      "inner": 1854,
+      "client": 1839,
+      "scroll": 1839
+    },
+    "overflow": [],
+    "body": "Simple Mailer\nHome\nCompose\nSend history\nContacts\nSender settings\nR\nowner-sender@example.invalid\nSign out\nSender identity\n\nConfigure the From identity and default Reply-To. Sending stays disabled until Brevo confirms both the domain and sender address.\n\nSender display name\nSender email\nSending domain\nDefault Reply-To email\nSave sender settings\nRefresh Brevo verification\n\nProduction sending release gate\n\nReal-recipient sending stays disabled until hosting, provider eligibility, sender authentication, policy review, unsubscribe, delivery events and operational acceptance are all verified.\n\nLive sending blocked — test-only mode\n\nA production-recipient send route has not been implemented and separately reviewed.\nBrevo account policy eligibility has not been confirmed by the account owner.\nA verified sender and authenticated sending domain have not been confirmed.\nThe applicable Brevo policy and recipient-permission review is pending.\nProvider submission acceptance has not been attested.\nDurable execution and recovery acceptance has not been attested.\nUnsubscribe and suppression acceptance has not been attested.\nProvider event callback acceptance has not been attested.\nOperational history acceptance has not been attested.\nA live authenticated Brevo webhook has not been registered and verified.\nLive unsubscribe callback behaviour has not been verified.\nSending is switched on.\nProvider verification\n\nThe sending domain is not registered in Brevo.\n\nDOMAIN AUTHENTICATED\nNot verified\nSENDER VERIFIED\nVerified\nSENDER IDENTITY\nVerified\n\nLast checked: 12/13/2026, 3:11:12 PM\n\nBefore refreshing: add the sending domain in Brevo, publish its DKIM and Brevo TXT records at your DNS provider, wait until Brevo reports both verified and authenticated, then add the sender and complete its verification email. Brevo domain setup guide.\n\nVerification is read from the Brevo API. The API key stays on the server and is never sent to this page.",
+    "consoleErrors": []
+  },
+  {
+    "path": "/admin/invitations",
+    "status": 200,
+    "navError": null,
+    "url": "https://simple-mailer-3q2c.onrender.com/admin/invitations",
+    "title": "Simple Mailer — Admin invitations",
+    "headings": [
+      "Create a client signup link"
+    ],
+    "links": [],
+    "buttons": [
+      {
+        "text": "Create one-time link",
+        "disabled": false,
+        "type": "submit",
+        "aria": null
+      }
+    ],
+    "inputs": [
+      {
+        "tag": "input",
+        "type": "password",
+        "id": "admin-token",
+        "name": "",
+        "label": "Administrator key",
+        "value": "",
+        "disabled": false,
+        "checked": false
+      },
+      {
+        "tag": "input",
+        "type": "email",
+        "id": "email",
+        "name": "",
+        "label": "Person's email address",
+        "value": "",
+        "disabled": false,
+        "checked": false
+      },
+      {
+        "tag": "input",
+        "type": "number",
+        "id": "ttl",
+        "name": "",
+        "label": "Link validity (hours)",
+        "value": "72",
+        "disabled": false,
+        "checked": false
+      }
+    ],
+    "dialogs": [],
+    "width": {
+      "inner": 1854,
+      "client": 1854,
+      "scroll": 1854
+    },
+    "overflow": [],
+    "body": "Create a client signup link\n\nOnly the administrator should use this page. Each link is tied to one email address, expires, and can create an account once.\n\nAdministrator key\nPerson's email address\nLink validity (hours)\n Create one-time link",
+    "consoleErrors": []
+  },
+  {
+    "path": "/login",
+    "status": 200,
+    "navError": null,
+    "url": "https://simple-mailer-3q2c.onrender.com/login",
+    "title": "Sign in · Simple Mailer",
+    "headings": [
+      "Welcome back"
+    ],
+    "links": [],
+    "buttons": [
+      {
+        "text": "Sign in",
+        "disabled": false,
+        "type": "submit",
+        "aria": null
+      }
+    ],
+    "inputs": [
+      {
+        "tag": "input",
+        "type": "email",
+        "id": "email",
+        "name": "email",
+        "label": "Email address",
+        "value": "",
+        "disabled": false,
+        "checked": false
+      },
+      {
+        "tag": "input",
+        "type": "password",
+        "id": "password",
+        "name": "password",
+        "label": "Password",
+        "value": "",
+        "disabled": false,
+        "checked": false
+      }
+    ],
+    "dialogs": [],
+    "width": {
+      "inner": 1854,
+      "client": 1854,
+      "scroll": 1854
+    },
+    "overflow": [],
+    "body": "Simple Mailer\nWelcome back\n\nSign in to manage your contacts and email operations.\n\nEmail address\nPassword\n Sign in\n\nOne person, one email, one honest status.\nPhoto: Europeana / Unsplash",
+    "consoleErrors": []
+  },
+  {
+    "path": "/signup",
+    "status": 200,
+    "navError": null,
+    "url": "https://simple-mailer-3q2c.onrender.com/signup",
+    "title": "Create your Simple Mailer account",
+    "headings": [
+      "Create your account"
+    ],
+    "links": [],
+    "buttons": [],
+    "inputs": [],
+    "dialogs": [],
+    "width": {
+      "inner": 1854,
+      "client": 1854,
+      "scroll": 1854
+    },
+    "overflow": [],
+    "body": "Create your account\n\nThis private signup link was issued to you. It can be used once and will expire.\n\nThis signup link is missing or invalid. Ask the administrator for a new link.",
+    "consoleErrors": []
+  },
+  {
+    "path": "/demo",
+    "status": 200,
+    "navError": null,
+    "url": "https://simple-mailer-3q2c.onrender.com/login",
+    "title": "Sign in · Simple Mailer",
+    "headings": [
+      "Welcome back"
+    ],
+    "links": [],
+    "buttons": [
+      {
+        "text": "Sign in",
+        "disabled": false,
+        "type": "submit",
+        "aria": null
+      }
+    ],
+    "inputs": [
+      {
+        "tag": "input",
+        "type": "email",
+        "id": "email",
+        "name": "email",
+        "label": "Email address",
+        "value": "",
+        "disabled": false,
+        "checked": false
+      },
+      {
+        "tag": "input",
+        "type": "password",
+        "id": "password",
+        "name": "password",
+        "label": "Password",
+        "value": "",
+        "disabled": false,
+        "checked": false
+      }
+    ],
+    "dialogs": [],
+    "width": {
+      "inner": 1854,
+      "client": 1854,
+      "scroll": 1854
+    },
+    "overflow": [],
+    "body": "Simple Mailer\nWelcome back\n\nSign in to manage your contacts and email operations.\n\nEmail address\nPassword\n Sign in\n\nOne person, one email, one honest status.\nPhoto: Europeana / Unsplash",
+    "consoleErrors": []
+  },
+  {
+    "path": "/health",
+    "status": 200,
+    "navError": null,
+    "url": "https://simple-mailer-3q2c.onrender.com/health",
+    "title": "",
+    "headings": [],
+    "links": [],
+    "buttons": [],
+    "inputs": [],
+    "dialogs": [],
+    "width": {
+      "inner": 1854,
+      "client": 1854,
+      "scroll": 1854
+    },
+    "overflow": [],
+    "body": "{\"status\":\"ok\"}",
+    "consoleErrors": []
+  },
+  {
+    "path": "/this-route-does-not-exist",
+    "status": 404,
+    "navError": null,
+    "url": "https://simple-mailer-3q2c.onrender.com/this-route-does-not-exist",
+    "title": "",
+    "headings": [],
+    "links": [],
+    "buttons": [],
+    "inputs": [],
+    "dialogs": [],
+    "width": {
+      "inner": 1854,
+      "client": 1854,
+      "scroll": 1854
+    },
+    "overflow": [],
+    "body": "{\"message\":\"Route GET:/this-route-does-not-exist not found\",\"error\":\"Not Found\",\"statusCode\":404}",
+    "consoleErrors": [
+      "CONSOLE: Failed to load resource: the server responded with a status of 404 ()"
+    ]
+  }
+]

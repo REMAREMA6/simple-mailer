@@ -1,0 +1,2093 @@
+{
+  "initial": {
+    "url": "https://simple-mailer-3q2c.onrender.com/settings/recipients",
+    "headings": [
+      "Contacts & groups",
+      "Add a contact"
+    ],
+    "fields": [
+      {
+        "id": "contact-email",
+        "type": "email",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "Email address"
+      },
+      {
+        "id": "contact-name",
+        "type": "text",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "Name (optional)"
+      },
+      {
+        "id": "contact-notes",
+        "type": "textarea",
+        "value": "",
+        "disabled": false,
+        "label": "Notes (optional)"
+      },
+      {
+        "id": "contact-search",
+        "type": "text",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "Search contacts"
+      }
+    ],
+    "buttons": [
+      {
+        "id": "",
+        "text": "",
+        "disabled": false,
+        "aria": "Sign out"
+      },
+      {
+        "id": "",
+        "text": "Contacts",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Groups",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "CSV import",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-submit",
+        "text": "Add contact",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-search-button",
+        "text": "Search",
+        "disabled": false,
+        "aria": null
+      }
+    ],
+    "contactRows": [
+      [
+        "No contacts yet."
+      ]
+    ],
+    "contactMessage": "",
+    "groupMessage": null,
+    "importMessage": null,
+    "bodyText": "Simple Mailer\nContacts & groups\n\nManage reusable recipient records. CSV imports are previewed first; invalid rows are excluded and duplicate handling is your decision.\n\nContacts\nGroups\nCSV import\nAdd a contact\nEmail address\nName (optional)\nNotes (optional)\nAdd contact\n\nSearch contacts\nSearch\n\nSelect contacts below to create a reusable group. Suppressed addresses remain visible and are flagged.\n\nSELECT\tCONTACT\tNOTES\tSTATUS\tACTIONS\nNo contacts yet.\nHome\nCompose\nHistory\nContacts\nSender",
+    "viewport": {
+      "innerWidth": 390,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    "overflow": [
+      {
+        "tag": "table",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "thead",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "tr",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 416
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 540
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "tbody",
+        "id": "contacts-body",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "tr",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "td",
+        "id": "",
+        "cls": "",
+        "right": 677
+      }
+    ]
+  },
+  "invalidEmail": {
+    "validationMessage": "Please include an '@' in the email address. 'not-an-email' is missing an '@'.",
+    "valid": false
+  },
+  "afterInvalidSubmit": {
+    "url": "https://simple-mailer-3q2c.onrender.com/settings/recipients",
+    "headings": [
+      "Contacts & groups",
+      "Add a contact"
+    ],
+    "fields": [
+      {
+        "id": "contact-email",
+        "type": "email",
+        "value": "not-an-email",
+        "checked": false,
+        "disabled": false,
+        "label": "Email address"
+      },
+      {
+        "id": "contact-name",
+        "type": "text",
+        "value": "QA 57 Invalid",
+        "checked": false,
+        "disabled": false,
+        "label": "Name (optional)"
+      },
+      {
+        "id": "contact-notes",
+        "type": "textarea",
+        "value": "",
+        "disabled": false,
+        "label": "Notes (optional)"
+      },
+      {
+        "id": "contact-search",
+        "type": "text",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "Search contacts"
+      }
+    ],
+    "buttons": [
+      {
+        "id": "",
+        "text": "",
+        "disabled": false,
+        "aria": "Sign out"
+      },
+      {
+        "id": "",
+        "text": "Contacts",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Groups",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "CSV import",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-submit",
+        "text": "Add contact",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-search-button",
+        "text": "Search",
+        "disabled": false,
+        "aria": null
+      }
+    ],
+    "contactRows": [
+      [
+        "No contacts yet."
+      ]
+    ],
+    "contactMessage": "",
+    "groupMessage": null,
+    "importMessage": null,
+    "bodyText": "Simple Mailer\nContacts & groups\n\nManage reusable recipient records. CSV imports are previewed first; invalid rows are excluded and duplicate handling is your decision.\n\nContacts\nGroups\nCSV import\nAdd a contact\nEmail address\nName (optional)\nNotes (optional)\nAdd contact\n\nSearch contacts\nSearch\n\nSelect contacts below to create a reusable group. Suppressed addresses remain visible and are flagged.\n\nSELECT\tCONTACT\tNOTES\tSTATUS\tACTIONS\nNo contacts yet.\nHome\nCompose\nHistory\nContacts\nSender",
+    "viewport": {
+      "innerWidth": 390,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    "overflow": [
+      {
+        "tag": "table",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "thead",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "tr",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 416
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 540
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "tbody",
+        "id": "contacts-body",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "tr",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "td",
+        "id": "",
+        "cls": "",
+        "right": 677
+      }
+    ]
+  },
+  "afterAdd": {
+    "url": "https://simple-mailer-3q2c.onrender.com/settings/recipients",
+    "headings": [
+      "Contacts & groups",
+      "Add a contact"
+    ],
+    "fields": [
+      {
+        "id": "contact-email",
+        "type": "email",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "Email address"
+      },
+      {
+        "id": "contact-name",
+        "type": "text",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "Name (optional)"
+      },
+      {
+        "id": "contact-notes",
+        "type": "textarea",
+        "value": "",
+        "disabled": false,
+        "label": "Notes (optional)"
+      },
+      {
+        "id": "contact-search",
+        "type": "text",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "Search contacts"
+      },
+      {
+        "id": "",
+        "type": "checkbox",
+        "value": "be62a452-21a3-4602-9f6a-b6747c88c8ee",
+        "checked": false,
+        "disabled": false,
+        "label": ""
+      }
+    ],
+    "buttons": [
+      {
+        "id": "",
+        "text": "",
+        "disabled": false,
+        "aria": "Sign out"
+      },
+      {
+        "id": "",
+        "text": "Contacts",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Groups",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "CSV import",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-submit",
+        "text": "Add contact",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-search-button",
+        "text": "Search",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Edit",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Delete",
+        "disabled": false,
+        "aria": null
+      }
+    ],
+    "contactRows": [
+      [
+        "",
+        "owner-recipient-b@example.invalid QA 57 Victor",
+        "Created by issue 57 QA audit; will be removed after verification.",
+        "Active",
+        "EditDelete"
+      ]
+    ],
+    "contactMessage": "Contact added.",
+    "groupMessage": null,
+    "importMessage": null,
+    "bodyText": "Simple Mailer\nContacts & groups\n\nManage reusable recipient records. CSV imports are previewed first; invalid rows are excluded and duplicate handling is your decision.\n\nContacts\nGroups\nCSV import\nAdd a contact\nEmail address\nName (optional)\nNotes (optional)\nAdd contact\n\nContact added.\n\nSearch contacts\nSearch\n\nSelect contacts below to create a reusable group. Suppressed addresses remain visible and are flagged.\n\nSELECT\tCONTACT\tNOTES\tSTATUS\tACTIONS\n\towner-recipient-b@example.invalid\nQA 57 Victor\n\tCreated by issue 57 QA audit; will be removed after verification.\tActive\tEditDelete\nHome\nCompose\nHistory\nContacts\nSender",
+    "viewport": {
+      "innerWidth": 390,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    "overflow": [
+      {
+        "tag": "table",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "thead",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "tr",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 462
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 556
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "tbody",
+        "id": "contacts-body",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "tr",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "td",
+        "id": "",
+        "cls": "",
+        "right": 462
+      },
+      {
+        "tag": "td",
+        "id": "",
+        "cls": "",
+        "right": 556
+      }
+    ]
+  },
+  "afterDuplicate": {
+    "url": "https://simple-mailer-3q2c.onrender.com/settings/recipients",
+    "headings": [
+      "Contacts & groups",
+      "Add a contact"
+    ],
+    "fields": [
+      {
+        "id": "contact-email",
+        "type": "email",
+        "value": "owner-recipient-b@example.invalid",
+        "checked": false,
+        "disabled": false,
+        "label": "Email address"
+      },
+      {
+        "id": "contact-name",
+        "type": "text",
+        "value": "QA 57 Duplicate",
+        "checked": false,
+        "disabled": false,
+        "label": "Name (optional)"
+      },
+      {
+        "id": "contact-notes",
+        "type": "textarea",
+        "value": "",
+        "disabled": false,
+        "label": "Notes (optional)"
+      },
+      {
+        "id": "contact-search",
+        "type": "text",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "Search contacts"
+      },
+      {
+        "id": "",
+        "type": "checkbox",
+        "value": "be62a452-21a3-4602-9f6a-b6747c88c8ee",
+        "checked": false,
+        "disabled": false,
+        "label": ""
+      }
+    ],
+    "buttons": [
+      {
+        "id": "",
+        "text": "",
+        "disabled": false,
+        "aria": "Sign out"
+      },
+      {
+        "id": "",
+        "text": "Contacts",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Groups",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "CSV import",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-submit",
+        "text": "Add contact",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-search-button",
+        "text": "Search",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Edit",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Delete",
+        "disabled": false,
+        "aria": null
+      }
+    ],
+    "contactRows": [
+      [
+        "",
+        "owner-recipient-b@example.invalid QA 57 Victor",
+        "Created by issue 57 QA audit; will be removed after verification.",
+        "Active",
+        "EditDelete"
+      ]
+    ],
+    "contactMessage": "A contact with this email already exists.",
+    "groupMessage": null,
+    "importMessage": null,
+    "bodyText": "Simple Mailer\nContacts & groups\n\nManage reusable recipient records. CSV imports are previewed first; invalid rows are excluded and duplicate handling is your decision.\n\nContacts\nGroups\nCSV import\nAdd a contact\nEmail address\nName (optional)\nNotes (optional)\nAdd contact\n\nA contact with this email already exists.\n\nSearch contacts\nSearch\n\nSelect contacts below to create a reusable group. Suppressed addresses remain visible and are flagged.\n\nSELECT\tCONTACT\tNOTES\tSTATUS\tACTIONS\n\towner-recipient-b@example.invalid\nQA 57 Victor\n\tCreated by issue 57 QA audit; will be removed after verification.\tActive\tEditDelete\nHome\nCompose\nHistory\nContacts\nSender",
+    "viewport": {
+      "innerWidth": 390,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    "overflow": [
+      {
+        "tag": "table",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "thead",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "tr",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 462
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 556
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "tbody",
+        "id": "contacts-body",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "tr",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "td",
+        "id": "",
+        "cls": "",
+        "right": 462
+      },
+      {
+        "tag": "td",
+        "id": "",
+        "cls": "",
+        "right": 556
+      }
+    ]
+  },
+  "searchEmail": {
+    "url": "https://simple-mailer-3q2c.onrender.com/settings/recipients",
+    "headings": [
+      "Contacts & groups",
+      "Add a contact"
+    ],
+    "fields": [
+      {
+        "id": "contact-email",
+        "type": "email",
+        "value": "owner-recipient-b@example.invalid",
+        "checked": false,
+        "disabled": false,
+        "label": "Email address"
+      },
+      {
+        "id": "contact-name",
+        "type": "text",
+        "value": "QA 57 Duplicate",
+        "checked": false,
+        "disabled": false,
+        "label": "Name (optional)"
+      },
+      {
+        "id": "contact-notes",
+        "type": "textarea",
+        "value": "",
+        "disabled": false,
+        "label": "Notes (optional)"
+      },
+      {
+        "id": "contact-search",
+        "type": "text",
+        "value": "owner-recipient-b",
+        "checked": false,
+        "disabled": false,
+        "label": "Search contacts"
+      },
+      {
+        "id": "",
+        "type": "checkbox",
+        "value": "be62a452-21a3-4602-9f6a-b6747c88c8ee",
+        "checked": false,
+        "disabled": false,
+        "label": ""
+      }
+    ],
+    "buttons": [
+      {
+        "id": "",
+        "text": "",
+        "disabled": false,
+        "aria": "Sign out"
+      },
+      {
+        "id": "",
+        "text": "Contacts",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Groups",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "CSV import",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-submit",
+        "text": "Add contact",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-search-button",
+        "text": "Search",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Edit",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Delete",
+        "disabled": false,
+        "aria": null
+      }
+    ],
+    "contactRows": [
+      [
+        "",
+        "owner-recipient-b@example.invalid QA 57 Victor",
+        "Created by issue 57 QA audit; will be removed after verification.",
+        "Active",
+        "EditDelete"
+      ]
+    ],
+    "contactMessage": "A contact with this email already exists.",
+    "groupMessage": null,
+    "importMessage": null,
+    "bodyText": "Simple Mailer\nContacts & groups\n\nManage reusable recipient records. CSV imports are previewed first; invalid rows are excluded and duplicate handling is your decision.\n\nContacts\nGroups\nCSV import\nAdd a contact\nEmail address\nName (optional)\nNotes (optional)\nAdd contact\n\nA contact with this email already exists.\n\nSearch contacts\nSearch\n\nSelect contacts below to create a reusable group. Suppressed addresses remain visible and are flagged.\n\nSELECT\tCONTACT\tNOTES\tSTATUS\tACTIONS\n\towner-recipient-b@example.invalid\nQA 57 Victor\n\tCreated by issue 57 QA audit; will be removed after verification.\tActive\tEditDelete\nHome\nCompose\nHistory\nContacts\nSender",
+    "viewport": {
+      "innerWidth": 390,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    "overflow": [
+      {
+        "tag": "table",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "thead",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "tr",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 462
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 556
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "tbody",
+        "id": "contacts-body",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "tr",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "td",
+        "id": "",
+        "cls": "",
+        "right": 462
+      },
+      {
+        "tag": "td",
+        "id": "",
+        "cls": "",
+        "right": 556
+      }
+    ]
+  },
+  "searchEmpty": {
+    "url": "https://simple-mailer-3q2c.onrender.com/settings/recipients",
+    "headings": [
+      "Contacts & groups",
+      "Add a contact"
+    ],
+    "fields": [
+      {
+        "id": "contact-email",
+        "type": "email",
+        "value": "owner-recipient-b@example.invalid",
+        "checked": false,
+        "disabled": false,
+        "label": "Email address"
+      },
+      {
+        "id": "contact-name",
+        "type": "text",
+        "value": "QA 57 Duplicate",
+        "checked": false,
+        "disabled": false,
+        "label": "Name (optional)"
+      },
+      {
+        "id": "contact-notes",
+        "type": "textarea",
+        "value": "",
+        "disabled": false,
+        "label": "Notes (optional)"
+      },
+      {
+        "id": "contact-search",
+        "type": "text",
+        "value": "zzzz-no-such-contact-57",
+        "checked": false,
+        "disabled": false,
+        "label": "Search contacts"
+      }
+    ],
+    "buttons": [
+      {
+        "id": "",
+        "text": "",
+        "disabled": false,
+        "aria": "Sign out"
+      },
+      {
+        "id": "",
+        "text": "Contacts",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Groups",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "CSV import",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-submit",
+        "text": "Add contact",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-search-button",
+        "text": "Search",
+        "disabled": false,
+        "aria": null
+      }
+    ],
+    "contactRows": [
+      [
+        "No contacts yet."
+      ]
+    ],
+    "contactMessage": "A contact with this email already exists.",
+    "groupMessage": null,
+    "importMessage": null,
+    "bodyText": "Simple Mailer\nContacts & groups\n\nManage reusable recipient records. CSV imports are previewed first; invalid rows are excluded and duplicate handling is your decision.\n\nContacts\nGroups\nCSV import\nAdd a contact\nEmail address\nName (optional)\nNotes (optional)\nAdd contact\n\nA contact with this email already exists.\n\nSearch contacts\nSearch\n\nSelect contacts below to create a reusable group. Suppressed addresses remain visible and are flagged.\n\nSELECT\tCONTACT\tNOTES\tSTATUS\tACTIONS\nNo contacts yet.\nHome\nCompose\nHistory\nContacts\nSender",
+    "viewport": {
+      "innerWidth": 390,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    "overflow": [
+      {
+        "tag": "table",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "thead",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "tr",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 416
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 540
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "tbody",
+        "id": "contacts-body",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "tr",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "td",
+        "id": "",
+        "cls": "",
+        "right": 677
+      }
+    ]
+  },
+  "searchCleared": {
+    "url": "https://simple-mailer-3q2c.onrender.com/settings/recipients",
+    "headings": [
+      "Contacts & groups",
+      "Add a contact"
+    ],
+    "fields": [
+      {
+        "id": "contact-email",
+        "type": "email",
+        "value": "owner-recipient-b@example.invalid",
+        "checked": false,
+        "disabled": false,
+        "label": "Email address"
+      },
+      {
+        "id": "contact-name",
+        "type": "text",
+        "value": "QA 57 Duplicate",
+        "checked": false,
+        "disabled": false,
+        "label": "Name (optional)"
+      },
+      {
+        "id": "contact-notes",
+        "type": "textarea",
+        "value": "",
+        "disabled": false,
+        "label": "Notes (optional)"
+      },
+      {
+        "id": "contact-search",
+        "type": "text",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "Search contacts"
+      },
+      {
+        "id": "",
+        "type": "checkbox",
+        "value": "be62a452-21a3-4602-9f6a-b6747c88c8ee",
+        "checked": false,
+        "disabled": false,
+        "label": ""
+      }
+    ],
+    "buttons": [
+      {
+        "id": "",
+        "text": "",
+        "disabled": false,
+        "aria": "Sign out"
+      },
+      {
+        "id": "",
+        "text": "Contacts",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Groups",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "CSV import",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-submit",
+        "text": "Add contact",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-search-button",
+        "text": "Search",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Edit",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Delete",
+        "disabled": false,
+        "aria": null
+      }
+    ],
+    "contactRows": [
+      [
+        "",
+        "owner-recipient-b@example.invalid QA 57 Victor",
+        "Created by issue 57 QA audit; will be removed after verification.",
+        "Active",
+        "EditDelete"
+      ]
+    ],
+    "contactMessage": "A contact with this email already exists.",
+    "groupMessage": null,
+    "importMessage": null,
+    "bodyText": "Simple Mailer\nContacts & groups\n\nManage reusable recipient records. CSV imports are previewed first; invalid rows are excluded and duplicate handling is your decision.\n\nContacts\nGroups\nCSV import\nAdd a contact\nEmail address\nName (optional)\nNotes (optional)\nAdd contact\n\nA contact with this email already exists.\n\nSearch contacts\nSearch\n\nSelect contacts below to create a reusable group. Suppressed addresses remain visible and are flagged.\n\nSELECT\tCONTACT\tNOTES\tSTATUS\tACTIONS\n\towner-recipient-b@example.invalid\nQA 57 Victor\n\tCreated by issue 57 QA audit; will be removed after verification.\tActive\tEditDelete\nHome\nCompose\nHistory\nContacts\nSender",
+    "viewport": {
+      "innerWidth": 390,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    "overflow": [
+      {
+        "tag": "table",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "thead",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "tr",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 462
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 556
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "tbody",
+        "id": "contacts-body",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "tr",
+        "id": "",
+        "cls": "",
+        "right": 677
+      },
+      {
+        "tag": "td",
+        "id": "",
+        "cls": "",
+        "right": 462
+      },
+      {
+        "tag": "td",
+        "id": "",
+        "cls": "",
+        "right": 556
+      }
+    ]
+  },
+  "editOpened": {
+    "url": "https://simple-mailer-3q2c.onrender.com/settings/recipients",
+    "headings": [
+      "Contacts & groups",
+      "Edit contact"
+    ],
+    "fields": [
+      {
+        "id": "contact-email",
+        "type": "email",
+        "value": "owner-recipient-b@example.invalid",
+        "checked": false,
+        "disabled": false,
+        "label": "Email address"
+      },
+      {
+        "id": "contact-name",
+        "type": "text",
+        "value": "QA 57 Victor",
+        "checked": false,
+        "disabled": false,
+        "label": "Name (optional)"
+      },
+      {
+        "id": "contact-notes",
+        "type": "textarea",
+        "value": "Created by issue 57 QA audit; will be removed after verification.",
+        "disabled": false,
+        "label": "Notes (optional)"
+      },
+      {
+        "id": "contact-search",
+        "type": "text",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "Search contacts"
+      },
+      {
+        "id": "",
+        "type": "checkbox",
+        "value": "be62a452-21a3-4602-9f6a-b6747c88c8ee",
+        "checked": false,
+        "disabled": false,
+        "label": ""
+      }
+    ],
+    "buttons": [
+      {
+        "id": "",
+        "text": "",
+        "disabled": false,
+        "aria": "Sign out"
+      },
+      {
+        "id": "",
+        "text": "Contacts",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Groups",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "CSV import",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-submit",
+        "text": "Save changes",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-cancel",
+        "text": "Cancel edit",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-search-button",
+        "text": "Search",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Edit",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Delete",
+        "disabled": false,
+        "aria": null
+      }
+    ],
+    "contactRows": [
+      [
+        "",
+        "owner-recipient-b@example.invalid QA 57 Victor",
+        "Created by issue 57 QA audit; will be removed after verification.",
+        "Active",
+        "EditDelete"
+      ]
+    ],
+    "contactMessage": "A contact with this email already exists.",
+    "groupMessage": null,
+    "importMessage": null,
+    "bodyText": "Simple Mailer\nContacts & groups\n\nManage reusable recipient records. CSV imports are previewed first; invalid rows are excluded and duplicate handling is your decision.\n\nContacts\nGroups\nCSV import\nEdit contact\nEmail address\nName (optional)\nNotes (optional)\nSave changes\nCancel edit\n\nA contact with this email already exists.\n\nSearch contacts\nSearch\n\nSelect contacts below to create a reusable group. Suppressed addresses remain visible and are flagged.\n\nSELECT\tCONTACT\tNOTES\tSTATUS\tACTIONS\n\towner-recipient-b@example.invalid\nQA 57 Victor\n\tCreated by issue 57 QA audit; will be removed after verification.\tActive\tEditDelete\nHome\nCompose\nHistory\nContacts\nSender",
+    "viewport": {
+      "innerWidth": 390,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    "overflow": [
+      {
+        "tag": "table",
+        "id": "",
+        "cls": "",
+        "right": 338
+      },
+      {
+        "tag": "thead",
+        "id": "",
+        "cls": "",
+        "right": 338
+      },
+      {
+        "tag": "tr",
+        "id": "",
+        "cls": "",
+        "right": 338
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": -236
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": -7
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 123
+      },
+      {
+        "tag": "tbody",
+        "id": "contacts-body",
+        "cls": "",
+        "right": 338
+      },
+      {
+        "tag": "tr",
+        "id": "",
+        "cls": "",
+        "right": 338
+      },
+      {
+        "tag": "td",
+        "id": "",
+        "cls": "",
+        "right": -236
+      },
+      {
+        "tag": "input",
+        "id": "",
+        "cls": "contact-select",
+        "right": -274
+      }
+    ]
+  },
+  "afterEdit": {
+    "url": "https://simple-mailer-3q2c.onrender.com/settings/recipients",
+    "headings": [
+      "Contacts & groups",
+      "Add a contact"
+    ],
+    "fields": [
+      {
+        "id": "contact-email",
+        "type": "email",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "Email address"
+      },
+      {
+        "id": "contact-name",
+        "type": "text",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "Name (optional)"
+      },
+      {
+        "id": "contact-notes",
+        "type": "textarea",
+        "value": "",
+        "disabled": false,
+        "label": "Notes (optional)"
+      },
+      {
+        "id": "contact-search",
+        "type": "text",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "Search contacts"
+      },
+      {
+        "id": "",
+        "type": "checkbox",
+        "value": "be62a452-21a3-4602-9f6a-b6747c88c8ee",
+        "checked": false,
+        "disabled": false,
+        "label": ""
+      }
+    ],
+    "buttons": [
+      {
+        "id": "",
+        "text": "",
+        "disabled": false,
+        "aria": "Sign out"
+      },
+      {
+        "id": "",
+        "text": "Contacts",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Groups",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "CSV import",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-submit",
+        "text": "Add contact",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-search-button",
+        "text": "Search",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Edit",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Delete",
+        "disabled": false,
+        "aria": null
+      }
+    ],
+    "contactRows": [
+      [
+        "",
+        "owner-recipient-b@example.invalid QA 57 Victor Edited",
+        "Edited by issue 57 QA audit.",
+        "Active",
+        "EditDelete"
+      ]
+    ],
+    "contactMessage": "Contact updated.",
+    "groupMessage": null,
+    "importMessage": null,
+    "bodyText": "Simple Mailer\nContacts & groups\n\nManage reusable recipient records. CSV imports are previewed first; invalid rows are excluded and duplicate handling is your decision.\n\nContacts\nGroups\nCSV import\nAdd a contact\nEmail address\nName (optional)\nNotes (optional)\nAdd contact\n\nContact updated.\n\nSearch contacts\nSearch\n\nSelect contacts below to create a reusable group. Suppressed addresses remain visible and are flagged.\n\nSELECT\tCONTACT\tNOTES\tSTATUS\tACTIONS\n\towner-recipient-b@example.invalid\nQA 57 Victor Edited\n\tEdited by issue 57 QA audit.\tActive\tEditDelete\nHome\nCompose\nHistory\nContacts\nSender",
+    "viewport": {
+      "innerWidth": 390,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    "overflow": [
+      {
+        "tag": "table",
+        "id": "",
+        "cls": "",
+        "right": 338
+      },
+      {
+        "tag": "thead",
+        "id": "",
+        "cls": "",
+        "right": 338
+      },
+      {
+        "tag": "tr",
+        "id": "",
+        "cls": "",
+        "right": 338
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": -236
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": -7
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 105
+      },
+      {
+        "tag": "tbody",
+        "id": "contacts-body",
+        "cls": "",
+        "right": 338
+      },
+      {
+        "tag": "tr",
+        "id": "",
+        "cls": "",
+        "right": 338
+      },
+      {
+        "tag": "td",
+        "id": "",
+        "cls": "",
+        "right": -236
+      },
+      {
+        "tag": "input",
+        "id": "",
+        "cls": "contact-select",
+        "right": -274
+      }
+    ]
+  },
+  "afterDelete": {
+    "url": "https://simple-mailer-3q2c.onrender.com/settings/recipients",
+    "headings": [
+      "Contacts & groups",
+      "Add a contact"
+    ],
+    "fields": [
+      {
+        "id": "contact-email",
+        "type": "email",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "Email address"
+      },
+      {
+        "id": "contact-name",
+        "type": "text",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "Name (optional)"
+      },
+      {
+        "id": "contact-notes",
+        "type": "textarea",
+        "value": "",
+        "disabled": false,
+        "label": "Notes (optional)"
+      },
+      {
+        "id": "contact-search",
+        "type": "text",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "Search contacts"
+      }
+    ],
+    "buttons": [
+      {
+        "id": "",
+        "text": "",
+        "disabled": false,
+        "aria": "Sign out"
+      },
+      {
+        "id": "",
+        "text": "Contacts",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Groups",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "CSV import",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-submit",
+        "text": "Add contact",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-search-button",
+        "text": "Search",
+        "disabled": false,
+        "aria": null
+      }
+    ],
+    "contactRows": [
+      [
+        "No contacts yet."
+      ]
+    ],
+    "contactMessage": "Contact deleted. Suppression history was retained.",
+    "groupMessage": null,
+    "importMessage": null,
+    "bodyText": "Simple Mailer\nContacts & groups\n\nManage reusable recipient records. CSV imports are previewed first; invalid rows are excluded and duplicate handling is your decision.\n\nContacts\nGroups\nCSV import\nAdd a contact\nEmail address\nName (optional)\nNotes (optional)\nAdd contact\n\nContact deleted. Suppression history was retained.\n\nSearch contacts\nSearch\n\nSelect contacts below to create a reusable group. Suppressed addresses remain visible and are flagged.\n\nSELECT\tCONTACT\tNOTES\tSTATUS\tACTIONS\nNo contacts yet.\nHome\nCompose\nHistory\nContacts\nSender",
+    "viewport": {
+      "innerWidth": 390,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    "overflow": [
+      {
+        "tag": "table",
+        "id": "",
+        "cls": "",
+        "right": 338
+      },
+      {
+        "tag": "thead",
+        "id": "",
+        "cls": "",
+        "right": 338
+      },
+      {
+        "tag": "tr",
+        "id": "",
+        "cls": "",
+        "right": 338
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": -181
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": -35
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 77
+      },
+      {
+        "tag": "tbody",
+        "id": "contacts-body",
+        "cls": "",
+        "right": 338
+      },
+      {
+        "tag": "tr",
+        "id": "",
+        "cls": "",
+        "right": 338
+      },
+      {
+        "tag": "td",
+        "id": "",
+        "cls": "",
+        "right": 338
+      }
+    ]
+  },
+  "deleteDialog": "Delete owner-recipient-b@example.invalid? Its group memberships will be removed. Any suppression record will remain.",
+  "groupsTab": {
+    "url": "https://simple-mailer-3q2c.onrender.com/settings/recipients",
+    "headings": [
+      "Contacts & groups",
+      "Create a reusable group",
+      "Saved groups"
+    ],
+    "fields": [
+      {
+        "id": "group-name",
+        "type": "text",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "Group name"
+      },
+      {
+        "id": "group-description",
+        "type": "text",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "Description (optional)"
+      }
+    ],
+    "buttons": [
+      {
+        "id": "",
+        "text": "",
+        "disabled": false,
+        "aria": "Sign out"
+      },
+      {
+        "id": "",
+        "text": "Contacts",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Groups",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "CSV import",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "create-group",
+        "text": "Create group from selected contacts",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "create-derived",
+        "text": "Create combined group",
+        "disabled": false,
+        "aria": null
+      }
+    ],
+    "contactRows": [],
+    "contactMessage": null,
+    "groupMessage": "",
+    "importMessage": null,
+    "bodyText": "Simple Mailer\nContacts & groups\n\nManage reusable recipient records. CSV imports are previewed first; invalid rows are excluded and duplicate handling is your decision.\n\nContacts\nGroups\nCSV import\nCreate a reusable group\nGroup name\nDescription (optional)\n\nSelect contacts in the Contacts tab and/or existing groups below. Source groups are never changed.\n\nCreate a group first to combine existing groups.\n\nCreate group from selected contacts\nCreate combined group\n\nSaved groups\n\nNo groups saved yet.\n\nHome\nCompose\nHistory\nContacts\nSender",
+    "viewport": {
+      "innerWidth": 390,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    "overflow": []
+  },
+  "importTab": {
+    "url": "https://simple-mailer-3q2c.onrender.com/settings/recipients",
+    "headings": [
+      "Contacts & groups",
+      "Import recipients from CSV"
+    ],
+    "fields": [
+      {
+        "id": "csv-file",
+        "type": "file",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "CSV file"
+      },
+      {
+        "id": "import-group-name",
+        "type": "text",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "New group name"
+      },
+      {
+        "id": "import-description",
+        "type": "text",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "Description (optional)"
+      }
+    ],
+    "buttons": [
+      {
+        "id": "",
+        "text": "",
+        "disabled": false,
+        "aria": "Sign out"
+      },
+      {
+        "id": "",
+        "text": "Contacts",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Groups",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "CSV import",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "preview-import",
+        "text": "Preview CSV",
+        "disabled": false,
+        "aria": null
+      }
+    ],
+    "contactRows": [],
+    "contactMessage": null,
+    "groupMessage": null,
+    "importMessage": "",
+    "bodyText": "Simple Mailer\nContacts & groups\n\nManage reusable recipient records. CSV imports are previewed first; invalid rows are excluded and duplicate handling is your decision.\n\nContacts\nGroups\nCSV import\nImport recipients from CSV\n\nCSV requires an Email column and may include one optional Name column. Maximum 2 MB and 5,000 recipient rows.\n\nCSV file\nNew group name\nDescription (optional)\nPreview CSV\n\nHome\nCompose\nHistory\nContacts\nSender",
+    "viewport": {
+      "innerWidth": 390,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    "overflow": []
+  },
+  "mobile": {
+    "url": "https://simple-mailer-3q2c.onrender.com/settings/recipients",
+    "headings": [
+      "Contacts & groups",
+      "Add a contact"
+    ],
+    "fields": [
+      {
+        "id": "contact-email",
+        "type": "email",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "Email address"
+      },
+      {
+        "id": "contact-name",
+        "type": "text",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "Name (optional)"
+      },
+      {
+        "id": "contact-notes",
+        "type": "textarea",
+        "value": "",
+        "disabled": false,
+        "label": "Notes (optional)"
+      },
+      {
+        "id": "contact-search",
+        "type": "text",
+        "value": "",
+        "checked": false,
+        "disabled": false,
+        "label": "Search contacts"
+      }
+    ],
+    "buttons": [
+      {
+        "id": "",
+        "text": "",
+        "disabled": false,
+        "aria": "Sign out"
+      },
+      {
+        "id": "",
+        "text": "Contacts",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "Groups",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "",
+        "text": "CSV import",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-submit",
+        "text": "Add contact",
+        "disabled": false,
+        "aria": null
+      },
+      {
+        "id": "contact-search-button",
+        "text": "Search",
+        "disabled": false,
+        "aria": null
+      }
+    ],
+    "contactRows": [
+      [
+        "No contacts yet."
+      ]
+    ],
+    "contactMessage": "Contact deleted. Suppression history was retained.",
+    "groupMessage": null,
+    "importMessage": null,
+    "bodyText": "Simple Mailer\nContacts & groups\n\nManage reusable recipient records. CSV imports are previewed first; invalid rows are excluded and duplicate handling is your decision.\n\nContacts\nGroups\nCSV import\nAdd a contact\nEmail address\nName (optional)\nNotes (optional)\nAdd contact\n\nContact deleted. Suppression history was retained.\n\nSearch contacts\nSearch\n\nSelect contacts below to create a reusable group. Suppressed addresses remain visible and are flagged.\n\nSELECT\tCONTACT\tNOTES\tSTATUS\tACTIONS\nNo contacts yet.\nHome\nCompose\nHistory\nContacts\nSender",
+    "viewport": {
+      "innerWidth": 390,
+      "clientWidth": 375,
+      "scrollWidth": 375
+    },
+    "overflow": [
+      {
+        "tag": "table",
+        "id": "",
+        "cls": "",
+        "right": 338
+      },
+      {
+        "tag": "thead",
+        "id": "",
+        "cls": "",
+        "right": 338
+      },
+      {
+        "tag": "tr",
+        "id": "",
+        "cls": "",
+        "right": 338
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": -181
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": -35
+      },
+      {
+        "tag": "th",
+        "id": "",
+        "cls": "",
+        "right": 77
+      },
+      {
+        "tag": "tbody",
+        "id": "contacts-body",
+        "cls": "",
+        "right": 338
+      },
+      {
+        "tag": "tr",
+        "id": "",
+        "cls": "",
+        "right": 338
+      },
+      {
+        "tag": "td",
+        "id": "",
+        "cls": "",
+        "right": 338
+      }
+    ]
+  },
+  "network": [
+    {
+      "method": "GET",
+      "url": "https://simple-mailer-3q2c.onrender.com/api/contacts?search="
+    },
+    {
+      "method": "GET",
+      "url": "https://simple-mailer-3q2c.onrender.com/api/groups"
+    },
+    {
+      "status": 200,
+      "url": "https://simple-mailer-3q2c.onrender.com/api/contacts?search=",
+      "body": "[]"
+    },
+    {
+      "status": 200,
+      "url": "https://simple-mailer-3q2c.onrender.com/api/groups",
+      "body": "[]"
+    },
+    {
+      "method": "POST",
+      "url": "https://simple-mailer-3q2c.onrender.com/api/contacts"
+    },
+    {
+      "method": "GET",
+      "url": "https://simple-mailer-3q2c.onrender.com/api/contacts?search="
+    },
+    {
+      "status": 201,
+      "url": "https://simple-mailer-3q2c.onrender.com/api/contacts",
+      "body": "{\"id\":\"be62a452-21a3-4602-9f6a-b6747c88c8ee\",\"email\":\"owner-recipient-b@example.invalid\",\"display_name\":\"QA 57 Victor\",\"notes\":\"Created by issue 57 QA audit; will be removed after verification.\",\"created_at\":\"2026-12-14T07:37:17.672Z\",\"updated_at\":\"2026-12-14T07:37:17.672Z\",\"suppressed\":false,\"suppression_reason\":null}"
+    },
+    {
+      "status": 200,
+      "url": "https://simple-mailer-3q2c.onrender.com/api/contacts?search=",
+      "body": "[{\"id\":\"be62a452-21a3-4602-9f6a-b6747c88c8ee\",\"email\":\"owner-recipient-b@example.invalid\",\"display_name\":\"QA 57 Victor\",\"notes\":\"Created by issue 57 QA audit; will be removed after verification.\",\"created_at\":\"2026-12-14T07:37:17.672Z\",\"updated_at\":\"2026-12-14T07:37:17.672Z\",\"suppressed\":false,\"suppression_reason\":null}]"
+    },
+    {
+      "method": "POST",
+      "url": "https://simple-mailer-3q2c.onrender.com/api/contacts"
+    },
+    {
+      "status": 409,
+      "url": "https://simple-mailer-3q2c.onrender.com/api/contacts",
+      "body": "{\"error\":\"A contact with this email already exists.\"}"
+    },
+    {
+      "method": "GET",
+      "url": "https://simple-mailer-3q2c.onrender.com/api/contacts?search=owner-recipient-b"
+    },
+    {
+      "status": 200,
+      "url": "https://simple-mailer-3q2c.onrender.com/api/contacts?search=owner-recipient-b",
+      "body": "[{\"id\":\"be62a452-21a3-4602-9f6a-b6747c88c8ee\",\"email\":\"owner-recipient-b@example.invalid\",\"display_name\":\"QA 57 Victor\",\"notes\":\"Created by issue 57 QA audit; will be removed after verification.\",\"created_at\":\"2026-12-14T07:37:17.672Z\",\"updated_at\":\"2026-12-14T07:37:17.672Z\",\"suppressed\":false,\"suppression_reason\":null}]"
+    },
+    {
+      "method": "GET",
+      "url": "https://simple-mailer-3q2c.onrender.com/api/contacts?search=zzzz-no-such-contact-57"
+    },
+    {
+      "status": 200,
+      "url": "https://simple-mailer-3q2c.onrender.com/api/contacts?search=zzzz-no-such-contact-57",
+      "body": "[]"
+    },
+    {
+      "method": "GET",
+      "url": "https://simple-mailer-3q2c.onrender.com/api/contacts?search="
+    },
+    {
+      "status": 200,
+      "url": "https://simple-mailer-3q2c.onrender.com/api/contacts?search=",
+      "body": "[{\"id\":\"be62a452-21a3-4602-9f6a-b6747c88c8ee\",\"email\":\"owner-recipient-b@example.invalid\",\"display_name\":\"QA 57 Victor\",\"notes\":\"Created by issue 57 QA audit; will be removed after verification.\",\"created_at\":\"2026-12-14T07:37:17.672Z\",\"updated_at\":\"2026-12-14T07:37:17.672Z\",\"suppressed\":false,\"suppression_reason\":null}]"
+    },
+    {
+      "method": "PATCH",
+      "url": "https://simple-mailer-3q2c.onrender.com/api/contacts/be62a452-21a3-4602-9f6a-b6747c88c8ee"
+    },
+    {
+      "method": "GET",
+      "url": "https://simple-mailer-3q2c.onrender.com/api/contacts?search="
+    },
+    {
+      "status": 200,
+      "url": "https://simple-mailer-3q2c.onrender.com/api/contacts/be62a452-21a3-4602-9f6a-b6747c88c8ee",
+      "body": "{\"id\":\"be62a452-21a3-4602-9f6a-b6747c88c8ee\",\"email\":\"owner-recipient-b@example.invalid\",\"display_name\":\"QA 57 Victor Edited\",\"notes\":\"Edited by issue 57 QA audit.\",\"created_at\":\"2026-12-14T07:37:17.672Z\",\"updated_at\":\"2026-12-14T07:37:30.155Z\",\"suppressed\":false,\"suppression_reason\":null}"
+    },
+    {
+      "status": 200,
+      "url": "https://simple-mailer-3q2c.onrender.com/api/contacts?search=",
+      "body": "[{\"id\":\"be62a452-21a3-4602-9f6a-b6747c88c8ee\",\"email\":\"owner-recipient-b@example.invalid\",\"display_name\":\"QA 57 Victor Edited\",\"notes\":\"Edited by issue 57 QA audit.\",\"created_at\":\"2026-12-14T07:37:17.672Z\",\"updated_at\":\"2026-12-14T07:37:30.155Z\",\"suppressed\":false,\"suppression_reason\":null}]"
+    },
+    {
+      "method": "DELETE",
+      "url": "https://simple-mailer-3q2c.onrender.com/api/contacts/be62a452-21a3-4602-9f6a-b6747c88c8ee"
+    },
+    {
+      "method": "GET",
+      "url": "https://simple-mailer-3q2c.onrender.com/api/contacts?search="
+    },
+    {
+      "method": "GET",
+      "url": "https://simple-mailer-3q2c.onrender.com/api/groups"
+    },
+    {
+      "status": 204,
+      "url": "https://simple-mailer-3q2c.onrender.com/api/contacts/be62a452-21a3-4602-9f6a-b6747c88c8ee"
+    },
+    {
+      "status": 200,
+      "url": "https://simple-mailer-3q2c.onrender.com/api/contacts?search=",
+      "body": "[]"
+    },
+    {
+      "status": 200,
+      "url": "https://simple-mailer-3q2c.onrender.com/api/groups",
+      "body": "[]"
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 409 ()"
+  ]
+}
