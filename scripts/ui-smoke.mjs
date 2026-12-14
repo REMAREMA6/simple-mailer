@@ -653,7 +653,7 @@ try {
   assert.equal(await composePage.getByRole("button", { name: "Send", exact: true }).isEnabled(), true);
   await composePage.getByRole("button", { name: "Send", exact: true }).click();
   await composePage.getByRole("heading", { name: "Sending complete" }).waitFor();
-  await composePage.getByText(/1 of 1 recipient attempts processed/).waitFor();
+  await composePage.getByText("1 / 1 processed", { exact: true }).waitFor();
 
   // Editing a recipient after preview must invalidate the snapshot. Sending
   // without previewing again must be impossible and must never reuse the old address.
