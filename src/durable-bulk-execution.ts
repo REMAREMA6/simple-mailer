@@ -60,7 +60,7 @@ export class DurableBulkExecutionService {
       subject: input.subject,
       bodyText: input.textContent,
       replyToEmail,
-      includeUnsubscribeLink: input.includeUnsubscribeLink !== false,
+      includeUnsubscribeLink: input.includeUnsubscribeLink === true,
       recipients: recipients.map((recipient, index) => ({
         email: recipient.email,
         ...(input.recipients[index]?.occurrenceKey ? { occurrenceKey: input.recipients[index]!.occurrenceKey } : {}),
