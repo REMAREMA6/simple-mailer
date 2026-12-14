@@ -40,6 +40,8 @@ export function buildServer(options: {
   auth: Pick<AuthService, "login" | "authenticate" | "logout">;
   sender?: Pick<SenderService, "getConfig" | "updateConfig">;
   gmailConnection?: Pick<GmailConnectionService, "getStatus" | "connect" | "disconnect">;
+  gmailSubmission?: Pick<GmailSubmissionService, "getQuotaUsage">;
+  gmailDailyLimit?: number;
   signup?: Pick<SignupVerificationService, "requestCode" | "verifyCode">;
   accountContext?: Pick<AccountContext, "run" | "setAccountId">;
   accountDatabase?: Pick<AccountScopedDatabase, "cleanup">;
@@ -456,6 +458,18 @@ export function buildServer(options: {
     const accountId = request.authSession?.account_id;
     if (!accountId) return reply.code(401).send({ error: "Authentication required." });
     return options.gmailConnection.getStatus(accountId);
+  });
+
+  app.get("/api/gmail/quota", async (request, reply) => {
+    if (!options.gmailSubmission) return reply.code(503).send({ error: "Gmail quota tracking is unavailable." });
+    const accountId = request.authSession?.account_id;
+    if (!accountId) return reply.code(401).send({ error: "Authentication required." });
+    try {
+      return { accounts: await options.gmailSubmission.getQuotaUsage(options.gmailDailyLimit ?? 480) };
+    } catch (error) {
+      request.log.error({ err: error }, "Gmail quota usage lookup failed.");
+      return reply.code(500).send({ error: "Unable to load Gmail quota usage." });
+    }
   });
 
   app.put<{ Body: { email?: string; appPassword?: string } }>("/api/gmail/connection", async (request, reply) => {
@@ -1114,19 +1128,21 @@ export async function createApplication() {
   const signup = signupEmail && signupPassword
     ? new SignupVerificationService(pool, gmailSmtp, { email: signupEmail, appPassword: signupPassword }, pepper)
     : undefined;
+  const sendOperations = new PostgresSendOperationRepository(scopedPoolClient);
+  const gmailDailyLimit = Number(process.env.GMAIL_DAILY_SEND_LIMIT ?? 480);
   const gmailSubmission = gmailCredentials
     ? new GmailSubmissionService(
         () => accountContext.current()?.accountId ?? null,
         gmailCredentials,
         sender,
-        gmailSmtp
+        gmailSmtp,
+        sendOperations
       )
     : undefined;
   const publicAppUrl = process.env.APP_BASE_URL ?? process.env.RENDER_EXTERNAL_URL ?? (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined);
   const unsubscribe = publicAppUrl
     ? new UnsubscribeService(new PostgresUnsubscribeRepository(pool), publicAppUrl)
     : undefined;
-  const sendOperations = new PostgresSendOperationRepository(scopedPoolClient);
   const bulkExecution = process.env.GMAIL_SENDING_ENABLED === "true" && unsubscribe && gmailSubmission
     ? new DurableBulkExecutionService(
         gmailSubmission,
@@ -1140,7 +1156,7 @@ export async function createApplication() {
   const composition = new CompositionService(new PostgresCompositionRepository(scopedPoolClient));
   const invitations = new InvitationService(pool);
   const invitationAdminToken = process.env.INVITATION_ADMIN_TOKEN;
-  const app = buildServer({ auth, sender, ...(gmailConnection ? { gmailConnection } : {}), ...(signup ? { signup } : {}), accountContext, accountDatabase, recipients, composition, operationalSummary: sendOperations, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}) });
+  const app = buildServer({ auth, sender, ...(gmailConnection ? { gmailConnection } : {}), ...(gmailSubmission ? { gmailSubmission, gmailDailyLimit } : {}), ...(signup ? { signup } : {}), accountContext, accountDatabase, recipients, composition, operationalSummary: sendOperations, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}) });
 
   return {
     app,
