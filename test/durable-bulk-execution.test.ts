@@ -75,6 +75,7 @@ test("bulk worker submits one recipient per request and persists each accepted o
   assert.ok(f.calls.every((call) => call.to[0]?.email === "owner@example.invalid"));
   assert.ok(f.calls.every((call) => call.replyTo.email === "reply@example.invalid"));
   assert.ok(f.calls.every((call) => call.textContent.includes("https://demo.example.invalid/unsubscribe/")));
+  assert.ok(f.calls.every((call) => call.textContent === "Plain text\n\nTo unsubscribe from future emails, visit: https://demo.example.invalid/unsubscribe/mock-token"));
   assert.deepEqual(f.calls.map((call) => call.headers?.["X-Mailin-custom"]), f.attempts.map((attempt) => `simple-mailer-attempt:${attempt.id}`));
   assert.deepEqual(f.attempts.map((attempt) => attempt.status), ["accepted", "accepted"]);
   assert.deepEqual(result.progress, {
