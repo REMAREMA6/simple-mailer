@@ -61,7 +61,7 @@ export class BrevoAccountService {
   async getQuota(): Promise<BrevoQuotaSnapshot> {
     const currentTime = this.now();
     if (this.cached && this.cached.expiresAt > currentTime.getTime()) {
-      return { ...this.cached.snapshot, cached: true, stale: false };
+      return { ...this.cached.snapshot, cached: true, stale: this.cached.snapshot.stale };
     }
 
     try {
@@ -116,7 +116,10 @@ export class BrevoAccountService {
       this.cached = { snapshot, expiresAt: currentTime.getTime() + this.cacheTtlMs };
       return snapshot;
     } catch (error) {
-      if (this.cached) return { ...this.cached.snapshot, cached: true, stale: true };
+      if (this.cached) {
+        this.cached = { snapshot: { ...this.cached.snapshot, stale: true }, expiresAt: currentTime.getTime() + 15_000 };
+        return { ...this.cached.snapshot, cached: true, stale: true };
+      }
       if (error instanceof BrevoAccountError) throw error;
       throw new BrevoAccountError("Brevo account quota could not be checked.", 503);
     }
