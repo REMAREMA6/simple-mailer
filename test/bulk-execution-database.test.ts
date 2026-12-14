@@ -174,6 +174,21 @@ test("provider-reported remaining credits cap submissions and zero credits block
     assert.equal(submitted, 2, "zero credits must block before provider submission");
     assert.equal(blocked.stopReason, "quota_exhausted");
     assert.equal(blocked.progress.not_attempted, 2);
+
+    const staleOperation = await repository.createOperation({
+      subject: `O-007 stale provider quota ${suffix}`, bodyText: "Stale account snapshots must pause sends.", replyToEmail: "reply@example.invalid",
+      recipients: [{ email: `stale-one-${suffix}@example.invalid` }]
+    });
+    const staleQuota = {
+      async getQuota() {
+        return { planType: "free", planLabel: "Free", dailyLimit: 300, usedToday: 0, remainingCredits: 300, resetDescription: "Daily", periodEndsAt: null, checkedAt: "2026-12-14T01:00:00.000Z", cached: true, stale: true };
+      }
+    };
+    const staleExecution = new DurableBulkExecutionService(provider as never, repository, 300, { async issueForAttempt() { return "https://example.invalid/unsubscribe/token"; } }, 120, staleQuota, `provider_stale_${suffix}`);
+    await assert.rejects(staleExecution.execute(staleOperation.id, "provider-stale-worker", 3), /stale/);
+    assert.equal(submitted, 2, "stale provider credits must never reach the provider submission method");
+    const stalePersisted = await repository.getOperation(staleOperation.id);
+    assert.equal(stalePersisted?.attempts[0]?.status, "queued", "the pending recipient remains resumable after a provider quota outage");
   } finally {
     await client.query("ROLLBACK");
     client.release();
