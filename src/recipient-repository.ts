@@ -1,4 +1,5 @@
 import { Pool, type PoolClient } from "pg";
+import { AccountScopedDatabase } from "./account-database.js";
 import type { RecipientImportRow } from "./recipients.js";
 
 export interface ContactRecord {
@@ -65,10 +66,19 @@ export class PostgresRecipientRepository implements RecipientRepository {
     work: (client: PoolClient) => Promise<T>,
     transactional = false
   ): Promise<T> {
-    if (!(this.database instanceof Pool)) {
-      return work(this.database);
+    if (this.database instanceof AccountScopedDatabase) {
+      if (!transactional) return work(this.database as unknown as PoolClient);
+      await this.database.query("BEGIN");
+      try {
+        const result = await work(this.database as unknown as PoolClient);
+        await this.database.query("COMMIT");
+        return result;
+      } catch (error) {
+        await this.database.query("ROLLBACK");
+        throw error;
+      }
     }
-
+    if (!(this.database instanceof Pool)) return work(this.database);
     const client = await this.database.connect();
     try {
       if (transactional) await client.query("BEGIN");
