@@ -1,0 +1,51 @@
+name: Issue 73 CI
+
+on:
+  push:
+    branches:
+      - feat/73-per-user-brevo-accounts
+  pull_request:
+    branches:
+      - staging/simple-mailer-mvp
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.19.0"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript build
+        run: npm run build
+
+      - name: Unit and integration tests
+        run: npm test
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Desktop and mobile UI smoke tests
+        run: npm run test:ui
+
+      - name: Upload UI screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: issue-73-ui-screenshots
+          path: artifacts/*.png
+          if-no-files-found: warn
+          retention-days: 7
