@@ -26,7 +26,7 @@ import { GmailCredentialCipher } from "./gmail-credential-crypto.js";
 import { GmailCredentialRepository } from "./gmail-credential-repository.js";
 import { GmailSmtpError, GmailSmtpService } from "./gmail-smtp.js";
 import { GmailSubmissionService } from "./gmail-submission.js";
-import { AccountContext, AccountScopedDatabase, assertRowLevelSecurityEnforced } from "./account-database.js";
+import { AccountContext, AccountScopedDatabase } from "./account-database.js";
 import { SignupVerificationError, SignupVerificationService } from "./signup-verification.js";
 
 declare module "fastify" {
@@ -1157,7 +1157,8 @@ async function main() {
 
   const shutdown = async () => {
     await app.close();
-    await Promise.all([pool.end(), appPool.end()]);
+    if (appPool !== pool) await appPool.end();
+    await pool.end();
   };
   process.once("SIGTERM", shutdown);
   process.once("SIGINT", shutdown);
