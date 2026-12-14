@@ -66,7 +66,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.on("pageerror", (error) => errors.push(error.message));
   await page.route("**/auth/signup/request-code", (route) =>
-    route.fulfill({ status: 202, json: { codeSent: true } })
+    route.fulfill({ status: 202, contentType: "application/json", body: JSON.stringify({ codeSent: true }) })
   );
   await page.route("**/auth/signup/verify", (route) =>
     route.fulfill({ json: { verified: true, redirect: "/onboarding" } })
