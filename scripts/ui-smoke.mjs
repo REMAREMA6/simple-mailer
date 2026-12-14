@@ -129,6 +129,7 @@ let templates = [];
 let senderConfig = {
   id: 1,
   company_name: "Example Company",
+  company_name: "Example Company",
   display_name: "Example Team",
   sender_email: "mailer@example.com",
   reply_to_email: "replies@example.net",
@@ -498,6 +499,7 @@ try {
       senderConfig = {
         ...senderConfig,
         company_name: body.companyName,
+        company_name: body.companyName,
         display_name: body.displayName,
         sender_email: body.senderEmail,
         sending_domain: body.sendingDomain,
@@ -538,6 +540,7 @@ try {
   onboardingPage.on("pageerror", (error) => pageErrors.push(error.message));
   await onboardingPage.goto(baseUrl + "/onboarding");
   await onboardingPage.getByRole("heading", { name: "Set up your sending profile" }).waitFor();
+  await onboardingPage.getByLabel("Company name").fill("New Client Company");
   await onboardingPage.getByLabel("Company name").fill("New Client Company");
   await onboardingPage.getByLabel("Sender display name").fill("New Client");
   await onboardingPage.getByLabel("From email (Gmail account)").fill("mailer@gmail.com");
