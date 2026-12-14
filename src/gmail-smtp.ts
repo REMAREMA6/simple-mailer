@@ -42,6 +42,19 @@ export class GmailSmtpError extends Error {
   }
 }
 
+
+function smtpFailureMessage(error: unknown, operation: "verification" | "submission"): string {
+  if (error instanceof GmailSmtpError) return error.message;
+  const value = error && typeof error === "object" ? error as Record<string, unknown> : {};
+  const code = typeof value.code === "string" ? value.code : undefined;
+  const responseCode = typeof value.responseCode === "number" ? value.responseCode : undefined;
+  const command = typeof value.command === "string" ? value.command : undefined;
+  const details = [code ? `code ${code}` : undefined, responseCode ? `SMTP ${responseCode}` : undefined, command ? `command ${command}` : undefined].filter(Boolean).join(", ");
+  if (code === "EAUTH" || responseCode === 535 || responseCode === 534) return `Google rejected SMTP authentication${details ? ` (${details})` : ""}. Check that 2-Step Verification is enabled and that this is a current App Password for this exact account.`;
+  if (code && /^(ETIMEDOUT|ECONNECTION|ECONNRESET|ENOTFOUND|EAI_AGAIN|ESOCKET|ETLS|CERT)/.test(code)) return `Could not complete the Gmail SMTP connection${details ? ` (${details})` : ""}. This points to a network, DNS, or TLS connection problem rather than an invalid email address.`;
+  return `Gmail SMTP ${operation} failed${details ? ` (${details})` : ""}. The failure was not identified as an authentication rejection; check the server connection and try again.`;
+}
+
 function normalizeEmail(value: string, field: string): string {
   const email = value.trim().toLowerCase();
   if (email.length > 320 || /[\r\n\u0000]/.test(email) || !/^\S+@\S+\.\S+$/.test(email)) {
@@ -81,8 +94,8 @@ export class GmailSmtpService {
       const verified = await transport.verify();
       if (!verified) throw new GmailSmtpError("Gmail SMTP authentication could not be verified.");
       return { connected: true, email };
-    } catch {
-      throw new GmailSmtpError("Gmail did not accept this email address and App Password. Check them and try again.");
+    } catch (error) {
+      throw new GmailSmtpError(smtpFailureMessage(error, "verification"));
     } finally {
       transport.close();
     }
@@ -120,8 +133,8 @@ export class GmailSmtpService {
         text: input.text
       });
       return { accepted: true, messageId: result.messageId };
-    } catch {
-      throw new GmailSmtpError("Gmail could not accept this message for submission.");
+    } catch (error) {
+      throw new GmailSmtpError(smtpFailureMessage(error, "submission"));
     } finally {
       transport.close();
     }
