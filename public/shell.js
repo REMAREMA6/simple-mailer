@@ -39,7 +39,7 @@
     ["/compose", "Compose", "Compose", "send"],
     ["/history", "Send history", "History", "clock"],
     ["/settings/recipients", "Contacts", "Contacts", "users"],
-    ["/settings/sender", "Sender settings", "Sender", "at"]
+    ["/settings/gmail", "Gmail settings", "Gmail", "at"]
   ];
 
   async function signOut() {
@@ -139,7 +139,7 @@
   const senderName = text("p", "v sm skeleton", "Loading name");
   const senderMail = text("p", "s", "");
   const senderLink = el("a", "btn ghost", "<span>Sender settings</span>");
-  senderLink.href = "/settings/sender";
+  senderLink.href = "/settings/gmail";
   senderCard.querySelector(".k").prepend(senderDot);
   senderCard.append(senderName, senderMail, senderLink);
 
@@ -149,31 +149,11 @@
     node.dataset.id = id;
     return node;
   };
-  const sentCard = stat("Sent today", "sent");
-  const opsCard = stat("Send operations", "ops");
-  const groupsCard = stat("Recipient groups", "groups");
-  const quotaMetric = (label, id) => {
-    const metric = el("div", "quota-metric");
-    const labelNode = text("span", "q-label", label);
-    const valueNode = text("strong", "q-value skeleton", "—");
-    metric.dataset.metric = id;
-    metric.append(labelNode, valueNode);
-    return { metric, labelNode, valueNode };
-  };
-  const setMetric = (metric, value) => {
-    metric.valueNode.textContent = value;
-    metric.valueNode.classList.remove("skeleton");
-  };
-  const allowanceCard = card("allowance", "Brevo allowance");
-  const quotaGrid = el("div", "quota-grid");
-  const quotaRemaining = quotaMetric("Remaining today", "remaining");
-  const quotaLimit = quotaMetric("Daily limit", "daily-limit");
-  const quotaReset = quotaMetric("Reset", "reset");
-  quotaGrid.append(quotaRemaining.metric, quotaLimit.metric, quotaReset.metric);
-  const allowanceNote = text("p", "s", "Checking the Brevo account allowance…");
-  const chart = el("div", "bars");
-  const chartNote = text("p", "s", "");
-  allowanceCard.append(quotaGrid, allowanceNote, chart, chartNote);
+  const gmailCard = card("allowance", "Gmail connection");
+  const gmailStatus = text("p", "s", "Checking Gmail connection…");
+  const gmailLink = el("a", "btn ghost", "<span>Gmail settings</span>");
+  gmailLink.href = "/settings/gmail";
+  gmailCard.append(gmailStatus, gmailLink);
 
   const queueCard = card("dark queue", "Queue status");
   const queueGrid = el("div", "queue-grid");
@@ -209,7 +189,7 @@
 
   const guide = card("guide", "How sending works");
   const steps = el("ol", "steps");
-  for (const [title, body] of [["Set a sender", "Verify the address you send from."], ["Write and review", "Paste addresses or pick a group."], ["Send and watch", "Progress, failures and reasons show as they happen."], ["Check history", "Accepted is not the same as delivered or replied."]]) {
+  for (const [title, body] of [["Connect Gmail", "Add the App Password for the address you send from."], ["Set Reply-To", "Replies go to the mailbox you choose."], ["Send individually", "Each recipient gets a separate email."], ["Check history", "Review accepted, failed and uncertain sends."]]) {
     const item = el("li");
     item.append(text("strong", "", title), text("span", "", body));
     steps.append(item);
@@ -217,7 +197,7 @@
   guide.append(steps);
 
   const bento = el("div", "bento");
-  bento.append(allowanceCard, queueCard, senderCard, sentCard, opsCard, groupsCard, activity, links, guide);
+  bento.append(gmailCard, queueCard, senderCard, opsCard, groupsCard, activity, links, guide);
   wrap.append(hero, bento);
   main.append(wrap);
 
@@ -235,8 +215,8 @@
     const configured = Boolean(sender.display_name && sender.sender_email);
     senderName.textContent = configured ? sender.display_name : "Not set up yet";
     senderName.classList.remove("skeleton");
-    senderMail.textContent = configured ? sender.sender_email + (sender.sender_verified ? " · verified" : " · awaiting verification") : "Add a sender to start sending.";
-    senderDot.classList.add(configured && sender.sender_verified ? "ok" : "bad");
+    senderMail.textContent = configured ? "From: " + sender.sender_email + " · Reply-To: " + (sender.reply_to_email || "not set") : "Add your sender details in Gmail settings.";
+    senderDot.classList.add(configured ? "ok" : "bad");
     setStat(groupsCard, String((context.groups || []).length), "ready to select when composing");
   }).catch(() => {
     senderName.textContent = "Unavailable";
@@ -244,25 +224,12 @@
     setStat(groupsCard, "—", "could not load");
   });
 
-  fetch("/api/provider/quota").then((r) => (r.ok ? r.json() : Promise.reject())).then((quota) => {
-    const hasDailyLimit = Number.isFinite(quota.dailyLimit);
-    setStat(sentCard, quota.usedToday === null ? "—" : String(quota.usedToday), hasDailyLimit ? "all Brevo email sends today" : "daily usage not reported by this plan");
-    quotaLimit.labelNode.textContent = hasDailyLimit ? "Daily limit" : "Daily cap";
-    setMetric(quotaLimit, hasDailyLimit ? String(quota.dailyLimit) : "Not reported");
-    quotaRemaining.labelNode.textContent = hasDailyLimit ? "Remaining today" : "Provider credits";
-    setMetric(quotaRemaining, String(quota.remainingCredits));
-    quotaReset.labelNode.textContent = quota.periodEndsAt && !hasDailyLimit ? "Period ends" : "Reset";
-    setMetric(quotaReset, quota.periodEndsAt && !hasDailyLimit ? new Date(quota.periodEndsAt).toLocaleDateString() : hasDailyLimit ? "Daily" : "Not reported");
-    const checkedAt = String(quota.checkedAt || "");
-    const checkedTime = checkedAt.length >= 16 ? checkedAt.slice(11, 16) + " UTC" : "time unavailable";
-    const freshness = quota.stale ? "stale snapshot · new sends paused" : quota.cached ? "cached snapshot" : "live provider check";
-    allowanceNote.textContent = quota.planLabel + " plan · checked " + checkedTime + " · " + freshness + ". " + quota.resetDescription;
+  fetch("/api/gmail/connection").then((r) => (r.ok ? r.json() : Promise.reject())).then((connection) => {
+    gmailStatus.textContent = connection.connected
+      ? "Connected: " + connection.email
+      : "Not connected. Add your Gmail App Password in Settings before sending.";
   }).catch(() => {
-    setStat(sentCard, "—", "Brevo account usage unavailable");
-    setMetric(quotaLimit, "Unavailable");
-    setMetric(quotaRemaining, "Unavailable");
-    setMetric(quotaReset, "Unavailable");
-    allowanceNote.textContent = "Brevo allowance could not be checked. New submissions are paused until the provider quota can be verified.";
+    gmailStatus.textContent = "Gmail connection status is unavailable.";
   });
 
   fetch("/api/operational-summary").then((r) => (r.ok ? r.json() : Promise.reject())).then((summary) => {
@@ -281,16 +248,6 @@
   fetch("/api/send-operations?limit=100").then((r) => (r.ok ? r.json() : Promise.reject())).then((result) => {
     const operations = result.operations || [];
     setStat(opsCard, String(operations.length), operations.length ? "last one " + ago(operations[0].createdAt) : "no recent operations");
-    // One bar per recent send, oldest on the left, scaled by how many recipients it had.
-    const recent = operations.length > 1 ? operations.slice(0, 24).reverse() : [];
-    const max = Math.max(1, ...recent.map((op) => Number(op.recipientTotal) || 0));
-    chart.replaceChildren(...recent.map((op, index) => {
-      const bar = el("i", index === recent.length - 1 ? "on" : "");
-      bar.style.height = (8 + 92 * (Number(op.recipientTotal) || 0) / max) + "%";
-      bar.title = (op.subject || "Untitled") + ": " + op.recipientTotal;
-      return bar;
-    }));
-    chartNote.textContent = recent.length ? "Recipients in each of your last " + recent.length + " sends, newest on the right." : "";
     actList.replaceChildren();
     if (!operations.length) {
       actList.append(text("p", "s", "No sends yet. Your first message will show up here."));
