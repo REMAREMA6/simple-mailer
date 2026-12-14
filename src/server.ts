@@ -31,6 +31,7 @@ import { GmailCredentialRepository } from "./gmail-credential-repository.js";
 import { GmailSmtpError, GmailSmtpService } from "./gmail-smtp.js";
 import { GmailSubmissionService } from "./gmail-submission.js";
 import { AccountContext, AccountScopedDatabase, assertRowLevelSecurityEnforced } from "./account-database.js";
+import { SignupVerificationError, SignupVerificationService } from "./signup-verification.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -44,6 +45,7 @@ export function buildServer(options: {
   auth: Pick<AuthService, "login" | "authenticate" | "logout">;
   sender?: Pick<SenderService, "getConfig" | "updateConfig" | "refreshVerification">;
   gmailConnection?: Pick<GmailConnectionService, "getStatus" | "connect" | "disconnect">;
+  signup?: Pick<SignupVerificationService, "requestCode" | "verifyCode">;
   accountContext?: Pick<AccountContext, "run" | "setAccountId">;
   accountDatabase?: Pick<AccountScopedDatabase, "cleanup">;
   recipients?: Pick<RecipientService,
@@ -90,7 +92,8 @@ export function buildServer(options: {
       || (pathname === "/admin/api/invitations" && request.method === "POST")
       || (request.method === "POST" && pathname.startsWith("/admin/api/invitations/") && pathname.endsWith("/revoke"))
       || (pathname === "/auth/login" && request.method === "POST")
-      || (pathname === "/auth/signup" && request.method === "POST")) return;
+      || (pathname === "/auth/signup/request-code" && request.method === "POST")
+      || (pathname === "/auth/signup/verify" && request.method === "POST")) return;
 
     if ((request.method === "GET" && /^\/unsubscribe\/[^/]+$/.test(pathname))
       || (request.method === "POST" && /^\/unsubscribe\/[^/]+\/confirm$/.test(pathname))) return;
@@ -222,37 +225,77 @@ export function buildServer(options: {
     }
   );
 
-  app.post<{ Body: { token?: string; email?: string; password?: string } }>(
-    "/auth/signup", async (request, reply) => {
+  app.post<{ Body: { displayName?: string; email?: string; password?: string } }>(
+    "/auth/signup/request-code", async (request, reply) => {
       reply.header("Cache-Control", "no-store");
       reply.header("Referrer-Policy", "no-referrer");
-      if (!options.invitations) return reply.code(503).send({ error: "Invitation signup is unavailable." });
+      if (!options.signup) return reply.code(503).send({ error: "Email verification is not configured yet." });
       try {
-        await options.invitations.redeem(
-          typeof request.body?.token === "string" ? request.body.token : "",
-          typeof request.body?.email === "string" ? request.body.email : "",
-          typeof request.body?.password === "string" ? request.body.password : ""
-        );
-        return reply.code(201).send({ created: true });
+        await options.signup.requestCode({
+          displayName: typeof request.body?.displayName === "string" ? request.body.displayName : "",
+          email: typeof request.body?.email === "string" ? request.body.email : "",
+          password: typeof request.body?.password === "string" ? request.body.password : "",
+          ip: request.ip
+        });
+        return reply.code(202).send({ codeSent: true });
       } catch (error) {
-        if (error instanceof InvitationError) {
-          const messages: Record<InvitationError["code"], string> = {
-            invalid: "This signup link is invalid.",
-            expired: "This signup link has expired.",
-            used: "This signup link has already been used.",
-            email_mismatch: "Use the email address this link was issued to.",
-            account_exists: "An account already exists. Contact the administrator."
+        if (error instanceof SignupVerificationError) {
+          const messages: Record<SignupVerificationError["code"], string> = {
+            invalid_email: "Enter a valid email address.",
+            invalid_name: "Enter your name.",
+            invalid_password: "Your password must contain at least 14 characters.",
+            account_exists: "An account with this email already exists. Sign in instead.",
+            cooldown: "Please wait a minute before requesting another code.",
+            invalid_code: "The verification code is incorrect.",
+            expired_code: "The verification code has expired. Request a new one.",
+            too_many_attempts: "Too many incorrect codes. Request a new code.",
+            sender_unavailable: "Signup email could not be sent. Please try again later."
           };
-          return reply.code(400).send({ error: messages[error.code] });
+          return reply.code(error.code === "sender_unavailable" ? 503 : 400).send({ error: messages[error.code] });
         }
-        if (error instanceof Error && /valid account email|at least 14 characters/.test(error.message)) {
-          return reply.code(400).send({ error: error.message });
-        }
-        request.log.error({ err: error }, "Invitation signup failed.");
-        return reply.code(500).send({ error: "Unable to complete signup right now." });
+        request.log.error({ err: error }, "Public signup code request failed.");
+        return reply.code(500).send({ error: "Unable to start signup right now." });
       }
     }
   );
+
+  app.post<{ Body: { email?: string; code?: string } }>(
+    "/auth/signup/verify", async (request, reply) => {
+      reply.header("Cache-Control", "no-store");
+      reply.header("Referrer-Policy", "no-referrer");
+      if (!options.signup) return reply.code(503).send({ error: "Email verification is not configured yet." });
+      try {
+        const session = await options.signup.verifyCode(
+          typeof request.body?.email === "string" ? request.body.email : "",
+          typeof request.body?.code === "string" ? request.body.code : "",
+          request.headers["user-agent"] ?? null
+        );
+        reply.setCookie(SESSION_COOKIE, session.token, sessionCookieOptions(isProduction));
+        return reply.send({ verified: true, redirect: "/onboarding" });
+      } catch (error) {
+        if (error instanceof SignupVerificationError) {
+          const messages: Record<SignupVerificationError["code"], string> = {
+            invalid_email: "Enter a valid email address.",
+            invalid_name: "Enter your name.",
+            invalid_password: "Your password must contain at least 14 characters.",
+            account_exists: "An account with this email already exists. Sign in instead.",
+            cooldown: "Please wait before requesting another code.",
+            invalid_code: "The verification code is incorrect.",
+            expired_code: "The verification code has expired. Request a new one.",
+            too_many_attempts: "Too many incorrect codes. Request a new code.",
+            sender_unavailable: "Email verification is temporarily unavailable."
+          };
+          return reply.code(400).send({ error: messages[error.code] });
+        }
+        request.log.error({ err: error }, "Public signup verification failed.");
+        return reply.code(500).send({ error: "Unable to verify your account right now." });
+      }
+    }
+  );
+
+  app.post("/auth/signup", async (_request, reply) => {
+    return reply.code(410).send({ error: "Use the public email-code signup flow." });
+  });
   app.get("/settings/sender", async (_request, reply) => {
     const publicDir = options.publicDir ?? path.resolve(process.cwd(), "public");
     let html = await readFile(path.join(publicDir, "sender.html"), "utf8");
@@ -288,6 +331,18 @@ export function buildServer(options: {
       html = renderElementInner(html, "details", "Sender settings could not be loaded. Refresh to try again.");
     }
     return reply.type("text/html; charset=utf-8").header("Cache-Control", "private, no-store").header("Vary", "Cookie").send(html);
+  });
+
+  app.get("/onboarding", async (_request, reply) => {
+    const page = await readFile(
+      path.join(options.publicDir ?? path.resolve(process.cwd(), "public"), "gmail.html"),
+      "utf8"
+    );
+    return reply.type("text/html; charset=utf-8")
+      .header("Cache-Control", "private, no-store")
+      .header("Vary", "Cookie")
+      .header("Referrer-Policy", "no-referrer")
+      .send(page);
   });
 
   app.get("/settings/gmail", async (_request, reply) => {
@@ -1159,6 +1214,11 @@ async function main() {
   const gmailConnection = gmailCredentials
     ? new GmailConnectionService(gmailCredentials, gmailSmtp)
     : undefined;
+  const signupEmail = process.env.SIGNUP_SMTP_EMAIL?.trim().toLowerCase();
+  const signupPassword = process.env.SIGNUP_SMTP_APP_PASSWORD;
+  const signup = signupEmail && signupPassword
+    ? new SignupVerificationService(pool, gmailSmtp, { email: signupEmail, appPassword: signupPassword }, pepper)
+    : undefined;
   const gmailSubmission = gmailCredentials
     ? new GmailSubmissionService(
         () => accountContext.current()?.accountId ?? null,
@@ -1188,7 +1248,7 @@ async function main() {
   const invitations = new InvitationService(pool);
   const webhookToken = process.env.BREVO_WEBHOOK_BEARER_TOKEN;
   const invitationAdminToken = process.env.INVITATION_ADMIN_TOKEN;
-  const app = buildServer({ auth, sender, ...(gmailConnection ? { gmailConnection } : {}), accountContext, accountDatabase, recipients, composition, providerQuota, operationalSummary: sendOperations, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), webhook, invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
+  const app = buildServer({ auth, sender, ...(gmailConnection ? { gmailConnection } : {}), ...(signup ? { signup } : {}), accountContext, accountDatabase, recipients, composition, providerQuota, operationalSummary: sendOperations, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), webhook, invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
 
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? "0.0.0.0";
