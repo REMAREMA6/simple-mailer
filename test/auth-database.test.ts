@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { PostgresAuthRepository } from "../src/auth-repository.js";
 
-const databaseUrl = process.env.DATABASE_URL;
+const databaseUrl = process.env.DATABASE_TEST_URL;
 
 test("PostgreSQL throttles repeated failures across source IPs and clears on successful login", {
   skip: !databaseUrl
