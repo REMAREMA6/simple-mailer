@@ -13,7 +13,7 @@ import { RecipientError, RecipientService } from "./recipient-service.js";
 import { PostgresRecipientRepository } from "./recipient-repository.js";
 import { CompositionError, CompositionService } from "./composition-service.js";
 import { PostgresCompositionRepository } from "./composition-repository.js";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 import { InvitationError, InvitationService } from "./invitation-service.js";
 import { BrevoSubmissionError, BrevoSubmissionService } from "./brevo-submission.js";
 import { BrevoAccountError, BrevoAccountService } from "./brevo-account.js";
@@ -29,6 +29,7 @@ import { GmailConnectionService } from "./gmail-connection.js";
 import { GmailCredentialCipher } from "./gmail-credential-crypto.js";
 import { GmailCredentialRepository } from "./gmail-credential-repository.js";
 import { GmailSmtpError, GmailSmtpService } from "./gmail-smtp.js";
+import { AccountContext, AccountScopedDatabase, assertRowLevelSecurityEnforced } from "./account-database.js";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -42,6 +43,7 @@ export function buildServer(options: {
   auth: Pick<AuthService, "login" | "authenticate" | "logout">;
   sender?: Pick<SenderService, "getConfig" | "updateConfig" | "refreshVerification">;
   gmailConnection?: Pick<GmailConnectionService, "getStatus" | "connect" | "disconnect">;
+  accountContext?: Pick<AccountContext, "run" | "setAccountId">;
   recipients?: Pick<RecipientService,
     "listContacts" | "getContact" | "createContact" | "updateContact" | "deleteContact"
     | "listGroups" | "getGroup" | "previewImport" | "importCsv" | "createGroup" | "createDerivedGroup"
@@ -1108,11 +1110,18 @@ function renderInputValue(html: string, id: string, value: string): string {
 
 async function main() {
   const databaseUrl = process.env.DATABASE_URL;
+  const appDatabaseUrl = process.env.DATABASE_APP_URL;
   const pepper = process.env.RATE_LIMIT_PEPPER;
   if (!databaseUrl) throw new Error("DATABASE_URL is required.");
+  if (!appDatabaseUrl) throw new Error("DATABASE_APP_URL is required for account-isolated application data.");
   if (!pepper || pepper.length < 32) throw new Error("RATE_LIMIT_PEPPER must contain at least 32 characters.");
 
   const pool = new Pool({ connectionString: databaseUrl, max: 10, ssl: { rejectUnauthorized: true } });
+  const appPool = new Pool({ connectionString: appDatabaseUrl, max: 10, ssl: { rejectUnauthorized: true } });
+  await assertRowLevelSecurityEnforced(appPool);
+  const accountContext = new AccountContext();
+  const accountDatabase = new AccountScopedDatabase(appPool, accountContext);
+  const scopedPoolClient = accountDatabase as unknown as PoolClient;
   const gmailEncryptionKey = process.env.GMAIL_CREDENTIAL_ENCRYPTION_KEY;
   const gmailConnection = gmailEncryptionKey
     ? new GmailConnectionService(
@@ -1121,13 +1130,13 @@ async function main() {
       )
     : undefined;
   const auth = new AuthService(new PostgresAuthRepository(pool), pepper);
-  const sender = new SenderService(new PostgresSenderRepository(pool), process.env.BREVO_API_KEY);
+  const sender = new SenderService(new PostgresSenderRepository(scopedPoolClient), process.env.BREVO_API_KEY);
   const providerQuota = new BrevoAccountService(process.env.BREVO_API_KEY);
   const publicAppUrl = process.env.APP_BASE_URL ?? process.env.RENDER_EXTERNAL_URL;
   const unsubscribe = publicAppUrl
     ? new UnsubscribeService(new PostgresUnsubscribeRepository(pool), publicAppUrl)
     : undefined;
-  const sendOperations = new PostgresSendOperationRepository(pool);
+  const sendOperations = new PostgresSendOperationRepository(scopedPoolClient);
   const bulkExecution = process.env.BREVO_TEST_SENDS_ENABLED === "true" && unsubscribe
     ? new DurableBulkExecutionService(
         new BrevoSubmissionService(sender, process.env.BREVO_API_KEY),
@@ -1138,13 +1147,13 @@ async function main() {
         providerQuota
       )
     : undefined;
-  const recipients = new RecipientService(new PostgresRecipientRepository(pool));
-  const composition = new CompositionService(new PostgresCompositionRepository(pool));
+  const recipients = new RecipientService(new PostgresRecipientRepository(scopedPoolClient));
+  const composition = new CompositionService(new PostgresCompositionRepository(scopedPoolClient));
   const webhook = new BrevoWebhookService(new PostgresBrevoWebhookRepository(pool));
   const invitations = new InvitationService(pool);
   const webhookToken = process.env.BREVO_WEBHOOK_BEARER_TOKEN;
   const invitationAdminToken = process.env.INVITATION_ADMIN_TOKEN;
-  const app = buildServer({ auth, sender, ...(gmailConnection ? { gmailConnection } : {}), recipients, composition, providerQuota, operationalSummary: sendOperations, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), webhook, invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
+  const app = buildServer({ auth, sender, ...(gmailConnection ? { gmailConnection } : {}), accountContext, recipients, composition, providerQuota, operationalSummary: sendOperations, ...(bulkExecution ? { bulkExecution } : {}), ...(unsubscribe ? { unsubscribe } : {}), webhook, invitations, healthCheck: () => pool.query("SELECT 1"), ...(invitationAdminToken ? { invitationAdminToken } : {}), ...(publicAppUrl ? { publicAppUrl } : {}), ...(webhookToken ? { webhookToken } : {}) });
 
   const port = Number(process.env.PORT ?? 3000);
   const host = process.env.HOST ?? "0.0.0.0";
