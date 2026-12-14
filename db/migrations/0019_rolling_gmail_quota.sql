@@ -18,12 +18,7 @@ CREATE TABLE IF NOT EXISTS send_quota_reservations (
 CREATE INDEX IF NOT EXISTS send_quota_reservations_window_idx
   ON send_quota_reservations(account_id, quota_scope, reserved_at);
 
-ALTER TABLE send_quota_reservations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE send_quota_reservations FORCE ROW LEVEL SECURITY;
-CREATE POLICY send_quota_reservations_account_isolation
-  ON send_quota_reservations
-  USING (account_id = nullif(current_setting('app.account_id', true), '')::uuid)
-  WITH CHECK (account_id = nullif(current_setting('app.account_id', true), '')::uuid);
+-- No tenant RLS is needed for the single-owner deployment.
 
 INSERT INTO schema_migrations(version)
 VALUES ('0019_rolling_gmail_quota')
