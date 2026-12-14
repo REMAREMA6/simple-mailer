@@ -297,6 +297,32 @@ export function buildServer(options: {
   app.post("/auth/signup", async (_request, reply) => {
     return reply.code(410).send({ error: "Use the public email-code signup flow." });
   });
+  app.get("/onboarding", async (_request, reply) => {
+    const page = await readFile(
+      path.join(options.publicDir ?? path.resolve(process.cwd(), "public"), "gmail.html"),
+      "utf8"
+    );
+    return reply.type("text/html; charset=utf-8")
+      .header("Cache-Control", "private, no-store")
+      .header("Vary", "Cookie")
+      .header("Referrer-Policy", "no-referrer")
+      .send(page);
+  });
+
+  app.get("/settings/gmail", async (_request, reply) => {
+    const page = await readFile(
+      path.join(options.publicDir ?? path.resolve(process.cwd(), "public"), "gmail.html"),
+      "utf8"
+    );
+    return reply.type("text/html; charset=utf-8")
+      .header("Cache-Control", "private, no-store")
+      .header("Vary", "Cookie")
+      .header("Referrer-Policy", "no-referrer")
+      .header("X-Content-Type-Options", "nosniff")
+      .header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+      .send(page);
+  });
+
   app.get("/settings/sender", async (_request, reply) => reply.redirect("/settings/gmail"));
 
   app.get("/settings/recipients", async (_request, reply) => {
