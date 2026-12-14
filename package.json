@@ -14,7 +14,8 @@
     "test": "node --import tsx --test test/*.test.ts",
     "test:auth": "node --import tsx --test test/auth.test.ts test/auth-database.test.ts test/auth-session-database.test.ts test/invitation-service.test.ts test/server.test.ts",
     "test:ui": "node scripts/ui-smoke.mjs",
-    "worker": "node dist/src/worker.js"
+    "worker": "node dist/src/worker.js",
+    "test:gmail-ui": "node scripts/gmail-onboarding-smoke.mjs"
   },
   "dependencies": {
     "@fastify/cookie": "11.0.2",
