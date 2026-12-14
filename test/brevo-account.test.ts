@@ -50,7 +50,9 @@ test("subscription plans report provider credits and billing-period end without 
 test("expired provider snapshots are returned as stale if Brevo is temporarily unavailable", async () => {
   let current = new Date("2026-12-14T01:00:00.000Z");
   let fail = false;
+  let calls = 0;
   const service = new BrevoAccountService("test-api-key", async () => {
+    calls += 1;
     if (fail) throw new Error("network unavailable");
     return response({ plan: [{ type: "free", creditsType: "sendLimit", credits: 294 }] });
   }, 10_000, () => current);
@@ -62,6 +64,9 @@ test("expired provider snapshots are returned as stale if Brevo is temporarily u
   assert.equal(stale.cached, true);
   assert.equal(stale.stale, true);
   assert.equal(stale.remainingCredits, 294);
+  const staleCached = await service.getQuota();
+  assert.equal(staleCached.stale, true);
+  assert.equal(calls, 2, "stale refresh failures should back off instead of hammering Brevo");
 });
 
 test("missing API credentials and malformed provider plans fail closed", async () => {
