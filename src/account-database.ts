@@ -27,7 +27,7 @@ export class AccountContext {
 const TENANT_TABLES = [
   "app_account", "account_gmail_credentials", "sender_config", "auth_sessions", "auth_login_attempts", "account_signup_invitations", "signup_verification_codes", "audit_events", "contacts", "recipient_groups", "group_members",
   "email_templates", "drafts", "send_operations", "recipient_attempts", "send_quota_usage",
-  "suppression_entries", "unsubscribe_tokens", "unsubscribe_events", "provider_webhook_events"
+  "suppression_entries", "unsubscribe_tokens", "unsubscribe_events", "provider_webhook_events", "send_quota_reservations"
 ];
 
 /** Refuse startup if the app connection can bypass row-level security. */
