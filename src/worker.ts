@@ -72,7 +72,7 @@ export async function startGmailWorker(): Promise<void> {
       if (sendingEnabled) {
         try {
           const accounts = await ownerPool.query<{ id: string }>(
-            "SELECT id FROM app_account ORDER BY created_at, id"
+            "SELECT id FROM app_account ORDER BY created_at, id LIMIT 1"
           );
           for (const account of accounts.rows) {
             if (stopping) break;
