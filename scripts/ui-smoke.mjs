@@ -650,8 +650,8 @@ try {
   await composePage.getByRole("button", { name: "Review & Send" }).click();
   await composePage.getByRole("heading", { name: "Review your email" }).waitFor();
   assert.equal(lastCompositionPreview?.replyToEmail, "support@example.net");
-  assert.equal(await composePage.getByRole("button", { name: "Send" }).isEnabled(), true);
-  await composePage.getByRole("button", { name: "Send" }).click();
+  assert.equal(await composePage.getByRole("button", { name: "Send", exact: true }).isEnabled(), true);
+  await composePage.getByRole("button", { name: "Send", exact: true }).click();
   await composePage.getByRole("heading", { name: "Sending complete" }).waitFor();
   await composePage.getByText(/1 of 1 recipient attempts processed/).waitFor();
 
@@ -666,7 +666,7 @@ try {
   assert.equal(await composePage.locator("#preview-recipients").textContent(), "second-customer@example.org");
   assert.equal(await composePage.locator("#preview-unsubscribe").isVisible(), true);
   assert.equal(lastCompositionPreview?.includeUnsubscribeLink, true);
-  await composePage.getByRole("button", { name: "Send" }).click();
+  await composePage.getByRole("button", { name: "Send", exact: true }).click();
   await composePage.getByRole("heading", { name: "Sending complete" }).waitFor();
   assert.equal(lastSendOperation?.body?.includeUnsubscribeLink, true, "The send operation must persist the selected unsubscribe option.");
   assert.equal(lastSendOperation?.body?.recipients?.[0]?.email, "second-customer@example.org",
@@ -700,7 +700,7 @@ try {
   await composePage.getByRole("heading", { name: "Review your email" }).waitFor();
   assert.equal(await composePage.locator("#preview-count").textContent(), "2");
   assert.equal(await composePage.locator("#preview-message-count").textContent(), "2");
-  await composePage.getByRole("button", { name: "Send" }).click();
+  await composePage.getByRole("button", { name: "Send", exact: true }).click();
   await composePage.getByRole("heading", { name: "Sending in progress" }).waitFor();
   await composePage.getByRole("button", { name: "Stop remaining sends" }).click();
   await composePage.getByRole("heading", { name: "Sending stopped" }).waitFor();
