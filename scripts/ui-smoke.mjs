@@ -64,6 +64,16 @@ const address = server.address();
 if (!address || typeof address === "string") throw new Error("UI test server did not bind.");
 const baseUrl = `http://127.0.0.1:${address.port}`;
 
+async function captureScreenshot(page, filename) {
+  // Wait for initial CSS entrance transitions and fonts so evidence reflects
+  // the stable rendered UI, not a transient low-opacity animation frame.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    for (const animation of document.getAnimations()) animation.finish();
+  });
+  await page.screenshot({ path: path.join(artifactsDir, filename), fullPage: true });
+}
+
 let contacts = [
   {
     id: "11111111-1111-4111-8111-111111111111",
@@ -120,9 +130,9 @@ try {
   loginPage.on("pageerror", (error) => pageErrors.push(error.message));
   await loginPage.goto(baseUrl + "/login");
   await loginPage.getByRole("heading", { name: "Welcome back" }).waitFor();
-  await loginPage.screenshot({ path: path.join(artifactsDir, "login-desktop.png"), fullPage: true });
+  await captureScreenshot(loginPage, "login-desktop.png");
   await loginPage.setViewportSize({ width: 390, height: 844 });
-  await loginPage.screenshot({ path: path.join(artifactsDir, "login-mobile.png"), fullPage: true });
+  await captureScreenshot(loginPage, "login-mobile.png");
   await loginPage.close();
 
   const page = await context.newPage();
@@ -466,7 +476,7 @@ try {
   );
   assert.match(await adminPage.locator("#signup-link").inputValue(), /#token=/);
   assert.equal(new URL(adminPage.url()).pathname, "/admin/invitations");
-  await adminPage.screenshot({ path: path.join(artifactsDir, "admin-invitations-desktop.png"), fullPage: true });
+  await captureScreenshot(adminPage, "admin-invitations-desktop.png");
   await adminPage.getByRole("button", { name: "Revoke this link" }).click();
   await adminPage.getByText("Invitation revoked. Its signup link can no longer be used.").waitFor();
   await adminPage.setViewportSize({ width: 390, height: 844 });
@@ -478,7 +488,7 @@ try {
   await page.goto(baseUrl + "/settings/recipients");
   await page.getByRole("heading", { name: "Contacts & groups" }).waitFor();
   await page.getByText("first@example.com").waitFor();
-  await page.screenshot({ path: path.join(artifactsDir, "recipients-desktop.png"), fullPage: true });
+  await captureScreenshot(page, "recipients-desktop.png");
 
   await page.getByLabel("Email address").fill("new@example.com");
   await page.getByLabel("Name (optional)").fill("New Contact");
@@ -513,7 +523,7 @@ try {
   assert.equal(lastImport?.groupName, "Imported audience");
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: path.join(artifactsDir, "recipients-mobile.png"), fullPage: true });
+  await captureScreenshot(page, "recipients-mobile.png");
   const recipientOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(recipientOverflow, false, "Recipients page should not overflow horizontally on mobile.");
 
@@ -539,10 +549,10 @@ try {
   await senderPage.getByText("Brevo verification status refreshed.").waitFor();
   await senderPage.getByText("Verified", { exact: true }).first().waitFor();
   await senderPage.getByText("Live sending blocked — test-only mode").waitFor();
-  await senderPage.screenshot({ path: path.join(artifactsDir, "sender-desktop.png"), fullPage: true });
+  await captureScreenshot(senderPage, "sender-desktop.png");
 
   await senderPage.setViewportSize({ width: 390, height: 844 });
-  await senderPage.screenshot({ path: path.join(artifactsDir, "sender-mobile.png"), fullPage: true });
+  await captureScreenshot(senderPage, "sender-mobile.png");
   const senderOverflow = await senderPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(senderOverflow, false, "Sender page should not overflow horizontally on mobile.");
 
@@ -611,9 +621,9 @@ try {
   assert.equal(await composePage.locator("#preview-count").textContent(), "2");
   assert.equal(await composePage.locator("#preview-message-count").textContent(), "2");
   assert.equal(await composePage.getByRole("button", { name: "Send test email" }).count(), 1, "Composer must expose the restricted Brevo test-send action.");
-  await composePage.screenshot({ path: path.join(artifactsDir, "compose-desktop.png"), fullPage: true });
+  await captureScreenshot(composePage, "compose-desktop.png");
   await composePage.setViewportSize({ width: 390, height: 844 });
-  await composePage.screenshot({ path: path.join(artifactsDir, "compose-mobile.png"), fullPage: true });
+  await captureScreenshot(composePage, "compose-mobile.png");
   const composeOverflow = await composePage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(composeOverflow, false, "Composer page should not overflow horizontally on mobile.");
 
@@ -627,9 +637,9 @@ try {
   await historyPage.getByRole("heading", { name: "Operation details" }).waitFor();
   await historyPage.getByText("provider-ui-id").first().waitFor();
   await historyPage.getByText("Provider event provenance").waitFor();
-  await historyPage.screenshot({ path: path.join(artifactsDir, "history-desktop.png"), fullPage: true });
+  await captureScreenshot(historyPage, "history-desktop.png");
   await historyPage.setViewportSize({ width: 390, height: 844 });
-  await historyPage.screenshot({ path: path.join(artifactsDir, "history-mobile.png"), fullPage: true });
+  await captureScreenshot(historyPage, "history-mobile.png");
   const historyOverflow = await historyPage.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   assert.equal(historyOverflow, false, "History page should not overflow horizontally on mobile.");
 
