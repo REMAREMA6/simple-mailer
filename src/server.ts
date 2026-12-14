@@ -92,6 +92,7 @@ export function buildServer(options: {
       || (pathname === "/admin/api/invitations" && request.method === "POST")
       || (request.method === "POST" && pathname.startsWith("/admin/api/invitations/") && pathname.endsWith("/revoke"))
       || (pathname === "/auth/login" && request.method === "POST")
+      || (pathname === "/auth/signup" && request.method === "POST")
       || (pathname === "/auth/signup/request-code" && request.method === "POST")
       || (pathname === "/auth/signup/verify" && request.method === "POST")) return;
 
