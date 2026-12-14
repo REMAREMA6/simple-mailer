@@ -1031,9 +1031,32 @@ async function main() {
   const scopedPoolClient = accountDatabase as unknown as PoolClient;
   const credentialCipher = new BrevoCredentialCipher(process.env.BREVO_CREDENTIAL_ENCRYPTION_KEY);
   const brevoCredentials = new BrevoCredentialRepository(pool, credentialCipher, accountContext);
-  await brevoCredentials.bootstrapLegacyCredential(process.env.BREVO_API_KEY);
   const resolveBrevoApiKey = () => brevoCredentials.getCurrentAccountApiKey();
   const brevoAccount = new BrevoAccountService(resolveBrevoApiKey);
+  const legacyBrevoKey = process.env.BREVO_API_KEY?.trim();
+  const storedCredentialCount = await pool.query<{ count: string }>("SELECT count(*)::text AS count FROM account_brevo_credentials");
+  if (legacyBrevoKey && Number(storedCredentialCount.rows[0]?.count ?? 0) === 0) {
+    const existingAccounts = await pool.query<{ id: string; email: string }>(
+      "SELECT id, email FROM app_account ORDER BY created_at, id LIMIT 2"
+    );
+    if (existingAccounts.rows.length === 1) {
+      const owner = existingAccounts.rows[0]!;
+      const verification = await brevoAccount.verifyApiKey(legacyBrevoKey);
+      const brevoEmail = verification.account?.email?.trim().toLowerCase();
+      const ownerEmail = owner.email.trim().toLowerCase();
+      if (verification.connected && brevoEmail && brevoEmail === ownerEmail) {
+        await brevoCredentials.bootstrapLegacyCredential(legacyBrevoKey);
+        console.info(JSON.stringify({ event: "brevo_legacy_credential_migrated", connected: true }));
+      } else {
+        console.warn(JSON.stringify({
+          event: "brevo_legacy_credential_not_migrated",
+          reason: verification.connected ? "brevo_email_mismatch" : "brevo_verification_failed"
+        }));
+      }
+    } else {
+      console.warn(JSON.stringify({ event: "brevo_legacy_credential_not_migrated", reason: "owner_account_not_unambiguous" }));
+    }
+  }
 
   const auth = new AuthService(new PostgresAuthRepository(pool), pepper);
   const sender = new SenderService(new PostgresSenderRepository(scopedPoolClient), resolveBrevoApiKey);
