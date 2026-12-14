@@ -53,7 +53,7 @@
 
         <div class="actions">
           <button id="save-draft" class="secondary" type="button">Save draft</button>
-          <button id="preview-composition" type="button">Preview message</button>
+          <button id="preview-composition" type="button">Review and send</button>
           <button id="save-template" class="secondary" type="button">Save as template</button>
         </div>
         <p id="compose-message" class="notice" role="alert" aria-live="polite"></p>
@@ -75,7 +75,7 @@
         <div id="preview-status" class="status blocked">Sending blocked</div>
         <div id="preview-blocked" class="notice"></div>
         <div class="actions">
-          <button id="send-test-email" type="button" title="Send one separate message to each recipient" disabled>Send test email</button>
+          <button id="send-test-email" type="button" title="Send one separate message to each recipient" disabled>Send email</button>
           <span id="send-result" class="muted" role="status" aria-live="polite"></span>
         </div>
         <p class="muted">No CC or BCC is used. Each recipient receives a separate plain-text message.</p>
@@ -268,7 +268,7 @@
         $("send-test-email").disabled = !preview.sender.ready || preview.recipientCount === 0;
         $("send-result").textContent = "";
         $("preview-panel").classList.remove("hidden");
-        $("preview-status").textContent = preview.sender.ready && preview.recipientCount > 0 ? "Ready for send workflow" : "Sending blocked";
+        $("preview-status").textContent = preview.sender.ready && preview.recipientCount > 0 ? "Ready to send" : "Sending blocked";
         $("preview-status").classList.toggle("blocked", !(preview.sender.ready && preview.recipientCount > 0));
         $("preview-blocked").textContent = preview.sendBlockedReasons.join(" ");
         $("preview-from").textContent = preview.sender.displayName + " <" + preview.sender.email + ">";
@@ -321,14 +321,14 @@
         const accepted = attempts.filter((attempt) => attempt.status === "accepted").length;
         const failed = attempts.filter((attempt) => attempt.status === "failed").length;
         const unknown = attempts.filter((attempt) => attempt.status === "unknown").length;
-        $("send-result").textContent = "Brevo accepted " + accepted + " of " + recipients.length + " test message(s). Failed: " + failed + "; unknown: " + unknown + ". Operation: " + result.operationId;
+        $("send-result").textContent = "Brevo accepted " + accepted + " of " + recipients.length + " message(s). Failed: " + failed + "; unknown: " + unknown + ". Operation: " + result.operationId;
         $("send-result").style.color = accepted ? "#1f6843" : "#9a302b";
       } catch (error) {
         $("send-result").textContent = error.message;
         $("send-result").style.color = "#9a302b";
       } finally {
         button.disabled = false;
-        button.textContent = "Send test email";
+        button.textContent = "Send email";
       }
     });
 

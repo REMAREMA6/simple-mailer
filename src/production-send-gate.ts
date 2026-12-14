@@ -31,7 +31,7 @@ export function evaluateProductionSendGate(environment: GateEnvironment): Produc
   if (canEnableLiveSending && !liveSendingEnabled) {
     blockers.push("Live sending remains disabled until the owner explicitly enables it.");
   }
-  const testSendingConfigured = environment.BREVO_TEST_SENDS_ENABLED === "true";
+  const testSendingConfigured = environment.BREVO_SENDING_DISABLED !== "true";
   return {
     mode: liveSendingEnabled ? "live-enabled" : canEnableLiveSending ? "live-ready" : "test-only",
     liveSendingEnabled,

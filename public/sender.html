@@ -106,22 +106,8 @@
       const blockers = document.getElementById("production-blockers");
       try {
         const gate = await request("/api/sending/readiness", "GET");
-        mode.textContent = gate.liveSendingEnabled
-          ? "Live sending enabled"
-          : gate.canEnableLiveSending
-            ? "Prerequisites verified; owner enablement is still required."
-            : "Live sending blocked — test-only mode";
+        mode.textContent = gate.testSendingConfigured ? "Sending is on." : "Sending is paused.";
         blockers.replaceChildren();
-        for (const reason of gate.blockers) {
-          const item = document.createElement("li");
-          item.textContent = reason;
-          blockers.append(item);
-        }
-        if (gate.testSendingConfigured) {
-          const item = document.createElement("li");
-          item.textContent = "Sending is switched on.";
-          blockers.append(item);
-        }
       } catch (error) {
         mode.textContent = error instanceof Error ? error.message : "Unable to check production readiness.";
       }

@@ -25,7 +25,7 @@ test("production gate defaults to test-only and explains every missing prerequis
   assert.equal(gate.mode, "test-only");
   assert.equal(gate.liveSendingEnabled, false);
   assert.equal(gate.canEnableLiveSending, false);
-  assert.equal(gate.testSendingConfigured, false);
+  assert.equal(gate.testSendingConfigured, true);
   assert.ok(gate.blockers.some((reason) => reason.includes("production-recipient send route")));
   assert.throws(() => assertProductionSendingAllowed({}), ProductionSendBlockedError);
 });
@@ -51,9 +51,9 @@ test("production sending requires both every prerequisite and explicit owner ena
 
 test("test sending reports only whether sending is switched on", () => {
   const gate = evaluateProductionSendGate({
-    BREVO_TEST_SENDS_ENABLED: "true",
+    BREVO_SENDING_DISABLED: "true",
     BREVO_TEST_RECIPIENT_ALLOWLIST: "test@example.invalid"
   });
-  assert.equal(gate.testSendingConfigured, true);
+  assert.equal(gate.testSendingConfigured, false);
   assert.equal(JSON.stringify(gate).includes("test@example.invalid"), false);
 });

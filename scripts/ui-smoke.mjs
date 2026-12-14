@@ -160,7 +160,7 @@ try {
     if (url.pathname === "/api/sending/readiness" && method === "GET") {
       return route.fulfill({ json: {
         mode: "test-only", liveSendingEnabled: false, canEnableLiveSending: false,
-        testSendingConfigured: false,
+        testSendingConfigured: true,
         blockers: ["A production-recipient send route has not been implemented and separately reviewed."]
       } });
     }
@@ -560,26 +560,26 @@ try {
   await composePage.getByLabel("Reply-To for this send").fill("support@example.net");
   await composePage.getByLabel("Subject").fill("A clear subject");
   await composePage.getByLabel("Plain-text message").fill("First line\\nSecond line");
-  await composePage.getByRole("button", { name: "Preview message" }).click();
+  await composePage.getByRole("button", { name: "Review and send" }).click();
   await composePage.getByRole("heading", { name: "Final review" }).waitFor();
   assert.equal(await composePage.locator("#preview-subject").textContent(), "A clear subject");
   assert.equal(await composePage.locator("#preview-body").textContent(), "First line\\nSecond line");
   assert.equal(await composePage.locator("#preview-message-count").textContent(), "1");
   assert.equal(lastCompositionPreview?.replyToEmail, "support@example.net");
-  assert.equal(await composePage.getByRole("button", { name: "Send test email" }).isEnabled(), true);
-  await composePage.getByRole("button", { name: "Send test email" }).click();
-  await composePage.getByText(/Brevo accepted 1 of 1 test message/).waitFor();
+  assert.equal(await composePage.getByRole("button", { name: "Send email" }).isEnabled(), true);
+  await composePage.getByRole("button", { name: "Send email" }).click();
+  await composePage.getByText(/Brevo accepted 1 of 1 message/).waitFor();
 
   // Editing a recipient after preview must invalidate the snapshot. Sending
   // without previewing again must be impossible and must never reuse the old address.
   await composePage.getByLabel("Recipient emails").fill("second-customer@example.org");
   assert.equal(await composePage.locator("#send-test-email").isEnabled(), false,
     "Changing a recipient must invalidate the previous preview.");
-  await composePage.getByRole("button", { name: "Preview message" }).click();
+  await composePage.getByRole("button", { name: "Review and send" }).click();
   await composePage.getByRole("heading", { name: "Final review" }).waitFor();
   assert.equal(await composePage.locator("#preview-recipients").textContent(), "second-customer@example.org");
-  await composePage.getByRole("button", { name: "Send test email" }).click();
-  await composePage.getByText(/Brevo accepted 1 of 1 test message/).waitFor();
+  await composePage.getByRole("button", { name: "Send email" }).click();
+  await composePage.getByText(/Brevo accepted 1 of 1 message/).waitFor();
   assert.equal(lastTestSend?.recipients?.[0]?.email, "second-customer@example.org",
     "The second send must use the newly previewed recipient, not the previous recipient.");
 
@@ -606,11 +606,11 @@ try {
   await composePage.locator("#reply-to").fill("support@example.net");
   await composePage.locator("#subject").fill("Bulk subject");
   await composePage.locator("#body-text").fill("Same text for each recipient");
-  await composePage.getByRole("button", { name: "Preview message" }).click();
+  await composePage.getByRole("button", { name: "Review and send" }).click();
   await composePage.getByRole("heading", { name: "Final review" }).waitFor();
   assert.equal(await composePage.locator("#preview-count").textContent(), "2");
   assert.equal(await composePage.locator("#preview-message-count").textContent(), "2");
-  assert.equal(await composePage.getByRole("button", { name: "Send test email" }).count(), 1, "Composer must expose the restricted Brevo test-send action.");
+  assert.equal(await composePage.getByRole("button", { name: "Send email" }).count(), 1, "Composer must expose the restricted Brevo test-send action.");
   await composePage.screenshot({ path: path.join(artifactsDir, "compose-desktop.png"), fullPage: true });
   await composePage.setViewportSize({ width: 390, height: 844 });
   await composePage.screenshot({ path: path.join(artifactsDir, "compose-mobile.png"), fullPage: true });
