@@ -245,14 +245,14 @@
     setMetric(quotaReset, quota.periodEndsAt && !hasDailyLimit ? new Date(quota.periodEndsAt).toLocaleDateString() : hasDailyLimit ? "Daily" : "Not reported");
     const checkedAt = String(quota.checkedAt || "");
     const checkedTime = checkedAt.length >= 16 ? checkedAt.slice(11, 16) + " UTC" : "time unavailable";
-    const freshness = quota.stale ? "stale snapshot" : quota.cached ? "cached snapshot" : "live provider check";
+    const freshness = quota.stale ? "stale snapshot · new sends paused" : quota.cached ? "cached snapshot" : "live provider check";
     allowanceNote.textContent = quota.planLabel + " plan · checked " + checkedTime + " · " + freshness + ". " + quota.resetDescription;
   }).catch(() => {
     setStat(sentCard, "—", "Brevo account usage unavailable");
     setMetric(quotaLimit, "Unavailable");
     setMetric(quotaRemaining, "Unavailable");
     setMetric(quotaReset, "Unavailable");
-    allowanceNote.textContent = "Brevo allowance could not be checked. The app’s local sending guard remains active.";
+    allowanceNote.textContent = "Brevo allowance could not be checked. New submissions are paused until the provider quota can be verified.";
   });
 
   fetch("/api/operational-summary").then((r) => (r.ok ? r.json() : Promise.reject())).then((summary) => {
