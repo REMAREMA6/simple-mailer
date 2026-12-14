@@ -1,4 +1,5 @@
-import nodemailer from "nodemailer";
+import { spawn } from "node:child_process";
+import path from "node:path";
 
 export interface GmailCredentials {
   email: string;
@@ -63,8 +64,108 @@ function normalizeEmail(value: string, field: string): string {
   return email;
 }
 
+type PythonSmtpPayload = {
+  action: "verify";
+  email: string;
+  appPassword: string;
+} | {
+  action: "send";
+  email: string;
+  appPassword: string;
+  fromName: string;
+  to: string;
+  replyTo: string;
+  subject: string;
+  text: string;
+};
+
+function runPythonSmtp(payload: PythonSmtpPayload): Promise<Record<string, unknown>> {
+  return new Promise((resolve, reject) => {
+    const script = path.join(process.cwd(), "scripts", "gmail_smtp.py");
+    const child = spawn(process.env.PYTHON ?? "python3", [script], {
+      stdio: ["pipe", "pipe", "pipe"],
+      env: { PATH: process.env.PATH ?? "" }
+    });
+    let stdout = "";
+    let stderr = "";
+    const timeout = setTimeout(() => child.kill("SIGKILL"), 30000);
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk: string) => { stdout += chunk; });
+    child.stderr.on("data", (chunk: string) => { stderr += chunk; });
+    child.once("error", (error) => {
+      clearTimeout(timeout);
+      reject(error);
+    });
+    child.once("close", (code) => {
+      clearTimeout(timeout);
+      if (code !== 0) {
+        let detail = stderr.trim();
+        try {
+          const parsed = JSON.parse(detail) as { error?: string };
+          detail = parsed.error ?? detail;
+        } catch { /* keep bounded stderr text */ }
+        const error = new Error(detail.slice(0, 500)) as Error & { code?: string; responseCode?: number };
+        const smtpCode = detail.match(/\\b(534|535)\\b/)?.[1];
+        if (smtpCode) {
+          error.code = "EAUTH";
+          error.responseCode = Number(smtpCode);
+        }
+        reject(error);
+        return;
+      }
+      try {
+        resolve(JSON.parse(stdout.trim()) as Record<string, unknown>);
+      } catch {
+        reject(new Error("The Python Gmail sender returned an invalid response."));
+      }
+    });
+    child.stdin.end(JSON.stringify(payload));
+  });
+}
+
+class PythonSmtpTransport implements GmailTransport {
+  constructor(private readonly options: Parameters<GmailTransportFactory>[0]) {}
+
+  async verify(): Promise<boolean> {
+    const result = await runPythonSmtp({
+      action: "verify",
+      email: this.options.auth.user,
+      appPassword: this.options.auth.pass
+    });
+    return result.connected === true;
+  }
+
+  async sendMail(message: {
+    from: { name: string; address: string };
+    to: string;
+    replyTo: string;
+    subject: string;
+    text: string;
+  }): Promise<{ messageId: string; accepted?: unknown[] }> {
+    const result = await runPythonSmtp({
+      action: "send",
+      email: this.options.auth.user,
+      appPassword: this.options.auth.pass,
+      fromName: message.from.name,
+      to: message.to,
+      replyTo: message.replyTo,
+      subject: message.subject,
+      text: message.text
+    });
+    if (result.accepted !== true || typeof result.messageId !== "string") {
+      throw new Error("Gmail did not confirm acceptance of the message.");
+    }
+    return { messageId: result.messageId, accepted: [message.to] };
+  }
+
+  close(): void {
+    // Each operation owns and closes its Python SMTP connection.
+  }
+}
+
 function createDefaultTransport(options: Parameters<GmailTransportFactory>[0]): GmailTransport {
-  return nodemailer.createTransport(options) as unknown as GmailTransport;
+  return new PythonSmtpTransport(options);
 }
 
 export class GmailSmtpService {
