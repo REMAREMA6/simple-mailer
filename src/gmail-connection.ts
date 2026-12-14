@@ -3,7 +3,7 @@ import type { GmailSmtpService } from "./gmail-smtp.js";
 
 export class GmailConnectionService {
   constructor(
-    private readonly credentials: Pick<GmailCredentialRepository, "save" | "getStatus" | "delete" | "get">,
+    private readonly credentials: Pick<GmailCredentialRepository, "save" | "getStatus" | "delete" | "get" | "list" | "getById">,
     private readonly smtp: Pick<GmailSmtpService, "verifyConnection">
   ) {}
 
@@ -18,8 +18,8 @@ export class GmailConnectionService {
     return this.credentials.getStatus(accountId);
   }
 
-  disconnect(accountId: string): Promise<void> {
-    return this.credentials.delete(accountId);
+  disconnect(accountId: string, email?: string): Promise<void> {
+    return this.credentials.delete(accountId, email);
   }
 
   getCredentials(accountId: string) {
