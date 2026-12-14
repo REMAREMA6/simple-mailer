@@ -236,10 +236,131 @@ export function buildServer(options: {
       }
     }
   );
-  app.get("/settings/sender", async (_request, reply) => reply.sendFile("sender.html"));
-  app.get("/settings/recipients", async (_request, reply) => reply.sendFile("recipients.html"));
-  app.get("/compose", async (_request, reply) => reply.sendFile("compose.html"));
-  app.get("/history", async (_request, reply) => reply.sendFile("history.html"));
+  app.get("/settings/sender", async (_request, reply) => {
+    const publicDir = options.publicDir ?? path.resolve(process.cwd(), "public");
+    let html = await readFile(path.join(publicDir, "sender.html"), "utf8");
+    try {
+      if (options.sender) {
+        const config = await options.sender.getConfig();
+        html = renderInputValue(html, "displayName", config.display_name);
+        html = renderInputValue(html, "senderEmail", config.sender_email);
+        html = renderInputValue(html, "sendingDomain", config.sending_domain);
+        html = renderInputValue(html, "replyToEmail", config.reply_to_email);
+        html = renderElementInner(html, "domain-status", config.domain_verified ? "Verified" : "Not verified");
+        html = renderElementInner(html, "sender-status", config.sender_verified ? "Verified" : "Not verified");
+        html = renderElementInner(html, "send-status", config.sender_verified ? "Verified" : "Not verified");
+        html = renderElementInner(html, "details", escapeHtml(config.verification_error
+          || (config.sender_verified
+            ? (config.domain_verified ? "Brevo confirms the sender and sending domain." : "Brevo confirms the sender address. Brevo may replace the From address when the domain is not authenticated.")
+            : "Add this sender in Brevo, verify the email address, then refresh verification.")));
+        html = renderElementInner(html, "checked-at", config.verification_checked_at
+          ? "Last checked: " + escapeHtml(new Date(config.verification_checked_at).toLocaleString())
+          : "Not checked yet");
+      }
+      const gate = evaluateProductionSendGate(process.env);
+      html = renderElementInner(html, "production-mode", gate.liveSendingEnabled
+        ? "Live sending enabled"
+        : gate.canEnableLiveSending
+          ? "Prerequisites verified; owner enablement is still required."
+          : "Live sending blocked — test-only mode");
+      html = renderElementInner(html, "production-blockers", gate.blockers.length
+        ? gate.blockers.map((item) => "<li>" + escapeHtml(item) + "</li>").join("")
+        : "<li>Sending is switched on.</li>");
+    } catch (error) {
+      _request.log.error({ err: error }, "Sender settings SSR data load failed.");
+      html = renderElementInner(html, "details", "Sender settings could not be loaded. Refresh to try again.");
+    }
+    return reply.type("text/html; charset=utf-8").header("Cache-Control", "private, no-store").header("Vary", "Cookie").send(html);
+  });
+
+  app.get("/settings/recipients", async (_request, reply) => {
+    const publicDir = options.publicDir ?? path.resolve(process.cwd(), "public");
+    let html = await readFile(path.join(publicDir, "recipients.html"), "utf8");
+    try {
+      if (options.recipients) {
+        const [contacts, groups] = await Promise.all([
+          options.recipients.listContacts(""),
+          options.recipients.listGroups()
+        ]);
+        const contactRows = contacts.length
+          ? contacts.map((contact) => {
+              const name = contact.display_name ? "<strong>" + escapeHtml(contact.display_name) + "</strong><br>" : "";
+              const state = contact.suppressed
+                ? "Suppressed" + (contact.suppression_reason ? ": " + escapeHtml(contact.suppression_reason) : "")
+                : "Active";
+              return "<tr><td><input type=\"checkbox\" value=\"" + escapeHtml(contact.id) + "\" aria-label=\"Select " + escapeHtml(contact.email) + "\"></td><td>" + name + escapeHtml(contact.email) + "</td><td>" + escapeHtml(contact.notes ?? "—") + "</td><td>" + state + "</td><td>—</td></tr>";
+            }).join("")
+          : "<tr><td colspan=\"5\">No contacts yet. Add a contact to get started.</td></tr>";
+        const groupItems = groups.length
+          ? "<ul>" + groups.map((group) => "<li><strong>" + escapeHtml(group.name) + "</strong> · " + String(group.member_count) + " contacts</li>").join("") + "</ul>"
+          : "<p class=\"empty\">No saved groups yet.</p>";
+        const sourceGroups = groups.length
+          ? groups.map((group) => "<label><input type=\"checkbox\" value=\"" + escapeHtml(group.id) + "\"> " + escapeHtml(group.name) + "</label>").join("")
+          : "<p class=\"muted\">Create a group after adding contacts.</p>";
+        html = renderElementInner(html, "contacts-body", contactRows);
+        html = renderElementInner(html, "groups-list", groupItems);
+        html = renderElementInner(html, "source-groups", sourceGroups);
+      }
+    } catch (error) {
+      _request.log.error({ err: error }, "Recipient page SSR data load failed.");
+      html = renderElementInner(html, "contacts-body", "<tr><td colspan=\"5\">Contacts could not be loaded. Refresh to try again.</td></tr>");
+      html = renderElementInner(html, "groups-list", "<p class=\"empty\">Groups could not be loaded. Refresh to try again.</p>");
+    }
+    return reply.type("text/html; charset=utf-8").header("Cache-Control", "private, no-store").header("Vary", "Cookie").send(html);
+  });
+
+  app.get("/compose", async (_request, reply) => {
+    const publicDir = options.publicDir ?? path.resolve(process.cwd(), "public");
+    let html = await readFile(path.join(publicDir, "compose.html"), "utf8");
+    try {
+      if (options.composition) {
+        const [context, drafts, templates] = await Promise.all([
+          options.composition.getContext(),
+          options.composition.listDrafts(),
+          options.composition.listTemplates()
+        ]);
+        const sender = context.sender;
+        html = renderElementInner(html, "sender-context",
+          sender.sender_email
+            ? "Sending as <strong>" + escapeHtml(sender.display_name || sender.sender_email) + "</strong> (" + escapeHtml(sender.sender_email) + ")" + (sender.sender_verified ? " · verified" : " · awaiting verification")
+            : "Sender identity is not configured yet. Set it up in Sender settings.");
+        html = renderElementInner(html, "group-options", context.groups.length
+          ? context.groups.map((group) => "<label><input type=\"checkbox\" value=\"" + escapeHtml(group.id) + "\"> " + escapeHtml(group.name) + "</label>").join("")
+          : "<p class=\"muted\">No recipient groups are available yet.</p>");
+        html = renderElementInner(html, "draft-list", drafts.length
+          ? "<ul>" + drafts.map((draft) => "<li><strong>" + escapeHtml(draft.subject || "Untitled draft") + "</strong> · Updated " + escapeHtml(new Date(draft.updated_at).toLocaleString()) + "</li>").join("") + "</ul>"
+          : "<p class=\"empty\">No saved drafts yet.</p>");
+        html = renderElementInner(html, "template-list", templates.length
+          ? "<ul>" + templates.map((template) => "<li><strong>" + escapeHtml(template.name) + "</strong> · " + escapeHtml(template.subject || "No subject") + "</li>").join("") + "</ul>"
+          : "<p class=\"empty\">No reusable templates yet.</p>");
+      }
+    } catch (error) {
+      _request.log.error({ err: error }, "Composition page SSR data load failed.");
+      html = renderElementInner(html, "sender-context", "Composition data could not be loaded. Refresh to try again.");
+      html = renderElementInner(html, "group-options", "<p class=\"muted\">Recipient groups are temporarily unavailable.</p>");
+      html = renderElementInner(html, "draft-list", "<p class=\"empty\">Drafts are temporarily unavailable.</p>");
+      html = renderElementInner(html, "template-list", "<p class=\"empty\">Templates are temporarily unavailable.</p>");
+    }
+    return reply.type("text/html; charset=utf-8").header("Cache-Control", "private, no-store").header("Vary", "Cookie").send(html);
+  });
+
+  app.get("/history", async (_request, reply) => {
+    const publicDir = options.publicDir ?? path.resolve(process.cwd(), "public");
+    let html = await readFile(path.join(publicDir, "history.html"), "utf8");
+    try {
+      const operations = options.bulkExecution ? await options.bulkExecution.list(50) : [];
+      const rows = operations.length
+        ? "<div class=\"table-wrap\"><table><thead><tr><th>Subject</th><th>Status</th><th>Recipients</th><th>Created</th><th>History</th></tr></thead><tbody>" +
+          operations.map((operation) => "<tr><td>" + escapeHtml(operation.subject_snapshot) + "</td><td>" + escapeHtml(operation.status) + "</td><td>" + String(operation.recipient_total) + "</td><td>" + escapeHtml(new Date(operation.created_at).toLocaleString()) + "</td><td>Available after page scripts load</td></tr>").join("") +
+          "</tbody></table></div>"
+        : "<p class=\"empty\">No send operations have been created yet.</p>";
+      html = renderElementInner(html, "operations", rows);
+    } catch (error) {
+      _request.log.error({ err: error }, "History page SSR data load failed.");
+      html = renderElementInner(html, "operations", "<p class=\"empty\">Send history could not be loaded. Refresh to try again.</p>");
+    }
+    return reply.type("text/html; charset=utf-8").header("Cache-Control", "private, no-store").header("Vary", "Cookie").send(html);
+  });
 
   app.post<{ Body: { email?: string; password?: string } }>("/auth/login", async (request, reply) => {
     const email = typeof request.body?.email === "string" ? request.body.email : "";
@@ -918,6 +1039,21 @@ function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char] ?? char);
+}
+
+function renderElementInner(html: string, id: string, inner: string): string {
+  const escapedId = id.replace(/[.*+?^${}()|[\]\\]/g, "\\async function main() {");
+  const pattern = new RegExp(`(<([a-z][a-z0-9:-]*)\\b[^>]*\\bid="${escapedId}"[^>]*>)[\\s\\S]*?(</\\2>)`, "i");
+  return html.replace(pattern, (_match, opening: string, _tag: string, closing: string) => opening + inner + closing);
+}
+
+function renderInputValue(html: string, id: string, value: string): string {
+  const escapedId = id.replace(/[.*+?^${}()|[\]\\]/g, "\\async function main() {");
+  const pattern = new RegExp(`<input\\b([^>]*\\bid="${escapedId}"[^>]*)>`, "i");
+  return html.replace(pattern, (_match, attributes: string) => {
+    const clean = attributes.replace(/\\svalue=(?:"[^"]*"|'[^']*')/i, "");
+    return `<input${clean} value="${escapeHtml(value)}">`;
+  });
 }
 
 async function main() {
