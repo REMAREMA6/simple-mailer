@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Pool } from "pg";
 import { PostgresSenderRepository } from "../src/sender-repository.js";
 
-const databaseUrl = process.env.DATABASE_URL;
+const databaseUrl = process.env.DATABASE_TEST_URL;
 
 test("Neon sender configuration and provider verification state persist inside a rollback-only transaction", {
   skip: !databaseUrl
