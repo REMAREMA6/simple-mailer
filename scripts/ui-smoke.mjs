@@ -611,6 +611,8 @@ try {
   assert.equal(recipientCompactOverflow, false, "Recipients page should not overflow at compact desktop width.");
 
   // Plain-text composition, draft restore, template isolation and bulk preview.
+  // This smoke test exercises sending from a verified sender profile.
+  await context.request.post(baseUrl + "/api/sender/verification/refresh");
   const composePage = await context.newPage();
   composePage.on("pageerror", (error) => pageErrors.push(error.message));
   composePage.on("dialog", (dialog) => dialog.accept());
