@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Pool, type PoolClient } from "pg";
+import { AccountScopedDatabase } from "./account-database.js";
 
 export type SubmissionOutcome = "accepted" | "failed" | "unknown";
 
@@ -88,7 +89,7 @@ export class SendOperationRepositoryError extends Error {
  * represented as delivery. Claims are serialized per operation and quota row.
  */
 export class PostgresSendOperationRepository {
-  constructor(private readonly database: Pool | PoolClient) {}
+  constructor(private readonly database: Pool | PoolClient | AccountScopedDatabase) {}
 
   private async withClient<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
     if (!(this.database instanceof Pool)) return work(this.database);
@@ -101,6 +102,17 @@ export class PostgresSendOperationRepository {
   }
 
   private async withTransaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
+    if (this.database instanceof AccountScopedDatabase) {
+      await this.database.query("BEGIN");
+      try {
+        const result = await work(this.database as unknown as PoolClient);
+        await this.database.query("COMMIT");
+        return result;
+      } catch (error) {
+        await this.database.query("ROLLBACK");
+        throw error;
+      }
+    }
     if (!(this.database instanceof Pool)) return work(this.database);
     const client = await this.database.connect();
     try {
