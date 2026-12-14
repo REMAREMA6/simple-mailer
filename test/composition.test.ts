@@ -320,7 +320,7 @@ test("preview requires a valid per-send Reply-To and rejects missing groups", as
   );
 });
 
-test("sender verification state is visible and blocks sending without blocking draft preview", async () => {
+test("legacy domain verification flags do not block a Gmail SMTP sender preview", async () => {
   const repository = new FakeCompositionRepository();
   repository.sender.verification_status = "incomplete";
   repository.sender.domain_verified = false;
@@ -333,8 +333,10 @@ test("sender verification state is visible and blocks sending without blocking d
     subject: "S",
     bodyText: "B"
   });
-  assert.equal(preview.sender.ready, false);
-  assert.ok(preview.sendBlockedReasons.some((reason) => reason.includes("Sender identity")));
+  // Gmail SMTP connection verification is handled by GmailConnectionService
+  // and the send endpoint; legacy DNS/domain verification is no longer used.
+  assert.equal(preview.sender.ready, true);
+  assert.equal(preview.sendBlockedReasons.some((reason) => reason.includes("Sender identity")), false);
 });
 
 test("incomplete individual and bulk drafts save and restore without creating a send", async () => {
