@@ -517,7 +517,7 @@ export function buildServer(options: {
         replyToEmail: typeof request.body?.replyToEmail === "string" ? request.body.replyToEmail : "",
         includeUnsubscribeLink: request.body?.includeUnsubscribeLink === true
       });
-      const result = await options.bulkExecution.execute(operation.id, randomUUID(), 500);
+      const result = await options.bulkExecution.execute(operation.id, randomUUID(), 50);
       return reply.code(201).send({
         operationId: result.operation.id,
         status: result.operation.status,
@@ -580,7 +580,7 @@ export function buildServer(options: {
 
   app.post("/api/send-operations/resume-pending", async (_request, reply) => {
     if (!options.bulkExecution?.processRunnableOperations) return reply.code(503).send({ error: "Foreground queue execution is unavailable." });
-    const results = await options.bulkExecution.processRunnableOperations(randomUUID(), 3, 10);
+    const results = await options.bulkExecution.processRunnableOperations(randomUUID(), 3, 50);
     const pending = (await options.bulkExecution.list(100)).filter((operation) =>
       operation.status === "queued" || operation.status === "running"
     );
