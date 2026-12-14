@@ -11,6 +11,10 @@ on:
         description: Single-use batch token (never print)
         required: true
         type: string
+      site_url:
+        description: Exact Vercel deployment that issued the batch
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -37,15 +41,17 @@ jobs:
         env:
           BATCH_ID: ${{ inputs.batch_id }}
           BATCH_TOKEN: ${{ inputs.batch_token }}
+          SITE_URL: ${{ inputs.site_url }}
         run: node scripts/github-gmail-runner.mjs
 
       - name: Mark an interrupted batch as unknown
         if: always()
         env:
           BATCH_ID: ${{ inputs.batch_id }}
+          SITE_URL: ${{ inputs.site_url }}
           RUNNER_AUTH_TOKEN: ${{ env.RUNNER_SESSION_TOKEN || inputs.batch_token }}
         run: |
           curl --silent --show-error --request POST \
-            "https://simple-mailer-vercel.vercel.app/api/internal/github-runner/batches/$BATCH_ID/fail" \
+            "$SITE_URL/api/internal/github-runner/batches/$BATCH_ID/fail" \
             --header "Authorization: Bearer $RUNNER_AUTH_TOKEN" \
             --output /dev/null
