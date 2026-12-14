@@ -26,6 +26,19 @@ production application was exercised through the owner's signed-in visible Chrom
 Severity is an audit judgement. All findings marked **production-verified** were observed against
 the live deployment, not a local or mocked environment.
 
+| Finding | Severity | Tracking |
+|---|---|---|
+| F1 — live state contradicts the production-sending gate | Critical | #66 |
+| F2 — provider delivery events are not recorded | High | #20 (existing outcome) |
+| F3 — sending domain is not authenticated | High | #52 (existing owner gate) |
+| F4 — compose validation error is sticky | Medium | #67 |
+| F5 — review dialog focus escapes | Medium | #68 |
+| F6 — contacts no-results state is wrong | Medium | #69 |
+| F7 — main pages lack baseline security headers | Medium | #70 |
+| F8 — contacts duplicate error is sticky | Low | #71 |
+| F9 — history table overflows at 390 px | Low | Not filed; container behaviour to confirm |
+| F10 — public favicon returns 401 | Low | #72 |
+
 ### F1 — Critical: the live state contradicts the production-sending gate
 
 **Production-verified.** The live readiness API reports `mode: "test-only"`,
@@ -196,8 +209,9 @@ defects:
 
 ## Next actions
 
-1. File separate defect issues for the confirmed findings that do not need an owner decision
-   (F4, F5, F6, F7, F8, F10), linking this status and the evidence.
+1. Defect issues are filed: #66 (F1), #67 (F4), #68 (F5), #69 (F6), #70 (F7), #71 (F8), and
+   #72 (F10). F2 is linked to existing #20; F3 is linked to existing #52. F9 stays unfiled until
+   the history scroll container is checked.
 2. Fix the small UI/accessibility defects through branches and PRs; deploy and re-verify on
    production.
 3. Ask the owner for a decision on F1 and F2/F3: whether to make real-recipient sending explicit,

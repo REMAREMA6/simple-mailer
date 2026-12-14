@@ -30,6 +30,12 @@ progresses; it is not the final report and does not claim completion.
 | `evidence/live-api-snapshot.json` | Live API responses, readiness/sender/quota/context, authenticated page headers, latest operation detail |
 | `evidence/unauthenticated.json` | Unauthenticated route/API access checks, public static assets, public/admin/signup headers |
 
+## Defect tracking
+
+Confirmed defects are filed as #66–#72. F2 is linked to the existing webhook outcome #20; F3 is
+linked to the existing sender/domain owner gate #52. F9 remains unfiled until the history scroll
+container is checked. See `STATUS.md` for the finding-to-issue map.
+
 ## Redaction
 
 The repository is public. Owner-controlled recipient addresses and provider message IDs are
