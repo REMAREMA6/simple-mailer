@@ -136,76 +136,69 @@ test("bulk execution claims are quota-limited, cancellable, recover conservative
   }
 });
 
-test("provider-reported remaining credits cap submissions and zero credits block without provider calls", {
+test("the account daily send limit caps submissions and blocks later queue items", {
   skip: !databaseUrl
 }, async () => {
   const pool = new Pool({ connectionString: databaseUrl, max: 2, ssl: { rejectUnauthorized: true } });
   const client = await pool.connect();
   const repository = new PostgresSendOperationRepository(client);
   const suffix = randomUUID();
-  const twoCreditScope = `provider_${suffix}`;
-  const zeroCreditScope = `provider_zero_${suffix}`;
+  const quotaScope = `gmail_daily_${suffix}`;
   let submitted = 0;
   try {
     await client.query("BEGIN");
     await setTestAccount(client);
-    const twoCreditOperation = await repository.createOperation({
-      subject: `O-007 provider cap ${suffix}`, bodyText: "Only two provider credits remain.", replyToEmail: "reply@example.invalid",
-      recipients: [{ email: `provider-one-${suffix}@example.invalid` }, { email: `provider-two-${suffix}@example.invalid` }, { email: `provider-three-${suffix}@example.invalid` }]
+    const first = await repository.createOperation({
+      subject: `Gmail daily limit ${suffix}`,
+      bodyText: "A daily limit applies across the account's queue.",
+      replyToEmail: "reply@example.invalid",
+      recipients: [
+        { email: `daily-one-${suffix}@example.invalid` },
+        { email: `daily-two-${suffix}@example.invalid` },
+        { email: `daily-three-${suffix}@example.invalid` }
+      ]
     });
     const provider = {
+      assertRecipientsAllowed(recipients: Array<{ email: string }>) { return recipients; },
       async submit(input: { recipients: Array<{ email: string }> }) {
         submitted += 1;
-        return [{ recipient: input.recipients[0]!.email, state: "accepted" as const, providerMessageId: `provider-${submitted}`, reason: null }];
+        return [{ recipient: input.recipients[0]!.email, state: "accepted" as const, providerMessageId: `gmail-${submitted}`, reason: null }];
       }
     };
-    const quota = {
-      async getQuota() {
-        return { planType: "free", planLabel: "Free", dailyLimit: 300, usedToday: 298, remainingCredits: 2, resetDescription: "Daily", periodEndsAt: null, checkedAt: "2026-12-14T02:00:00.000Z", cached: false, stale: false };
-      }
-    };
-    const execution = new DurableBulkExecutionService(provider as never, repository, 300, { async issueForAttempt() { return "https://example.invalid/unsubscribe/token"; } }, 120, quota, twoCreditScope);
-    const limited = await execution.execute(twoCreditOperation.id, "provider-cap-worker", 3);
-    assert.equal(submitted, 2, "the worker must not submit more than Brevo credits remaining");
+    const execution = new DurableBulkExecutionService(
+      provider as never,
+      repository,
+      2,
+      { async issueForAttempt() { return "https://example.invalid/unsubscribe/token"; } },
+      120,
+      quotaScope
+    );
+    const limited = await execution.execute(first.id, "gmail-daily-worker", 3);
+    assert.equal(submitted, 2);
     assert.equal(limited.stopReason, "quota_exhausted");
     assert.equal(limited.progress.accepted, 2);
     assert.equal(limited.progress.not_attempted, 1);
 
-    const zeroCreditOperation = await repository.createOperation({
-      subject: `O-007 zero provider credits ${suffix}`, bodyText: "No provider credits remain.", replyToEmail: "reply@example.invalid",
-      recipients: [{ email: `zero-one-${suffix}@example.invalid` }, { email: `zero-two-${suffix}@example.invalid` }]
+    const second = await repository.createOperation({
+      subject: `Gmail daily limit second queue ${suffix}`,
+      bodyText: "The remaining daily allowance is zero.",
+      replyToEmail: "reply@example.invalid",
+      recipients: [
+        { email: `daily-four-${suffix}@example.invalid` },
+        { email: `daily-five-${suffix}@example.invalid` }
+      ]
     });
-    const zeroQuota = {
-      async getQuota() {
-        return { planType: "free", planLabel: "Free", dailyLimit: 300, usedToday: 300, remainingCredits: 0, resetDescription: "Daily", periodEndsAt: null, checkedAt: "2026-12-14T02:01:00.000Z", cached: false, stale: false };
-      }
-    };
-    const zeroExecution = new DurableBulkExecutionService(provider as never, repository, 300, { async issueForAttempt() { return "https://example.invalid/unsubscribe/token"; } }, 120, zeroQuota, zeroCreditScope);
-    const blocked = await zeroExecution.execute(zeroCreditOperation.id, "provider-zero-worker", 3);
-    assert.equal(submitted, 2, "zero credits must block before provider submission");
+    const blocked = await execution.execute(second.id, "gmail-daily-worker", 2);
+    assert.equal(submitted, 2, "a later operation must not exceed the account's daily allowance");
     assert.equal(blocked.stopReason, "quota_exhausted");
     assert.equal(blocked.progress.not_attempted, 2);
-
-    const staleOperation = await repository.createOperation({
-      subject: `O-007 stale provider quota ${suffix}`, bodyText: "Stale account snapshots must pause sends.", replyToEmail: "reply@example.invalid",
-      recipients: [{ email: `stale-one-${suffix}@example.invalid` }]
-    });
-    const staleQuota = {
-      async getQuota() {
-        return { planType: "free", planLabel: "Free", dailyLimit: 300, usedToday: 0, remainingCredits: 300, resetDescription: "Daily", periodEndsAt: null, checkedAt: "2026-12-14T01:00:00.000Z", cached: true, stale: true };
-      }
-    };
-    const staleExecution = new DurableBulkExecutionService(provider as never, repository, 300, { async issueForAttempt() { return "https://example.invalid/unsubscribe/token"; } }, 120, staleQuota, `provider_stale_${suffix}`);
-    await assert.rejects(staleExecution.execute(staleOperation.id, "provider-stale-worker", 3), /stale/);
-    assert.equal(submitted, 2, "stale provider credits must never reach the provider submission method");
-    const stalePersisted = await repository.getOperation(staleOperation.id);
-    assert.equal(stalePersisted?.attempts[0]?.status, "queued", "the pending recipient remains resumable after a provider quota outage");
   } finally {
     await client.query("ROLLBACK");
     client.release();
     await pool.end();
   }
 });
+
 test("concurrent workers cannot claim the same queued recipient occurrence", {
   skip: !databaseUrl
 }, async () => {
