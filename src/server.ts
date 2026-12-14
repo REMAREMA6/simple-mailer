@@ -653,7 +653,7 @@ export function buildServer(options: {
   app.get("/api/composition/context", async (request, reply) => {
     if (!options.composition) return reply.code(503).send({ error: "Composition is unavailable." });
     try {
-      return await options.composition.getContext();
+      return { ...await options.composition.getContext(), sendEnabled: Boolean(options.bulkExecution) };
     } catch (error) {
       request.log.error({ err: error }, "Composition context failed.");
       return reply.code(500).send({ error: "Unable to load composition context." });
