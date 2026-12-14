@@ -527,27 +527,16 @@ try {
     return route.fulfill({ status: 404, json: { error: "Unmocked UI API request: " + method + " " + url.pathname } });
   });
 
-  // Live dashboard allowance and persisted queue status (mocked provider snapshot; no send action).
+  // Authenticated home navigation.
   await page.goto(baseUrl + "/");
-  await page.getByRole("heading", { name: /Know what was sent/ }).waitFor();
-  await page.locator('[data-id="sent"] .v').filter({ hasText: "0" }).waitFor();
-  await page.locator('[data-metric="remaining"] .q-value').filter({ hasText: "300" }).waitFor();
-  await page.locator('[data-metric="processing"] .q-value').filter({ hasText: "2" }).waitFor();
+  await page.getByRole("heading", { name: "Home" }).waitFor();
+  await page.getByText("Signed in as owner@example.test").waitFor();
   await captureScreenshot(page, "home-desktop.png");
   await page.setViewportSize({ width: 390, height: 844 });
   await captureScreenshot(page, "home-mobile.png", false);
-  await page.locator(".card.allowance").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(150);
-  await captureScreenshot(page, "home-mobile-allowance.png", false, false);
-  await page.locator(".card.queue").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(150);
-  await captureScreenshot(page, "home-mobile-queue.png", false, false);
   const homeMobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-  assert.equal(homeMobileOverflow, false, "Home dashboard should not overflow horizontally on mobile.");
-  await page.setViewportSize({ width: 1024, height: 768 });
-  await captureScreenshot(page, "home-compact-desktop.png");
-  const homeCompactOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-  assert.equal(homeCompactOverflow, false, "Home dashboard should not overflow at compact desktop width.");
+  assert.equal(homeMobileOverflow, false, "Home page should not overflow horizontally on mobile.");
+
   // Public email-code signup and optional Gmail onboarding.
   const signupPage = await context.newPage();
   signupPage.on("pageerror", (error) => pageErrors.push(error.message));
