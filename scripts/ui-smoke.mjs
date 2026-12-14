@@ -641,6 +641,7 @@ try {
   assert.equal(await composePage.locator("#preview-body").textContent(), "First line\\nSecond line");
   assert.equal(await composePage.locator("#preview-message-count").textContent(), "1");
   assert.equal(await composePage.locator("#review-modal").evaluate((dialog) => dialog.open), true, "Review & Send must open a modal.");
+  assert.equal(await composePage.locator("#send-emails").evaluate((button) => button.closest("dialog")?.id === "review-modal"), true, "The final Send action must be inside the review modal.");
   assert.equal(await composePage.getByLabel("Include unsubscribe link").isChecked(), false);
   assert.equal(lastCompositionPreview?.includeUnsubscribeLink, false);
   await composePage.getByRole("button", { name: "Close review" }).click();
