@@ -20,7 +20,7 @@ production application was exercised through the owner's signed-in visible Chrom
 | CSV import preview | Valid, invalid, duplicate, malformed header, empty, and 1.39 MB body-limit case; finalize not run | `evidence/csv-preview.json` |
 | Contacts | Add, duplicate rejection, search, no-results state, edit, delete, confirmation, tabs | `evidence/contacts.json` |
 | Sender settings | Load, native validation, verification refresh, readiness panel, provider verification panel | `evidence/sender.json` |
-| Responsive | Sender at 390 px; history and contacts at 390 px, including scroll-container reachability; initial desktop widths | `evidence/sender.json`, `evidence/history.json`, `evidence/contacts.json`, `evidence/responsive-tables.json` |
+| Responsive | Sender at 390 px; history and contacts at 390 px, including scroll-container reachability; composer at 390/768/1024/1440 px; review dialog at 390 px; initial desktop widths | `evidence/sender.json`, `evidence/history.json`, `evidence/contacts.json`, `evidence/responsive-tables.json`, `evidence/compose-responsive.json` |
 | Security — access and headers | Unauthenticated page/API checks; admin page public but admin APIs key-gated; header checks on public and authenticated pages; public static assets | `evidence/live-api-snapshot.json`, `evidence/unauthenticated.json`, `inventory/pages.json` |
 
 ## Confirmed findings
@@ -217,7 +217,7 @@ defects:
 | Group creation and group send | Not yet exercised; the UI has no group delete, so test-data cleanup must be agreed. |
 | Admin invitation create/revoke | Requires the administrator key; not held by the audit session. |
 | Successful login, signup, invitation redemption | Requires the account password or a valid invitation token; do not guess or brute force. |
-| Full responsive matrix (mobile/tablet/laptop/desktop) | Only 390 px and the current desktop viewport were checked. |
+| Responsive matrix outside the composer | Composer was checked at 390/768/1024/1440 px; other pages were checked at 390 px and the current desktop viewport only. |
 | Slow/failed network, offline/reconnect, concurrent tabs, session expiry | Not yet exercised. |
 | Contrast, full keyboard traversal, screen-reader semantics | Labels and the modal focus path were checked; the rest is pending. |
 | Performance and analytics reconciliation | Not yet measured. |

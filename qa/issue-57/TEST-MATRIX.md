@@ -148,10 +148,10 @@ session, unless stated otherwise.
 | J1 | Sender at 390 px | No clipping/overflow | No overflow measured | Pass | `evidence/sender.json` (`mobile`) |
 | J2 | Contacts at 390 px | Forms and lists usable | Form usable; table scrolls inside `.table-wrap` and remains reachable | Pass | `evidence/contacts.json` (`mobile`), `evidence/responsive-tables.json` |
 | J3 | History at 390 px | All columns/actions reachable | Table scrolls inside `.table-wrap`; all columns reachable | Pass | `evidence/responsive-tables.json` |
-| J4 | Compose at 390/768/1024/1440 | No clipping; controls reachable | Not yet exercised | Not tested | — |
+| J4 | Compose at 390/768/1024/1440 | No clipping; controls reachable | No document overflow; panel/controls inside viewport; review dialog fits 390 px | Pass | `evidence/compose-responsive.json` |
 | J5 | Labels and names | Every control labelled | Labels present on tested forms | Pass | inventories |
 | J6 | Focus visibility and modal trap | Visible focus; trapped dialog | Trap fails (F5 / #68) | **Fail** | `evidence/compose-validation.json` |
 | J7 | Contrast/typography | Meets WCAG AA | Not yet measured | Not tested | — |
-| J8 | Broken assets | No 401/404 assets | Favicon 401 suspected on public login | Not tested | code review |
+| J8 | Broken assets | No 401/404 assets | `/static/favicon.svg` returns `401`; theme CSS and other static assets return `200` | **Fail** | `evidence/unauthenticated.json`; F10 / #72 |
 | J9 | Page/API performance | Measured, no unsupported claims | Not yet measured | Not tested | — |
 | J10 | Dashboard analytics | Totals reconcile with records | Not yet reconciled | Not tested | `evidence/live-api-snapshot.json` |

@@ -32,6 +32,7 @@ progresses; it is not the final report and does not claim completion.
 | `evidence/responsive-tables.json` | 390 px scroll-container measurements for history and contacts tables |
 | `evidence/csv-preview.json` | CSV preview: valid, invalid, duplicate, malformed header, empty, and 1.39 MB body-limit cases |
 | `evidence/drafts-templates.json` | Draft create/list/open/update/delete and template create/list/apply/edit/delete |
+| `evidence/compose-responsive.json` | Composer at 390, 768, 1024 and 1440 px; review dialog at 390 px |
 
 ## Defect tracking
 
