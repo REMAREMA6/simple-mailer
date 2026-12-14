@@ -1,9 +1,8 @@
 import { isValidRecipientEmail, normalizeRecipientAddress } from "./recipients.js";
-import type { BrevoRecipient } from "./sender.js";
+import type { ProviderSubmissionResult, SubmissionRecipient } from "./submission-provider.js";
 import type { SenderService } from "./sender.js";
 import type { GmailCredentialRepository } from "./gmail-credential-repository.js";
 import { GmailSmtpError, type GmailSmtpService } from "./gmail-smtp.js";
-import type { ProviderSubmissionResult } from "./brevo-submission.js";
 
 export class GmailSubmissionService {
   constructor(
@@ -13,7 +12,7 @@ export class GmailSubmissionService {
     private readonly smtp: Pick<GmailSmtpService, "sendOne">
   ) {}
 
-  assertRecipientsAllowed(recipients: BrevoRecipient[]): BrevoRecipient[] {
+  assertRecipientsAllowed(recipients: SubmissionRecipient[]): SubmissionRecipient[] {
     if (!Array.isArray(recipients) || recipients.length < 1 || recipients.length > 5000) {
       throw new GmailSmtpError("Enter between 1 and 5000 recipients.");
     }
@@ -23,12 +22,12 @@ export class GmailSubmissionService {
       }
       const email = normalizeRecipientAddress(recipient.email);
       if (!isValidRecipientEmail(email)) throw new GmailSmtpError("Every recipient must have a valid email address.");
-      return { email, ...(recipient.name?.trim() ? { name: recipient.name.trim() } : {}) };
+      return { ...recipient, email, ...(recipient.name?.trim() ? { name: recipient.name.trim() } : {}) };
     });
   }
 
   async submit(input: {
-    recipients: BrevoRecipient[];
+    recipients: SubmissionRecipient[];
     subject: string;
     textContent: string;
     htmlContent?: string;
