@@ -162,6 +162,12 @@ try {
 
   await context.route("**/auth/session", async (route) => route.fulfill({ json: { email: "owner@example.test" } }));
   let gmailConnection = { connected: false, email: null };
+  await context.route("**/auth/signup/request-code", async (route) =>
+    route.fulfill({ status: 202, json: { codeSent: true } })
+  );
+  await context.route("**/auth/signup/verify", async (route) =>
+    route.fulfill({ json: { verified: true, redirect: "/onboarding" } })
+  );
   await context.route("**/api/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
