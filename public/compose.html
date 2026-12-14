@@ -58,6 +58,7 @@
           <button id="start-send-review" type="button">Review &amp; Send</button>
         </div>
         <p id="compose-message" class="notice" role="alert" aria-live="polite"></p>
+        <p id="compose-autosave-status" class="muted" role="status" aria-live="polite">Your in-progress composition is saved on this device automatically.</p>
       </div>
 
       <div id="template-editor" class="panel hidden">
@@ -148,7 +149,10 @@
       providerQuota: null,
       sendEnabled: false,
       activeOperationId: null,
-      progressTimer: null
+      lastOperationId: null,
+      progressTimer: null,
+      autosaveTimer: null,
+      restoringLocal: false
     };
     const $ = (id) => document.getElementById(id);
 
@@ -207,10 +211,6 @@
       for (const input of document.querySelectorAll('input[name="mode"]')) input.checked = input.value === mode;
       $("individual-recipient").classList.toggle("hidden", mode !== "individual");
       $("bulk-recipients").classList.toggle("hidden", mode !== "bulk");
-      $("recipient-email").value = mode === "individual" ? $("recipient-email").value : "";
-      if (mode === "individual") {
-        for (const input of document.querySelectorAll(".compose-group")) input.checked = false;
-      }
       closeReview();
     }
     for (const input of document.querySelectorAll('input[name="mode"]')) {
@@ -227,6 +227,9 @@
     }
     $("compose-panel").addEventListener("input", invalidatePreview);
     $("compose-panel").addEventListener("change", invalidatePreview);
+    $("compose-panel").addEventListener("input", scheduleLocalAutosave);
+    $("compose-panel").addEventListener("change", scheduleLocalAutosave);
+    window.addEventListener("pagehide", persistLocalComposition);
 
     function renderGroups() {
       const list = $("group-options");
@@ -270,7 +273,151 @@
       };
     }
 
+    const COMPOSITION_STORAGE_KEY = "simple-mailer:compose:v1";
+    const OPERATION_STORAGE_KEY = "simple-mailer:compose-operation:v1";
+    const DISMISSED_OPERATION_STORAGE_KEY = "simple-mailer:compose-dismissed-operation:v1";
+
+    function setAutosaveStatus(message, isError = false) {
+      $("compose-autosave-status").textContent = message;
+      $("compose-autosave-status").style.color = isError ? "#b42318" : "";
+    }
+
+    function persistLocalComposition() {
+      if (state.restoringLocal) return;
+      try {
+        const snapshot = {
+          version: 1, savedAt: new Date().toISOString(), draftId: state.draftId,
+          mode: state.mode, recipientEmail: $("recipient-email").value,
+          recipientGroupIds: selectedGroupIds(), replyToEmail: $("reply-to").value,
+          subject: $("subject").value, bodyText: $("body-text").value,
+          includeUnsubscribeLink: $("include-unsubscribe-link").checked
+        };
+        localStorage.setItem(COMPOSITION_STORAGE_KEY, JSON.stringify(snapshot));
+        setAutosaveStatus("Saved on this device at " + new Date(snapshot.savedAt).toLocaleTimeString() + ". Available after refresh.");
+      } catch (error) {
+        setAutosaveStatus("Automatic local save failed: " + (error?.message || "browser storage is unavailable") + ". The previous recovery copy was left untouched.", true);
+      }
+    }
+
+    function scheduleLocalAutosave() {
+      if (state.restoringLocal) return;
+      if (state.autosaveTimer) clearTimeout(state.autosaveTimer);
+      state.autosaveTimer = setTimeout(() => {
+        state.autosaveTimer = null;
+        persistLocalComposition();
+      }, 250);
+    }
+
+    function restoreLocalComposition() {
+      let snapshot;
+      try {
+        const stored = localStorage.getItem(COMPOSITION_STORAGE_KEY);
+        if (!stored) return false;
+        snapshot = JSON.parse(stored);
+      } catch (error) {
+        setAutosaveStatus("Your local recovery copy could not be read: " + (error?.message || "invalid saved data") + ". It has not been deleted.", true);
+        return false;
+      }
+      if (!snapshot || snapshot.version !== 1) {
+        setAutosaveStatus("A local recovery copy exists but uses an unsupported format. It has not been overwritten.", true);
+        return false;
+      }
+      state.restoringLocal = true;
+      try {
+        state.draftId = typeof snapshot.draftId === "string" ? snapshot.draftId : null;
+        $("compose-title").textContent = state.draftId ? "Editing draft" : "Recovered composition";
+        $("save-draft").textContent = "Draft";
+        setMode(snapshot.mode === "bulk" ? "bulk" : "individual");
+        $("recipient-email").value = typeof snapshot.recipientEmail === "string" ? snapshot.recipientEmail : "";
+        const groupIds = Array.isArray(snapshot.recipientGroupIds) ? snapshot.recipientGroupIds : [];
+        for (const input of document.querySelectorAll(".compose-group")) input.checked = groupIds.includes(input.value);
+        $("reply-to").value = typeof snapshot.replyToEmail === "string" ? snapshot.replyToEmail : $("reply-to").value;
+        $("subject").value = typeof snapshot.subject === "string" ? snapshot.subject : "";
+        $("body-text").value = typeof snapshot.bodyText === "string" ? snapshot.bodyText : "";
+        $("include-unsubscribe-link").checked = snapshot.includeUnsubscribeLink === true;
+        closeReview();
+        setAutosaveStatus("Recovered your in-progress composition from this device" + (snapshot.savedAt ? " (saved " + new Date(snapshot.savedAt).toLocaleString() + ")" : "") + ".");
+        return true;
+      } finally {
+        state.restoringLocal = false;
+      }
+    }
+
+    function saveOperationRecoveryId(operationId) {
+      try {
+        localStorage.setItem(OPERATION_STORAGE_KEY, operationId);
+        localStorage.removeItem(DISMISSED_OPERATION_STORAGE_KEY);
+      } catch (error) {
+        setAutosaveStatus("Send tracking recovery could not be saved on this device: " + (error?.message || "browser storage is unavailable") + ". Keep this page open and use Send history if you refresh.", true);
+      }
+    }
+
+    function normalizeOperationResponse(result) {
+      if (result?.operation) return result;
+      if (!result?.operationId) throw new Error("The saved send operation could not be found.");
+      return {
+        operation: {
+          id: result.operationId, status: result.status || "queued",
+          recipient_total: result.recipientTotal || (result.recipients || []).length,
+          attempts: (result.recipients || []).map((recipient) => ({
+            recipient_email: recipient.email, status: recipient.status,
+            failure_reason: recipient.failureReason
+          }))
+        },
+        progress: result.progress || {}
+      };
+    }
+
+    async function recoverRecentOperation() {
+      let operationId = null;
+      try {
+        operationId = localStorage.getItem(OPERATION_STORAGE_KEY);
+        if (!operationId) {
+          const history = await api("/api/send-operations?limit=20");
+          const dismissedId = localStorage.getItem(DISMISSED_OPERATION_STORAGE_KEY);
+          const recent = (history.operations || []).find((item) =>
+            item.operationId !== dismissedId && item.createdAt &&
+            Date.now() - new Date(item.createdAt).getTime() <= 24 * 60 * 60 * 1000
+          );
+          if (recent) operationId = recent.operationId;
+        }
+      } catch (error) {
+        setMessage("compose-message", "Could not look up the saved send operation: " + error.message);
+        return;
+      }
+      if (!operationId) return;
+      try {
+        const result = normalizeOperationResponse(await api("/api/send-operations/" + encodeURIComponent(operationId)));
+        state.lastOperationId = operationId;
+        state.activeOperationId = operationId;
+        saveOperationRecoveryId(operationId);
+        const progress = renderOperationProgress(result);
+        if (progress.terminal) state.activeOperationId = null;
+        else {
+          $("send-progress-summary").textContent = "Restored saved operation " + operationId + ". Live progress will continue updating.";
+          await pollOperation(operationId);
+        }
+      } catch (error) {
+        state.activeOperationId = null;
+        setMessage("compose-message", "The saved send operation could not be restored: " + error.message + ". Its record remains available in Send history.");
+      }
+    }
+
     function clearComposition() {
+      if (state.activeOperationId) {
+        setMessage("compose-message", "This send is still in progress. Wait for it to finish before starting a new composition.");
+        return;
+      }
+      try {
+        if (state.lastOperationId) localStorage.setItem(DISMISSED_OPERATION_STORAGE_KEY, state.lastOperationId);
+        localStorage.removeItem(COMPOSITION_STORAGE_KEY);
+        localStorage.removeItem(OPERATION_STORAGE_KEY);
+      } catch (error) {
+        setAutosaveStatus("Could not clear the local recovery copy: " + (error?.message || "browser storage is unavailable"), true);
+        return;
+      }
+      state.lastOperationId = null;
+      $("send-progress-panel").classList.add("hidden");
       state.draftId = null;
       $("compose-title").textContent = "New composition";
       $("recipient-email").value = "";
@@ -421,8 +568,7 @@
     async function pollOperation(operationId) {
       if (state.activeOperationId !== operationId) return;
       try {
-        const result = await api("/api/send-operations/" + encodeURIComponent(operationId));
-        if (!result.operation) throw new Error("The saved send operation could not be found.");
+        const result = normalizeOperationResponse(await api("/api/send-operations/" + encodeURIComponent(operationId)));
         const progress = renderOperationProgress(result);
         if (progress.terminal) {
           state.activeOperationId = null;
@@ -471,6 +617,8 @@
         if (!result.operationId) throw new Error("The send operation was not saved.");
         closeReview();
         state.activeOperationId = result.operationId;
+        state.lastOperationId = result.operationId;
+        saveOperationRecoveryId(result.operationId);
         $("send-progress-panel").classList.remove("hidden");
         $("preview-status").textContent = "Sending in progress";
         $("preview-status").classList.remove("blocked");
@@ -675,7 +823,10 @@
 
     $("new-composition").addEventListener("click", clearComposition);
 
-    Promise.all([loadContext(), loadDrafts(), loadTemplates()]).catch((error) => {
+    Promise.all([loadContext(), loadDrafts(), loadTemplates()]).then(async () => {
+      restoreLocalComposition();
+      await recoverRecentOperation();
+    }).catch((error) => {
       setMessage("compose-message", error.message);
     });
   </script>
