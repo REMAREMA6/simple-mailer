@@ -70,7 +70,8 @@ export class BrevoAccountService {
 
       const response = await this.fetcher("https://api.brevo.com/v3/account", {
         method: "GET",
-        headers: { accept: "application/json", "api-key": apiKey }
+        headers: { accept: "application/json", "api-key": apiKey },
+        signal: AbortSignal.timeout(8_000)
       });
       if (!response.ok) throw new BrevoAccountError("Brevo account quota lookup failed.", 502);
 
