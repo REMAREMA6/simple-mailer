@@ -51,6 +51,8 @@ session, unless stated otherwise.
 | C8 | Autosave and refresh recovery | Composition survives refresh; recovery status accurate | Recovered composition restored after refresh | Pass | `inventory/compose-inspect.json` |
 | C9 | New composition clears recovery/operation state | Clean composer; no stale operation panel | Not yet exercised; stale “Sending complete” panel observed before reset | Not tested | `inventory/compose-inspect.json` |
 | C10 | Offline/reconnect and interrupted request | No data loss; clear error; retry possible | Not yet exercised | Not tested | — |
+| C11 | Draft save/list/open/update/delete | Drafts persist and reload correctly; delete removes them | Create 201; open restores recipient, subject and body; update 200; delete 204; no drafts left | Pass | `evidence/drafts-templates.json` |
+| C12 | Template save/list/apply/edit/delete | Template CRUD works; applying does not change the saved template | Create 201; apply copied subject/body; edit 200; delete 204; pre-existing introduction template unchanged | Pass | `evidence/drafts-templates.json` |
 
 ## D. Compose — review and send
 

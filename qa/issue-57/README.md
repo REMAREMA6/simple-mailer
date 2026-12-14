@@ -31,6 +31,7 @@ progresses; it is not the final report and does not claim completion.
 | `evidence/unauthenticated.json` | Unauthenticated route/API access checks, public static assets, public/admin/signup headers |
 | `evidence/responsive-tables.json` | 390 px scroll-container measurements for history and contacts tables |
 | `evidence/csv-preview.json` | CSV preview: valid, invalid, duplicate, malformed header, empty, and 1.39 MB body-limit cases |
+| `evidence/drafts-templates.json` | Draft create/list/open/update/delete and template create/list/apply/edit/delete |
 
 ## Defect tracking
 

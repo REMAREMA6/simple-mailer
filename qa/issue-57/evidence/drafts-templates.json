@@ -1,0 +1,56 @@
+{
+  "checkedAt": "2026-12-14T09:15:57Z",
+  "environment": "https://simple-mailer-3q2c.onrender.com/compose",
+  "method": "Attached to the visible Chrome session over CDP and exercised the compose-page Drafts and Templates tabs through the real UI. Test drafts and templates were deleted at the end; the pre-existing introduction template remains.",
+  "draft": {
+    "create": {
+      "status": 201,
+      "id": "<draft-id>",
+      "subject": "QA57 draft mxn25byg"
+    },
+    "savedMessage": "Draft saved.",
+    "titleAfterSave": "Editing draft",
+    "listedBeforeOpen": "QA57 draft mxn25byg · Pasted emails · Open / Delete",
+    "open": {
+      "message": "Draft restored. Nothing has been sent.",
+      "title": "Editing draft",
+      "recipient": "qa-draft@example.org",
+      "subject": "QA57 draft mxn25byg",
+      "body": "QA 57 draft body. Nothing is sent by saving a draft."
+    },
+    "update": {
+      "status": 200,
+      "subject": "QA57 draft mxn25byg updated"
+    },
+    "listedAfterUpdate": "QA57 draft mxn25byg updated · Pasted emails · Open / Delete",
+    "delete": {
+      "status": 204
+    },
+    "remainingAfterDelete": "No drafts saved yet."
+  },
+  "template": {
+    "create": {
+      "status": 201,
+      "id": "<template-id>",
+      "name": "QA57 template mxn25byg"
+    },
+    "savedMessage": "Template saved.",
+    "listedBeforeApply": "QA57 template mxn25byg · QA57 template subject mxn25byg · Apply / Edit / Delete",
+    "apply": {
+      "message": "Template applied to this composition. The saved template was not changed.",
+      "subject": "QA57 template subject mxn25byg",
+      "body": "QA 57 template body. Applying a template does not send."
+    },
+    "update": {
+      "status": 200,
+      "subject": "QA57 template subject mxn25byg updated"
+    },
+    "listedAfterUpdate": "QA57 template mxn25byg · QA57 template subject mxn25byg updated · Apply / Edit / Delete",
+    "delete": {
+      "status": 204
+    },
+    "remainingAfterDelete": "introduction · Introduction and Opportunity to Connect · Apply / Edit / Delete"
+  },
+  "pageErrors": [],
+  "conclusion": "Draft create/list/open/update/delete and template create/list/apply/edit/delete all work through the real UI. Applying a template copies its subject and body without changing the saved template. Test data was deleted; the pre-existing introduction template remains."
+}

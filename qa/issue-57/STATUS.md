@@ -15,6 +15,7 @@ production application was exercised through the owner's signed-in visible Chrom
 | Compose — validation | Empty subject, empty body, invalid Reply-To, native and app validation | `evidence/compose-validation.json` |
 | Compose — review | Recipient counts, separate-message count, sender, Reply-To, subject, body, quota, unsubscribe note, close/Escape | `evidence/compose-validation.json`, `evidence/compose-behavior.json` |
 | Compose — recovery/autosave | Recovered composition after refresh; autosave status; state preserved across mode switch | `inventory/compose-inspect.json`, `evidence/compose-behavior.json` |
+| Drafts and templates | Draft create/list/open/update/delete; template create/list/apply/edit/delete; template apply leaves the saved template unchanged | `evidence/drafts-templates.json` |
 | History | List, detail panel, recipient outcome, provider-event section, refresh | `evidence/history.json` |
 | CSV import preview | Valid, invalid, duplicate, malformed header, empty, and 1.39 MB body-limit case; finalize not run | `evidence/csv-preview.json` |
 | Contacts | Add, duplicate rejection, search, no-results state, edit, delete, confirmation, tabs | `evidence/contacts.json` |
@@ -213,7 +214,6 @@ defects:
 | Inbox arrival and spam/promotions placement | Same inbox-access blocker; provider acceptance alone is not sufficient. |
 | Delivery webhook | Not registered/verified; provider events absent from the live operation. |
 | CSV import finalize | Preview is tested, including the 1.39 MB size failure (F11 / #76). Finalizing creates a server-persisted group, so cleanup must be agreed. |
-| Drafts and templates CRUD | Not yet exercised end to end. |
 | Group creation and group send | Not yet exercised; the UI has no group delete, so test-data cleanup must be agreed. |
 | Admin invitation create/revoke | Requires the administrator key; not held by the audit session. |
 | Successful login, signup, invitation redemption | Requires the account password or a valid invitation token; do not guess or brute force. |
