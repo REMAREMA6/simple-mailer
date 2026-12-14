@@ -689,7 +689,9 @@ try {
   await composePage.getByRole("heading", { name: "Sending stopped" }).waitFor();
   await composePage.getByText(/1 not sent/).waitFor();
   await captureScreenshot(composePage, "compose-progress-desktop.png");
-  assert.equal(await composePage.getByRole("button", { name: "Send emails" }).count(), 1, "Composer must expose the durable send action.");
+  assert.equal(await composePage.locator("#send-test-email").count(), 1, "Composer must expose the durable send action.");
+  assert.equal(await composePage.locator("#send-test-email").isDisabled(), true, "A completed operation must require a fresh preview before another send.");
+  assert.equal(await composePage.locator("#send-test-email").textContent(), "Preview again to send");
   await captureScreenshot(composePage, "compose-desktop.png");
   await composePage.setViewportSize({ width: 390, height: 844 });
   await captureScreenshot(composePage, "compose-mobile.png", false);
