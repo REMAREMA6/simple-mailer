@@ -76,10 +76,6 @@
         <p class="muted">Review the message below, then send one separate message to each eligible recipient.</p>
         <div id="preview-status" class="status blocked">Sending blocked</div>
         <div id="preview-blocked" class="notice"></div>
-        <div class="actions">
-          <button id="send-emails" type="button" title="Send this email" disabled><span aria-hidden="true">✉</span> Send</button>
-          <span id="send-result" class="muted" role="status" aria-live="polite"></span>
-        </div>
         <p class="muted">No CC or BCC is used. Each recipient receives a separate message. The unsubscribe link appears only when selected.</p>
         <div class="preview-grid" style="margin-top:14px">
           <div><strong>From</strong><span id="preview-from"></span></div>
@@ -95,6 +91,10 @@
         <h3>Message</h3><pre id="preview-body"></pre>
         <p id="preview-unsubscribe" class="preview-unsubscribe hidden"><a href="#unsubscribe-preview" tabindex="-1">Unsubscribe</a></p>
         <p id="preview-limit-note" class="muted"></p>
+        <div class="actions">
+          <button id="send-emails" type="button" title="Send this email" disabled><span aria-hidden="true">✉</span> Send</button>
+          <span id="send-result" class="muted" role="status" aria-live="polite"></span>
+        </div>
         <p class="muted">Close this window to return to editing. Nothing is sent until you press Send.</p>
         </div>
       </dialog>
