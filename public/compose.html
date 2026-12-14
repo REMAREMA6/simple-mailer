@@ -292,7 +292,7 @@
         catch (error) { state.providerQuota = null; quotaError = error; }
         const quotaReady = Boolean(state.providerQuota && !state.providerQuota.stale && state.providerQuota.remainingCredits > 0);
         const senderReady = Boolean(preview.sender.ready);
-        const canSend = senderReady && preview.recipientCount > 0 && quotaReady;
+        const canSend = senderReady && preview.recipientCount > 0 && quotaReady && !(preview.sendBlockedReasons || []).length;
         $("send-test-email").disabled = !canSend;
         $("send-test-email").textContent = "Send emails";
         $("send-result").textContent = "";
@@ -430,9 +430,10 @@
         ...(recipient.occurrenceKey ? { occurrenceKey: recipient.occurrenceKey } : {})
       }));
       const largeBatch = recipients.length >= 50;
+      const messageNoun = recipients.length === 1 ? "message" : "messages";
       let confirmation = largeBatch
-        ? "Large batch: start " + recipients.length + " separate email messages?"
-        : "Start " + recipients.length + " separate email message(s)?";
+        ? "Large batch: start " + recipients.length + " separate email " + messageNoun + "?"
+        : "Start " + recipients.length + " separate email " + messageNoun + "?";
       if (recipients.length > quota.remainingCredits) confirmation += " Brevo currently reports " + quota.remainingCredits + " credits remaining; recipients beyond the available allowance will be marked Not sent.";
       confirmation += " You can stop recipients that have not been submitted. Messages already submitted to Brevo cannot be recalled.";
       if (!confirm(confirmation)) return;
