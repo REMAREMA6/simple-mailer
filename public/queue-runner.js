@@ -1,10 +1,5 @@
 (() => {
-  // Load the shared app shell (sidebar, tab bar, icons, home dashboard) on every signed-in page.
-  if (!document.querySelector('script[src="/static/shell.js"]')) {
-    const shell = document.createElement("script");
-    shell.src = "/static/shell.js";
-    document.head.append(shell);
-  }
+  // shell.js is loaded as a deferred script before this file in each signed-in page.
   let running = false;
   let restartRequested = false;
   let timer = null;
