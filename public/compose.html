@@ -53,7 +53,8 @@
 
         <div class="actions">
           <button id="save-draft" class="secondary" type="button">Save draft</button>
-          <button id="preview-composition" type="button">Preview message</button>
+          <button id="preview-composition" class="secondary" type="button">Preview message</button>
+          <button id="start-send-review" type="button">Review &amp; send</button>
           <button id="save-template" class="secondary" type="button">Save as template</button>
         </div>
         <p id="compose-message" class="notice" role="alert" aria-live="polite"></p>
@@ -75,7 +76,7 @@
         <div id="preview-status" class="status blocked">Sending blocked</div>
         <div id="preview-blocked" class="notice"></div>
         <div class="actions">
-          <button id="send-test-email" type="button" title="Send one separate message to each recipient" disabled>Send emails</button>
+          <button id="send-emails" type="button" title="Send one separate message to each recipient" disabled>Send emails</button>
           <span id="send-result" class="muted" role="status" aria-live="polite"></span>
         </div>
         <p class="muted">No CC or BCC is used. Each recipient receives a separate plain-text message.</p>
@@ -208,7 +209,7 @@
     function invalidatePreview() {
       state.preview = null;
       $("preview-panel").classList.add("hidden");
-      $("send-test-email").disabled = true;
+      $("send-emails").disabled = true;
       $("send-result").textContent = "";
     }
     $("compose-panel").addEventListener("input", invalidatePreview);
@@ -295,8 +296,8 @@
         const quotaReady = Boolean(state.providerQuota && !state.providerQuota.stale && state.providerQuota.remainingCredits > 0);
         const senderReady = Boolean(preview.sender.ready);
         const canSend = !state.activeOperationId && state.sendEnabled && senderReady && preview.recipientCount > 0 && quotaReady && !(preview.sendBlockedReasons || []).length;
-        $("send-test-email").disabled = !canSend;
-        $("send-test-email").textContent = "Send emails";
+        $("send-emails").disabled = !canSend;
+        $("send-emails").textContent = "Send emails";
         $("send-result").textContent = "";
         $("send-result").style.color = "";
         $("preview-panel").classList.remove("hidden");
@@ -345,6 +346,10 @@
       }
     }
     $("preview-composition").addEventListener("click", previewComposition);
+    // Keep the primary send action visible in the compose form. It opens the
+    // final review first; the final Send emails button still requires an
+    // explicit confirmation after recipients and message content are shown.
+    $("start-send-review").addEventListener("click", previewComposition);
 
     function renderOperationProgress(result) {
       const operation = result.operation;
@@ -410,8 +415,8 @@
           state.activeOperationId = null;
           if (state.progressTimer) clearTimeout(state.progressTimer);
           state.progressTimer = null;
-          $("send-test-email").disabled = true;
-          $("send-test-email").textContent = "Preview again to send";
+          $("send-emails").disabled = true;
+          $("send-emails").textContent = "Preview again to send";
           $("send-result").textContent = progress.processed + " of " + progress.total + " recipient attempts processed. Review the progress panel or Send history for details.";
           $("send-result").style.color = progress.status === "completed" ? "#1f6843" : progress.status === "cancelled" ? "#607287" : "#9a302b";
           $("preview-status").textContent = progress.status === "completed" ? "Operation complete — preview again before another send" : progress.status === "cancelled" ? "Operation stopped — preview again before another send" : progress.status === "failed" ? "Operation failed — preview again before another send" : "Operation finished with issues — preview again before another send";
@@ -426,7 +431,7 @@
       }
     }
 
-    $("send-test-email").addEventListener("click", async () => {
+    $("send-emails").addEventListener("click", async () => {
       const preview = state.preview;
       const quota = state.providerQuota;
       if (!preview || !preview.sender.ready || preview.recipientCount === 0 || !quota || quota.stale || quota.remainingCredits <= 0 || state.activeOperationId) return;
@@ -444,7 +449,7 @@
       if (recipients.length > quota.remainingCredits) confirmation += " Brevo currently reports " + quota.remainingCredits + " credits remaining; recipients beyond the available allowance will be marked Not sent.";
       confirmation += " You can stop recipients that have not been submitted. Messages already submitted to Brevo cannot be recalled.";
       if (!confirm(confirmation)) return;
-      const button = $("send-test-email");
+      const button = $("send-emails");
       button.disabled = true;
       button.textContent = "Starting…";
       $("send-result").textContent = "Creating a saved send operation…";
