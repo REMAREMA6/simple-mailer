@@ -93,7 +93,7 @@ jobs:
             echo "::error::INVITATION_TEST_DATABASE_URL must be configured with the isolated Neon test branch connection string."
             exit 1
           fi
-      - name: Apply account, Gmail credential and signup migrations to the isolated CI database
+      - name: Apply single-owner account and Gmail schema migrations to the isolated CI database
         run: |
           node --input-type=module <<'NODE'
           import { readFileSync } from "node:fs";
@@ -102,11 +102,6 @@ jobs:
           const migrations = [
             "0012_account_gmail_credentials.sql",
             "0013_account_tenancy_rls.sql",
-            "0014_app_account_rls.sql",
-            "0015_public_email_code_signup.sql",
-            "0016_private_auth_tables_rls.sql",
-            "0017_app_account_owner_only.sql",
-            "0018_signup_ip_rate_limit_index.sql",
             "0019_rolling_gmail_quota.sql",
             "0020_multiple_gmail_senders.sql",
             "0021_company_name.sql"
