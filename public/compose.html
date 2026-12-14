@@ -139,7 +139,10 @@
       templates: [],
       draftId: null,
       templateEditingId: null,
-      preview: null
+      preview: null,
+      providerQuota: null,
+      activeOperationId: null,
+      progressTimer: null
     };
     const $ = (id) => document.getElementById(id);
 
@@ -284,12 +287,23 @@
       try {
         const preview = await api("/api/composition/preview", "POST", currentDraftInput());
         state.preview = preview;
-        $("send-test-email").disabled = !preview.sender.ready || preview.recipientCount === 0;
+        let quotaError = null;
+        try { state.providerQuota = await api("/api/provider/quota"); }
+        catch (error) { state.providerQuota = null; quotaError = error; }
+        const quotaReady = Boolean(state.providerQuota && !state.providerQuota.stale && state.providerQuota.remainingCredits > 0);
+        const senderReady = Boolean(preview.sender.ready);
+        const canSend = senderReady && preview.recipientCount > 0 && quotaReady;
+        $("send-test-email").disabled = !canSend;
+        $("send-test-email").textContent = "Send emails";
         $("send-result").textContent = "";
         $("preview-panel").classList.remove("hidden");
-        $("preview-status").textContent = preview.sender.ready && preview.recipientCount > 0 ? "Ready for send workflow" : "Sending blocked";
-        $("preview-status").classList.toggle("blocked", !(preview.sender.ready && preview.recipientCount > 0));
-        $("preview-blocked").textContent = preview.sendBlockedReasons.join(" ");
+        $("preview-status").textContent = canSend ? "Ready to start a saved send operation" : quotaError || !quotaReady ? "Sending paused — provider allowance unavailable" : "Sending blocked";
+        $("preview-status").classList.toggle("blocked", !canSend);
+        const blockedReasons = [...(preview.sendBlockedReasons || [])];
+        if (quotaError) blockedReasons.push("Brevo account credits could not be verified. New submissions are paused.");
+        else if (state.providerQuota?.stale) blockedReasons.push("The Brevo quota snapshot is stale. New submissions are paused until it refreshes.");
+        else if (state.providerQuota && state.providerQuota.remainingCredits === 0) blockedReasons.push("Brevo reports no remaining send credits.");
+        $("preview-blocked").textContent = blockedReasons.join(" ");
         $("preview-from").textContent = preview.sender.displayName + " <" + preview.sender.email + ">";
         $("preview-reply-to").textContent = preview.replyToEmail;
         $("preview-count").textContent = String(preview.recipientCount);
@@ -308,7 +322,19 @@
           : preview.unsubscribeNote;
         $("preview-subject").textContent = preview.subject;
         $("preview-body").textContent = preview.bodyText;
-        $("preview-limit-note").textContent = preview.sendingLimitNote;
+        const quota = state.providerQuota;
+        const limitNotes = [preview.sendingLimitNote].filter(Boolean);
+        if (quota) {
+          const providerLimit = quota.dailyLimit === null ? "Provider credits available: " + quota.remainingCredits + "." : "Brevo " + quota.planLabel + " plan: " + quota.remainingCredits + " of " + quota.dailyLimit + " daily sends remain.";
+          limitNotes.push(providerLimit);
+          const warningThreshold = quota.dailyLimit === null ? Math.max(10, Math.ceil(quota.remainingCredits * 0.1)) : Math.max(10, Math.ceil(quota.dailyLimit * 0.1));
+          if (quota.remainingCredits <= warningThreshold) limitNotes.push("You are approaching the provider allowance.");
+          if (preview.recipientCount > quota.remainingCredits) limitNotes.push("This batch exceeds current provider credits by " + (preview.recipientCount - quota.remainingCredits) + "; excess recipients will be marked Not sent.");
+          if (quota.stale) limitNotes.push("This snapshot is stale; sending is paused.");
+        } else {
+          limitNotes.push("Current provider credits are unavailable; sending is paused.");
+        }
+        $("preview-limit-note").textContent = limitNotes.join(" ");
         $("preview-panel").scrollIntoView({ behavior: "smooth", block: "start" });
       } catch (error) {
         setMessage("compose-message", error.message);
