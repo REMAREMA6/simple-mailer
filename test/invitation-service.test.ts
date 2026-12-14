@@ -14,12 +14,13 @@ type InvitationRow = {
 
 function fakePool() {
   const invitations: InvitationRow[] = [];
-  let account: { email: string; passwordHash: string } | null = null;
+  const accounts: Array<{ id: string; email: string; passwordHash: string; displayName: string }> = [];
   let nextId = 1;
 
   const query = async (sql: string, params: unknown[] = []) => {
-    if (sql.includes("SELECT count(*)::int AS count FROM app_account")) {
-      return { rows: [{ count: account ? 1 : 0 }], rowCount: 1 };
+    if (sql.includes("SELECT id FROM app_account WHERE email_normalized = $1")) {
+      const found = accounts.find((item) => item.email.trim().toLowerCase() === String(params[0]).trim().toLowerCase());
+      return { rows: found ? [{ id: found.id }] : [], rowCount: found ? 1 : 0 };
     }
     if (sql.includes("UPDATE account_signup_invitations") && sql.includes("SET revoked_at = now()")) {
       for (const row of invitations) {
@@ -44,8 +45,14 @@ function fakePool() {
       return { rows: row ? [row] : [], rowCount: row ? 1 : 0 };
     }
     if (sql.includes("INSERT INTO app_account")) {
-      account = { email: String(params[0]), passwordHash: String(params[1]) };
-      return { rows: [{ id: "account-1" }], rowCount: 1 };
+      const account = {
+        id: "account-" + (accounts.length + 1),
+        email: String(params[0]),
+        passwordHash: String(params[1]),
+        displayName: String(params[2])
+      };
+      accounts.push(account);
+      return { rows: [{ id: account.id }], rowCount: 1 };
     }
     if (sql.includes("UPDATE account_signup_invitations SET consumed_at = now()")) {
       const row = invitations.find((item) => item.id === params[0]);
@@ -67,7 +74,7 @@ function fakePool() {
   return {
     pool,
     invitations,
-    get account() { return account; }
+    get accounts() { return accounts; }
   };
 }
 
@@ -82,13 +89,13 @@ test("invitation stores only a token hash and can be redeemed once", async () =>
   assert.notEqual(db.invitations[0]?.token_hash, created.token);
   assert.equal(db.invitations[0]?.token_hash.length, 64);
 
-  await service.redeem(created.token, "TEST.CLIENT@example.test", "a-strong-test-password");
+  await service.redeem(created.token, "TEST.CLIENT@example.test", "a-strong-test-password", "Test Client");
   assert.equal(db.account?.email, "test.client@example.test");
   assert.match(db.account?.passwordHash ?? "", /^\$argon2id\$/);
   assert.ok(db.invitations[0]?.consumed_at);
 
   await assert.rejects(
-    service.redeem(created.token, "test.client@example.test", "a-strong-test-password"),
+    service.redeem(created.token, "test.client@example.test", "a-strong-test-password", "Test Client"),
     (error: unknown) => error instanceof InvitationError && error.code === "used"
   );
 });
@@ -99,11 +106,11 @@ test("email mismatch does not consume the invitation", async () => {
   const created = await service.create("client@example.test", "REMAREMA");
 
   await assert.rejects(
-    service.redeem(created.token, "someone-else@example.test", "a-strong-test-password"),
+    service.redeem(created.token, "someone-else@example.test", "a-strong-test-password", "Someone Else"),
     (error: unknown) => error instanceof InvitationError && error.code === "email_mismatch"
   );
   assert.equal(db.invitations[0]?.consumed_at, null);
-  assert.equal(db.account, null);
+  assert.equal(db.accounts.length, 0);
 });
 
 test("expired invitation is rejected without creating an account", async () => {
@@ -115,14 +122,14 @@ test("expired invitation is rejected without creating an account", async () => {
   row.expires_at = new Date(Date.now() - 1000);
 
   await assert.rejects(
-    service.redeem(created.token, "client@example.test", "a-strong-test-password"),
+    service.redeem(created.token, "client@example.test", "a-strong-test-password", "Client Name"),
     (error: unknown) => error instanceof InvitationError && error.code === "expired"
   );
   assert.equal(row.consumed_at, null);
   assert.equal(db.account, null);
 });
 
-test("invitation creation is blocked after the client account exists", async () => {
+test("multiple invited clients can create separate Simple Mailer accounts", async () => {
   const db = fakePool();
   const service = new InvitationService(db.pool);
   const created = await service.create("client@example.test", "REMAREMA");
