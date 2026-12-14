@@ -104,11 +104,41 @@ export class DurableBulkExecutionService {
     let processed = 0;
     let stopReason: BulkExecutionResult["stopReason"] = "idle";
     const dailyLimit = await this.resolveDailyLimit();
+    const rotatingProvider = this.provider as SubmissionProvider & {
+      getQuotaScopes?: () => Promise<string[]>;
+      selectQuotaScope?: (scope: string) => void;
+    };
+    const quotaScopes = rotatingProvider.getQuotaScopes
+      ? await rotatingProvider.getQuotaScopes()
+      : null;
 
     while (processed < batchLimit) {
-      const claim = await this.operations.claimNextAttempt(
-        operationId, workerId, dailyLimit, this.leaseSeconds, this.quotaScope
-      );
+      let claim: Awaited<ReturnType<PostgresSendOperationRepository["claimNextAttempt"]>>;
+      if (quotaScopes && rotatingProvider.selectQuotaScope) {
+        let lastKind: "idle" | "quota_exhausted" | "cancelled" | "unknown_reconciliation_required" | "suppressed" = "idle";
+        let claimed = false;
+        for (const scope of quotaScopes) {
+          const candidate = await this.operations.claimNextAttempt(
+            operationId, workerId, dailyLimit, this.leaseSeconds, scope
+          );
+          if (candidate.kind === "claimed") {
+            rotatingProvider.selectQuotaScope(scope);
+            claim = candidate;
+            claimed = true;
+            break;
+          }
+          lastKind = candidate.kind;
+          if (candidate.kind !== "quota_exhausted" && candidate.kind !== "idle") break;
+        }
+        if (!claimed) {
+          stopReason = lastKind;
+          break;
+        }
+      } else {
+        claim = await this.operations.claimNextAttempt(
+          operationId, workerId, dailyLimit, this.leaseSeconds, this.quotaScope
+        );
+      }
       if (claim.kind !== "claimed") {
         stopReason = claim.kind;
         break;
