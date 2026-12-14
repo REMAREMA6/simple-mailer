@@ -157,12 +157,18 @@
   </main>
 
   <script>
+    const ssrNode = document.getElementById("ssr-state");
+    const ssrState = ssrNode ? JSON.parse(ssrNode.textContent || "{}") : {};
     const state = {
       mode: "individual",
       sender: null,
       groups: [],
       drafts: [],
       templates: [],
+      hasInitialContext: Object.prototype.hasOwnProperty.call(ssrState, "context"),
+      initialContext: ssrState.context,
+      initialDrafts: Array.isArray(ssrState.drafts) ? ssrState.drafts : null,
+      initialTemplates: Array.isArray(ssrState.templates) ? ssrState.templates : null,
       draftId: null,
       templateEditingId: null,
       preview: null
@@ -241,7 +247,9 @@
     }
 
     async function loadContext() {
-      const context = await api("/api/composition/context");
+      const context = state.hasInitialContext ? state.initialContext : await api("/api/composition/context");
+      state.hasInitialContext = false;
+      state.initialContext = null;
       state.sender = context.sender;
       state.groups = context.groups;
       const ready = context.sender.verification_status === "verified"
@@ -366,7 +374,10 @@
     });
 
     async function loadDrafts() {
-      state.drafts = await api("/api/drafts");
+      if (state.initialDrafts !== null) {
+        state.drafts = state.initialDrafts;
+        state.initialDrafts = null;
+      } else state.drafts = await api("/api/drafts");
       const list = $("draft-list");
       list.replaceChildren();
       if (!state.drafts.length) {
@@ -475,7 +486,10 @@
     }
 
     async function loadTemplates() {
-      state.templates = await api("/api/templates");
+      if (state.initialTemplates !== null) {
+        state.templates = state.initialTemplates;
+        state.initialTemplates = null;
+      } else state.templates = await api("/api/templates");
       renderTemplates();
     }
 
