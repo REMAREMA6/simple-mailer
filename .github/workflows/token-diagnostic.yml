@@ -1,0 +1,14 @@
+name: GitHub Token Diagnostic
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  token-diagnostic:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm dispatch
+        run: echo "GitHub Actions workflow_dispatch permission verified."
