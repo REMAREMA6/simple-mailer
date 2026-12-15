@@ -37,14 +37,14 @@ jobs:
           message = EmailMessage()
           message["From"] = sender
           message["To"] = recipient
-          message["Subject"] = "Simple Mailer live UI send test"
+          message["Subject"] = "Simple Mailer — final SMTP confirmation"
           message["Date"] = formatdate(localtime=True)
           message["Message-ID"] = make_msgid()
-          message.set_content("""This is a real end-to-end test of Simple Mailer.
+          message.set_content("""This is the final SMTP transport confirmation for the Simple Mailer update.
 
-          The message was composed in the live website, reviewed, and sent using the Send button.
+          This message was sent directly by the GitHub Actions test runner through Gmail SMTP. It confirms Gmail accepted the message for this recipient; it does not confirm inbox placement.
 
-          No action is required; this confirms the live send flow.
+          No action is required.
           """)
 
           context = ssl.create_default_context()
@@ -66,6 +66,6 @@ jobs:
           print("message_id=" + message["Message-ID"])
           print("transport=smtp.gmail.com:587 STARTTLS")
           print("sender=GitHub Actions runner; Simple Mailer app bypassed")
-          print("body_variant=original_simple_mailer_live_ui_test")
-          print("send_attempt=repeat_2026-12-15")
+          print("body_variant=final_smtp_transport_confirmation")
+          print("send_attempt=final_confirmation_2026-12-15")
           PY
