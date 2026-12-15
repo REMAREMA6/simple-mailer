@@ -45,7 +45,18 @@ try {
   await page.locator("#password").fill(appPassword);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((url) => url.pathname === "/", { timeout: 45000 });
-  await page.getByRole("heading", { name: "Home" }).waitFor({ state: "visible" });
+  await page.waitForLoadState("domcontentloaded");
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  const afterLoginUrl = page.url();
+  const afterLoginBody = (await page.locator("body").innerText().catch(() => "")).slice(0, 500);
+  const authCookies = await page.context().cookies(baseUrl);
+  const hasSessionCookie = authCookies.some((cookie) => cookie.name === "simple_mailer_session");
+  const sessionResponse = await page.context().request.get(baseUrl + "/auth/session");
+  const sessionBody = (await sessionResponse.text()).slice(0, 300);
+  console.log("LOGIN_DIAGNOSTICS url=" + afterLoginUrl + " sessionCookie=" + hasSessionCookie + " sessionHTTP=" + sessionResponse.status() + " sessionBody=" + sessionBody + " pageBody=" + afterLoginBody.replace(/\s+/g, " "));
+  await page.screenshot({ path: "artifacts/after-login.png", fullPage: true });
+  assert.equal(sessionResponse.status(), 200, "The app did not retain the login session.");
+  await page.getByRole("heading", { name: "Home" }).waitFor({ state: "visible", timeout: 10000 });
 
   await page.getByRole("link", { name: "Compose" }).click();
   await page.waitForURL((url) => url.pathname === "/compose", { timeout: 30000 });
