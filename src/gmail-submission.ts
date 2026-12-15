@@ -103,7 +103,7 @@ export class GmailSubmissionService {
           to: recipient.email,
           subject: input.subject,
           text: input.textContent,
-          html: input.htmlContent
+          ...(input.htmlContent ? { html: input.htmlContent } : {})
         });
         results.push({
           recipient: recipient.email,
