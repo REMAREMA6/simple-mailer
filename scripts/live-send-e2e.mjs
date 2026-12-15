@@ -56,7 +56,7 @@ try {
   console.log("LOGIN_DIAGNOSTICS url=" + afterLoginUrl + " sessionCookie=" + hasSessionCookie + " sessionHTTP=" + sessionResponse.status() + " sessionBody=" + sessionBody + " pageBody=" + afterLoginBody.replace(/\s+/g, " "));
   await page.screenshot({ path: "artifacts/after-login.png", fullPage: true });
   assert.equal(sessionResponse.status(), 200, "The app did not retain the login session.");
-  await page.getByRole("heading", { name: "Home" }).waitFor({ state: "visible", timeout: 10000 });
+  await page.getByRole("link", { name: "Compose" }).waitFor({ state: "visible", timeout: 10000 });
 
   await page.getByRole("link", { name: "Compose" }).click();
   await page.waitForURL((url) => url.pathname === "/compose", { timeout: 30000 });
