@@ -37,13 +37,16 @@ jobs:
           message = EmailMessage()
           message["From"] = sender
           message["To"] = recipient
-          message["Subject"] = "Direct GitHub Actions Gmail SMTP test"
+          message["Subject"] = "Introduction and Opportunity to Connect"
           message["Date"] = formatdate(localtime=True)
           message["Message-ID"] = make_msgid()
           message.set_content(
-              "This email was sent directly by a GitHub Actions runner using Gmail SMTP.\\n\\n"
-              "The Simple Mailer website, its login screen, and its send API were not used.\\n"
-              "This confirms the GitHub Actions runner can authenticate to Gmail and submit an email.\\n"
+              "Hi,\\n\\n"
+              "I hope you're doing well.\\n\\n"
+              "I'm reaching out to introduce myself and open a line of communication. I'd be happy to connect and discuss any opportunities to work together.\\n\\n"
+              "Looking forward to hearing from you.\\n\\n"
+              "Best regards\\n\\n"
+              "Unsubscribe: https://simple-mailer-vercel.vercel.app/unsubscribe/U6KthomemmLZ11aLqe_wZCBPfp-gYIx3M5_Ow-ap_ks\\n"
           )
 
           context = ssl.create_default_context()
