@@ -47,7 +47,7 @@ try {
   await page.waitForFunction(() => {
     const status = document.querySelector("#preview-status")?.textContent?.trim();
     return status && status !== "Loading" && status !== "Checking";
-  }, { timeout: 30000 });
+  }, null, { timeout: 30000 });
   const previewStatus = (await page.locator("#preview-status").innerText()).trim();
   const previewRecipient = (await page.locator("#preview-recipients").innerText()).trim();
   const blockedReason = (await page.locator("#preview-blocked").innerText()).trim();
@@ -60,7 +60,7 @@ try {
   await page.waitForFunction(() => {
     const title = document.querySelector("#send-progress-title")?.textContent?.trim() || "";
     return ["Sending complete", "Completed with exceptions", "Sending failed"].includes(title);
-  }, { timeout: 240000 });
+  }, null, { timeout: 240000 });
   await page.screenshot({ path: "artifacts/send-result.png", fullPage: true });
 
   const resultTitle = (await page.locator("#send-progress-title").innerText()).trim();
@@ -71,7 +71,16 @@ try {
   assert.match(resultStats, /^1 accepted\s*·/, `Provider did not accept the message: ${resultStats}`);
   assert.match(resultStats, /0 failed\s*·/);
   assert.match(resultStats, /0 unknown\s*·/);
-  console.log(`LIVE_SEND_ACCEPTED recipient=${recipient} subject="${subject}" stats="${resultStats}"`);
+  const operationId = await page.evaluate(() => localStorage.getItem("simple-mailer:compose-operation:v1"));
+  assert.ok(operationId, "The browser did not retain the created operation ID.");
+  const operationResponse = await page.context().request.get(baseUrl + "/api/send-operations/" + encodeURIComponent(operationId));
+  assert.equal(operationResponse.status(), 200, "The saved operation could not be read back from the app.");
+  const operation = await operationResponse.json();
+  assert.equal(operation.status, "completed");
+  assert.equal(operation.recipients?.length, 1);
+  assert.equal(operation.recipients[0].email.toLowerCase(), recipient);
+  assert.equal(operation.recipients[0].status, "accepted");
+  console.log("LIVE_SEND_ACCEPTED recipient=" + recipient + " operation=" + operationId + " providerMessageId=" + (operation.recipients[0].providerMessageId || "unavailable") + " stats=" + resultStats);
   console.log("Screenshots saved: artifacts/compose.png, artifacts/review.png, artifacts/send-result.png");
 } finally {
   await browser.close();
