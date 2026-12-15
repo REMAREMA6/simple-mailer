@@ -26,7 +26,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The one-time browser acceptance run is gated in the default-branch workflow.
+  # Final browser pass verifies the already-accepted operation without resending it.
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 20
