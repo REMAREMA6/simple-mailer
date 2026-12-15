@@ -30,9 +30,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22.19.0"
-          cache: npm
-      - name: Install sender dependency
-        run: npm ci --omit=dev --no-audit --no-fund
+      - name: Install sender dependency (repository has no lockfile)
+        run: npm install --omit=dev --no-audit --no-fund --no-package-lock
       - name: Send the site-prepared batch
         env:
           BATCH_ID: ${{ inputs.batch_id }}
@@ -42,9 +41,10 @@ jobs:
         if: always()
         env:
           BATCH_ID: ${{ inputs.batch_id }}
-          RUNNER_AUTH_TOKEN: ${{ env.RUNNER_SESSION_TOKEN || inputs.batch_token }}
+          BATCH_TOKEN: ${{ inputs.batch_token }}
         run: |
+          AUTH_TOKEN="${RUNNER_SESSION_TOKEN:-$BATCH_TOKEN}"
           curl --silent --show-error --request POST \
             "https://simple-mailer-vercel-git-vercel-rema6rema6.vercel.app/api/internal/github-runner/batches/$BATCH_ID/fail" \
-            --header "Authorization: Bearer $RUNNER_AUTH_TOKEN" \
+            --header "Authorization: Bearer $AUTH_TOKEN" \
             --output /dev/null
