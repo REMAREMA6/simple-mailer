@@ -73,7 +73,7 @@
       return;
     }
     running = true;
-    show("Checking for saved work…");
+    show("Checking message status…");
     void run();
   }
 
