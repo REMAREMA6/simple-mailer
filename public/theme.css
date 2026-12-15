@@ -331,3 +331,13 @@ body.signin .signin-art small { display: block; margin-top: 8px; font-size: .66r
   body.signin main { padding: 0; }
   body.signin .signin-form { padding: 28px 22px; }
 }
+
+
+/* Clear, calm feedback while an email is being submitted. */
+.send-feedback { color: var(--muted); }
+.send-feedback.is-success { color: var(--ok); }
+.send-feedback.is-error { color: var(--danger); }
+.send-spinner { display: inline-block; width: 18px; height: 18px; flex: none; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: -4px; animation: send-spin .75s linear infinite; }
+.send-spinner-small { width: 14px; height: 14px; margin-right: 7px; vertical-align: -2px; }
+@keyframes send-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .send-spinner { animation-duration: 2s; } }
