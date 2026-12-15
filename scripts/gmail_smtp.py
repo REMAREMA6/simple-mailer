@@ -54,6 +54,8 @@ def main():
         message["Subject"] = payload["subject"]
         message["Message-ID"] = make_msgid()
         message.set_content(payload["text"])
+        if payload.get("html"):
+            message.add_alternative(payload["html"], subtype="html")
         refused = server.send_message(message)
         if refused:
             raise RuntimeError("Gmail refused the recipient.")
