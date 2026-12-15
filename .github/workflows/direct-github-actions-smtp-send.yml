@@ -66,5 +66,6 @@ jobs:
           print("message_id=" + message["Message-ID"])
           print("transport=smtp.gmail.com:587 STARTTLS")
           print("sender=GitHub Actions runner; Simple Mailer app bypassed")
-          print("body_variant=revised_personal_introduction")
+          print("body_variant=original_simple_mailer_live_ui_test")
+          print("send_attempt=repeat_2026-12-15")
           PY
