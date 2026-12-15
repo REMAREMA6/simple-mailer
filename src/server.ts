@@ -520,13 +520,19 @@ export function buildServer(options: {
   });
 
   app.post<{ Params: { id: string } }>("/api/internal/github-runner/batches/:id/claim", async (request, reply) => {
-    if (!options.runnerBatches) return reply.code(503).send({ error: "GitHub sender hand-off is unavailable." });
+    if (!options.runnerBatches || !options.accountContext) return reply.code(503).send({ error: "GitHub sender hand-off is unavailable." });
     const authorization = request.headers.authorization ?? "";
     const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
     try {
-      const payload = await options.runnerBatches.claim(request.params.id, token);
-      return reply.header("Cache-Control", "no-store").send(payload);
-    } catch {
+      const accountId = await options.runnerBatches.getBatchAccountId(request.params.id, token);
+      if (!accountId) return reply.code(401).send({ error: "Invalid or expired batch hand-off." });
+      return await options.accountContext.run(async () => {
+        options.accountContext!.setAccountId(accountId);
+        const payload = await options.runnerBatches!.claim(request.params.id, token);
+        return reply.header("Cache-Control", "no-store").send(payload);
+      });
+    } catch (error) {
+      request.log.error({ err: error }, "GitHub sender batch claim failed.");
       return reply.code(401).send({ error: "Invalid or expired batch hand-off." });
     }
   });
