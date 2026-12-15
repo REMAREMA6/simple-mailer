@@ -1,0 +1,67 @@
+name: Direct GitHub Actions Gmail SMTP send
+
+on:
+  push:
+    branches: [vercel]
+    paths:
+      - ".github/workflows/direct-github-actions-smtp-send.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send-directly:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[direct-smtp-send]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      APP_EMAIL: ${{ secrets.APP_EMAIL }}
+      APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+      TEST_RECIPIENT: mifedike@gmail.com
+    steps:
+      - name: Send directly through Gmail SMTP from this GitHub Actions runner
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, smtplib, ssl, sys, uuid
+          from email.message import EmailMessage
+          from email.utils import formatdate, make_msgid
+
+          sender = os.environ.get("APP_EMAIL", "").strip()
+          password = os.environ.get("APP_PASSWORD", "").replace(" ", "")
+          recipient = os.environ["TEST_RECIPIENT"]
+
+          if not sender or not password:
+              print("ERROR: APP_EMAIL or APP_PASSWORD repository secret is missing.", file=sys.stderr)
+              sys.exit(1)
+
+          message = EmailMessage()
+          message["From"] = sender
+          message["To"] = recipient
+          message["Subject"] = "Direct GitHub Actions Gmail SMTP test"
+          message["Date"] = formatdate(localtime=True)
+          message["Message-ID"] = make_msgid()
+          message.set_content(
+              "This email was sent directly by a GitHub Actions runner using Gmail SMTP.\n\n"
+              "The Simple Mailer website, its login screen, and its send API were not used.\n"
+              "This confirms the GitHub Actions runner can authenticate to Gmail and submit an email.\n"
+          )
+
+          context = ssl.create_default_context()
+          with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=context, timeout=30) as smtp:
+              smtp.login(sender, password)
+              refused = smtp.send_message(message)
+
+          if refused:
+              print("ERROR: Gmail refused recipient(s):", ", ".join(refused.keys()), file=sys.stderr)
+              sys.exit(1)
+
+          print("DIRECT_GITHUB_ACTIONS_SMTP_ACCEPTED")
+          print("from=" + sender)
+          print("to=" + recipient)
+          print("subject=" + message["Subject"])
+          print("message_id=" + message["Message-ID"])
+          print("transport=smtp.gmail.com:465")
+          print("sender=GitHub Actions runner; Simple Mailer app bypassed")
+          PY
