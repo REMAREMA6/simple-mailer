@@ -48,4 +48,5 @@ test("failed GitHub workflow dispatch releases claimed recipients and quota", as
   assert.ok(statements.some((sql) => /UPDATE recipient_attempts[\s\S]*status = 'queued'/.test(sql)));
   assert.ok(statements.some((sql) => /DELETE FROM send_quota_reservations/.test(sql)));
   assert.ok(statements.some((sql) => /UPDATE github_runner_batches[\s\S]*status = 'failed'/.test(sql)));
+  assert.ok(statements.some((sql) => sql.includes("dispatch_token_expires_at <= now()") && sql.includes("claimed_at IS NULL")));
 });
