@@ -1,4 +1,4 @@
-name: Verify accepted email in Send History (one-time evidence)
+name: Verify accepted email in Send History (pinned app build) (one-time evidence)
 
 on:
   push:
