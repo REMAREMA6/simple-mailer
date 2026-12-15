@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 
 const baseUrl = (process.env.BASE_URL || "").replace(/\/$/, "");
 const appEmail = process.env.APP_EMAIL || "";
@@ -23,6 +23,32 @@ assert.ok(expectedDeploySha, "EXPECTED_DEPLOY_SHA was not supplied.");
 await mkdir("artifacts", { recursive: true });
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+const diagnostics = [];
+const record = (event, details = {}) => {
+  const entry = { at: new Date().toISOString(), event, ...details };
+  diagnostics.push(entry);
+  console.log("E2E_DIAGNOSTIC " + JSON.stringify(entry));
+};
+page.on("console", (message) => {
+  if (message.type() === "error") record("browser_console_error", { message: message.text() });
+});
+page.on("pageerror", (error) => record("browser_page_error", { message: error.message }));
+page.on("requestfailed", (request) => record("request_failed", {
+  method: request.method(), url: request.url(), error: request.failure()?.errorText || "unknown"
+}));
+page.on("response", async (response) => {
+  const url = new URL(response.url());
+  if (url.pathname.startsWith("/api/") && (
+    url.pathname.includes("send-operations") || url.pathname.includes("github-runner")
+  )) {
+    let responseBody = "";
+    try { responseBody = (await response.text()).slice(0, 4000); } catch {}
+    record("api_response", {
+      method: response.request().method(), path: url.pathname,
+      status: response.status(), body: responseBody
+    });
+  }
+});
 
 try {
   let deploymentReady = false;
@@ -84,29 +110,59 @@ try {
   const sendButton = page.locator("#send-emails");
   await sendButton.waitFor({ state: "visible" });
   assert.equal(await sendButton.isEnabled(), true, "The final Send button is disabled.");
-  await sendButton.click();
 
-  await page.waitForFunction(() => /Saved operation [0-9a-f-]{36}/i.test(
-    document.querySelector("#send-progress-summary")?.textContent || ""
-  ), { timeout: 45000 });
-  const summary = await page.locator("#send-progress-summary").innerText();
-  const operationId = summary.match(/Saved operation ([0-9a-f-]{36})/i)?.[1];
-  assert.ok(operationId, "The website did not return a saved send operation ID.");
+  // The app's real contract is the POST /api/send-operations JSON response.
+  // Its UI summary intentionally does not print the operation UUID.
+  const sendResponsePromise = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === "/api/send-operations" &&
+    response.request().method() === "POST", { timeout: 60000 });
+  record("send_button_click", { recipient: recipientEmail, subject });
+  await sendButton.click();
+  const sendResponse = await sendResponsePromise;
+  const sendPayloadText = await sendResponse.text();
+  let sendPayload;
+  try { sendPayload = JSON.parse(sendPayloadText); } catch {
+    throw new Error("POST /api/send-operations returned non-JSON: " + sendPayloadText.slice(0, 1000));
+  }
+  record("send_api_result", { httpStatus: sendResponse.status(), payload: sendPayload });
+  assert.equal(sendResponse.status(), 202,
+    "The app did not queue the send operation: HTTP " + sendResponse.status() + " " + JSON.stringify(sendPayload));
+  const operationId = sendPayload.operationId;
+  assert.match(operationId || "", /^[0-9a-f-]{36}$/i, "The app did not return a valid operationId.");
+  assert.equal(sendPayload.dispatch, "queued", "The app did not confirm that its GitHub runner was queued.");
+  await page.locator("#send-progress-panel").waitFor({ state: "visible", timeout: 15000 });
+  record("ui_progress_after_send", {
+    summary: await page.locator("#send-progress-summary").innerText().catch(() => ""),
+    result: await page.locator("#send-result").innerText().catch(() => "")
+  });
 
   let finalOperation;
   let accepted = false;
+  let previousState = "";
   for (let attempt = 0; attempt < 60; attempt += 1) {
     const response = await page.request.get(baseUrl + "/api/send-operations/" + operationId);
-    assert.equal(response.status(), 200, "The saved operation status could not be read.");
-    const payload = await response.json();
-    finalOperation = payload.operation ?? payload;
+    const responseText = await response.text();
+    assert.equal(response.status(), 200, "Operation status endpoint failed: HTTP " + response.status() + " " + responseText.slice(0, 1000));
+    finalOperation = JSON.parse(responseText);
     const recipient = finalOperation.recipients?.find((item) => item.email?.toLowerCase() === recipientEmail.toLowerCase());
+    const state = JSON.stringify({
+      operationStatus: finalOperation.status,
+      recipientStatus: recipient?.status ?? "missing",
+      providerMessageId: recipient?.providerMessageId ?? null,
+      failureReason: recipient?.failureReason ?? null,
+      progress: finalOperation.progress ?? {}
+    });
+    if (state !== previousState) {
+      record("persisted_operation_state", { operationId, ...JSON.parse(state) });
+      previousState = state;
+      await writeFile("artifacts/operation-latest.json", JSON.stringify(finalOperation, null, 2));
+    }
     if (recipient?.status === "accepted") {
       accepted = true;
       if (finalOperation.status === "completed") break;
     }
     if (recipient && ["failed", "unknown", "not_attempted", "bounced"].includes(recipient.status)) {
-      throw new Error("The recipient reached terminal status " + recipient.status + ": " + (recipient.failureReason || "no provider reason"));
+      throw new Error("Persisted recipient status is " + recipient.status + ": " + (recipient.failureReason || "no provider reason"));
     }
     await new Promise((resolve) => setTimeout(resolve, 5000));
   }
@@ -131,5 +187,9 @@ try {
     providerMessageId: acceptedRecipient.providerMessageId || "unavailable"
   }));
 } finally {
+  await writeFile("artifacts/e2e-diagnostics.json", JSON.stringify(diagnostics, null, 2));
+  if (process.exitCode) {
+    await page.screenshot({ path: "artifacts/failure-state.png", fullPage: true }).catch(() => {});
+  }
   await browser.close();
 }
