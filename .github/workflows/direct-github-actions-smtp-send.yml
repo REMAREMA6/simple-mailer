@@ -19,7 +19,7 @@ jobs:
       GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
       TEST_RECIPIENT: mifedike@gmail.com
     steps:
-      - name: Send revised introduction email directly through Gmail SMTP
+      - name: Send email with Direct GitHub Actions Gmail SMTP test subject
         shell: bash
         run: |
           python3 - <<'PY'
@@ -37,7 +37,7 @@ jobs:
           message = EmailMessage()
           message["From"] = sender
           message["To"] = recipient
-          message["Subject"] = "A quick introduction"
+          message["Subject"] = "Direct GitHub Actions Gmail SMTP test"
           message["Date"] = formatdate(localtime=True)
           message["Message-ID"] = make_msgid()
           message.set_content("""Hi,
