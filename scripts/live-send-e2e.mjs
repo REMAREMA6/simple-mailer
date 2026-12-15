@@ -18,12 +18,27 @@ const body = [
 assert.ok(baseUrl.startsWith("https://"), "BASE_URL must be an HTTPS deployment URL.");
 assert.ok(appEmail, "APP_EMAIL repository secret is missing.");
 assert.ok(appPassword, "APP_PASSWORD repository secret is missing.");
+const expectedSha = process.env.EXPECTED_DEPLOY_SHA || "";
+assert.ok(expectedSha, "EXPECTED_DEPLOY_SHA was not supplied by the workflow run.");
 
 await mkdir("artifacts", { recursive: true });
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 
 try {
+  let deploymentReady = false;
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    try {
+      const healthResponse = await page.context().request.get(baseUrl + "/health", { timeout: 10000 });
+      if (healthResponse.status() === 200) {
+        const health = await healthResponse.json();
+        if (health.commit === expectedSha) { deploymentReady = true; break; }
+      }
+    } catch {}
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+  }
+  assert.equal(deploymentReady, true, "Vercel did not serve the exact GitHub-checked commit within five minutes.");
+
   const loginResponse = await page.goto(`${baseUrl}/login`, { waitUntil: "domcontentloaded", timeout: 60000 });
   assert.equal(loginResponse?.status(), 200, "The deployed login page did not return HTTP 200.");
   await page.locator("#email").fill(appEmail);
