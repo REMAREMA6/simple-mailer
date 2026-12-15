@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   browser-send:
-    if: github.event.workflow_run.head_sha == 'faeb8f4de9c54c02192d34b8e36884a29dc3f958' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'vercel'
+    if: github.event.workflow_run.head_sha == 'e2038f811d4d0b097a99f9e5b82f7e8179c60360' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'vercel'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
