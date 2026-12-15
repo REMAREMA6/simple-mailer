@@ -1,0 +1,40 @@
+name: Verify accepted email in Send History
+
+on:
+  push:
+    branches: [vercel]
+    paths:
+      - ".github/workflows/verify-existing-email.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  browser-evidence:
+    if: contains(github.event.head_commit.message, '[verify-existing-e8effa43]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BASE_URL: https://simple-mailer-vercel-git-vercel-rema6rema6.vercel.app
+      EXPECTED_DEPLOY_SHA: ${{ github.sha }}
+      APP_EMAIL: ${{ secrets.APP_EMAIL }}
+      APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.19.0"
+      - name: Install browser-test dependencies
+        run: npm install --include=dev --no-audit --no-fund --no-package-lock
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Verify the accepted operation through the website
+        run: node scripts/live-send-e2e.mjs
+      - name: Upload Send History screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: accepted-email-send-history
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 14
