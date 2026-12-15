@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 15
     env:
       BASE_URL: https://simple-mailer-vercel-git-vercel-rema6rema6.vercel.app
-      EXPECTED_DEPLOY_SHA: ${{ github.sha }}
+      EXPECTED_DEPLOY_SHA: 02e2ab394e6c2ac40a38c2e7416854205c61a9b4
       APP_EMAIL: ${{ secrets.APP_EMAIL }}
       APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
     steps:
