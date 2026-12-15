@@ -41,18 +41,18 @@
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Queue resume failed.");
       if (result.blocked) {
-        show("Processing paused: an operation needs review or quota availability. Check send history.");
+        show("Sending is paused while we check an account limit or message status. Check send history for details.");
         running = false;
         restartRequested = false;
         return;
       }
       if (result.shouldContinue) {
-        show("Processing saved work. Keep this app open; closing the browser pauses processing. Reopen the app to resume.");
+        show("Sending your messages… Keep this page open while sending is in progress.");
         schedule(1200);
         return;
       }
       if (result.hasPending) {
-        show("Saved work is waiting for a safe retry. It will resume when this app is active again.");
+        show("Your messages are waiting to retry. They will resume when the app is active again.");
       } else {
         banner.hidden = true;
       }
@@ -62,7 +62,7 @@
         schedule(0);
       }
     } catch {
-      show("Reconnecting to Simple Mailer. Your saved work remains in Neon and will resume when the app reconnects.");
+      show("Reconnecting to Simple Mailer. Your messages are safe; we’ll resume when the app reconnects.");
       schedule(5000);
     }
   }
