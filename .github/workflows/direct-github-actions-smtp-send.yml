@@ -24,14 +24,13 @@ jobs:
         shell: bash
         run: |
           python3 - <<'PY'
-          import os, smtplib, ssl, sys, uuid
+          import os, smtplib, ssl, sys
           from email.message import EmailMessage
           from email.utils import formatdate, make_msgid
 
           sender = os.environ.get("APP_EMAIL", "").strip()
           password = os.environ.get("APP_PASSWORD", "").replace(" ", "")
           recipient = os.environ["TEST_RECIPIENT"]
-
           if not sender or not password:
               print("ERROR: APP_EMAIL or APP_PASSWORD repository secret is missing.", file=sys.stderr)
               sys.exit(1)
@@ -49,7 +48,10 @@ jobs:
           )
 
           context = ssl.create_default_context()
-          with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=context, timeout=30) as smtp:
+          with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as smtp:
+              smtp.ehlo()
+              smtp.starttls(context=context)
+              smtp.ehlo()
               smtp.login(sender, password)
               refused = smtp.send_message(message)
 
@@ -62,6 +64,6 @@ jobs:
           print("to=" + recipient)
           print("subject=" + message["Subject"])
           print("message_id=" + message["Message-ID"])
-          print("transport=smtp.gmail.com:465")
+          print("transport=smtp.gmail.com:587 STARTTLS")
           print("sender=GitHub Actions runner; Simple Mailer app bypassed")
           PY
