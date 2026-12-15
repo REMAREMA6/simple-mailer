@@ -85,7 +85,7 @@ export function buildServer(options: {
   publicDir?: string;
 }) {
   const isProduction = options.production ?? process.env.NODE_ENV === "production";
-  const app = Fastify({ logger: false, trustProxy: isProduction && process.env.VERCEL === "1" });
+  const app = Fastify({ logger: { level: isProduction ? "error" : "info" }, trustProxy: isProduction && process.env.VERCEL === "1" });
 
   app.register(cookie);
   app.addHook("onResponse", async () => {
