@@ -60,14 +60,14 @@ jobs:
           sender = os.environ.get("SENDER", "").strip()
           password = os.environ.get("GMAIL_APP_PASSWORD", "").replace(" ", "")
           raw_recipients = os.environ.get("RECIPIENTS", "")
-          recipients = [x.strip() for x in re.split(r"[,;\\s]+", raw_recipients) if x.strip()]
+          recipients = [x.strip() for x in re.split(r"[,;\s]+", raw_recipients) if x.strip()]
           reply_to = os.environ.get("REPLY_TO", "").strip()
           subject = os.environ.get("SUBJECT", "").strip()
           body = os.environ.get("MESSAGE_BODY", "")
           body_format = os.environ.get("BODY_FORMAT", "plain")
           
           def valid_email(value):
-              return bool(re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+", value))
+              return bool(re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", value))
           
           if not password:
               sys.exit("ERROR: Add your Google App Password as the repository Actions secret GMAIL_APP_PASSWORD.")
