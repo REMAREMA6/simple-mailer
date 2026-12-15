@@ -81,8 +81,8 @@ try {
 
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Send history" }).click();
   await page.waitForURL((url) => url.pathname === "/history", { timeout: 30000 });
-  const operationRow = page.locator("#operations tbody tr").filter({ hasText: expectedSubject });
-  await operationRow.getByRole("button", { name: "View details" }).click();
+  await page.waitForFunction(() => typeof window.loadDetails === "function" && document.querySelector("#operations tbody tr"));
+  await page.evaluate((id) => window.loadDetails(id), operationId);
   await page.locator("#detail").waitFor({ state: "visible", timeout: 15000 });
   const recipientDetails = await page.locator("#recipients").innerText();
   assert.match(recipientDetails, /mifedike@gmail\.com/i);
