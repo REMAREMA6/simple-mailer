@@ -159,7 +159,7 @@ export class DurableBulkExecutionService {
         const escapedBody = operation.body_snapshot.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\"/g, "&quot;").replace(/'/g, "&#39;");
         const escapedUnsubscribeUrl = unsubscribeUrl?.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
         const htmlContent = escapedBody.replace(/\r?\n/g, "<br>") + (escapedUnsubscribeUrl
-          ? `<p style="margin-top:24px;font-size:12px;color:#666"><a href="${escapedUnsubscribeUrl}" style="color:#555;text-decoration:underline">Unsubscribe</a></p>`
+          ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin-top:24px"><tr><td bgcolor="#374151" style="border-radius:6px"><a href="${escapedUnsubscribeUrl}" style="display:inline-block;padding:10px 18px;font-family:Arial,sans-serif;font-size:13px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:6px">Unsubscribe</a></td></tr></table>`
           : "");
         const textContent = operation.body_snapshot + (unsubscribeUrl ? `\n\nUnsubscribe: ${unsubscribeUrl}` : "");
         const results = await this.provider.submit({
