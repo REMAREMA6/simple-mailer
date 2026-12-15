@@ -26,6 +26,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The one-time browser acceptance run is gated in the default-branch workflow.
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 20
