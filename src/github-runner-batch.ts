@@ -93,7 +93,29 @@ export class GithubRunnerBatchService {
          VALUES ($1, $2, $3, $4, $5::uuid[], $6::jsonb, $7, now() + interval '10 minutes')`,
         [batchId, operationId, accountId, credential.id, attemptIds, JSON.stringify(payload), tokenHash(token)]
       );
-      await this.dispatch(batchId, token);
+      try {
+        await this.dispatch(batchId, token);
+      } catch (error) {
+        // GitHub rejected or could not accept the workflow dispatch. Nothing has
+        // reached SMTP, so release the leases and quota reservations for retry.
+        await this.db.query(
+          `UPDATE recipient_attempts
+           SET status = 'queued', lease_owner = NULL, lease_expires_at = NULL, updated_at = now()
+           WHERE id = ANY($1::uuid[]) AND status = 'submitting'`,
+          [attemptIds]
+        );
+        await this.db.query(
+          "DELETE FROM send_quota_reservations WHERE attempt_id = ANY($1::uuid[])",
+          [attemptIds]
+        );
+        await this.db.query(
+          `UPDATE github_runner_batches
+           SET status = 'failed', completed_at = now()
+           WHERE id = $1 AND status = 'dispatched'`,
+          [batchId]
+        );
+        throw error;
+      }
       return { batchId, recipientCount: messages.length };
     }
     return null;
@@ -130,7 +152,8 @@ export class GithubRunnerBatchService {
 
   async getBatchAccountId(batchId: string, sessionToken: string): Promise<string | null> {
     if (!/^[0-9a-f-]{36}$/i.test(batchId) || sessionToken.length < 32 || sessionToken.length > 256) return null;
-    const result = await this.db.query<{ account_id: string }>(
+    // Resolve the account before entering its scoped database context.
+    const result = await this.lookupDb.query<{ account_id: string }>(
       `SELECT account_id FROM github_runner_batches
        WHERE id = $1 AND (
          (session_token_hash = $2 AND status = 'claimed' AND session_token_expires_at > now())

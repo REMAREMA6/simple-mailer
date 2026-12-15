@@ -124,3 +124,52 @@ test("test-send API fails closed when quota-aware execution is not configured", 
     await app.close();
   }
 });
+
+
+test("GitHub runner claim establishes the account context before loading its credential", async () => {
+  const { AccountContext } = await import("../src/account-database.js");
+  const context = new AccountContext();
+  const batchId = randomUUID();
+  let claimed = false;
+  const runnerBatches = {
+    async getBatchAccountId(id: string, token: string) {
+      assert.equal(id, batchId);
+      assert.equal(token, "a".repeat(48));
+      return "account-id";
+    },
+    async claim(id: string, token: string) {
+      assert.equal(id, batchId);
+      assert.equal(token, "a".repeat(48));
+      assert.equal(context.current()?.accountId, "account-id");
+      claimed = true;
+      return {
+        batchId,
+        sessionToken: "b".repeat(48),
+        sender: { email: "sender@example.com", displayName: "Test", replyTo: "reply@example.com", appPassword: "not-returned-to-logs" },
+        messages: []
+      };
+    },
+    async report() { throw new Error("Not used."); },
+    async fail() { throw new Error("Not used."); }
+  };
+  const app = buildServer({
+    auth: authSession(),
+    accountContext: context,
+    runnerBatches: runnerBatches as never,
+    publicDir: path.resolve(process.cwd(), "public")
+  });
+
+  try {
+    await app.ready();
+    const response = await app.inject({
+      method: "POST",
+      url: `/api/internal/github-runner/batches/${batchId}/claim`,
+      headers: { authorization: `Bearer ${"a".repeat(48)}` }
+    });
+    assert.equal(response.statusCode, 200);
+    assert.equal(claimed, true);
+    assert.equal(JSON.parse(response.body).batchId, batchId);
+  } finally {
+    await app.close();
+  }
+});
