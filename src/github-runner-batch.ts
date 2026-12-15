@@ -41,6 +41,33 @@ export class GithubRunnerBatchService {
   ) {}
 
   async createAndDispatch(accountId: string, operationId: string): Promise<{ batchId: string; recipientCount: number } | null> {
+    // A dispatched batch that expired without being claimed cannot have reached SMTP.
+    // Expire it atomically, return its still-submitting attempts to the queue, and
+    // release their quota reservations so the existing operation can be resumed.
+    await this.db.query(
+      `WITH expired_batches AS (
+         UPDATE github_runner_batches
+         SET status = 'expired', completed_at = now()
+         WHERE account_id = $1 AND operation_id = $2 AND status = 'dispatched'
+           AND claimed_at IS NULL AND dispatch_token_expires_at <= now()
+         RETURNING attempt_ids
+       ),
+       requeued_attempts AS (
+         UPDATE recipient_attempts AS attempt
+         SET status = 'queued', lease_owner = NULL, lease_expires_at = NULL, updated_at = now()
+         FROM expired_batches
+         WHERE attempt.account_id = $1
+           AND attempt.id = ANY(expired_batches.attempt_ids)
+           AND attempt.status = 'submitting'
+         RETURNING attempt.id
+       )
+       DELETE FROM send_quota_reservations AS reservation
+       USING requeued_attempts
+       WHERE reservation.account_id = $1
+         AND reservation.attempt_id = requeued_attempts.id
+      `,
+      [accountId, operationId]
+    );
     const operation = await this.operations.getOperation(operationId);
     if (!operation || operation.cancelled_at) return null;
     const available = await this.credentials.list(accountId);
