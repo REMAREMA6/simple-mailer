@@ -37,21 +37,14 @@ jobs:
           message = EmailMessage()
           message["From"] = sender
           message["To"] = recipient
-          message["Subject"] = "Direct GitHub Actions Gmail SMTP test"
+          message["Subject"] = "Simple Mailer live UI send test"
           message["Date"] = formatdate(localtime=True)
           message["Message-ID"] = make_msgid()
-          message.set_content("""Hi,
+          message.set_content("""This is a real end-to-end test of Simple Mailer.
 
-          I came across your work and wanted to reach out.
+          The message was composed in the live website, reviewed, and sent using the Send button.
 
-          I'm Alex, and I work on building practical software solutions for businesses. I’m interested in learning more about what you're working on and exploring whether there's an opportunity for us to collaborate.
-
-          Would you be open to a brief conversation?
-
-          Best regards,
-          Alex
-
-          Unsubscribe: https://simple-mailer-vercel.vercel.app/unsubscribe/U6KthomemmLZ11aLqe_wZCBPfp-gYIx3M5_Ow-ap_ks
+          No action is required; this confirms the live send flow.
           """)
 
           context = ssl.create_default_context()
