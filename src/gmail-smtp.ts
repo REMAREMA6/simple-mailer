@@ -23,6 +23,7 @@ export interface GmailTransport {
     replyTo: string;
     subject: string;
     text: string;
+    html?: string;
   }): Promise<{ messageId: string; accepted?: unknown[] }>;
   close(): void;
 }
@@ -78,6 +79,7 @@ type PythonSmtpPayload = {
   replyTo: string;
   subject: string;
   text: string;
+  html?: string;
 };
 
 function runPythonSmtp(payload: PythonSmtpPayload): Promise<Record<string, unknown>> {
@@ -143,6 +145,7 @@ class PythonSmtpTransport implements GmailTransport {
     replyTo: string;
     subject: string;
     text: string;
+    html?: string;
   }): Promise<{ messageId: string; accepted?: unknown[] }> {
     const result = await runPythonSmtp({
       action: "send",
@@ -152,7 +155,8 @@ class PythonSmtpTransport implements GmailTransport {
       to: message.to,
       replyTo: message.replyTo,
       subject: message.subject,
-      text: message.text
+      text: message.text,
+      ...(message.html ? { html: message.html } : {})
     });
     if (result.accepted !== true || typeof result.messageId !== "string") {
       throw new Error("Gmail did not confirm acceptance of the message.");
