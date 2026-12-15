@@ -4,7 +4,7 @@ on:
   push:
     branches: [vercel]
     paths:
-      - ".github/workflows/live-compose-send.yml"
+      - ".github/workflows/live-compose-send.yml"\n      - "scripts/live-compose-send-e2e.mjs"
   workflow_dispatch:
 
 permissions:
