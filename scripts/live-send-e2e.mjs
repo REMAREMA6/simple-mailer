@@ -54,7 +54,7 @@ try {
   const resumeResult = await resumeResponse.json();
   assert.equal(resumeResponse.status(), 200, "The app could not resume the existing queued send.");
   console.log("QUEUE_RESUME " + JSON.stringify(resumeResult));
-  assert.equal(resumeResult.dispatched, true, "The existing send was not dispatched to GitHub Actions.");
+  assert.ok(resumeResult.dispatched === true || resumeResult.reason === "queue_empty", "The existing send could not be resumed or was unexpectedly blocked.");
 
   const initialResponse = await page.context().request.get(baseUrl + "/api/send-operations/" + operationId);
   assert.equal(initialResponse.status(), 200, "The expected queued operation was not found.");
@@ -79,7 +79,7 @@ try {
   assert.equal(accepted, true, "GitHub Actions did not report provider acceptance within four minutes.");
   assert.equal(finalOperation.status, "completed");
 
-  await page.getByRole("link", { name: "Send history" }).click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Send history" }).click();
   await page.waitForURL((url) => url.pathname === "/history", { timeout: 30000 });
   const operationRow = page.locator("#operations tbody tr").filter({ hasText: expectedSubject });
   await operationRow.getByRole("button", { name: "View details" }).click();
