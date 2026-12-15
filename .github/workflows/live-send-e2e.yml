@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   browser-send:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'vercel' && contains(github.event.workflow_run.head_commit.message, '[send-existing-e8effa43]')
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'vercel' && contains(github.event.workflow_run.head_commit.message, '[verify-existing-e8effa43]')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
