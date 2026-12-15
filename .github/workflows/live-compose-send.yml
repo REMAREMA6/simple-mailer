@@ -1,0 +1,46 @@
+name: Live UI compose and send acceptance
+
+on:
+  push:
+    branches: [vercel]
+    paths:
+      - ".github/workflows/live-compose-send.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: simple-mailer-live-ui-send
+  cancel-in-progress: false
+
+jobs:
+  live-ui-send:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[live-compose-send]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      BASE_URL: https://simple-mailer-vercel-git-vercel-rema6rema6.vercel.app
+      EXPECTED_DEPLOY_SHA: ${{ github.sha }}
+      APP_EMAIL: ${{ secrets.APP_EMAIL }}
+      APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+      TEST_RECIPIENT: mifedike@gmail.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.19.0"
+      - name: Install browser-test dependencies
+        run: npm install --include=dev --no-audit --no-fund --no-package-lock
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Sign in, compose, review, and click Send on the live site
+        run: node scripts/live-compose-send-e2e.mjs
+      - name: Upload browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-compose-send-evidence
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 14
