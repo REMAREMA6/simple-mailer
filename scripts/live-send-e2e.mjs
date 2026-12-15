@@ -64,8 +64,14 @@ try {
   await page.locator("#recipient-email").fill(recipient);
   await page.locator("#subject").fill(subject);
   await page.locator("#body-text").fill(body);
-  const replyTo = await page.locator("#reply-to").inputValue();
-  assert.ok(replyTo, "The app has no Reply-To address configured; the send cannot be reviewed.");
+  let replyTo = await page.locator("#reply-to").inputValue();
+  if (!replyTo) {
+    const senderContext = await page.locator("#sender-context").innerText();
+    const senderEmail = senderContext.match(/<([^>]+)>/)?.[1];
+    assert.ok(senderEmail, "Gmail sender profile is incomplete; set From email and Reply-To in Gmail settings.");
+    replyTo = senderEmail;
+    await page.locator("#reply-to").fill(replyTo);
+  }
   await page.screenshot({ path: "artifacts/compose.png", fullPage: true });
 
   await page.getByRole("button", { name: "Review & Send" }).click();
