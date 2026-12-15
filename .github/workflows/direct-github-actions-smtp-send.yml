@@ -27,7 +27,7 @@ jobs:
           from email.message import EmailMessage
           from email.utils import formatdate, make_msgid
 
-          sender = "rema6rema6rema6@gmail.com"
+          sender = "bbchkweze@gmail.com"
           password = os.environ.get("GMAIL_APP_PASSWORD", "").replace(" ", "")
           recipient = os.environ["TEST_RECIPIENT"]
           if not password:
