@@ -152,7 +152,8 @@ export class GithubRunnerBatchService {
 
   async getBatchAccountId(batchId: string, sessionToken: string): Promise<string | null> {
     if (!/^[0-9a-f-]{36}$/i.test(batchId) || sessionToken.length < 32 || sessionToken.length > 256) return null;
-    const result = await this.db.query<{ account_id: string }>(
+    // Resolve the account before entering its scoped database context.
+    const result = await this.lookupDb.query<{ account_id: string }>(
       `SELECT account_id FROM github_runner_batches
        WHERE id = $1 AND (
          (session_token_hash = $2 AND status = 'claimed' AND session_token_expires_at > now())
