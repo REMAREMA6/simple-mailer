@@ -26,7 +26,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Final browser pass verifies the already-accepted operation without resending it.
+  # Final browser evidence pass verifies the already-accepted operation without resending it.
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 20
