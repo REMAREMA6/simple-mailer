@@ -19,7 +19,7 @@ jobs:
       GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
       TEST_RECIPIENT: mifedike@gmail.com
     steps:
-      - name: Send directly through Gmail SMTP from this GitHub Actions runner
+      - name: Send revised introduction email directly through Gmail SMTP
         shell: bash
         run: |
           python3 - <<'PY'
@@ -37,17 +37,22 @@ jobs:
           message = EmailMessage()
           message["From"] = sender
           message["To"] = recipient
-          message["Subject"] = "Introduction and Opportunity to Connect"
+          message["Subject"] = "A quick introduction"
           message["Date"] = formatdate(localtime=True)
           message["Message-ID"] = make_msgid()
-          message.set_content(
-              "Hi,\\n\\n"
-              "I hope you're doing well.\\n\\n"
-              "I'm reaching out to introduce myself and open a line of communication. I'd be happy to connect and discuss any opportunities to work together.\\n\\n"
-              "Looking forward to hearing from you.\\n\\n"
-              "Best regards\\n\\n"
-              "Unsubscribe: https://simple-mailer-vercel.vercel.app/unsubscribe/U6KthomemmLZ11aLqe_wZCBPfp-gYIx3M5_Ow-ap_ks\\n"
-          )
+          message.set_content("""Hi,
+
+          I came across your work and wanted to reach out.
+
+          I'm Alex, and I work on building practical software solutions for businesses. I’m interested in learning more about what you're working on and exploring whether there's an opportunity for us to collaborate.
+
+          Would you be open to a brief conversation?
+
+          Best regards,
+          Alex
+
+          Unsubscribe: https://simple-mailer-vercel.vercel.app/unsubscribe/U6KthomemmLZ11aLqe_wZCBPfp-gYIx3M5_Ow-ap_ks
+          """)
 
           context = ssl.create_default_context()
           with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as smtp:
@@ -68,4 +73,5 @@ jobs:
           print("message_id=" + message["Message-ID"])
           print("transport=smtp.gmail.com:587 STARTTLS")
           print("sender=GitHub Actions runner; Simple Mailer app bypassed")
+          print("body_variant=revised_personal_introduction")
           PY
