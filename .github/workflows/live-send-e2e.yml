@@ -1,0 +1,41 @@
+name: Browser-driven live email delivery
+
+on:
+  workflow_run:
+    workflows: ["Vercel branch checks"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  browser-send:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'vercel' && contains(github.event.workflow_run.head_commit.message, '[live-send]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BASE_URL: https://simple-mailer-vercel-git-vercel-rema6rema6.vercel.app
+      EXPECTED_DEPLOY_SHA: ${{ github.event.workflow_run.head_sha }}
+      APP_EMAIL: ${{ secrets.APP_EMAIL }}
+      APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.19.0"
+      - name: Install app and browser-test dependencies
+        run: npm install --include=dev --no-audit --no-fund --no-package-lock
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Click through the deployed app and send one real email
+        run: node scripts/live-send-e2e.mjs
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-send-browser-evidence
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 14
