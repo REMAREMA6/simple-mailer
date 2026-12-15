@@ -140,7 +140,7 @@ export function buildServer(options: {
   app.get("/health", async (_request, reply) => {
     try {
       await options.healthCheck?.();
-      return { status: "ok" };
+      return { status: "ok", commit: process.env.VERCEL_GIT_COMMIT_SHA ?? null };
     } catch {
       return reply.code(503).send({ status: "unavailable" });
     }
