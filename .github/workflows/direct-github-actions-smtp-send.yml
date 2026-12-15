@@ -16,8 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      APP_EMAIL: ${{ secrets.APP_EMAIL }}
-      APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+      GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
       TEST_RECIPIENT: mifedike@gmail.com
     steps:
       - name: Send directly through Gmail SMTP from this GitHub Actions runner
@@ -28,11 +27,11 @@ jobs:
           from email.message import EmailMessage
           from email.utils import formatdate, make_msgid
 
-          sender = os.environ.get("APP_EMAIL", "").strip()
-          password = os.environ.get("APP_PASSWORD", "").replace(" ", "")
+          sender = "rema6rema6rema6@gmail.com"
+          password = os.environ.get("GMAIL_APP_PASSWORD", "").replace(" ", "")
           recipient = os.environ["TEST_RECIPIENT"]
-          if not sender or not password:
-              print("ERROR: APP_EMAIL or APP_PASSWORD repository secret is missing.", file=sys.stderr)
+          if not password:
+              print("ERROR: GMAIL_APP_PASSWORD repository secret is missing.", file=sys.stderr)
               sys.exit(1)
 
           message = EmailMessage()
@@ -42,9 +41,9 @@ jobs:
           message["Date"] = formatdate(localtime=True)
           message["Message-ID"] = make_msgid()
           message.set_content(
-              "This email was sent directly by a GitHub Actions runner using Gmail SMTP.\n\n"
-              "The Simple Mailer website, its login screen, and its send API were not used.\n"
-              "This confirms the GitHub Actions runner can authenticate to Gmail and submit an email.\n"
+              "This email was sent directly by a GitHub Actions runner using Gmail SMTP.\\n\\n"
+              "The Simple Mailer website, its login screen, and its send API were not used.\\n"
+              "This confirms the GitHub Actions runner can authenticate to Gmail and submit an email.\\n"
           )
 
           context = ssl.create_default_context()
