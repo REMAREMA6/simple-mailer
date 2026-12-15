@@ -1,0 +1,134 @@
+name: Manual Gmail SMTP tester
+
+on:
+  workflow_dispatch:
+    inputs:
+      sender:
+        description: Gmail address used to authenticate and send
+        required: true
+        type: string
+      recipients:
+        description: One or more recipient emails (comma or newline separated)
+        required: true
+        type: string
+      reply_to:
+        description: Optional Reply-To email address
+        required: false
+        type: string
+      subject:
+        description: Email subject
+        required: true
+        type: string
+      body_format:
+        description: Message body format
+        required: true
+        type: choice
+        options:
+          - plain
+          - html
+        default: plain
+      message:
+        description: Complete email message body
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    name: Validate and send through Gmail SMTP
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send the message and report the SMTP result
+        shell: bash
+        env:
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          SENDER: ${{ inputs.sender }}
+          RECIPIENTS: ${{ inputs.recipients }}
+          REPLY_TO: ${{ inputs.reply_to }}
+          SUBJECT: ${{ inputs.subject }}
+          BODY_FORMAT: ${{ inputs.body_format }}
+          MESSAGE_BODY: ${{ inputs.message }}
+        run: |
+          python3 - <<'PY'
+          import os, re, smtplib, ssl, sys
+          from email.message import EmailMessage
+          from email.utils import formatdate, make_msgid
+          
+          sender = os.environ.get("SENDER", "").strip()
+          password = os.environ.get("GMAIL_APP_PASSWORD", "").replace(" ", "")
+          raw_recipients = os.environ.get("RECIPIENTS", "")
+          recipients = [x.strip() for x in re.split(r"[,;\\s]+", raw_recipients) if x.strip()]
+          reply_to = os.environ.get("REPLY_TO", "").strip()
+          subject = os.environ.get("SUBJECT", "").strip()
+          body = os.environ.get("MESSAGE_BODY", "")
+          body_format = os.environ.get("BODY_FORMAT", "plain")
+          
+          def valid_email(value):
+              return bool(re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+", value))
+          
+          if not password:
+              sys.exit("ERROR: Add your Google App Password as the repository Actions secret GMAIL_APP_PASSWORD.")
+          if not valid_email(sender):
+              sys.exit("ERROR: Sender must be a valid email address.")
+          if not recipients or any(not valid_email(x) for x in recipients):
+              sys.exit("ERROR: Enter valid recipient email address(es), separated by commas or new lines.")
+          if reply_to and not valid_email(reply_to):
+              sys.exit("ERROR: Reply-To must be a valid email address.")
+          if not subject:
+              sys.exit("ERROR: Subject cannot be empty.")
+          if not body.strip():
+              sys.exit("ERROR: Message body cannot be empty.")
+          if body_format not in ("plain", "html"):
+              sys.exit("ERROR: Unsupported body format.")
+          
+          message = EmailMessage()
+          message["From"] = sender
+          message["To"] = ", ".join(recipients)
+          if reply_to:
+              message["Reply-To"] = reply_to
+          message["Subject"] = subject
+          message["Date"] = formatdate(localtime=True)
+          message["Message-ID"] = make_msgid()
+          if body_format == "html":
+              message.set_content("This message contains an HTML body. View it in an HTML-capable email client.")
+              message.add_alternative(body, subtype="html")
+          else:
+              message.set_content(body)
+          
+          print("SMTP_CONNECT host=smtp.gmail.com port=587 tls=STARTTLS")
+          print("SMTP_AUTH sender=" + sender)
+          print("RECIPIENTS_VALIDATED count=" + str(len(recipients)))
+          print("SEND_ATTEMPT message_id=" + message["Message-ID"])
+          try:
+              with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as smtp:
+                  smtp.ehlo()
+                  smtp.starttls(context=ssl.create_default_context())
+                  smtp.ehlo()
+                  smtp.login(sender, password)
+                  refused = smtp.send_message(message)
+          except smtplib.SMTPAuthenticationError as exc:
+              print("SMTP_AUTHENTICATION_FAILED code=" + str(exc.smtp_code), file=sys.stderr)
+              sys.exit("Gmail rejected authentication. Check that GMAIL_APP_PASSWORD belongs to the sender and is a current 16-character App Password.")
+          except smtplib.SMTPRecipientsRefused as exc:
+              print("SMTP_RECIPIENTS_REFUSED " + str(exc.recipients), file=sys.stderr)
+              sys.exit(1)
+          except Exception as exc:
+              print("SMTP_SEND_FAILED type=" + type(exc).__name__ + " detail=" + str(exc), file=sys.stderr)
+              sys.exit(1)
+          
+          if refused:
+              for address, response in refused.items():
+                  print("RECIPIENT_REFUSED address=" + address + " response=" + str(response), file=sys.stderr)
+              sys.exit("Gmail did not accept every recipient.")
+          
+          print("GMAIL_SMTP_ACCEPTED")
+          print("from=" + sender)
+          print("to=" + ", ".join(recipients))
+          print("subject=" + subject)
+          print("message_id=" + message["Message-ID"])
+          print("accepted_recipients=" + str(len(recipients)))
+          print("delivery_note=Gmail accepted the SMTP submission; inbox placement is not guaranteed.")
+          PY
