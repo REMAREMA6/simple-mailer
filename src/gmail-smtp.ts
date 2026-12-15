@@ -13,6 +13,7 @@ export interface GmailMessageInput {
   to: string;
   subject: string;
   text: string;
+  html?: string;
 }
 
 export interface GmailTransport {
@@ -236,7 +237,8 @@ export class GmailSmtpService {
         to: recipientEmail,
         replyTo: replyToEmail,
         subject: input.subject.trim(),
-        text: input.text
+        text: input.text,
+        ...(input.html ? { html: input.html } : {})
       });
       return { accepted: true, messageId: result.messageId };
     } catch (error) {
