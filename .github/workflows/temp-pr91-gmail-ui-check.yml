@@ -1,0 +1,29 @@
+name: TEMP PR 91 Gmail UI check
+on:
+  push:
+    branches: [ci-check/pr-91-gmail-ui]
+permissions:
+  contents: read
+jobs:
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+      - run: npm install --include=dev --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Gmail onboarding UI (desktop + mobile, clicks everything)
+        run: npm run test:gmail-ui
+      - name: Full UI smoke (all pages)
+        run: npm run test:ui
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr91-ui-screenshots
+          path: artifacts/*.png
+          if-no-files-found: ignore
