@@ -119,8 +119,13 @@ try {
 
   await page.goto(baseUrl + "/settings/gmail");
   await page.getByRole("heading", { name: "Gmail sending settings" }).waitFor();
+  // Both saved senders now live in the connection list; the form only holds NEW senders.
+  assert.equal(await page.locator("[data-sender-entry]").count(), 1, "Saved senders must not be reloaded as editable cards");
+  assert.equal((await page.locator("[data-sender-title]").first().textContent()).trim(), "Sender 3", "Numbering must continue after saved senders");
+  assert.equal(await page.locator("[data-sender-email]").first().inputValue(), "", "The new-sender card must start empty");
   await page.getByRole("button", { name: /Add sender/ }).click();
-  assert.equal(await page.locator("[data-sender-entry]").count(), 3);
+  assert.equal(await page.locator("[data-sender-entry]").count(), 2);
+  assert.equal((await page.locator("[data-sender-title]").nth(1).textContent()).trim(), "Sender 4");
   await page.screenshot({ path: path.join(artifactsDir, "gmail-settings-mobile.png"), fullPage: true });
   assert.deepEqual(errors, []);
   console.log("Repeatable Gmail sender cards, paired credentials, connection list and mobile layout checks passed.");
