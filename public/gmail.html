@@ -25,7 +25,7 @@
     <p><a href="/compose">Compose</a> · <a href="/history">Send history</a> · <a href="/settings/recipients">Contacts</a></p>
     <section class="panel">
       <h1 id="page-heading">Set up your sending profile</h1>
-      <p id="page-intro">Add your sender display name, then enter each Gmail address with the Google App Password for that same account. Use “Add sender” to create another sender card. The Reply-To address never needs an App Password.</p>
+      <p id="page-intro">Add your sender display name, then enter each Gmail address with the Google App Password for that same account. After a sender is saved it moves to the list below, and the next empty card continues the numbering (Sender 2, Sender 3…). Use “Add sender” to create another sender card. The Reply-To address never needs an App Password.</p>
       <form id="settings-form">
         <label for="companyName">Company name</label>
         <input id="companyName" maxlength="100" autocomplete="organization" placeholder="e.g. Acme Studio" required>
@@ -64,11 +64,13 @@
     if (location.pathname === "/settings/gmail") {
       document.title = "Gmail sending settings · Simple Mailer";
       $("page-heading").textContent = "Gmail sending settings";
-      $("page-intro").textContent = "Add each sender as a pair: its From Gmail address and the Google App Password for that same account. Tap “Add sender” to create another pair. Simple Mailer rotates between connected senders.";
+      $("page-intro").textContent = "Add each sender as a pair: its From Gmail address and the Google App Password for that same account. Saved senders are listed below; the next empty card continues the numbering. Tap “Add sender” to create another pair. Simple Mailer rotates between connected senders.";
     }
     let connection = { connected: false, email: null, accounts: [] };
     const senderForms = $("sender-forms");
-    function refreshRows(){const rows=[...senderForms.querySelectorAll("[data-sender-entry]")];rows.forEach((r,i)=>{r.querySelector("[data-sender-title]").textContent="Sender "+(i+1);r.querySelector("[data-remove-sender]").hidden=rows.length===1;});}
+    function savedCount(){return Array.isArray(connection.accounts)?connection.accounts.length:(connection.email?1:0);}
+    function refreshRows(){const rows=[...senderForms.querySelectorAll("[data-sender-entry]")];const offset=savedCount();rows.forEach((r,i)=>{r.querySelector("[data-sender-title]").textContent="Sender "+(offset+i+1);r.querySelector("[data-remove-sender]").hidden=rows.length===1;});}
+    function resetRows(keepEmails=[]){const rows=[...senderForms.querySelectorAll("[data-sender-entry]")];const keep=new Set(keepEmails);if(!keep.size){rows.slice(1).forEach(r=>r.remove());rows[0].querySelector("[data-sender-email]").value="";rows[0].querySelector("[data-sender-password]").value="";}else{for(const r of rows){if(!keep.has(r.querySelector("[data-sender-email]").value.trim().toLowerCase()))r.remove();}}refreshRows();}
     function addRow(email=""){const r=senderForms.querySelector("[data-sender-entry]").cloneNode(true);r.querySelector("[data-sender-email]").value=email;r.querySelector("[data-sender-password]").value="";r.querySelector("[data-remove-sender]").addEventListener("click",()=>{r.remove();refreshRows();});senderForms.append(r);refreshRows();}
     senderForms.querySelector("[data-remove-sender]").addEventListener("click",e=>{e.currentTarget.closest("[data-sender-entry]").remove();refreshRows();});
     $("add-sender").addEventListener("click",()=>addRow());
@@ -104,6 +106,7 @@
       const list = $("connected-accounts");
       list.textContent = "";
       $("disconnect").hidden = accounts.length === 0;
+      refreshRows();
 
       if (!accounts.length) {
         status.textContent = "No Gmail accounts are connected.";
@@ -150,9 +153,11 @@
         ]);
         $("companyName").value = sender.company_name || "";
         $("displayName").value = sender.display_name || "";
-        const first=senderForms.querySelector("[data-sender-entry]"); first.querySelector("[data-sender-email]").value=(gmail.accounts||[])[0]?.email||sender.sender_email||""; for(const account of (gmail.accounts||[]).slice(1)) addRow(account.email);
-        $("replyToEmail").value = sender.reply_to_email || "";
         connection = gmail;
+        const first=senderForms.querySelector("[data-sender-entry]");
+        // Saved senders appear in the "Gmail connection" list. The form only holds NEW senders.
+        first.querySelector("[data-sender-email]").value=(gmail.accounts||[]).length?"":(sender.sender_email||"");
+        $("replyToEmail").value = sender.reply_to_email || "";
         renderConnection();
       } catch (error) {
         $("message").textContent = error instanceof Error ? error.message : "Unable to load settings.";
@@ -183,17 +188,22 @@
       if (!companyName) return showError("Enter your company name.", $("companyName"));
       if (!displayName) return showError("Enter your sender display name.", $("displayName"));
       if (replyToEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(replyToEmail)) return showError("Enter a valid Reply-To email address, or leave it blank.", $("replyToEmail"));
-      const rows=[...senderForms.querySelectorAll("[data-sender-entry]")];
-      const known=new Set((connection.accounts||[]).map(a=>String(a.email).toLowerCase()));
+      const allRows=[...senderForms.querySelectorAll("[data-sender-entry]")];
+      const hasSaved=(connection.accounts||[]).length>0;
+      // Once a sender is saved, a completely blank card is simply ignored (e.g. when only the company name is edited).
+      const rows=allRows.filter(r=>!(hasSaved&&!r.querySelector("[data-sender-email]").value.trim()&&!r.querySelector("[data-sender-password]").value.trim()));
       const senders=rows.map(r=>({email:r.querySelector("[data-sender-email]").value.trim().toLowerCase(),appPassword:r.querySelector("[data-sender-password]").value.replace(/\s+/g,"")}));
       const seen=new Set();
-      for(let i=0;i<senders.length;i++){const x=senders[i];if(!/^[^\s@]+@gmail\.com$/i.test(x.email))return showError("Enter a valid Gmail address in every sender card.", rows[i].querySelector("[data-sender-email]"));if(!x.appPassword&&!known.has(x.email))return showError("Enter the Google App Password for "+x.email+".", rows[i].querySelector("[data-sender-password]"));if(seen.has(x.email))return showError("Duplicate Gmail address: "+x.email, rows[i].querySelector("[data-sender-email]"));seen.add(x.email);}
-      if(!senders.length)return showError("Add at least one Gmail sender.");
+      for(let i=0;i<senders.length;i++){const x=senders[i];if(!/^[^\s@]+@gmail\.com$/i.test(x.email))return showError("Enter a valid Gmail address in every sender card.", rows[i].querySelector("[data-sender-email]"));if(!x.appPassword)return showError("Enter the Google App Password for "+x.email+".", rows[i].querySelector("[data-sender-password]"));if(seen.has(x.email))return showError("Duplicate Gmail address: "+x.email, rows[i].querySelector("[data-sender-email]"));seen.add(x.email);}
+      if(!hasSaved&&!senders.length)return showError("Add at least one Gmail sender.");
+      // The default sender never changes when more senders are added: it stays the first saved sender.
+      const defaultSenderEmail=hasSaved?String(connection.accounts[0].email).toLowerCase():senders[0].email;
       try{
-        await api("/api/sender","PUT",{companyName,displayName,senderEmail:senders[0].email,replyToEmail,sendingDomain:"gmail.com"});
+        await api("/api/sender","PUT",{companyName,displayName,senderEmail:defaultSenderEmail,replyToEmail,sendingDomain:"gmail.com"});
         const failed=[];
         for(let i=0;i<senders.length;i++){if(!senders[i].appPassword)continue;try{await api("/api/gmail/connection","PUT",senders[i]);rows[i].querySelector("[data-sender-password]").value="";}catch(err){failed.push(senders[i].email+": "+(err instanceof Error?err.message:"Connection failed"));}}
         connection=await api("/api/gmail/connection");renderConnection();
+        resetRows(senders.filter(x=>failed.some(f=>f.startsWith(x.email+":"))).map(x=>x.email));
         $("message").textContent=failed.length?"Some accounts failed: "+failed.join(" · "):"Gmail sender accounts saved and verified.";
         $("message").style.color=failed.length?"#b42318":"#126b34";
         showToast(failed.length ? "Settings saved, but some Gmail accounts need attention. " + failed.join(" · ") : "Settings saved successfully. Gmail sender accounts are connected.", failed.length > 0);

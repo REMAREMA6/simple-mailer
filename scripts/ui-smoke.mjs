@@ -554,11 +554,15 @@ try {
   await onboardingPage.goto(baseUrl + "/settings/gmail");
   await onboardingPage.getByRole("heading", { name: "Gmail sending settings" }).waitFor();
   await onboardingPage.getByText("2 Gmail sender accounts connected.").waitFor();
-  await onboardingPage.getByRole("button", { name: /Add sender/ }).click();
-  await onboardingPage.locator("[data-sender-entry]").nth(2).locator("[data-sender-email]").fill("third@gmail.com");
-  await onboardingPage.locator("[data-sender-entry]").nth(2).locator("[data-sender-password]").fill("third-mock-password");
+  // Saved senders are listed in the connection panel; the form's first card is the next new sender.
+  assert.equal(await onboardingPage.locator("[data-sender-entry]").count(), 1, "Saved senders must not reload as editable cards.");
+  assert.equal((await onboardingPage.locator("[data-sender-title]").first().textContent()).trim(), "Sender 3", "Numbering must continue after saved senders.");
+  await onboardingPage.locator("[data-sender-entry]").first().locator("[data-sender-email]").fill("third@gmail.com");
+  await onboardingPage.locator("[data-sender-entry]").first().locator("[data-sender-password]").fill("third-mock-password");
   await onboardingPage.getByRole("button", { name: "Save settings" }).click();
   await onboardingPage.getByText("Gmail sender accounts saved and verified.").waitFor();
+  assert.equal(senderConfig.sender_email, "mailer@gmail.com", "Adding another sender must not change the default sender.");
+  assert.equal(gmailConnection.accounts.length, 3, "The first two senders must stay connected when a third is added.");
   await captureScreenshot(onboardingPage, "gmail-settings-desktop.png");
   await onboardingPage.close();
 
