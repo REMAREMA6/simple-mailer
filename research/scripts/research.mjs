@@ -61,28 +61,35 @@ for (const target of config.pages) {
   await page.close();
 }
 
+async function searchBing(page, query) {
+  await page.goto("https://www.bing.com/search?q=" + encodeURIComponent(query) + "&setlang=en-US", { waitUntil: "domcontentloaded", timeout: 45000 });
+  await page.waitForTimeout(2000);
+  const text = await page.evaluate(() => document.body ? document.body.innerText : "");
+  if (BLOCKED.test(text.slice(0, 1500))) return { blocked: true, results: [], sample: text.slice(0, 200) };
+  const results = await page.$$eval("li.b_algo", (nodes) =>
+    nodes.slice(0, 10).map((n) => ({
+      title: ((n.querySelector("h2") || {}).innerText || "").trim(),
+      href: ((n.querySelector("h2 a") || {}).href || ""),
+      snippet: ((n.querySelector(".b_caption p, p") || {}).innerText || "").trim()
+    }))
+  );
+  return { blocked: false, results, sample: results.length ? "" : text.slice(0, 200) };
+}
+
 for (const query of config.searches) {
   const page = await context.newPage();
   const entry = { type: "search", name: query, status: "ok", lines: 0 };
   try {
-    await page.goto("https://html.duckduckgo.com/html/?q=" + encodeURIComponent(query), { waitUntil: "domcontentloaded", timeout: 45000 });
-    await page.waitForTimeout(1500);
-    const text = await page.evaluate(() => document.body ? document.body.innerText : "");
-    if (BLOCKED.test(text.slice(0, 1500))) {
+    const found = await searchBing(page, query);
+    if (found.blocked) {
       entry.status = "blocked; not bypassing";
       writeFileSync(new URL(`search-${slug(query)}.md`, outDir), `# ${query}\n\nStatus: ${entry.status}\n`);
     } else {
-      const results = await page.$$eval(".result", (nodes) =>
-        nodes.slice(0, 10).map((n) => ({
-          title: (n.querySelector(".result__a") || {}).innerText || "",
-          href: (n.querySelector(".result__a") || {}).href || "",
-          snippet: (n.querySelector(".result__snippet") || {}).innerText || ""
-        }))
-      );
-      entry.lines = results.length;
+      entry.lines = found.results.length;
+      if (!found.results.length) entry.status = "ok but zero results parsed: " + found.sample.replace(/\s+/g, " ");
       writeFileSync(
         new URL(`search-${slug(query)}.md`, outDir),
-        `# Search: ${query}\n\nFetched: ${new Date().toISOString()}\n\n${results.map((r) => `- ${r.title}\n  ${r.href}\n  ${r.snippet.replace(/\s+/g, " ").trim()}`).join("\n")}\n`
+        `# Search: ${query}\n\nEngine: Bing\nFetched: ${new Date().toISOString()}\n\n${found.results.map((r) => `- ${r.title}\n  ${r.href}\n  ${r.snippet.replace(/\s+/g, " ")}`).join("\n")}\n`
       );
     }
   } catch (error) {
