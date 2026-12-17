@@ -1,0 +1,212 @@
+[
+  {
+    "type": "page",
+    "name": "gmail-personal-sending-limits",
+    "url": "https://support.google.com/mail/answer/22839",
+    "status": "ok",
+    "lines": 5,
+    "title": "Limits for sending & getting mail - Gmail Help"
+  },
+  {
+    "type": "page",
+    "name": "gmail-workspace-sending-limits",
+    "url": "https://support.google.com/a/answer/166852",
+    "status": "ok",
+    "lines": 39,
+    "title": "Gmail sending limits in Google Workspace  |  Google Workspace Help"
+  },
+  {
+    "type": "page",
+    "name": "google-bulk-sender-guidelines",
+    "url": "https://support.google.com/a/answer/81126",
+    "status": "ok",
+    "lines": 80,
+    "title": "Email sender guidelines - Gmail Help"
+  },
+  {
+    "type": "page",
+    "name": "yahoo-sender-best-practices",
+    "url": "https://senders.yahooinc.com/best-practices/",
+    "status": "ok",
+    "lines": 42,
+    "title": "Sender Best Practices | Sender Hub"
+  },
+  {
+    "type": "page",
+    "name": "brevo-free-plan-limits",
+    "url": "https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan",
+    "status": "blocked-or-error (HTTP 403); not bypassing",
+    "lines": 0,
+    "title": "Just a moment..."
+  },
+  {
+    "type": "page",
+    "name": "brevo-anti-spam",
+    "url": "https://help.brevo.com/hc/en-us/articles/209405205-What-is-the-anti-spam-policy-of-Brevo",
+    "status": "blocked-or-error (HTTP 403); not bypassing",
+    "lines": 0,
+    "title": "Just a moment..."
+  },
+  {
+    "type": "page",
+    "name": "aws-ses-pricing",
+    "url": "https://aws.amazon.com/ses/pricing/",
+    "status": "ok",
+    "lines": 33,
+    "title": "Pricing"
+  },
+  {
+    "type": "page",
+    "name": "aws-ses-production-access",
+    "url": "https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html",
+    "status": "ok",
+    "lines": 36,
+    "title": "Production access and sending limits in Amazon SES - Amazon Simple Email Service"
+  },
+  {
+    "type": "page",
+    "name": "mailgun-pricing",
+    "url": "https://www.mailgun.com/pricing/",
+    "status": "ok",
+    "lines": 10,
+    "title": "Flexible Email Delivery & API Pricing Plans - Transactional Email API Service For Developers | Mailgun"
+  },
+  {
+    "type": "page",
+    "name": "mailersend-pricing",
+    "url": "https://www.mailersend.com/pricing",
+    "status": "ok",
+    "lines": 39,
+    "title": "MailerSend Pricing - Get Started Today - MailerSend"
+  },
+  {
+    "type": "page",
+    "name": "resend-pricing",
+    "url": "https://resend.com/pricing",
+    "status": "ok",
+    "lines": 21,
+    "title": "Pricing · Resend"
+  },
+  {
+    "type": "page",
+    "name": "sendgrid-pricing",
+    "url": "https://sendgrid.com/en-us/pricing",
+    "status": "ok",
+    "lines": 2,
+    "title": "SendGrid Email API and Email Marketing Campaigns | Twilio"
+  },
+  {
+    "type": "page",
+    "name": "mailjet-pricing",
+    "url": "https://www.mailjet.com/pricing/",
+    "status": "ok",
+    "lines": 14,
+    "title": "Pricing | Sinch Mailjet"
+  },
+  {
+    "type": "page",
+    "name": "smtp2go-pricing",
+    "url": "https://www.smtp2go.com/pricing/",
+    "status": "ok",
+    "lines": 9,
+    "title": "SMTP2GO Pricing | Plans From $15/mo (Free Tier Available) | SMTP2GO"
+  },
+  {
+    "type": "page",
+    "name": "zeptomail-pricing",
+    "url": "https://www.zoho.com/zeptomail/pricing.html",
+    "status": "ok",
+    "lines": 5,
+    "title": "Credit-Based SMS, WhatsApp, Voice, and Email | Zoho CPaaS Pricing"
+  },
+  {
+    "type": "page",
+    "name": "elasticemail-pricing",
+    "url": "https://elasticemail.com/email-api-pricing",
+    "status": "ok",
+    "lines": 9,
+    "title": "Email API Pricing Plans | Elastic Email"
+  },
+  {
+    "type": "page",
+    "name": "ftc-can-spam",
+    "url": "https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business",
+    "status": "blocked-or-error (HTTP 403); not bypassing",
+    "lines": 0,
+    "title": ""
+  },
+  {
+    "type": "page",
+    "name": "github-actions-usage-limits",
+    "url": "https://docs.github.com/en/actions/administering-github-actions/usage-limits-billing-and-administration",
+    "status": "ok",
+    "lines": 8,
+    "title": "Billing and usage - GitHub Docs"
+  },
+  {
+    "type": "page",
+    "name": "github-actions-terms",
+    "url": "https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features",
+    "status": "ok",
+    "lines": 12,
+    "title": "GitHub Terms for Additional Products and Features - GitHub Docs"
+  },
+  {
+    "type": "page",
+    "name": "render-free-limits",
+    "url": "https://render.com/docs/free",
+    "status": "ok",
+    "lines": 61,
+    "title": "Deploy for Free – Render Docs"
+  },
+  {
+    "type": "page",
+    "name": "vercel-limits",
+    "url": "https://vercel.com/docs/limits",
+    "status": "ok",
+    "lines": 80,
+    "title": "Limits"
+  },
+  {
+    "type": "search",
+    "name": "free email sending service free tier daily limit no credit card",
+    "status": "ok",
+    "lines": 0
+  },
+  {
+    "type": "search",
+    "name": "how to increase email sending limit provider reputation",
+    "status": "ok",
+    "lines": 0
+  },
+  {
+    "type": "search",
+    "name": "email domain warm up schedule sending volume",
+    "status": "ok",
+    "lines": 0
+  },
+  {
+    "type": "search",
+    "name": "transactional email provider free tier comparison",
+    "status": "ok",
+    "lines": 0
+  },
+  {
+    "type": "search",
+    "name": "Nigeria Data Protection Act email marketing consent requirements",
+    "status": "ok",
+    "lines": 0
+  },
+  {
+    "type": "search",
+    "name": "SPF DKIM DMARC requirements bulk senders",
+    "status": "ok",
+    "lines": 0
+  },
+  {
+    "type": "search",
+    "name": "Gmail SMTP relay sending limit per day Google Workspace",
+    "status": "ok",
+    "lines": 0
+  }
+]
