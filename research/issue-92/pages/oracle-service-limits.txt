@@ -1,0 +1,407 @@
+URL: https://docs.oracle.com/en-us/iaas/Content/General/service-limits/default.htm
+TITLE: Limits by Service
+STATUS: 200
+
+Main Navigation
+Help Center
+Search
+Oracle Cloud Infrastructure
+Deutsch
+English (US)
+Español
+Français (Canada)
+Français
+Italiano
+日本語
+Português (Brasil)
+Oracle Cloud Infrastructure Documentation
+Try Free Tier
+ Expand All Expandable Areas
+Limits by Service
+Analytics Cloud Limits
+API Gateway Limits
+Application Dependency Management Limits
+Application Performance Monitoring Limits
+Autonomous Recovery Service Limits
+Bastion Limits
+Batch Limits
+Big Data Limits
+Block Volume Limits
+Blockchain Platform Limits
+Certificates Limits
+Cloud Guard Limits
+Cloud Shell Limits
+Cluster Placement Groups Limits
+Compute Limits
+Compute Cloud@Customer Limits
+Connector Hub Limits
+Container Instances Limits
+Container Registry Limits
+Content Management Limits
+Console Dashboards Limits
+Data Catalog Limits
+Data Flow Limits
+Data Integration Limits
+Data Labeling Limits
+Data Safe Limits
+Data Science Limits
+Database Limits
+Database Migration Limits
+Database Tools Limits
+Device Data FHIR Service Limits
+DevOps Limits
+Digital Assistant Limits
+DNS Limits
+Email Delivery Limits
+Events Limits
+Exadata Fleet Update Limits
+File Storage Limits
+File Storage with Lustre Limits
+Fleet Application Management Limits
+Flexible Network Load Balancer Limits
+Full Stack Disaster Recovery Limits
+Functions Limits
+GoldenGate Limits
+Health Checks Limits
+IAM With Identity Domains Limits
+IAM Without Identity Domains Limits
+Integration Limits
+Internet of Things (IoT) Limits
+Java Management Limits
+Vault and Key Management Limits
+Kubernetes Engine Limits
+License Manager Limits
+Load Balancer Limits
+Log Analytics Limits
+Logging Limits
+Management Agent Limits
+Management Dashboard Limits
+Media Services Limits
+Monitoring Limits
+MySQL HeatWave Limits
+Networking Limits
+NoSQL Database Cloud Limits
+Notifications Limits
+Object Storage and Archive Storage Limits
+OCI Database with PostgreSQL Limits
+Ops Insights Limits
+Organization Limits
+OS Management Hub Limits
+Public Safety and Security Limits
+Queue Limits
+Resource Manager Limits
+Scheduled Reports Limits
+Search with OpenSearch Limits
+Secret Management Limits
+Secure Desktops Limits
+Security Zones Limits
+Service Mesh Limits
+Streaming Limits
+Streaming with Apache Kafka Limits
+Tenancy Rename Limits
+Threat Intelligence Limits
+Traffic Management Limits
+Visual Builder Limits
+Visual Builder Studio Limits
+VMware Solution Limits
+Vulnerability Scanning Limits
+WAF Limits
+Zero Trust Packet Routing Limits
+
+Was this article helpful?
+
+Updated 2026-12-14
+Skip to main content
+Limits by Service
+
+Review limits for specific services in Oracle Cloud Infrastructure.
+
+Select a service name on this page to view the default limits for that service. Note the scope that each limit applies to (for example, per availability domain, per region, per tenant, and so on).
+
+Service limits are defined in terms of the following pricing models (depending on the service, however, not all apply):
+
+Oracle Universal Credits
+Pay As You Go
+Trial (also see Upgrading to a Paid Account for more information)
+Always Free
+
+The limits by service listings on this page show what type of limits you can get access to, based on the payment model you sign up with in OCI. When you view your tenancy's limits in the Console, the limit values that are shown represent what you have currently signed up for, and don't show what you will get, for example, if you upgrade from Pay As You Go to Oracle Universal Credits.
+
+Many services have the same limits for Pay As You Go and Trial, and are listed as such in the following sections (Pay As You Go or Trial). Some services have different values for Pay As You Go compared with Trial, and so the Trial limit values are listed separately. Some services, meanwhile, can also have separate Always Free-eligible resource limits.
+
+ Note
+
+
+
+Some services have extra limits. For more information, see the overview of each service. To view the latest limit values for a service, also see the Console's Limits, Quotas and Usage page.
+
+Some of these limits can appear as Dynamic in the Console's Limits, Quotas and Usage page. Oracle Universal Credits and Pay As You Go or Trial customers have access to a dynamic amount of the particular resource, based on tenancy resource consumption and growth. Access to this resource increases over time.
+
+Related information:
+
+Service Limits
+Viewing a Tenancy's Limits and Usage
+Creating a Limit Increase Request
+Analytics Cloud Limits
+API Gateway Limits
+Application Dependency Management Limits
+Application Performance Monitoring Limits
+Autonomous Recovery Service Limits
+Autonomous Linux
+Bastion Limits
+Batch Limits
+Big Data Limits
+Block Volume Limits
+Blockchain Platform Limits
+Certificates Limits
+Cloud Guard Limits
+Cloud Shell Limits
+Cluster Placement Groups Limits
+Compute Limits
+Compute Cloud@Customer Limits
+Connector Hub Limits
+Container Instances Limits
+Container Registry Limits
+Content Management Limits
+Console Dashboards Limits
+Data Catalog Limits
+Data Flow Limits
+Data Integration Limits
+Data Labeling Limits
+Data Safe Limits
+Data Science Limits
+Database Limits
+Database Migration Limits
+Database Tools Limits
+Device Data FHIR Service Limits
+DevOps Limits
+Digital Assistant Limits
+DNS Limits
+Email Delivery Limits
+Events Limits
+Exadata Fleet Update Limits
+File Storage Limits
+File Storage with Lustre Limits
+Fleet Application Management Limits
+Flexible Network Load Balancer Limits
+Full Stack Disaster Recovery Limits
+Functions Limits
+GoldenGate Limits
+Health Checks Limits
+IAM With Identity Domains Limits
+IAM Without Identity Domains Limits
+Integration Limits
+Internet of Things (IoT) Limits
+Java Management Limits
+Vault and Key Management Limits
+Kubernetes Engine Limits
+License Manager Limits
+Load Balancer Limits
+Log Analytics Limits
+Logging Limits
+Management Agent Limits
+Management Dashboard Limits
+Media Services Limits
+Monitoring Limits
+MySQL HeatWave Limits
+Networking Limits
+Network Firewall Limits
+NoSQL Database Cloud Limits
+Notifications Limits
+Object Storage and Archive Storage Limits
+OCI Database with PostgreSQL Limits
+Ops Insights Limits
+Oracle Cloud Migrations Limits
+Organization Limits
+OS Management Hub Limits
+Process Automation Limits
+Public Safety and Security Limits
+Queue Limits
+Resource Manager Limits
+Scheduled Reports Limits
+Search with OpenSearch Limits
+Secret Management Limits
+Secure Desktops Limits
+Security Zones Limits
+Service Mesh Limits
+Streaming Limits
+Streaming with Apache Kafka Limits
+Tenancy Rename Limits
+Threat Intelligence Limits
+Traffic Management Limits
+Visual Builder Limits
+Visual Builder Studio Limits
+VMware Solution Limits
+Vulnerability Scanning Limits
+WAF Limits
+Zero Trust Packet Routing Limits
+Oracle Cloud Infrastructure Cloud Adoption Framework
+Getting Started
+Oracle Cloud's Free Tier
+Oracle Multicloud
+Oracle Dedicated Cloud
+Oracle Cloud Infrastructure Government Cloud
+Oracle UK Sovereign Cloud
+Oracle EU Sovereign Cloud
+Applications Services
+Infrastructure Services
+Service Essentials
+Console Announcements
+Emissions Management
+IP Address Ranges
+License Manager
+Managing Your Domains
+My Services Use Cases
+Prerequisites for Oracle Platform Services on Oracle Cloud Infrastructure
+Regions and Availability Domains
+Resource Identifiers
+Resource Monitoring
+Resource Tags
+Security Credentials
+Service Limits
+Viewing a Tenancy's Limits and Usage
+Working with Limit Increase Requests
+Limits by Service
+Service Logs
+System Status
+Tenancy Explorer
+Tenancy Management
+Work Requests
+IPv6 Support
+Access Governance
+AI Data Platform
+Analytics Cloud
+API Gateway
+Application Dependency Management
+Application Performance Monitoring
+Archive Storage
+Artifact Registry
+Audit
+Automated CEMLI Execution
+Autonomous Linux
+Bastion
+Batch
+Big Data Service
+Billing and Cost Management
+Block Volume
+Blockchain Platform
+Certificates
+Cloud Advisor
+Cloud Guard
+Cluster Placement Groups
+Compartment Quotas
+Compliance Documents
+Compute
+Compute Cloud@Customer
+Compute Cloud@Customer Isolated
+Connector Hub
+Console Dashboards
+Container Instances
+Container Registry
+Content Management
+Data Catalog
+Data Flow
+Data Integration
+Data Labeling
+Data Safe
+Data Science
+Database
+Database Management
+Database Migration
+Database Tools
+Device Data FHIR
+DevOps
+Digital Assistant
+Disaster Recovery
+DNS and Traffic Management
+Document Understanding
+Email Delivery
+Events
+File Storage
+File Storage with Lustre
+Fleet Application Management
+Functions
+Fusion Data Intelligence
+Generative AI
+Generative AI Agents
+Globally Distributed Exadata Database on Exascale Infrastructure
+GoldenGate
+Health Checks
+IAM with Identity Domains
+IAM without Identity Domains
+Integration 3
+Internet of Things
+Java Management
+Kubernetes Engine (OKE)
+Language
+Load Balancer
+Log Analytics
+Logging
+Managed Access
+Managed Cloud Self Service Platform
+Managed Services for Mac
+Management Agent
+Management Dashboards
+Media Services
+Monitoring
+MySQL HeatWave
+Network Firewall
+Network Load Balancer
+Networking
+NoSQL Database
+Notifications
+Object Storage
+OCI Cache
+OCI Control Center
+OCI Database with PostgreSQL
+OpenShift Container Platform on OCI
+Ops Insights
+Oracle APEX Application Development
+Oracle Cloud Migrations
+Oracle Linux
+OS Management Hub
+Private Cloud Appliance
+Process Automation
+Public Safety and Security
+Pulse
+Queue
+Resource Analytics
+Resource Manager
+Resource Scheduler
+Roving Edge Classic
+Roving Edge Infrastructure
+Search
+Search with OpenSearch
+Secret Management Service
+Secure Desktops
+Security Advisor
+Security Zones
+Speech
+Stack Monitoring
+Streaming
+Streaming with Apache Kafka
+Tagging
+Threat Intelligence
+Vault
+Vision
+Visual Builder
+Visual Builder Studio
+VMware Solution
+Vulnerability Scanning
+Web Application Acceleration
+Web Application Firewall
+Zero Trust Packet Routing
+Developer Resources
+Security
+Marketplace
+Partner Offerings: Cloudflare at OCI
+More Resources
+Glossary
+Oracle Cloud Console
+Copyright © 2026, Oracle and/or its affiliates.
+About Oracle
+Contact Us
+Legal Notices
+Terms of Use & Privacy
+Document Conventions
+Cookie Preferences

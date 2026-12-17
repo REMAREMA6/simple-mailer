@@ -1,0 +1,247 @@
+URL: https://www.mailjet.com/pricing/
+TITLE: Pricing | Sinch Mailjet
+STATUS: 200
+
+Search
+Support
+Documentation
+English
+Pricing
+Platform
+Solutions
+Resources
+Log in
+Contact Sales
+Get Started
+
+PRICING
+
+Pay as you grow
+I want to send 15,000 emails/month
+Currency
+$ USD
+€ EUR
+£ GBP
+Activate the annual payment
+Monthly
+Annual (10% discount)
+Free
+$0/month
+ 
+6,000 emails/month
+200 emails per day
+Get started
+Features include:
+1,000 contacts
+APIs, SMTP Relay, Webhooks
+Advanced Email Editor
+Basic Statistics
+Form Builder
+Email Tracking Consent
+Starter
+$8.10/month
+Billed annually
+8,000 emails/month
+No daily sending limit
+Get started
+Everything from Free, plus:
+2,000 contacts
+Brand Kit
+Anonymous Tracking
+Online support
+1 Subaccount
+Most popular
+Essential
+$17.10/month
+Billed annually
+15,000 emails/month
+No daily sending limit
+Get started
+Everything from Starter, plus:
+Unlimited contacts
+Segmentation
+AI Assisted content creation
+500 Email address validations
+500 Email Previews/month
+Custom unsubscribe page
+No Mailjet logo
+Premium
+$26.10/month
+Billed annually
+15,000 emails/month
+No daily sending limit
+Get started
+Everything from Essential, plus:
+Advanced Statistics
+Automations
+Landing Pages
+2,000 Email Previews/month
+Team & account management
+Priority Support
+1 Dedicated IP (For 100k+ Plans upon request)
+2,000 Email Address Validations included (For 100k+ Plans)
+Custom
+
+Custom Enterprise Plans for high-volume senders
+
+All the power of Mailjet, plus white-glove onboarding, deliverability services and priority support.
+
+Get a quote
+Everything from Premium, plus:
+Dedicated Technical Account Manager
+Dedicated IP Strategy
+IP Performance Monitoring and Management
+Blocklist Monitoring
+Deliverability Reports
+Activity logs
+Comprehensive onboarding, training & consulting
+Custom number of users & advanced permissions
+Custom number of sub-accounts
+Custom number of email address validations
+Custom number of Email Previews
+Create
+Free
+Starter
+Essential
+Premium
+Custom
+Advanced Email Editor
+Email Templates
+Unlimited Contacts
+GDPR-Compliant Subscription Forms
+Integrations
+MJML
+No Mailjet Logo
+Saved, Locked and Linked Sections
+Landing Pages
+AI Assisted content creation
+Personalize
+Free
+Starter
+Essential
+Premium
+Custom
+Personalization
+Templating Language
+Segmentation
+Brand Kit
+Dynamic Content
+Automations
+Custom Unsubscribe Page
+Preference Center
+Optimize
+Free
+Starter
+Essential
+Premium
+Custom
+Basic Statistics
+Advanced Statistics
+Campaign Comparison
+A/B Testing
+Webhooks (event API)
+Email Tracking Consent
+Anonymous Tracking
+API Key Tracking Settings
+Validations
+500
+500 free credits starting 15k plan, 2,000 free credits starting 100k plan
+Custom
+Email Previews
+Monthly Deliverability Reports and Recommendations
+Send
+Free
+Starter
+Essential
+Premium
+Custom
+Send API
+SMTP Relay
+Automations
+Dedicated IP
+1 IP available upon request, starting 100k plan
+1 IP, option to buy more
+Manage
+Free
+Starter
+Essential
+Premium
+Custom
+Multi-user Access
+Multi-user Collaboration
+Advanced permissions
+Predefined roles
+Activity Logs
+Subaccounts
+up to 1
+up to 1
+up to 1
+up to 20
+Unlimited
+Get Support
+Free
+Starter
+Essential
+Premium
+Custom
+Online Customer Support
+First Month Only
+Priority Support
+Phone and Chat Support
+Starting 50k
+Dedicated Technical Account Manager
+Deliverability Services
+Comprehensive onboarding
+API Expert
+Custom deliverability strategy
+Reputation monitoring
+Service Level Agreement
+Deliverability and platform training for your team
+Frequently asked questions
+Does the free plan require a credit card?
+No, there is no credit card required for the free plan at sign up. You can send up to 6,000 emails per month (with a sending maximum of 200 emails per day). To access more features and increase sending volume you will be required to upgrade.
+Do the featured prices include VAT?
+Can I stop my subscription at anytime?
+What payment methods do you offer?
+What if I go over my plan’s limit?
+What happened to my unused email credits?
+Talk to an expert
+Subscribe to the Mailjet newsletter
+Send me the Mailjet newsletter. I expressly agree to receive
+the newsletter and know that I can easily unsubscribe at any time.
+Follow us
+Trusted & certified
+Platform
+Feature Releases
+Integrations
+Email API
+Email Marketing
+Email Editor
+MJML
+Real-Time Collaboration
+Email Personalization
+Email Deliverability Services
+Data Security & Compliance
+Resources
+Customer Stories
+Help Center
+API Documentation
+Service Status
+FAQs
+Compare Us
+Road to the Inbox Report
+Blog
+Sitemap
+Company
+About Us
+Careers
+AI Info
+Mailgun
+Email on Acid
+Sinch
+Contact Us
+Try for Free
+
+Copyright © 2026 Mailjet All Rights Reserved.
+
+Privacy Policy Cookie Notice Terms of Service Acceptable Use Policy DPA

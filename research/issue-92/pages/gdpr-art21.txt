@@ -1,0 +1,98 @@
+URL: https://gdpr-info.eu/art-21-gdpr/
+TITLE: Art. 21 GDPR – Right to object - General Data Protection Regulation (GDPR)
+STATUS: 200
+
+Search for:
+
+When autocomplete results are available use up and down arrows to review and enter to go to the desired page. Touch device users, explore by touch or with swipe gestures.
+
+DSGVO
+GDPR
+ 
+RECITALS
+ 
+KEY ISSUES
+ 
+AI ACT
+ 
+DATA ACT
+Skip to content
+GDPR
+Chapter 1 (Art. 1 – 4)General provisions
+expand child menu
+Chapter 2 (Art. 5 – 11)Principles
+expand child menu
+Chapter 3 (Art. 12 – 23)Rights of the data subject
+expand child menu
+Art. 12
+Transparent information, communication and modalities for the exercise of the rights of the data subject
+Art. 13
+Information to be provided where personal data are collected from the data subject
+Art. 14
+Information to be provided where personal data have not been obtained from the data subject
+Art. 15
+Right of access by the data subject
+Art. 16
+Right to rectification
+Art. 17
+Right to erasure (‘right to be forgotten’)
+Art. 18
+Right to restriction of processing
+Art. 19
+Notification obligation regarding rectification or erasure of personal data or restriction of processing
+Art. 20
+Right to data portability
+Art. 21
+Right to object
+Art. 22
+Automated individual decision-making, including profiling
+Art. 23
+Restrictions
+Chapter 4 (Art. 24 – 43)Controller and processor
+expand child menu
+Chapter 5 (Art. 44 – 50)Transfers of personal data to third countries or international organisations
+expand child menu
+Chapter 6 (Art. 51 – 59)Independent supervisory authorities
+expand child menu
+Chapter 7 (Art. 60 – 76)Cooperation and consistency
+expand child menu
+Chapter 8 (Art. 77 – 84)Remedies, liability and penalties
+expand child menu
+Chapter 9 (Art. 85 – 91)Provisions relating to specific processing situations
+expand child menu
+Chapter 10 (Art. 92 – 93)Delegated acts and implementing acts
+expand child menu
+Chapter 11 (Art. 94 – 99)Final provisions
+expand child menu
+
+Imprint | Privacy Policy | Liability
+
+Art. 21 GDPR
+Right to object
+1The data subject shall have the right to object, on grounds relating to his or her particular situation, at any time to processing of personal data concerning him or her which is based on point (e) or (f) of Article 6(1), including profiling based on those provisions. 2The controller shall no longer process the personal data unless the controller demonstrates compelling legitimate grounds for the processing which override the interests, rights and freedoms of the data subject or for the establishment, exercise or defence of legal claims.
+Where personal data are processed for direct marketing purposes, the data subject shall have the right to object at any time to processing of personal data concerning him or her for such marketing, which includes profiling to the extent that it is related to such direct marketing.
+Where the data subject objects to processing for direct marketing purposes, the personal data shall no longer be processed for such purposes.
+At the latest at the time of the first communication with the data subject, the right referred to in paragraphs 1 and 2 shall be explicitly brought to the attention of the data subject and shall be presented clearly and separately from any other information.
+In the context of the use of information society services, and notwithstanding Directive 2002/58/EC, the data subject may exercise his or her right to object by automated means using technical specifications.
+Where personal data are processed for scientific or historical research purposes or statistical purposes pursuant to Article 89(1), the data subject, on grounds relating to his or her particular situation, shall have the right to object to processing of personal data concerning him or her, unless the processing is necessary for the performance of a task carried out for reasons of public interest.
+Suitable Recitals
+(69) Right to Object (70) Right to Object to Direct Marketing
+←Art. 20 GDPR
+Art. 22 GDPR→
+GDPR
+Table of contents
+Report error
+We are a consulting company specialised in the fields of data protection, information security and IT forensics.
+Learn more
+Follow us:
+XING|
+LinkedIn
+Rate us:
+Rate this item:
+1.00
+2.00
+3.00
+4.00
+5.00
+SUBMIT RATING
+Ø 4.5 / 10822 Votes

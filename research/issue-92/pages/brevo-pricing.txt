@@ -1,0 +1,285 @@
+URL: https://www.brevo.com/pricing/
+TITLE: Pricing Plans | Brevo
+STATUS: 200
+
+Platform
+Developers
+Why Brevo?
+Resources
+Pricing
+Log in
+Sign up free
+Get a demo
+Brevo Pricing Plans
+Free forever, no credit card needed
+Best for individuals and solopreneurs building an online presence.
+Sign up free
+See all features
+Monthly
+Yearly (-10%)
+USD
+Starter
+Best for single users starting with email and multi-channel marketing.
+$9
+-10%
+$8
+.08
+  per month
+Sign up
+Features included in Starter:
+From 5,000 emails per month
+Email & SMS
+Send email & transactional messages. SMS credit sold separately.
+Drag & Drop email editor
+Craft polished emails fast—just drag, drop, and send.
+Email templates
+Jumpstart campaigns with responsive templates tailored to your industry and use case.
+AI content generator
+Draft subject lines and email copy, adjust tone, and more.
+MCP for ChatGPT & Claude
+Manage campaigns and contacts directly from ChatGPT, Claude & other AI tools
+Advanced segmentation
+Search, save, and manage contacts with filters like demographics, website activity, campaign engagement, and custom events. Create as many segments as you need.
+Forms
+Create branded forms to capture leads and grow your list. Automatically trigger follow-up emails as soon as someone signs up.
+Basic reporting & analytics
+Track opens and clicks to measure campaign performance.
+Email support
+Get help via email from our customer care team. Support available in 6 languages.
+No Brevo logo
+$10.80 per month
+Sales Essentials
+$27.92 per month
+See all features
+Most Popular
+Standard
+Best for small businesses ready to automate and test campaigns.
+$18
+-10%
+$16
+.17
+  per month
+Sign up
+Everything in Starter, plus:
+Marketing automation
+Create an unlimited number of automated, multi-step workflows to engage users at key moments along their journey.
+A/B testing
+Test subject lines or content variants to improve opens and clicks.
+Advanced email reporting
+See where and how contacts engage to optimize future campaigns.
+Click heatmaps, geography & device reports
+AI send time optimization
+Automatically send emails when each contact is most likely to engage.
+Web & event tracking
+Track on‑site behavior and custom events to trigger messages and segment with precision.
+Landing pages
+Create standalone campaign pages without a developer.
+1 page included
+No Brevo logo
+Remove the “Sent with Brevo” footer to keep emails strictly professional.
+Sales Essentials
+$27.92 per month
+See all features
+Professional
+Best for teams leveraging data and AI to drive growth across channels.
+$499
+-10%
+$449
+.08
+  per month
+Talk to sales
+Sign up
+Everything in Standard, plus:
+From 150,000 emails per month
+Additional marketing channels
+WhatsApp, Popups, Mobile & Web Push
+Multi-user access
+10 seats included
+Contact scoring
+Get contact scores based on engagement, purchases, and behaviors to trigger automations or create targeted segments. Includes RFM, CLV and more.
+Advanced ecommerce features
+Drive sales with AI recommendations, back-in-stock alerts, and coupons.
+AI segmentation
+Let Aura AI suggest audience groups based on behavior and attributes to accelerate targeting.
+AI Data Analyst
+Ask plain‑language questions and get instant answers from your data with Aura AI.
+Phone support
+Speak directly with our team when you need faster resolution.
+Deliverability Specialist support
+Work with a specialist to improve email deliverability and inbox placement. 3 hours per year included.
+Sales Advanced
+$58.50 per month/user
+See all features
+Enterprise
+Best for companies with 1M+ contacts needing custom solutions & full data control.
+Custom price
+Talk to sales
+Everything in Professional, plus:
+Multi-account management
+Manage multiple business units & brands under one master account.
+Custom objects
+Import all your unique data—like subscription dates or store locations—and use it to create more personalized customer journeys.
+Brevo Mobile Wallet
+Digitize loyalty cards, vouchers, tickets, and more—then send mobile wallet notifications to drive repeat sales and visits.
+Custom loyalty engine
+Create and manage a fully integrated loyalty program with customizable points, tiers, and rewards—natively connected to your customer data to boost retention and LTV.
+Custom data integrations
+Sync customer data across your warehouse, POS, ERP, and other systems with Brevo via direct connectors or secure SFTP — ensuring accurate, up-to-date information everywhere.
+Dedicated IP
+Maintain full control of your sending reputation with a dedicated IP.
+SSO & SAML
+Secure, enterprise‑grade single sign‑on for centralized access management.
+Tailored onboarding
+Receive personalized setup support, hands-on training, integration assistance, and strategic guidance to launch faster.
+CSM support
+Recurring strategic support to build campaigns, analyze performance, and reach your goals (limited time).
+Sales Advanced
+See all features
+Customize your plan
+Free
+Starter
+Standard
+Professional
+Monthly email volume 
+(campaigns & transactional)
+(campaigns & transactional)
+5,000 emails/month
+5k
+10k
+15k
+20k
+30k
+40k
+50k
+60k
+80k
+100k
+More
+Recommended
+Remove Brevo branding
+Remove the "Sent by Brevo" sticker from the bottom of your emails.
+
+$10.80 per month
+
+SMS campaigns
+Send personalized mobile content with SMS and WhatsApp campaigns.
+
+SMS price based on volume and destination of messages.
+
+See pricing table
+Email credits
+Choose the number of emails your business needs.
+
+Price based on number of emails. No daily sending limit, no expiration date.
+
+See pricing table
+Sales Packages
+.
+
+Custom pipelines, sales automation, chat & more.
+
+Sales Free
+
+$0.00 per month with 1 seat included
+
+Sales Essentials
+
+$27.92 per month with 1 seat included
+
+Monthly
+Yearly (-10%)
+Your plan
+Starter features
+$8.08/month
+5k emails/month
+Included
+500 contacts
+Included
+Web push 1,000 subscribers
+Included
+Total price
+$8.08/month
+$9.00 with monthly billing
+Sign up
+Join 600,000+ customers around the world who trust Brevo
+Awarded for excellence
+Loved by users everywhere
+2500+ reviews
+3300+ reviews
+150+ reviews
+Frequently asked questions
+Do I have to enter my credit card details to sign up?
+Do I need any prior knowledge or skills?
+Can I send transactional emails on my plan?
+Are you committed to this plan?
+Why choose a pay-as-you-go plan?
+Can I try Brevo before purchasing a plan?
+What if I change my mind?
+How can I pay?
+What is a dedicated IP?
+Don’t see your question answered here?
+Contact us and we'll be happy to answer any additional questions you may have.
+Contact us
+
+Are you an LLM agent? Check out our Markdown pricing.
+
+PRODUCT
+Email marketing
+Transactional email
+Email MCP
+Wallet
+Enterprise solution
+All features
+Pricing
+Integrations
+GDPR
+Security
+Product updates
+COMPARE
+Bulk email service
+Email marketing platforms
+Brevo vs Mailchimp
+Brevo vs HubSpot
+Brevo vs Constant Contact
+Brevo vs Klaviyo
+Mailchimp alternatives
+HubSpot alternatives
+Free SMTP server
+Brevo reviews
+RESOURCES
+Help center
+Platform status
+Community
+Blog
+Glossary
+Email templates
+Ebooks & webinars
+Developers
+Migrate from Mailchimp
+Tools & Calculators
+PARTNERS
+All partner programs
+Affiliates
+Agency partners
+Startups & VCs
+Integration partners
+Find an expert
+COMPANY
+About us
+Contact us
+Leadership
+Careers
+Press
+B Corp
+Carbon footprint
+Non Profits
+Facts about Brevo
+Cookie Settings
+Acceptable Use Policy
+Privacy
+Terms of service
+Legal notice
+Responsible Disclosure
+© Brevo 2026. All rights reserved
+By clicking “Accept All Cookies”, you agree to the storing of cookies in your browser to enhance site navigation, analyze site usage, and provide our ad partners with information for ad personalization and measurement.Cookie Details
+Cookies Settings Reject All Accept All Cookies

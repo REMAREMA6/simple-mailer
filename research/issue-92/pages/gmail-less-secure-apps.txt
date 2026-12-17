@@ -1,0 +1,48 @@
+URL: https://support.google.com/accounts/answer/6010255?ai1hc=1
+TITLE: Less secure apps & your Google Account - Google Account Help
+STATUS: 200
+
+Skip to main content
+Google Account Help
+Sign in
+Help Center
+Community
+Improve your Google Account
+Google Account
+Suspicious activityLess secure apps & your Google Account
+Less secure apps & your Google Account
+
+Starting January 2025, less secure apps, third-party apps, or devices that have you sign in with only your username and password will no longer be supported for Google Workspace accounts. For exact dates, visit Google Workspace Updates. To continue to use a specific app with your Google Account, you’ll need to use a more secure type of access that doesn’t share password data. Learn how to use Sign in with Google.
+
+If an app or site doesn’t meet our security standards, Google might block anyone who’s trying to sign in to your account from it. Less secure apps can make it easier for hackers to get in to your account, so blocking sign-ins from these apps helps keep your account safe.
+
+Use more secure apps
+
+If an app uses less secure sign-in technology, you might not be able to use it with your Google Account.
+
+Apps that use only your username or password will create errors if they try to access your Google Account. These errors can appear as:
+
+“Invalid username”
+“Invalid password”
+“Unable to log in”
+
+You can sign in to your Google Account from any app that has the "Sign in with Google" option. In some cases you may need to remove your Google Account and then add it again on your device.
+
+Give feedback about this article
+Need more help?
+Try these next steps:
+Post to the help community
+Get answers from community members
+Suspicious activity
+Asked to change your Google Account password
+Someone changed your password
+Investigate suspicious activity on your account
+“Password incorrect” error
+Less secure apps & your Google Account
+Remove malware or unsafe software
+Welcome to your Google Account!
+
+We see you have a new Google Account! Learn how to improve your experience with your Google Account checklist.
+
+©2026 Google  Privacy Policy  Terms of Service
+English‎

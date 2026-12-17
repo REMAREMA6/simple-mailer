@@ -1,0 +1,235 @@
+URL: https://elasticemail.com/email-api-pricing
+TITLE: Email API Pricing Plans | Elastic Email
+STATUS: 200
+
+Skip to content
+Products
+Pricing
+
+Blog
+
+Docs
+
+Log in
+
+Try for Free
+
+Email Marketing
+Email API
+Inbox
+Email API Pricing
+
+Compare plans and find the features to grow your business.
+
+Pricing adjusted for up to 50,000 emails/month
+
+50,000
+
+10,000,000
+
+Free
+
+$
+0
+
+/ month
+
+for up to 3,000 emails/month
+
+
+
+
+Try for Free
+
+Try all the basic features from the Starter plan and upgrade to send with a limit of 100 emails per day.
+
+Starter
+
+$
+19
+
+/ month
+
+for up to 50,000 emails/month
+
+Get Started
+
+Email API and SMTP relay
+Email Designer
+Suppressions Management
+Single & Bulk Email Verification
+Tracking and Analytics
+Customer Support
+
+Pro
+
+$
+49
+
+/ month
+
+for up to 50,000 emails/month
+
+Get Started
+
+All features from Starter, plus:
+Inbound Email Processing
+Webhooks
+Reseller Features
+User Management
+Sub Accounts
+Custom rDNS
+
+Full list of features
+
+Not sure which plan to choose?
+
+Take our quiz to find which plan best suits your needs.
+
+Start the quiz
+
+Maximize Your Email Delivery with Our Add-ons
+
+Enhance your plan with powerful add-ons to get the most out of your email sending.
+
+Dedicated Support
+Prioritize your queries and shorten response times
+Get access to delivery experts and technical advice
+Get all the assistance you need 24/7
+Learn more
+Https Elasticemail Com Dedicated Support link
+Private IPs
+Get one or more private IPs for your sending
+Control your IP’s reputation and delivery
+Manage IP pools on your own
+Track your delivery at the IP/Domain level
+Learn more
+Https App Elasticemail Com Marketing Settings New Manage Private Ips link
+Trusted email delivery service for innovative businesses
+Frequently Asked Questions
+How does Email API pricing work?
+
+You can choose between the Free, Starter, and Pro plans. Read above to see the comparison of their features. With our Starter and Pro plans, you pay a monthly subscription fee and these two plans differ in the features available. You can also add various add-ons to your billing plan - such as Private IPs and Dedicated Support.
+
+I would like to try Elastic Email. How do I get started?
+
+To start, simply create an account by clicking the “Try for Free” button in the upper right hand corner of our website. You’ll then be notified that a verification email has been sent to the email address you signed up with. After you successfully log in to the application you can test our platform.
+
+What if I reach the limits of my plan?
+
+At any time if you reach your contact or email sending limit, you can either have our system automatically upgrade your plan, allowing you to add more contacts, or you can be informed about this and upgrade your plan manually.
+
+How can I upgrade or downgrade?
+
+You can upgrade at any time through the Billing screen in your account. If you have auto-increase enabled and you exceed the contact limit or email sending limit of your plan, the system will automatically upgrade your plan and you will be billed the higher amount only for the remainder of your subscription period. If you need to downgrade your plan, you can do so during the last two days of the billing subscription period. You will be immediately charged for the new plan and your add-ons (if you have any).
+
+Can I use your other products while being on the API plan?
+
+If you currently use our Email API product but want to try our Email Marketing, you have to create a new account for that.
+
+What payment types are accepted?
+
+We accept Visa, Mastercard, American Express, and PayPal. All prices are in USD.
+
+How does your customer support work? Do I have to pay extra?
+
+You can contact our customer support team for free either via in-app messenger or email and expect a response within 24 hours. You can also choose paid, dedicated support. Our offer includes priority or premium support, in which your queries are prioritized and the response time is shortened. Learn more about our Dedicated Support add-on here.
+
+Do you offer onboarding help or delivery consulting?
+
+Our customer support team is available 24/7 to help you with your questions or concerns. If you’re looking for a more personalized support experience, the Premium Support add-on is available, where you will be assigned an account representative with chat access. We also provide video tutorials that should help you set up your account, send and optimize your campaigns.
+
+Is there a way to compare or discuss your plans?
+
+Of course! You can find out the plan differences on your own here or you can contact us to learn more about what Elastic Email has to offer. Our support team will help you choose the best plan for your business needs. You can contact them here.
+
+Do you have a solution for high-volume senders? Do you offer custom/enterprise plans?
+
+If you have more than 1,000,000 contacts, please contact us regarding custom pricing.
+
+Ready to try Elastic Email for your business?
+
+Say goodbye to outdated email communication tools and embrace our modern service.
+
+Start Now
+
+100 emails/day free
+
+Instant setup
+
+Product
+
+Email Marketing
+
+Email API
+
+Inbox
+
+Email Marketing Pricing
+
+Email API Pricing
+
+Inbox Pricing
+
+Email Templates
+
+MCP Server
+
+Resources
+
+Blog
+
+Knowledge Base
+
+Video Tutorials
+
+Case Studies
+
+Compare
+
+Documentation
+
+REST API Docs
+
+Official SDKs
+
+MCP Reference
+
+Official CLI
+
+Agents
+
+Integrations
+
+Status
+
+Company
+
+About
+
+Brand Assets
+
+Referral Program
+
+Privacy & Terms
+
+Sitemap
+
+Contact
+
+Contact
+
+Partnership
+
+Report Spam
+
+Report Content Violation
+
+© Elastic Email Inc. 2026
+
+Facebook link
+X.com link
+YouTube link
+LinkedIn link
+Instagram link
+Github link

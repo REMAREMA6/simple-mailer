@@ -1,0 +1,94 @@
+URL: https://render.com/changelog/free-web-services-will-no-longer-allow-outbound-traffic-to-smtp-ports
+TITLE: Free web services will no longer allow outbound traffic to SMTP ports | Render Changelog
+STATUS: 200
+
+Introducing Render Sandboxes: a computer for every agent.
+
+Learn more
+Product
+Solutions
+Resources
+Docs
+Pricing
+Migrate to Render
+Sign in
+Get started
+Changelog
+SEPTEMBER 16, 2025
+ADJUSTED
+Free web services will no longer allow outbound traffic to SMTP ports
+
+Starting next week, free Render web services will block outbound network traffic to SMTP ports 25, 465, and 587.
+
+This change will be live across all regions by Friday, September 26th.
+
+To continue sending traffic to an SMTP port, you can upgrade your free web service to any paid instance type.
+
+Learn more about free service limitations in the documentation.
+
+Services
+Render Sandboxes
+Render Workflows
+Web Services
+Private Services
+Background Workers
+Cron Jobs
+Static Sites
+Render Postgres
+Render Key Value
+Persistent Disks
+Features
+Preview Environments
+Infrastructure As Code
+Zero Downtime Deploys
+Render CLI
+Render MCP
+Docker support
+REST API
+Autoscaling
+Private Networking
+Developers
+Docs
+Agents
+Framework Quickstarts
+Templates
+Changelog
+Blog
+Articles
+Resources
+Pricing
+Customers
+Render for Startups
+HIPAA on Render
+Migration Credits
+Heroku Migration Guide
+Railway Migration Guide
+Hosting
+Company
+About
+Careers
+Newsroom
+Brand Kit
+Contact
+Compare
+Vercel
+Heroku
+Railway
+Fly.io
+Legal
+Privacy Policy
+Security
+Shared Responsibility Model
+Terms of Use
+DMCA Policy
+DPA
+Acceptable Use
+Socials
+X
+LinkedIn
+GitHub
+Reddit
+YouTube
+Discord
+All Systems Operational
+© Render Inc. All rights reserved.

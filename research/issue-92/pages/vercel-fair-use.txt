@@ -1,0 +1,266 @@
+URL: https://vercel.com/docs/limits/fair-use-guidelines
+TITLE: Fair Use Guidelines
+STATUS: 200
+
+Skip to content
+Docs
+Build
+Learn
+Getting Started
+Ask AI
+Log In
+Sign Up
+Search Docs
+⌘ K
+Start
+Getting started
+Fundamentals
+Frameworks
+Migrate to Vercel
+Incremental Migration
+Production Checklist
+Agent Checklist
+Build AI apps
+AI Gateway
+Token Pass
+AI SDK
+Chat SDK
+MCP
+Vercel Connect
+Board
+Agent Harnesses
+Agent Resources
+Run agents and backends
+Functions
+Fluid Compute
+Routing Middleware
+Background Workers
+Schedules
+Queues
+Daemons
+Workflows
+Sandbox
+Drives
+Container Registry
+Ship and scale
+Projects
+Git
+Drop
+New
+CLI
+Monorepos
+Builds
+CI
+Deployments
+Domains
+Vercel for Platforms
+Routing
+CDN
+Microfrontends
+Storage
+Integrations
+Vercel Agent
+Services
+Observe and improve
+Observability
+Agent Runs
+MCP Observability
+Vercel Toolbar
+Feature Flags
+Rolling Releases
+Instant Rollback
+Secure and govern
+Firewall
+Bot Management
+BotID
+Deployment Protection
+Key Management
+Passport
+New
+Identity & Access
+Networking
+Security & Compliance
+Manage
+Pricing
+Plans
+Spend Management
+Limits
+Notifications
+Support Center
+Reference
+Project Configuration
+REST API
+Vercel SDK
+Build Output API
+Webhooks
+Marketplace APIs
+Checks
+Errors
+Glossary
+Limits
+Overview
+Fair Use Guidelines
+On this page
+Examples of fair use
+Never fair use
+Usage guidelines
+Typical monthly usage guidelines
+Other guidelines
+Additional resources
+General Limits
+Learn More
+Limits
+Fair Use Guidelines
+Fair Use Guidelines
+Copy page
+
+Vercel usage is subject to these fair use guidelines across plans and usage-based resources. Below is a rule-of-thumb for determining which projects fall within our definition of "fair use" and which do not.
+
+Examples of fair use
+Static sites
+Hybrid apps
+Frontend apps
+Single page applications
+Functions that query DBs or APIs
+Blogs, ecommerce, and marketing sites
+Never fair use
+Proxies and VPNs
+Media hosting for hot-linking
+Scrapers
+Crypto Mining
+Load Testing without authorization
+Penetration testing
+Usage guidelines
+
+As a guideline for our community, we expect most users to fall within the below ranges for each plan. These guidelines are not Pro plan entitlements; Vercel bills Pro usage through included credit and on-demand rates. We will notify you if your usage is an outlier. Vercel aims to be as permissive as possible without allowing an unreasonable burden on our infrastructure. Where possible, we'll reach out before taking action to address unreasonable usage and work with you to correct it.
+
+Typical monthly usage guidelines
+Managed Infrastructure hobby and pro resources
+Resource
+	
+Hobby Included
+	
+Pro Included
+
+
+
+Fast Data Transfer
+
+	First 100 GB	Flat Rate CDN
+
+
+Function Invocations
+
+	First 1,000,000	Usage-based
+
+
+Fast Origin Transfer
+
+	First 10 GB	Usage-based
+
+
+Active CPU
+
+	4 hours	Usage-based
+
+
+Provisioned Memory
+
+	360 GB-hrs	Usage-based
+
+
+Image Optimization Transformations
+
+	5K/month	Usage-based
+
+
+Image Optimization Cache Reads
+
+	300K/month	Usage-based
+
+
+Image Optimization Cache Writes
+
+	100K/month	Usage-based
+
+For storage limits, see Global Config limits.
+
+For Teams on the Pro plan, you can pay for additional usage as you go.
+
+Vercel can pause a Hobby team that exceeds its included usage limits. In most cases, a Hobby team must wait until 30 days have passed before it can use the feature whose limit it exceeded, as described in Hobby billing cycle, and a paused Hobby team doesn't resume on its own when that period ends. To learn how to restore access, see the guide to paused accounts and deployments. For the fluid compute allowances, see What happens when a Hobby team exceeds its fluid compute allowance.
+
+Other guidelines
+
+Middleware with the edge runtime configured CPU Limits - Middleware with the edge runtime configured can use no more than 50ms of CPU time on average. This limitation refers to the actual net CPU time, not the execution time. For example, when you are blocked from talking to the network, the time spent waiting for a response does not count toward CPU time limitations.
+
+For on-demand concurrent builds, there is a fair usage limit of 500 concurrent builds per team. If you exceed this limit, any new on-demand build request will be queued until your total concurrent builds goes below 500.
+
+Additional resources
+
+Pro plan members can use a pay-as-you-go model for additional usage, giving you greater flexibility and control over your usage. Vercel automatically charges usage at the following rates once you use your credit:
+
+Managed Infrastructure hobby and pro resources
+Resource
+	
+On-demand Rates
+
+
+
+Fast Data Transfer
+
+	Regional
+
+
+Function Invocations
+
+	$0.60 per 1,000,000 Invocations
+
+
+Fast Origin Transfer
+
+	Regional
+
+
+Active CPU
+
+	Starting at $0.128 per hour
+
+
+Provisioned Memory
+
+	Starting at $0.0106 per GB-hr
+
+
+Image Optimization Transformations
+
+	$0.05 per 1K transformations
+
+
+Image Optimization Cache Reads
+
+	$0.40 per 1M reads
+
+
+Image Optimization Cache Writes
+
+	$4.00 per 1M writes
+General Limits
+
+Take a look at our Limits documentation for the limits we apply to all accounts.
+
+Learn More
+
+Circumventing or otherwise misusing Vercel's limits or usage guidelines is a violation of our fair use guidelines.
+
+For further information regarding these guidelines and acceptable use of our services, refer to our Terms of Service or your Enterprise Service Agreement.
+
+Last updated November 12, 2026
+Previous
+Limits
+Next
+Notifications
+
+Was this helpful?
+
+supported.
+Send

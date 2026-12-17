@@ -1,0 +1,190 @@
+URL: https://www.oracle.com/cloud/free/
+TITLE: Oracle Cloud Free Tier | Oracle
+STATUS: 200
+
+Skip to content
+Accessibility Policy
+Menu
+Close
+
+Would you like to visit an Oracle country site closer to you?
+
+Visit Oracle Nigeria
+No thanks, I'll stay here
+See this page for a different country/region
+Cloud
+Oracle Cloud Free Tier
+
+Build, test, and deploy applications on Oracle Cloud—for free.
+
+Start for free
+Sign in to Oracle Cloud
+Here is how Oracle Cloud Free Tier works
+1
+
+Start with a US$300 cloud credit.*
+You’ll have 30 days to use it to test your applications on all OCI services, in addition to Always Free Services in your Free Tier account.
+
+2
+
+At any time during or after the 30-day period,* switch to a Pay As You Go account. Pay only for services that exceed the monthly free amounts from Always Free Services.
+
+3
+
+If you do nothing after 30 days, you’ll continue to get Always Free Services in your Free Tier account.
+
+Oracle Cloud Free Tier
+
+Get cloud credits and start using Oracle Cloud services.
+
+Sign up now
+Services available on Oracle Cloud Free Tier
+Featured Product
+ 
+AI and Machine Learning
+Compute
+Networking
+Oracle Databases
+Storage
+Tier Type
+ 
+Always Free
+Trial
+Product Category
+ 
+AI and Machine Learning
+Analytics and BI
+Compute
+Containers and Functions
+Developer Services
+Integration
+Networking
+Observability and Management
+Open Source Databases
+Oracle Databases
+Others
+Security
+Storage
+
+Filtered by: No Filters applied
+
+Clear all
+TRIAL
+AI and Machine Learning
+Data Science
+
+Up to 4,700 hours. Build, train, deploy, and manage machine learning models. The platform makes data science collaborative, scalable, and powerful.
+
+TRIAL
+AI and Machine Learning
+Oracle Digital Assistant
+
+Up to 51 hours, digital assistants help accomplish tasks through natural language conversations, without having to manage various apps and web sites.
+
+TRIAL
+AI and Machine Learning
+Language
+
+Tiered pricing based on use cases. OCI Language is a cloud-based AI service for performing sophisticated text analysis at scale
+
+TRIAL
+AI and Machine Learning
+Speech
+
+Tiered Pricing based on use cases. OCI Speech is an AI service that applies automatic speech recognition technology to transform audio-based content to text
+
+TRIAL
+AI and Machine Learning
+Vision
+
+Tiered Pricing based on use cases. OCI Vision is an AI service for performing deep-learning-based image analysis at scale.
+
+TRIAL
+AI and Machine Learning
+Document Understanding
+
+Tierd Pricing. OCI Document Understanding is an AI service that enables developers to extract text, tables, and other key data from document files through APIs and command line interface tools.
+
+TRIAL
+Analytics and BI
+Analytics Cloud
+
+Up to 4,700 hours. The most comprehensive analytics in the cloud.
+
+ALWAYS FREE
+Compute
+AMD Compute Instance
+
+AMD based Compute VMs with 1/8 OCPU and 1 GB memory each
+
+Always Free
+2 AMD based compute VMs
+
+ALWAYS FREE
+Compute
+Arm Compute Instance
+
+Arm-based Ampere A1 cores and 12 GB of memory usable as 1 VM or 2 VMs
+
+Always Free
+1,500 OCPU hours and 9,000 GB hours per month
+
+1 of 8
+1
+2
+3
+4
+5
+6
+7
+8
+Here are some resources to enhance your Oracle Cloud Free Tier experience
+Developer Resource Center
+
+Discover, learn, and build.
+Create common apps and grow with generative AI. Enjoy unmatched capabilities.
+
+Learn more
+about Developer Resource Center
+Oracle Architecture Center
+
+Design and implement your workloads faster and more efficiently with reference architectures, quick-start guides, and other resources.
+
+Learn more
+about Oracle Architecture Center
+Free training and accreditation
+
+The Oracle Learning Explorer program offers entry-level training courses and accreditation for Oracle's entire product portfolio.
+
+Learn more
+about Free training and accreditation
+Frequently asked questions
+Open all
+What is Oracle Cloud Free Tier?
+What are Always Free Services?
+Is Oracle Cloud Free Tier available in all countries?
+Who is eligible for Oracle Cloud Free Tier?
+Why do I need to provide credit or debit card information when I sign up for Oracle Cloud Free Tier?
+What payment methods does Oracle accept?
+What is the advantage of moving to Pay As You Go accounts after the trial?
+How do I know how much I am going be charged for Pay As You Go services?
+
+View all Oracle Cloud Free Tier FAQ
+
+*Free Tier is generally available in regions where commercial Oracle Cloud Infrastructure service is available See the data regions page for detailed service availability (Exact regions available for Free Tier may differ during signup process). The US$300 cloud credit is available in select countries and valid for up to 30 days. Cloud credits consumption can be subject to discounted rates during the 30-day promotional period.
+
+** Availability to Free Tier is subject to capacity limits. The capacity limits listed under each service are only estimates and reflect the maximum capacity you can get if you consume your entire credit on one service during the promotional period. The maximum capacity per service you get can be less if you consume multiple services. The list of services and capacity estimates are subject to change. Your credit balance is available to you in the Oracle Cloud Infrastructure Console.
+
+© 2026 Oracle
+Privacy / Do Not Sell My Info
+Cookie Preferences
+Ad Choices
+Careers
+Subscribe to emails
+Integrity Helpline
+Resources
+Contact Us
+Facebook
+X
+LinkedIn
+YouTube

@@ -1,0 +1,128 @@
+URL: https://www.twilio.com/en-us/sendgrid
+TITLE: SendGrid Email API and Email Marketing Campaigns | Twilio
+STATUS: 200
+
+___
+Support
+Login
+Contact sales
+Start for free
+SendGrid ❤️ Twilio. We moved in together on Twilio.com!
+
+We merged our websites to make things simpler. You can now find all our trusted email solutions, plus everything else Twilio offers, over on Twilio.com.
+
+Start for free
+View pricing
+Free trial
+No credit card required
+Flexible pricing
+Email at scale, proven deliverability, and so much more
+
+Send email on a world-class platform that delivers more than 200 billion emails every month—and explore the rest of the Twilio Platform to build a complete solution for verification and identity, alerts, support and sales, and more.
+
+Twilio SendGrid Email API and SMTP service
+
+The trusted SendGrid Email API for delivery at scale.
+
+
+Explore SendGrid Email API
+View pricing
+Email campaigns for marketers
+
+Flexible tools for creating engaging email campaigns.
+
+Explore Marketing Campaigns
+View pricing
+View all Twilio products
+Explore Twilio Platform
+Resources to learn, build, or troubleshoot
+
+Documentation
+
+Use up-to-date documentation to quickly integrate and send with our APIs.
+
+Help Center
+
+Chat with our AI assistant to get answers to your questions, troubleshoot, or find helpful information.
+
+Partners
+
+Work with one of our trusted partners to integrate our Email API, optimize deliverability, or get help with a pre-built or custom solution.
+
+Blog
+
+Find guidance and best practices for building with our Email API, improving deliverability, and sending great emails.
+
+Resource Center
+
+Find strategic guides, insights, and research to sharpen your customer engagement strategy.
+
+Status
+
+See the status of our products.
+
+Get an AI summary:
+
+Twilio careers
+Twilio.org
+Press and media
+Investor relations
+Legal
+Privacy
+Security
+Impressum
+Sitemap
+LLMS
+
+Copyright © 2026 Twilio Inc. All rights reserved.
+
+Considering Twilio?
+About Twilio
+Customer Engagement Platform (CEP)
+Communications
+Conversational AI
+User authentication and identity
+Customer Data Platform (CDP)
+AI
+Customer stories
+Product Recommender
+Events
+Contact sales
+Why Twilio
+Products and Features
+SMTP
+Branded Calling
+Twilio Segment
+Twilio Engage
+Connections
+SendGrid Email API
+RCS messaging
+Latest innovations
+Pre-built solutions
+Support plans
+All products
+Use Cases
+AI agent productivity
+Customer data management
+Audience segmentation
+Contact center
+SMS marketing
+Customer acquisition
+Voice response system (IVR)
+Fraud prevention
+Bulk text messaging
+Mass email sender
+All use cases
+Developers
+Developer resources
+Twilio Essentials
+SDKs
+CDP integrations
+Serverless
+Conversation
+SMTP Email API
+SMS API
+WhatsApp API
+Voice API
+Connections
+All docs

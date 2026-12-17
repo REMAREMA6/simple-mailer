@@ -1,0 +1,165 @@
+URL: https://www.zoho.com/cpaas/pricing.html
+TITLE: Credit-Based SMS, WhatsApp, Voice, and Email | Zoho CPaaS Pricing
+STATUS: 200
+
+Skip to product menu
+Zoho.com
+MailTeamInboxCreatorFlowAssistCalendarAll Products
+English
+Sign In
+Skip to main content
+Offerings
+Pricing
+Solutions
+Resources
+Customers
+Contact
+Ask Zia
+PRICING
+Pay for what you send.
+Nothing more.
+
+Zoho CPaaS uses a credit-based system across all channels. Buy credits only when you need them. No monthly commitments, no unused allowances, no hidden costs.
+
+Sign Up Now
+Contact Sales
+Email
+₦1,925
+₦1925
+ per email credit
+SMS
+₦1,540
+₦1540
+ per message credit
+WhatsApp
+₦1,540
+₦1540
+ per message credit
+Voice
+₦770
+₦770
+ per voice credit
+Email
+SMS
+WhatsApp
+Voice
+Email
+(Available across all regions)
+
+₦1,925
+₦1925
+per email credit
+
+10,000 emails per credit
+Email credits valid for 6 months
+Each email to a recipient counts as one email
+First credit is free
+How does the credit work?
+
+You purchase 3 credits(₦5,775
+₦5775
+). Each credit lets you send 10,000 emails. You can send up to 30,000 emails before your credits expire in 6 months.
+
+Dedicated IP addresses
+
+₦23,100
+₦23100
+/month billed annually
+
+While our shared IPs are well managed and primed for high deliverability, certain businesses with high email volume might require a dedicated IP. It helps isolate your email reputation.
+
+Note: Available currently in US, EU and IN DCs. Contact support for queries.
+
+Local taxes (VAT, GST, etc.) will be charged in addition to the prices mentioned.
+
+Why choose Zoho CPaaS?
+
+All four channels. One account.
+
+No monthly minimums
+
+You pay only for what you send. There are no subscriptions, no seat fees, and no charges for months you don't use the platform.
+
+Custom pricing
+
+If you're a high volume sender, you can call us or drop us an email to discuss custom pricing that would fit your sending volume.
+
+Logs and delivery reports
+
+Detailed delivery logs across all channels. Know the status of every message and call — sent, delivered, failed, or bounced.
+
+Compliance-ready
+
+Built on Zoho's infrastructure with data residency options across multiple regions. Meets the compliance requirements of regulated industries.
+
+Support at no extra cost
+
+Technical assistance is included regardless of your usage level. No tiered support plans — you get the same help whether you send a hundred or a million messages.
+
+Frequently asked questions
+How does Zoho CPaaS pricing work?
+
+Zoho CPaaS uses a pay-as-you-go, credit-based model across email, SMS, WhatsApp, and voice. You buy credits only when you need them, with no monthly commitments, subscriptions, or hidden charges, and usage is deducted from your balance in your local currency.
+
+Do I need separate credits for each channel?
+Do Zoho CPaaS credits expire?
+How can I track my credit usage?
+Are features like analytics, templates, webhooks, and APIs included in the price?
+Do you offer dedicated IPs for email channel?
+Do you offer custom pricing for high-volume senders?
+What payment methods do you accept?
+How long does Zoho CPaaS retain content logs?
+Is Zoho CPaaS secure and compliant?
+Zoho CPaaS: Affordable and reliable transactional delivery for your business
+Sign Up Now
+Contact Sales
+Features
+Why choose Zoho CPaaS?
+Agents
+SMTP & API
+Email API
+Security and privacy
+Flexible pricing
+Suppression list
+Sandbox mode
+Email templates
+Advanced settings
+Migration
+Use cases
+Financial services
+Agencies
+Ecommerce
+Comparison Guides
+Postmark
+SendGrid
+Mailchimp Transactional
+Amazon SES
+MessageBird
+Netcore email API
+Scaleway
+Transition Guides
+Postmark
+Mailgun
+SendGrid
+Amazon SES
+MailChannels
+Mailchimp Transactional
+Resources
+User Guide
+API Guide
+Transactional emails
+Deliverability guide
+Articles
+Webinars
+Blogs
+What's New
+SMTP test tool
+Contact us
+Contact Sales
+Ask Zia
+presales@zohocpaas.com
+Choose Privacy. Choose Zoho.
+English
+Contact UsSecurity ComplianceIPR ComplaintsAnti-spam PolicyTerms of ServicePrivacy PolicyRefund PolicyTrademark PolicyCookie PolicyGDPR ComplianceAbuse Policy
+
+© 2026, Zoho Corporation Pvt. Ltd. All Rights Reserved.

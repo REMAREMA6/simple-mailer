@@ -1,0 +1,105 @@
+URL: https://workspaceupdates.googleblog.com/2024/05/updates-for-configuring-two-step-verification-for-your-google-account.html
+TITLE: Google Workspace Updates: A simplified experience for Workspace users to add 2-Step Verification (2SV) methods
+STATUS: 200
+
+Products
+For Admins
+Help Center
+Release Calendar
+Subscribe email
+This official feed from the Google Workspace team provides essential information about new features and improvements for Google Workspace customers.
+Comms & Meetings ▾
+Content & Collaboration ▾
+Gemini ▾
+Admin & Security ▾
+Education ▾
+More ▾
+rss_feed
+arrow_back
+Back
+
+May 6, 2024
+
+A simplified experience for Workspace users to add 2-Step Verification (2SV) methods
+Admin Console 
+Rapid Release 
+Scheduled Release 
+Security And Compliance
+What’s changing
+
+We’re simplifying how users turn on 2-Step Verification (2SV), which will streamline the process, and make it easier for admins to enforce 2SV policies in their organizations.  
+
+Here are some of the important changes with this change:
+
+Users may add “second step methods” (such as Google Authenticator, or a hardware security key) before turning on 2SV. This is particularly helpful for organizations using Google Authenticator (or other equivalent time-based one-time password (TOTP) apps). Previously, users had to enable 2SV with a phone number before being able to add Authenticator.
+
+
+Users with hardware security keys will have two options to add them to their account on the “Passkeys and security keys” page:
+‘Use security key”: this registers a FIDO1 credential on the security key even if the key itself is FIDO2 capable.
+‘Create passkey and follow instructions to “use another device”: this registers a FIDO2 credential on the security key, and will require users to use the key’s PIN for local verification (this creates a passkey on the security key).
+Note: users will continue to be asked for their password along with their passkey if the admin policy for “Allow users to skip passwords at sign-in by using passkeys” remains turned OFF (this is the default configuration).
+
+
+If an enrolled 2SV user turns 2SV OFF from their account settings, their enrolled second steps (such as backup codes, Google Authenticator, or second factor phone) are not automatically removed from their account. Before this change all second factors would be removed when the user turned 2SV off. Note: When an administrator turns off 2SV for a user from the Admin console or via the Admin SDK, the second factors will be removed as before, to ensure user off-boarding workflows remain unaffected
+Getting started
+Admins: Visit the Help Center to learn more about how to protect your business with 2-step verification.
+End users: Visit the Help Center to learn more about turning on 2-step verification.
+
+
+Rollout pace
+Rapid Release and Scheduled Release domains: Full rollout (1–3 days for feature visibility) starting on May 6, 2024
+
+
+Availability
+Available to all Google Workspace customers and users with personal Google accounts 
+
+
+Resources
+Google Workspace Admin Help: Protect your business with 2-Step Verification
+Google Help: Turn on 2-step verification
+
+
+Useful Links
+Join the official community for Google Workspace administrators
+
+In the Google Cloud Community, discuss the latest features with Googlers and other Google Workspace admins like you. Learn tips and tricks that will make your work and life easier. Be the first to know what's happening with Google Workspace.
+
+Learn about more Google Workspace launches
+
+On the “What’s new in Google Workspace?” Help Center page, learn about new products and features launching in Google Workspace, including smaller changes that haven’t been announced on the Google Workspace Updates blog.
+
+Learn about our customers
+
+Discover how a diverse range of organizations, from small businesses and nimble startups to globally recognized Fortune 500 corporations, leverage the collaborative power of Google Workspace. Explore examples of how teams of are streamlining workflows and driving productivity by utilizing Google-Workspace.
+
+Subscribe to Our Blog Updates
+send
+Follow Google Workspace
+rss_feed
+Learning & Support
+Admin Help
+Learning Center for Users
+Community Forum
+Google Help
+Workspace Dashboard
+What's New
+Resources
+Security
+Customer Stories
+Working Remotely
+Find a Partner
+Marketplace
+FAQs
+Integrations
+Training & Certification
+More from Google
+Google Cloud
+Google Domains
+Chrome Enterprise
+Google Business Solutions
+Business Messages
+Join User Studies
+
+© 2026 Google LLC | 1600 Amphitheatre Pkwy, Mountain View, CA 94043 | Privacy | Terms
+
+Select Language​▼

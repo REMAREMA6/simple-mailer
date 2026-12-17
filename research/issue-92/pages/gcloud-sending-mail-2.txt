@@ -1,0 +1,252 @@
+URL: https://docs.cloud.google.com/compute/docs/tutorials/sending-mail
+TITLE: Sending email from an instance  |  Compute Engine  |  Google Cloud Documentation
+STATUS: 200
+
+Skip to main content
+Documentation
+/
+Console
+Sign in
+Compute Engine
+Start free
+Overview
+Guides
+APIs & Reference
+Samples
+Resources
+Discover
+Product overview
+Compute Engine instances
+Instance groups
+Compute Engine machine resources
+Regions and zones
+Get started
+Plan and prepare
+Quickstarts
+Create instances
+Instance creation overview
+Create an instance
+Create custom images
+Create and manage instance templates
+Create multiple VMs
+Create sole-tenant VMs
+Create a virtual workstation
+Use nested virtualization
+Manage VM boot disks
+Migrate VMs
+Choose a migration path
+Bring your own licenses
+Import disks and images
+Move a VM within Google Cloud
+Move an existing VM to a new VM
+Connect to VMs
+Connect to a VM
+Manage access to VMs
+Transfer files to or from a VM
+IP addresses
+Internal DNS
+Create a PTR record for a VM
+Verify VM identity
+Manage storage
+Choose a disk type
+Disk types
+Use pools to manage capacity and performance
+Add disks to VMs
+Configure disks
+View disk details
+Encrypt disks
+Modify disks
+Evaluate disk performance
+Make disks highly available
+Back up and restore
+Data protection options
+Configure the default backup setting
+Back up VMs
+Back up disks
+Prevent accidental deletions
+Restore from a backup
+Recover a VM with a corrupted or full disk
+Manage VMs
+Basic operations and lifecycle
+Update VM tenancy
+High availability for VMs
+Manage multiple VMs
+Host maintenance events
+Manage metadata
+Securing VMs
+Manage operating systems
+Build OS images
+Manage OS images
+Manage OS packages
+Manage licenses
+Guest environment
+Manage operating systems using VM Manager
+Manage VM extensions
+Use startup scripts
+Run shutdown scripts
+Configure time synchronization
+Enable the virtual random number generator (Virtio RNG)
+Deploy workloads
+Set up authentication for workloads
+Agent for Compute Workloads overview
+Web servers
+Applications
+Interactive: Build a to-do app with MongoDB
+Deploy an ASP.NET application
+Set up Joomla
+Set up LAMP
+Perform blue/green deployments using Cloud Build
+Send email from a VM
+About sending email
+Send email with SendGrid
+Send email with Mailgun
+Send email with Mailjet
+Databases
+Containers
+Microsoft Windows
+IBM Spectrum Symphony
+Others
+Monitor
+Monitor logs
+Monitor resources
+Assess configuration risks
+Organize resources using labels
+Scale
+Autoscale groups of VMs
+Autoscale node groups
+Reserve VM capacity
+Load balancing
+Build reliable and scalable applications
+Optimize
+Resource utilization
+Cost savings
+Disk performance
+Workload performance
+Network performance
+Troubleshoot
+General tips
+Troubleshoot using diagnostic tools
+Troubleshoot connectivity
+Troubleshoot VMs
+Troubleshoot instance groups
+Troubleshoot OS management
+Troubleshoot metadata server
+Troubleshoot regional views of global resources
+Troubleshoot networking issues
+Troubleshoot storage
+Troubleshoot reservations and commitments
+Troubleshoot quota errors
+Troubleshoot workload authentication
+On this page
+Using standard email ports
+Choosing a third-party email service to use
+Setting up a firewall rule to allow outbound traffic on a custom port
+Sending mail through corporate mail servers
+What's next
+Home
+Documentation
+Compute
+Compute Engine
+Guides
+Was this helpful?
+Send feedback
+Sending email from an instance 
+
+This document describes the options for sending mail from a virtual machine (VM) instance and provides general recommendations on how to set up your instances to send email.
+
+Using standard email ports
+
+Google Cloud does not place any restrictions on traffic sent to external destination IP addresses using destination TCP ports 587 or 465. The implied allow egress firewall rule allows this traffic unless you've created egress deny firewall rules that block it.
+
+Due to the risk of abuse, connections to destination TCP Port 25 are blocked when the destination is external to your VPC network. This includes using SMTP relay with Google Workspace. However, some projects do not have this restriction and do allow external SMTP egress on port 25. For more information, see Blocked and limited traffic.
+
+Note: Subject to Google Cloud firewall rules, connections to destination TCP Port 25 are allowed within your VPC network, a VPC connected using VPC Network Peering, or an on-premises network connected to your VPC network using Cloud VPN tunnels or Cloud Interconnect attachments (VLANs).
+Choosing a third-party email service to use
+
+In addition to using standard email ports, having a trusted third-party email provider such as SendGrid, Mailgun, or Mailjet improves your IP reputation score.
+
+SendGrid, Mailgun, and Mailjet offer a free tier for Compute Engine customers to set up and send email through their servers. If you don't have a Google Workspace account, use these third-party partners to take advantage of features like click tracking, analytics, APIs, and other features to meet your email needs.
+
+Alternatively, if you are familiar with Google Workspace and are already paying for a Google Workspace account that supports email, you can set up a relay service to send email through Google Workspace. Note that Gmail and Google Workspace enforce limits for email activity.
+
+If you don't have a Google Workspace account or don't want to use Google Workspace or a third-party mail provider, you can set up your own email server on an instance by using a non-standard port. You can choose any ephemeral port that isn't blocked by Compute Engine.
+
+To use SendGrid, Mailgun, or Mailjet: Follow the instructions for Sending Email using SendGrid, Sending Email using Mailgun, or Sending Email using Mailjet.
+To use a Google Workspace domain: Follow the instructions for SMTP relay service settings in the Google Workspace documentation. SMTP relaying through Google Workspace is only allowed through ports 465 or 587. Port 25 is not supported through Google Workspace.
+
+If you want to use your own email server on a custom port, use the documentation specific to your email service to configure a custom email port.
+
+Setting up a firewall rule to allow outbound traffic on a custom port
+
+To allow outbound traffic through a custom port, you need to set up a firewall rule. For example, the following steps set up a rule that allows outbound traffic on port 2525. Replace port 2525 with the custom port of your choice.
+
+In the Google Cloud console, go to the Create a firewall rule page.
+
+Go to Create a firewall rule
+
+Choose a name for the firewall rule.
+
+Under Network, select the network that is hosting the VM instance that you intend to send email messages from.
+
+Under Direction of traffic, select Egress.
+
+Under Targets, choose the appropriate target for this rule. For example, you might choose Specified target tags if you want the rule to apply to instances that have a specific tag.
+
+Under Destination filter, set 0.0.0.0/0 if you want to allow egress traffic from the VM instance to any destination. If you want to limit the destination, enter another IP range here.
+
+Under Protocols and ports, select Specified protocols and ports, select tcp, and enter 2525.
+
+Click Create to save your changes.
+
+Sending mail through corporate mail servers
+
+In some cases, you might have a corporate mail server that is already running an email service for you. If you need to send mail through a corporate mail server but are blocked by the port restrictions described at the top of this page, you can use a VPN to bypass these restrictions. This method requires running a VPN client on your Compute Engine cluster, and a VPN server on your corporate network router. This setup lets your instance appear "inside" your corporate firewall, and allows unrestricted access to your corporate mail server.
+
+There are security implications for this configuration, and you should ensure that your Compute Engine instance has access to only the services it requires, and nothing more.
+
+What's next
+Send emails from your instance using Sendgrid.
+Send emails from your instance using Mailgun.
+Send emails from your instance using Mailjet.
+Read the Google Workspace domain documentation to learn how to use the SMTP relay service.
+Was this helpful?
+Send feedback
+
+Except as otherwise noted, the content of this page is licensed under the Creative Commons Attribution 4.0 License, and code samples are licensed under the Apache 2.0 License. For details, see the Google Developers Site Policies. Java is a registered trademark of Oracle and/or its affiliates.
+
+Last updated 2026-12-10 UTC.
+
+Products and pricing
+See all products
+Google Cloud pricing
+Google Cloud Marketplace
+Contact sales
+Support
+Community forums
+Support
+Release Notes
+System status
+Resources
+GitHub
+Getting Started with Google Cloud
+Code samples
+Cloud Architecture Center
+Training and Certification
+Builders Hub
+Engage
+Blog
+Events
+X (Twitter)
+Google Cloud on YouTube
+Google Cloud Tech on YouTube
+Android
+Chrome
+Firebase
+Google AI
+About Google
+Privacy
+Site terms
+Google Cloud terms
+Our third decade of climate action: join us
+Sign up for the Google Cloud newsletter
+Subscribe

@@ -1,0 +1,466 @@
+URL: https://docs.oracle.com/en-us/iaas/Content/Network/Troubleshoot/vcn_troubleshooting.htm
+TITLE: VCN Troubleshooting
+STATUS: 200
+
+Main Navigation
+Help Center
+Search
+Oracle Cloud Infrastructure
+Deutsch
+English (US)
+Español
+Français (Canada)
+Français
+Italiano
+日本語
+Português (Brasil)
+Oracle Cloud Infrastructure Documentation
+Try Free Tier
+VCN Troubleshooting
+Breaking API Changes
+DNS Resolver Endpoints
+Secondary IP Address
+IP CIDR Addresses
+DNS in Your VCN
+Requirements for DNS Labels and Hostnames
+Firewalls
+Outbound SMTP Is Blocked
+New Connections to a Compute Instance Are Failing
+Compute Connection Failures When the Tracking Table Has Capacity
+Subnet or VCN Deletion
+Repurposing an LPG Fails
+Other Useful Links
+
+Was this article helpful?
+
+Updated 2026-12-10
+Skip to main content
+VCN Troubleshooting
+
+Learn about common issues seen within your virtual cloud network (VCN) and how to address them.
+
+Breaking API Changes🔗
+
+Review API compatibility when using regional subnets.
+
+If anyone in your organization implements a regional subnet, you might need to update any client code that works with Networking service subnets and private IPs. There are possible breaking API changes. For more information, see the regional subnet release note.
+
+DNS Resolver Endpoints🔗
+
+Use network security groups to protect DNS resolver endpoints.
+
+Network security groups (NSGs) act as a virtual firewall for your DNS resolver endpoints. An NSG consists of a set of ingress and egress security rules that apply only to the associated DNS resolver endpoints.
+
+Secondary IP Address🔗
+
+Review routing configuration for secondary IP addresses.
+
+If you assigned a secondary IP to a secondary VNIC, and you're using policy-based routing for the secondary VNIC, configure the route rules for the instance to look up the same route table for the secondary IP address, using the ip rule add from <source address> lookup <table name> command.
+
+IP CIDR Addresses🔗
+
+Resolve errors when assigning an IP CIDR address to a VNIC.
+
+If you assign an IP CIDR address to a VNIC and receive the following error message:
+
+"This operation is not valid for subnets without flexible CIDR feature enablement or prefix without flexible CIDR enabled"
+
+You can resolve this issue in one of the following ways:
+
+Add a new IPv6 network to the subnet: Add an IPv6 prefix to the subnet to enable the required flexible CIDR feature.
+Create a new subnet: Create a subnet with flexible CIDR enabled.
+
+This error occurs because the subnet's IPv6 prefix was created before the IP CIDR address feature was introduced.
+
+DNS in Your VCN🔗
+
+Review DNS settings and hostname resolution in your VCN.
+
+You use the Domain Name Server DHCP option to specify the DNS Type for the associated subnet. If you change the option's value, either restart the DHCP client on the instance or restart the instance. Otherwise, the change doesn't get picked up until the DHCP client refreshes the lease (within 24 hours).
+
+By default, the Internet and VCN Resolver doesn't let instances resolve the hostnames of hosts in your on-premises network connected to your VCN by Site-to-Site VPN or FastConnect. That functionality can be achieved either by using a custom resolver or by configuring the VCN's private DNS resolver.
+
+Requirements for DNS Labels and Hostnames🔗
+
+Review the requirements for VCN and subnet DNS labels and instance hostnames.
+
+VCN and subnet labels: Max 15 alphanumeric characters and must start with a letter. Notice that hyphens and underscores aren't allowed. The value can't be changed later.
+Hostnames: Max 63 characters, letters and numbers are allowed. Hyphens are allowed. Notice that periods aren't allowed, hyphens aren't allowed at the beginning or end of the hostname, and the hostname can't be all numbers. Hostnames must be compliant with RFCs 952 and 1123. The value can be changed later.
+
+Don't confuse the DNS label or hostname with the friendly name you can assign to the object (the display name), which doesn't have to be unique.
+
+See About the DNS Domains and Hostnames for more information.
+
+Firewalls🔗
+
+Review firewall configuration when troubleshooting network connectivity.
+
+Compute instances running platform images also have OS firewall rules that control access to the instance. When troubleshooting access to an instance, ensure that all the following items are set correctly:
+
+The rules in the network security groups that the instance is in
+The rules in the security lists associated with the instance's subnet
+The instance's OS firewall rules
+
+If an instance is running Oracle Autonomous Linux 8.x, Oracle Autonomous Linux 7, Oracle Linux 8, Oracle Linux 7, or Oracle Linux Cloud Developer 8, you need to use firewalld to interact with the iptables rules. For reference, here are commands for opening a port (1521 in this example):
+
+Copy
+sudo firewall-cmd --zone=public --permanent --add-port=1521/tcp
+								
+sudo firewall-cmd --reload
+
+For instances with an iSCSI boot volume, the preceding --reload command can cause problems. For details and a workaround, see Instances experience system hang after running firewall-cmd --reload.
+
+Outbound SMTP Is Blocked🔗
+
+Review restrictions on outbound SMTP traffic from your tenancy.
+
+Tenancies made after June 23, 2021 are by default not allowed to send email through outbound TCP port 25 to the internet. Tenancies made before June 23, 2021 are unaffected. If you require the ability to send email from your tenancy, open a service limits request to obtain an exemption.
+
+New Connections to a Compute Instance Are Failing🔗
+
+Check VNIC metrics to troubleshoot dropped connections to a compute instance.
+
+Oracle uses connection tracking to allow responses for traffic that matches stateful rules. Each compute instance has a maximum number of concurrent connections that can be tracked, based on the instance's shape. If you reach the tracking limit for instance connections, any new connections to the instance are dropped.
+
+To use the Console to see if new connections are dropping, check the instance VNIC metrics:
+
+Confirm you're viewing the compartment that contains the instance you're interested in.
+Open the navigation menu  and select Compute. Under Compute, select Instances.
+Select the instance to view its details.
+Under Resources, select Attached VNICs.
+
+The primary VNIC and any secondary VNICs attached to the instance are displayed.
+
+Select the VNIC that you're interested in.
+Under Metrics, review the four tables relevant to connection tracking:
+INGRESS PACKETS DROPPED BY FULL CONNECTION TRACKING TABLE
+
+Any value other than zero indicates that the tracking table is full.
+
+EGRESS PACKETS DROPPED BY FULL CONNECTION TRACKING TABLE
+
+Any value other than zero indicates that the tracking table is full.
+
+CONNECTION TRACKING TABLE UTILIZATION
+
+A value of 100% indicates that the tracking table is full.
+
+CONNECTION TRACKING TABLE FULL
+
+A value of 1/True indicates that the tracking table is full.
+
+If the tracking table is full, you can resolve the problem of failed connections and dropped packets by implementing one of the following changes:
+
+Change stateful ingress rules to stateless rules (remember to create a corresponding stateless egress rule to allow replies)
+Move to a larger compute shape that has higher connection limit
+Compute Connection Failures When the Tracking Table Has Capacity🔗
+
+Use path analysis, flow logs, and policy visualization to diagnose failed connections.
+
+If new connections to a compute instance still fail when the connection tracking table has capacity, use these tools to investigate:
+
+Use Network Path Analyzer to run a path analysis test for the failing connection.
+Enable VCN flow logs to check whether packets reach the resource's virtual network interface card (VNIC) and whether the traffic is accepted, rejected, or denied.
+Use the Zero Trust Packet Routing (ZPR) Visualizer to check the resource's security attributes and determine whether ZPR policies allow or deny the connection.
+Subnet or VCN Deletion🔗
+
+This topic covers reasons why deletion of a subnet or VCN might fail.
+
+Remember:
+
+To delete a VCN, it must first be empty and have no related resources or attached gateways (for example: no internet gateway, dynamic routing gateway, and so on).
+To delete a VCN's subnets, they must first be empty (for example, no VNICs or resolver endpoints homed in the subnet).
+Delete All Option
+
+The Console has an easy "Delete all" process that scans the chosen compartments and then deletes a VCN and its related Networking resources (subnets, route tables, security lists, sets of DHCP options, internet gateway, and so on). If the VCN is attached to a Dynamic Routing Gateway (DRG), the process deletes the attachment, but the DRG remains.
+
+The "Delete All" process deletes one resource at a time. A VCN with many compartments and resources takes longer to delete than a VCN with only a few. A progress report is displayed to show the results of both the scan for resources and the deletion of those resources.
+
+ Note
+
+
+
+Before using the "Delete All" process, verify that no resources such as Compute instances, load balancers, OCI database systems, or orphaned mount targets are present in any of the subnets. If any of these are present, the deletion process stalls when trying to delete the resource's subnet. Deleted VCN resources are irretrievable. For more information, see Subnet or VCN Deletion.
+
+If any subnet still contains resources, or if you don't have permission to delete a particular Networking resource, the "Delete All" process stops and returns an error message that includes the OCIDs of the blocking resources and subnets, which link to the details page for that resource. Sometimes, you might need to contact the tenancy administrator to help you delete any remaining resources if you don't have the needed permissions.
+
+The Subnet Isn't Empty🔗
+
+The most common reason a subnet (and thus a VCN) can't be deleted is because the subnet contains one or more of these resources:
+
+Load Balancer
+File storage orphaned mount target
+Bastion
+DNS resolver endpoints (listening or forwarding)
+OCI database systems (Exadata Database Service on Dedicated Infrastructure, Autonomous AI Database on Dedicated Exadata Infrastructure, or Base Database systems)
+ Note
+
+When you create one of the preceding resources, you specify a VCN and subnet for it. The relevant service creates at least one VNIC in the subnet and attaches the VNIC to the resource. The service manages the VNICs on your behalf, so they aren't readily apparent to you in the Console. The VNIC enables the resource to communicate with other resources over the network. Although this documentation commonly talks about the resource itself being in the subnet, it's actually the resource's attached VNIC. This documentation uses the term parent resource to refer to this type of resource.
+
+If the subnet is empty when you try to delete it, its state changes to TERMINATING briefly and then to TERMINATED.
+
+If the subnet isn't empty, you instead get an error indicating that there are still resources that you must delete first. The error includes the OCID of a VNIC that's in the subnet (there could be more, but the error returns only a single VNIC's OCID).
+
+You can use the Oracle Cloud Infrastructure command line interface (CLI) or another SDK or client to call the GetVnic operation with the VNIC OCID. The response includes the VNIC's display name. Depending on the type of parent resource, the display name can indicate which parent resource the VNIC belongs to. You can then delete that parent resource, or you can contact your administrator to determine who owns the resource. When the VNIC's parent resource is deleted, the attached VNIC is also deleted from the subnet. If there are remaining VNICs in the subnet, repeat the process of determining and deleting each parent resource until the subnet is empty. Then you can delete the subnet.
+
+For example, if you're using the CLI, use this command to get information about the VNIC.
+
+Command
+Copy
+Try It
+oci network vnic get --vnic-id <vnic_ocid>
+DNS Resolver Endpoint Example🔗
+
+A listening or forwarding DNS resolver endpoint can prevent subnet and VCN deletion. The VNIC OCID in the deletion error might belong to a resolver endpoint. Delete the resolver endpoint rather than its service-managed backing VNIC.
+
+To remove resolver endpoints that block deletion:
+
+Open the affected VCN, select its DNS resolver, and open Resolver endpoints. For more information, see Listing Resolver Endpoints.
+Identify endpoints that use the subnet you're deleting. If you're deleting the VCN, review all endpoints on the resolver.
+Remove or update any resolver rules that reference those endpoints, then delete the endpoints. For more information, see Deleting a Resolver Endpoint.
+Wait for endpoint deletion and the associated VNIC cleanup to complete, then retry deleting the subnet or VCN. If deletion is still blocked, contact support with the blocking VNIC OCID from the error.
+Load Balancer Example🔗
+
+Here's an example CLI response for a VNIC that belongs to a load balancer. The display name shows the load balancer's OCID:
+
+Copy
+{
+  "data": {
+    "availability-domain": "fooD:PHX-AD-1", 
+    "compartment-id": "ocid1.compartment.oc1..<unique_id_1>", 
+    "defined-tags": {}, 
+    "display-name": "VNIC for LB ocid1.loadbalancer.oc1.phx.<unique_id_2>", 
+    "freeform-tags": {}, 
+    "hostname-label": null, 
+    "id": "ocid1.vnic.oc1.phx.<unique_id_3>", 
+    "is-primary": false, 
+    "lifecycle-state": "AVAILABLE", 
+    "mac-address": "00:00:17:00:BB:CA", 
+    "private-ip": "10.0.0.6", 
+    "public-ip": null, 
+    "skip-source-dest-check": false, 
+    "subnet-id": "ocid1.subnet.oc1.phx.<unique_id_4>", 
+    "time-created": "2019-05-11T04:28:31.950000+00:00"
+  }, 
+  "etag": "5d8213fa"
+}
+
+File Storage Example🔗
+
+Here's an example for a VNIC that belongs to a File Storage mount target:
+
+Copy
+"display-name": "fss-<integer>",
+
+Although the display name doesn't include an OCID, the fss characters indicate that the resource is for the File Storage service.
+
+Database Example🔗
+
+Here's an example of the display name for a VNIC that belongs to a DB system:
+
+Copy
+"display-name": "ocid1.dbnode.oc1.phx.<unique_id>", 
+A Network Security Group Isn't Empty🔗
+
+Another reason a VCN can't be deleted is because it contains one or more network security groups (NSGs) that aren't yet empty. To delete an NSG, it must not contain any VNICs (or parent resources with VNICs). You can determine what parent resources are in an NSG by using either the Console or REST API. For more information, see Deleting an NSG.
+
+There Are Resources in Compartments You Don't Have Access To🔗
+
+You might not be able to see all the resources in a subnet or VCN. This is because subnets and VCNs can contain resources in multiple compartments , and you might not have access to all the compartments. For example, the subnet might contain instances that your team manages but also DB systems that another team manages. Another example: The VCN might have security lists or a gateway in a compartment that another team manages. You might need to contact your tenancy administrator to help you determine who owns the resources in the subnet or VCN.
+
+Repurposing an LPG Fails🔗
+Details
+An LPG created for a specific local peering connection can't be repurposed to be used in a new and different local peering connection.
+If you attempt to do this you might see the error message The Local Peering Gateway with ID <LPG_OCID> has already been connected when:
+LPG 1 in VCN 1 was once successfully connected to LPG 2 in VCN 2.
+VCN 1 (including LPG 1) is subsequently deleted. The LPG 2 peering status changes to revoked or destroyed.
+You try to connect LPG 2 to LPG 3.
+
+You could also see a slightly different message (A peering with VCN <VCN_OCID> has already been established) when:
+
+LPG 1 in VCN 1 was once successfully connected to LPG 2 in VCN 2.
+LPG 2 is subsequently deleted. The LPG 1 peering status changes to revoked or destroyed.
+You try to connect LPG 1 to LPG 3 (which could be a new LPG in VCN 2 or any other VCN).
+Suggested Solution
+Perform the following actions:
+Delete the LPG you're attempting to repurpose.
+
+If this deletion errors out with 409 - Local Peering Gateway <LPG_OCID> is associated with one or more entities that are in use the LPG is likely mentioned in route rules in one or more route tables. Review the route tables for your VCN and remove those routes from the relevant route tables, and then try again to delete the LPG.
+
+Create a new LPG and peer it with a fresh LPG in the desired VCN.
+Other Useful Links🔗
+Virtual Network Interface Cards (VNICs)
+DNS in a Virtual Cloud Network
+IP Management
+Oracle Cloud Infrastructure Cloud Adoption Framework
+Getting Started
+Oracle Cloud's Free Tier
+Oracle Multicloud
+Oracle Dedicated Cloud
+Oracle Cloud Infrastructure Government Cloud
+Oracle UK Sovereign Cloud
+Oracle EU Sovereign Cloud
+Applications Services
+Infrastructure Services
+Service Essentials
+Access Governance
+AI Data Platform
+Analytics Cloud
+API Gateway
+Application Dependency Management
+Application Performance Monitoring
+Archive Storage
+Artifact Registry
+Audit
+Automated CEMLI Execution
+Autonomous Linux
+Bastion
+Batch
+Big Data Service
+Billing and Cost Management
+Block Volume
+Blockchain Platform
+Certificates
+Cloud Advisor
+Cloud Guard
+Cluster Placement Groups
+Compartment Quotas
+Compliance Documents
+Compute
+Compute Cloud@Customer
+Compute Cloud@Customer Isolated
+Connector Hub
+Console Dashboards
+Container Instances
+Container Registry
+Content Management
+Data Catalog
+Data Flow
+Data Integration
+Data Labeling
+Data Safe
+Data Science
+Database
+Database Management
+Database Migration
+Database Tools
+Device Data FHIR
+DevOps
+Digital Assistant
+Disaster Recovery
+DNS and Traffic Management
+Document Understanding
+Email Delivery
+Events
+File Storage
+File Storage with Lustre
+Fleet Application Management
+Functions
+Fusion Data Intelligence
+Generative AI
+Generative AI Agents
+Globally Distributed Exadata Database on Exascale Infrastructure
+GoldenGate
+Health Checks
+IAM with Identity Domains
+IAM without Identity Domains
+Integration 3
+Internet of Things
+Java Management
+Kubernetes Engine (OKE)
+Language
+Load Balancer
+Log Analytics
+Logging
+Managed Access
+Managed Cloud Self Service Platform
+Managed Services for Mac
+Management Agent
+Management Dashboards
+Media Services
+Monitoring
+MySQL HeatWave
+Network Firewall
+Network Load Balancer
+Networking
+Networking Overview
+Networking Scenarios
+VCNs and Subnets
+Access and Security
+Virtual Network Interface Cards (VNICs)
+IP Management
+DHCP Options
+Dynamic Routing Gateways (DRGs)
+Site-to-Site VPN
+FastConnect
+Access to the Internet
+Access to Your On-Premises Network
+Private Access
+Access to Other VCNs: Peering
+Network Performance
+Networking Metrics
+Network Command Center Services
+Troubleshooting
+Hanging Connection
+VCN Troubleshooting
+Redundancy Issues
+Site-to-Site VPN Troubleshooting
+FastConnect Troubleshooting
+Known Issues for Networking
+NoSQL Database
+Notifications
+Object Storage
+OCI Cache
+OCI Control Center
+OCI Database with PostgreSQL
+OpenShift Container Platform on OCI
+Ops Insights
+Oracle APEX Application Development
+Oracle Cloud Migrations
+Oracle Linux
+OS Management Hub
+Private Cloud Appliance
+Process Automation
+Public Safety and Security
+Pulse
+Queue
+Resource Analytics
+Resource Manager
+Resource Scheduler
+Roving Edge Classic
+Roving Edge Infrastructure
+Search
+Search with OpenSearch
+Secret Management Service
+Secure Desktops
+Security Advisor
+Security Zones
+Speech
+Stack Monitoring
+Streaming
+Streaming with Apache Kafka
+Tagging
+Threat Intelligence
+Vault
+Vision
+Visual Builder
+Visual Builder Studio
+VMware Solution
+Vulnerability Scanning
+Web Application Acceleration
+Web Application Firewall
+Zero Trust Packet Routing
+Developer Resources
+Security
+Marketplace
+Partner Offerings: Cloudflare at OCI
+More Resources
+Glossary
+Oracle Cloud Console
+Copyright © 2026, Oracle and/or its affiliates.
+About Oracle
+Contact Us
+Legal Notices
+Terms of Use & Privacy
+Document Conventions
+Cookie Preferences

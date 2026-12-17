@@ -1,0 +1,820 @@
+URL: https://docs.aws.amazon.com/ses/latest/dg/quotas.html
+TITLE: Service quotas in Amazon SES - Amazon Simple Email Service
+STATUS: 200
+
+Skip to main content
+English
+Preferences 
+Contact Us
+Feedback
+Get started
+Service guides
+Developer tools
+AI resources
+Search in this guide
+Create an AWS Account
+Amazon Simple Email Service
+Developer Guide
+What is Amazon SES?
+Agent setup guide
+Getting started
+Domain and Email Identities
+Sending email
+Managing your recipients
+Receiving and routing email
+Autonomous Replies
+Monitoring sending activity
+Managing deliverability and sender reputation
+Code examples
+Security
+Quotas
+Troubleshooting
+FAQs
+Quick Find Index
+FAQs on supported protocols
+Document history
+Documentation
+Amazon Simple Email Service
+Developer Guide
+Documentation
+Amazon Simple Email Service
+Developer Guide
+Service quotas in Amazon SES
+ PDF
+ RSS
+ Markdown
+Agent Setup
+Focus mode
+
+The following sections list and describe the quotas that apply to Amazon SES resources and operations. Some quotas can be increased, while others can't. To determine whether you can request an increase for a quota, refer to the Adjustable column.
+
+Note
+
+SES quotas are for each AWS Region that you use in your AWS account.
+
+Email sending quotas
+
+The following quotas apply to sending email through SES.
+
+Sending quotas
+
+Quotas are based on the number of recipients, rather than on the number of messages.
+
+Resource	Default Quota	Adjustable
+Number of emails that can be sent per 24-hour period	
+
+If your account is in the sandbox, you can send up to 200 emails per 24-hour period.
+
+If your account is out of the sandbox, this number varies based on your specific use case.
+
+	
+
+Yes
+
+
+Number of emails that can be sent per second (sending rate)	
+
+If your account is in the sandbox, you can send 1 email per second.
+
+If your account is out of the sandbox, this rate varies based on your specific use case.
+
+	
+
+Yes
+
+Message quotas
+Resource	Default Quota	Adjustable
+
+
+Using the SES v1 API - Maximum message size (including attachments)
+
+	
+
+10 MB per message (after base64 encoding).
+
+	
+
+No (For workloads with message sizes in excess of 10MB, consider migrating to the SES v2 API.)
+
+
+
+
+Using the SES v2 API or SMTP - Maximum message size (including attachments)
+
+	
+
+40 MB per message (after base64 encoding).
+
+	
+
+No
+
+Note
+
+Messages larger than 10MB are subject to bandwidth throttling, and depending on your sending rate, you may be throttled to as low as 40MB/s. For example, you could send a 40MB message at the rate of 1 message per second, or two 20MB messages per second.
+
+Sender and recipient quotas
+Resource	Default Quota	Adjustable
+
+
+Maximum number of tenants
+
+	
+
+10,000
+
+	
+
+Yes
+
+
+
+
+Maximum number of recipients per message
+
+	
+
+50 recipients per message.
+
+Note
+
+A recipient is any "To", "CC", or "BCC" address.
+
+	
+
+No.
+
+
+
+
+Maximum number of identities
+
+	
+
+10,000 identities per AWS Region.
+
+Note
+
+An identity is a domain or email address that you use to send email through SES.
+
+	
+
+Yes
+
+
+
+
+Maximum number of dedicated IP pools (inclusive of both managed and standard IP pools)
+
+	
+
+50
+
+	
+
+No
+
+Quotas related to event publishing
+Resource	Default Quota	Adjustable
+
+
+Maximum number of configuration sets
+
+	
+
+10,000
+
+	
+
+Yes
+
+
+
+
+Maximum length of configuration set name
+
+	
+
+Configuration set names can contain up to 64 alphanumeric characters. They can also contain hyphens (-) and underscores (_). Names can't contain spaces, accented characters, or any other special characters.
+
+	
+
+No
+
+
+
+
+Maximum number of event destinations per configuration set
+
+	
+
+10
+
+	
+
+No
+
+
+
+
+Maximum number of dimensions per CloudWatch event destination
+
+	
+
+10
+
+	
+
+No
+
+Email template quotas
+Resource	Default Quota	Adjustable
+
+
+Maximum number of email templates in each AWS Region
+
+	
+
+20,000
+
+	
+
+No
+
+
+
+
+Maximum template size
+
+	
+
+500 KB
+
+	
+
+No
+
+
+
+
+Maximum number of replacement values in each template
+
+	
+
+Unlimited
+
+	
+
+N/A
+
+
+
+
+Maximum number of recipients for each templated email
+
+	
+
+50 destinations. A destination is any email address on the "To", "CC", or "BCC" lines.
+
+Note
+
+The number of destinations you can contact in a single call to the API may be limited by your account's maximum sending rate.
+
+	
+
+No
+
+Email receiving quotas
+
+The following table lists the quotas associated with receiving email through SES.
+
+Resource	Default Quota	Adjustable
+
+
+Maximum number of rules per receipt rule set
+
+	
+
+200
+
+	
+
+No
+
+
+
+
+Maximum number of actions per receipt rule
+
+	
+
+10
+
+	
+
+No
+
+
+
+
+Maximum number of recipients per receipt rule
+
+	
+
+500
+
+	
+
+No
+
+
+
+
+Maximum number of receipt rule sets per AWS account
+
+	
+
+40
+
+	
+
+No
+
+
+
+
+Maximum number of IP address filters per AWS account
+
+	
+
+100
+
+	
+
+No
+
+
+
+
+Maximum email size (including headers) that can be stored in an Amazon S3 bucket
+
+	
+
+40 MB
+
+	
+
+No
+
+
+
+
+Maximum email size (including headers) that can be published using an Amazon SNS notification
+
+	
+
+150 KB
+
+	
+
+No
+
+
+
+
+Maximum email headers size that can be published using an Amazon SNS notification
+
+	
+
+10 KB
+
+	
+
+No
+
+
+
+
+Maximum email headers size that can be published using an AWS Lambda function
+
+	
+
+50 KB
+
+	
+
+No
+
+Mail Manager quotas
+
+The following table lists the quotas associated with Mail Manager.
+
+Resource	Default Quota	Adjustable
+
+
+Maximum number of open ingress endpoints
+
+	
+
+10
+
+	
+
+No
+
+
+
+
+Maximum number of authorized ingress endpoints
+
+	
+
+50
+
+	
+
+No
+
+
+
+
+Maximum number of mutual TLS ingress endpoints
+
+	
+
+10
+
+	
+
+No
+
+
+
+
+Maximum number of recipients per message
+
+	
+
+100
+
+	
+
+No
+
+
+
+
+Maximum email size (including headers)
+
+	
+
+40 MB
+
+	
+
+No
+
+
+
+
+Maximum number of traffic policy statements
+
+	
+
+20
+
+	
+
+No
+
+
+
+
+Maximum number of traffic policy statement conditions
+
+	
+
+10
+
+	
+
+No
+
+
+
+
+Maximum number of traffic policies per region
+
+	
+
+100
+
+	
+
+No
+
+
+
+
+Maximum number of SMTP relays
+
+	
+
+40
+
+	
+
+No
+
+
+
+
+Maximum number of Address Lists per region
+
+	
+
+100
+
+	
+
+No
+
+
+
+
+Maximum number of addresses per Address List
+
+	
+
+100,000
+
+	
+
+No
+
+
+
+
+Maximum number of rule sets
+
+	
+
+40
+
+	
+
+No
+
+
+
+
+Maximum number of rules per rule set
+
+	
+
+40
+
+	
+
+No
+
+
+
+
+Maximum number of conditions per rule
+
+	
+
+10
+
+	
+
+No
+
+
+
+
+Maximum number of actions per rule
+
+	
+
+10
+
+	
+
+No
+
+
+
+
+Maximum number of relay or send actions per rule set
+
+	
+
+10
+
+	
+
+No
+
+
+
+
+Maximum number of active archives
+
+	
+
+10
+
+	
+
+No
+
+
+
+
+Maximum number of archive search results
+
+	
+
+1000
+
+	
+
+No
+
+
+
+
+Maximum number of exported archive search results
+
+	
+
+250,000
+
+	
+
+No
+
+
+
+
+Maximum number of running search requests in parallel
+
+	
+
+1
+
+	
+
+No
+
+
+
+
+Maximum number of running export requests in parallel
+
+	
+
+1
+
+	
+
+No
+
+
+
+
+Maximum number of retention changes for archive per week
+
+	
+
+1
+
+	
+
+No
+
+General quotas
+
+The following table lists quotas that apply to both sending and receiving email through SES.
+
+SES API sending quotas
+Resource	Default Quota	Adjustable
+
+
+Rate at which you can call Amazon SES API actions
+
+	
+
+All actions (except for SendEmail and SendBulkEmail) are throttled at one request per second.
+
+In the SES API v1, the actions that are excluded from this limit are SendEmail, SendRawEmail, SendTemplatedEmail, and SendBulkTemplatedEmail.
+
+	
+
+No
+
+
+
+
+MIME parts
+
+	
+
+500
+
+	
+
+No
+
+SES miscellaneous quotas
+Resource	Default Quota	Adjustable
+
+
+Maximum number of concurrent import jobs
+
+	
+
+20
+
+	
+
+No
+
+
+
+
+Maximum number of concurrent export jobs
+
+	
+
+20
+
+	
+
+No
+
+View related pages
+ 
+Abstracts generated by AI
+1
+2
+General › gr
+Amazon Simple Email Service endpoints and quotas
+
+Reference for Amazon Simple Email Service (SES) endpoints and quotas, including API, SMTP, email receiving, DKIM, tracking, feedback endpoints, and service limits by region.
+
+August 6, 2023
+Ses › dg
+Monitoring your Amazon SES sending quotas
+
+Monitor your Amazon SES sending quotas using the SES console or the GetSendQuota API action to track daily email usage, remaining sends, and maximum send rate.
+
+August 6, 2023
+Ses › dg
+Errors related to the sending quotas for your Amazon SES account
+
+Troubleshoot Amazon SES sending quota errors, including ThrottlingException and SMTP 454 errors for daily message quota and maximum sending rate exceeded.
+
+August 6, 2023
+On this page
+Email sending quotas
+Email receiving quotas
+Mail Manager quotas
+General quotas
+Related resources
+Do you have questions about your Amazon.com account, or about an order you placed? If so, see Contact Us on the Amazon website. 
+Recommended tasks
+Learn about
+Understand Amazon SES security credential types
+Amazon SES email sending process outcomes
+WorkSpaces Pools certificate-based authentication setup
+Amazon SES sending quotas and daily email usage
+moving Amazon SES account to production
+Did this page help you?
+Yes
+No
+Provide feedback
+Next topic:Troubleshooting
+Previous topic:VPC endpoints
+Get Started
+AWS Hands-On Tutorials 
+AWS Solutions Library 
+AWS Decision Guides
+Service Guides
+Choosing a generative AI service
+AWS service guides
+AWS CLI Tutorials on GitHub 
+Developer Tools
+AWS Code Example Library
+AWS CLI
+AWS Builder Center 
+AWS Developer Tools Blog 
+Helpful Links
+Download the AWS Docs MCP Server 
+Sign into the AWS Console 
+AWS re:Post 
+PrivacySite termsCookie preferences © 2026, Amazon Web Services, Inc. or its affiliates. All rights reserved.
+English
+Top
