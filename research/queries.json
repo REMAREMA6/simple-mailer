@@ -1,0 +1,34 @@
+{
+  "pages": [
+    {"name": "gmail-personal-sending-limits", "url": "https://support.google.com/mail/answer/22839"},
+    {"name": "gmail-workspace-sending-limits", "url": "https://support.google.com/a/answer/166852"},
+    {"name": "google-bulk-sender-guidelines", "url": "https://support.google.com/a/answer/81126"},
+    {"name": "yahoo-sender-best-practices", "url": "https://senders.yahooinc.com/best-practices/"},
+    {"name": "brevo-free-plan-limits", "url": "https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan"},
+    {"name": "brevo-anti-spam", "url": "https://help.brevo.com/hc/en-us/articles/209405205-What-is-the-anti-spam-policy-of-Brevo"},
+    {"name": "aws-ses-pricing", "url": "https://aws.amazon.com/ses/pricing/"},
+    {"name": "aws-ses-production-access", "url": "https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html"},
+    {"name": "mailgun-pricing", "url": "https://www.mailgun.com/pricing/"},
+    {"name": "mailersend-pricing", "url": "https://www.mailersend.com/pricing"},
+    {"name": "resend-pricing", "url": "https://resend.com/pricing"},
+    {"name": "sendgrid-pricing", "url": "https://sendgrid.com/en-us/pricing"},
+    {"name": "mailjet-pricing", "url": "https://www.mailjet.com/pricing/"},
+    {"name": "smtp2go-pricing", "url": "https://www.smtp2go.com/pricing/"},
+    {"name": "zeptomail-pricing", "url": "https://www.zoho.com/zeptomail/pricing.html"},
+    {"name": "elasticemail-pricing", "url": "https://elasticemail.com/email-api-pricing"},
+    {"name": "ftc-can-spam", "url": "https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business"},
+    {"name": "github-actions-usage-limits", "url": "https://docs.github.com/en/actions/administering-github-actions/usage-limits-billing-and-administration"},
+    {"name": "github-actions-terms", "url": "https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features"},
+    {"name": "render-free-limits", "url": "https://render.com/docs/free"},
+    {"name": "vercel-limits", "url": "https://vercel.com/docs/limits"}
+  ],
+  "searches": [
+    "free email sending service free tier daily limit no credit card",
+    "how to increase email sending limit provider reputation",
+    "email domain warm up schedule sending volume",
+    "transactional email provider free tier comparison",
+    "Nigeria Data Protection Act email marketing consent requirements",
+    "SPF DKIM DMARC requirements bulk senders",
+    "Gmail SMTP relay sending limit per day Google Workspace"
+  ]
+}
