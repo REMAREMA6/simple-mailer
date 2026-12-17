@@ -1,7 +1,7 @@
 # mailgun-pricing
 
 Source: https://www.mailgun.com/pricing/
-Fetched: 2026-12-17T08:37:30.266Z
+Fetched: 2026-12-17T08:43:06.700Z
 HTTP: 200
 Title: Flexible Email Delivery & API Pricing Plans - Transactional Email API Service For Developers | Mailgun
 Status: ok

@@ -1,7 +1,7 @@
 # zeptomail-pricing
 
 Source: https://www.zoho.com/zeptomail/pricing.html
-Fetched: 2026-12-17T08:37:49.699Z
+Fetched: 2026-12-17T08:43:25.421Z
 HTTP: 200
 Title: Credit-Based SMS, WhatsApp, Voice, and Email | Zoho CPaaS Pricing
 Status: ok

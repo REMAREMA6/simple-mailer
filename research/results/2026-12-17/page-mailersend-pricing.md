@@ -1,7 +1,7 @@
 # mailersend-pricing
 
 Source: https://www.mailersend.com/pricing
-Fetched: 2026-12-17T08:37:34.135Z
+Fetched: 2026-12-17T08:43:11.109Z
 HTTP: 200
 Title: MailerSend Pricing - Get Started Today - MailerSend
 Status: ok

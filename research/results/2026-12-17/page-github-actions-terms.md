@@ -1,7 +1,7 @@
 # github-actions-terms
 
 Source: https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features
-Fetched: 2026-12-17T08:38:04.563Z
+Fetched: 2026-12-17T08:43:37.022Z
 HTTP: 200
 Title: GitHub Terms for Additional Products and Features - GitHub Docs
 Status: ok

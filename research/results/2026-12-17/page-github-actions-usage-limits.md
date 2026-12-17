@@ -1,7 +1,7 @@
 # github-actions-usage-limits
 
 Source: https://docs.github.com/en/actions/administering-github-actions/usage-limits-billing-and-administration
-Fetched: 2026-12-17T08:38:01.831Z
+Fetched: 2026-12-17T08:43:34.256Z
 HTTP: 200
 Title: Billing and usage - GitHub Docs
 Status: ok

@@ -1,7 +1,7 @@
 # smtp2go-pricing
 
 Source: https://www.smtp2go.com/pricing/
-Fetched: 2026-12-17T08:37:46.760Z
+Fetched: 2026-12-17T08:43:22.579Z
 HTTP: 200
 Title: SMTP2GO Pricing | Plans From $15/mo (Free Tier Available) | SMTP2GO
 Status: ok

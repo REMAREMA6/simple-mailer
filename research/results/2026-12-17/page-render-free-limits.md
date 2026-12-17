@@ -1,7 +1,7 @@
 # render-free-limits
 
 Source: https://render.com/docs/free
-Fetched: 2026-12-17T08:38:07.273Z
+Fetched: 2026-12-17T08:43:39.681Z
 HTTP: 200
 Title: Deploy for Free – Render Docs
 Status: ok

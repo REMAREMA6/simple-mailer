@@ -1,7 +1,7 @@
 # elasticemail-pricing
 
 Source: https://elasticemail.com/email-api-pricing
-Fetched: 2026-12-17T08:37:56.051Z
+Fetched: 2026-12-17T08:43:28.712Z
 HTTP: 200
 Title: Email API Pricing Plans | Elastic Email
 Status: ok

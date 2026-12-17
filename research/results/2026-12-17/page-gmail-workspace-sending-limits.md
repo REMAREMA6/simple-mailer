@@ -1,7 +1,7 @@
 # gmail-workspace-sending-limits
 
 Source: https://support.google.com/a/answer/166852
-Fetched: 2026-12-17T08:37:09.990Z
+Fetched: 2026-12-17T08:42:46.956Z
 HTTP: 200
 Title: Gmail sending limits in Google Workspace  |  Google Workspace Help
 Status: ok

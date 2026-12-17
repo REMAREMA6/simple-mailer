@@ -1,7 +1,7 @@
 # vercel-limits
 
 Source: https://vercel.com/docs/limits
-Fetched: 2026-12-17T08:38:10.366Z
+Fetched: 2026-12-17T08:43:42.799Z
 HTTP: 200
 Title: Limits
 Status: ok

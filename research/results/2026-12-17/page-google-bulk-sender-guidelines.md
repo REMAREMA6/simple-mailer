@@ -1,7 +1,7 @@
 # google-bulk-sender-guidelines
 
 Source: https://support.google.com/a/answer/81126
-Fetched: 2026-12-17T08:37:13.213Z
+Fetched: 2026-12-17T08:42:50.006Z
 HTTP: 200
 Title: Email sender guidelines - Gmail Help
 Status: ok

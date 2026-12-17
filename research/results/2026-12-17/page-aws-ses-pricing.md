@@ -1,7 +1,7 @@
 # aws-ses-pricing
 
 Source: https://aws.amazon.com/ses/pricing/
-Fetched: 2026-12-17T08:37:24.769Z
+Fetched: 2026-12-17T08:43:01.409Z
 HTTP: 200
 Title: Pricing
 Status: ok

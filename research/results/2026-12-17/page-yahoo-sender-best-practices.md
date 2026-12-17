@@ -1,7 +1,7 @@
 # yahoo-sender-best-practices
 
 Source: https://senders.yahooinc.com/best-practices/
-Fetched: 2026-12-17T08:37:16.006Z
+Fetched: 2026-12-17T08:42:52.925Z
 HTTP: 200
 Title: Sender Best Practices | Sender Hub
 Status: ok

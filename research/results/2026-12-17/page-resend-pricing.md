@@ -1,7 +1,7 @@
 # resend-pricing
 
 Source: https://resend.com/pricing
-Fetched: 2026-12-17T08:37:37.518Z
+Fetched: 2026-12-17T08:43:13.983Z
 HTTP: 200
 Title: Pricing · Resend
 Status: ok

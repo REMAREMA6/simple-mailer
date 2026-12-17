@@ -1,7 +1,7 @@
 # mailjet-pricing
 
 Source: https://www.mailjet.com/pricing/
-Fetched: 2026-12-17T08:37:43.662Z
+Fetched: 2026-12-17T08:43:19.695Z
 HTTP: 200
 Title: Pricing | Sinch Mailjet
 Status: ok

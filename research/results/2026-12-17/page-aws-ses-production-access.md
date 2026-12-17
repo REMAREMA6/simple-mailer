@@ -1,7 +1,7 @@
 # aws-ses-production-access
 
 Source: https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html
-Fetched: 2026-12-17T08:37:27.525Z
+Fetched: 2026-12-17T08:43:04.037Z
 HTTP: 200
 Title: Production access and sending limits in Amazon SES - Amazon Simple Email Service
 Status: ok

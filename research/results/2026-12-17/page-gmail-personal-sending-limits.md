@@ -1,7 +1,7 @@
 # gmail-personal-sending-limits
 
 Source: https://support.google.com/mail/answer/22839
-Fetched: 2026-12-17T08:37:06.887Z
+Fetched: 2026-12-17T08:42:43.422Z
 HTTP: 200
 Title: Limits for sending & getting mail - Gmail Help
 Status: ok
