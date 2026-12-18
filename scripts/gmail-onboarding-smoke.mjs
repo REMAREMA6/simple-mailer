@@ -119,8 +119,17 @@ try {
 
   await page.goto(baseUrl + "/settings/gmail");
   await page.getByRole("heading", { name: "Gmail sending settings" }).waitFor();
+  assert.equal(await page.locator("[data-sender-entry]").count(), 0, "Saved senders must not reload as cards");
+  assert.equal(await page.locator("#connected-accounts").getByText("second@gmail.com").count(), 1);
+  const scrollBefore = await page.evaluate(() => scrollY);
   await page.getByRole("button", { name: /Add sender/ }).click();
-  assert.equal(await page.locator("[data-sender-entry]").count(), 3);
+  assert.equal(await page.locator("[data-sender-entry]").count(), 1);
+  assert.equal(await page.locator("[data-sender-title]").first().textContent(), "Sender 3");
+  await page.getByRole("button", { name: /Add sender/ }).click();
+  assert.equal(await page.locator("[data-sender-title]").nth(1).textContent(), "Sender 4");
+  assert.equal(await page.evaluate(() => scrollY), scrollBefore, "Add sender must not scroll the page");
+  await page.locator("#connected-accounts").getByRole("button", { name: "Edit" }).first().click();
+  assert.equal(await page.locator("#connected-accounts input[type=password]:visible").count(), 1, "Only the clicked sender opens for editing");
   await page.screenshot({ path: path.join(artifactsDir, "gmail-settings-mobile.png"), fullPage: true });
   assert.deepEqual(errors, []);
   console.log("Repeatable Gmail sender cards, paired credentials, connection list and mobile layout checks passed.");
